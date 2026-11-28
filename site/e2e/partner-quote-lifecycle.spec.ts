@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks, setNavOpen } from './admin-helpers';
-import { viaManagerPage } from './partner-operations-page';
 
 // Owner withdraw/edit/declined-quote paths and staff rejection, plus banner counts limited to partner-enabled companies.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -140,39 +139,6 @@ async function staff(page: Page, quotes: Record<string, unknown>[], work: Record
   return state;
 }
 
-test('staff reject needs a reason, leaves the queue, and the banner counts only partner-enabled companies', async ({ page }) => {
-  const state = await staff(page, [enabledStaffQuote, disabledStaffQuote]);
-  await page.goto('/admin/companies/');
-  // The banner and badge count only partner-enabled companies, the same rule the Quote requests tab uses.
-  await expect(page.getByRole('status', { name: 'Pending quote requests' })).toContainText('1 branch awaiting a quote');
-  await setNavOpen(page, true); await expect(page.getByLabel('1 pending partner actions')).toHaveCount(1, { timeout: 20000 }); await setNavOpen(page, false);
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/?tab=quotes');
-  await expect(page.getByRole('heading', { name: 'Lake apartment', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Disabled flat', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Reject quote', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Reject quote · Lake apartment', exact: true });
-  const confirm = dialog.getByRole('button', { name: 'Confirm rejection', exact: true });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByLabel('Reason for rejecting the quote', { exact: true }).fill('   ');
-  await expect(confirm).toBeDisabled();
-  await dialog.getByLabel('Reason for rejecting the quote', { exact: true }).fill('Outside the service area');
-  await confirm.click();
-  await expect(page.getByText('Quote rejected.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Lake apartment', exact: true })).toHaveCount(0);
-  expect(state.writes).toContainEqual(expect.objectContaining({ path: '/api/v1/admin/partner/branches/staff-quote/quote-rejection', body: { reason: 'Outside the service area' } }));
-});
-
-test('staff can keep a quote after opening the reject dialog without writing anything', async ({ page }) => {
-  const state = await staff(page, [enabledStaffQuote]);
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/?tab=quotes');
-  await page.getByRole('button', { name: 'Reject quote', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Reject quote · Lake apartment', exact: true });
-  await dialog.getByRole('button', { name: 'Keep quote', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Reject quote · Lake apartment', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Lake apartment', exact: true })).toBeVisible();
-  expect(state.writes).toHaveLength(0);
-});
-
 test('changes from companies without partner access stay out of the Changes list and the pending count', async ({ page }) => {
   await staff(page, [enabledStaffQuote], [], [
     { id: 'change-on', companyId: ownerCompanyId, branchId: 'lake-branch', requestId: null, kind: 'Property', message: 'Enable the sauna', createdUtc: '2026-11-01T10:00:00Z', resolvedUtc: null, resolution: null },
@@ -203,38 +169,6 @@ test('owner edit and quote withdrawal work from the keyboard, and Escape returns
   await withdraw.focus(); await page.keyboard.press('Enter');
   await expect(page.getByText('Quote request withdrawn.', { exact: true })).toBeVisible();
   expect(state.writes.some(item => item.path === '/branches/cabin-branch/quote-request/withdraw')).toBe(true);
-});
-
-test('staff reject from the keyboard: reason, Tab to confirm, Escape keeps the quote', async ({ page }) => {
-  const state = await staff(page, [enabledStaffQuote]);
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/?tab=quotes');
-  const reject = page.getByRole('button', { name: 'Reject quote', exact: true });
-  await reject.focus(); await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Reject quote · Lake apartment', exact: true });
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  expect(state.writes).toHaveLength(0);
-  await reject.focus(); await page.keyboard.press('Enter');
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Reason for rejecting the quote', { exact: true }).focus();
-  await page.keyboard.type('Outside the service area');
-  await page.keyboard.press('Tab');
-  await expect(dialog.getByRole('button', { name: 'Confirm rejection', exact: true })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Quote rejected.', { exact: true })).toBeVisible();
-  expect(state.writes).toContainEqual(expect.objectContaining({ body: { reason: 'Outside the service area' } }));
-});
-
-test('reject dialog opens with the reason field focused, not the close button', async ({ page }) => {
-  await staff(page, [enabledStaffQuote]);
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/?tab=quotes');
-  const reject = page.getByRole('button', { name: 'Reject quote', exact: true });
-  await reject.focus(); await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Reject quote · Lake apartment', exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Reason for rejecting the quote', { exact: true })).toBeFocused();
-  await expect(dialog.getByRole('button', { name: 'Close dialog', exact: true })).not.toBeFocused();
 });
 
 test('the pending partner actions badge counts only partner-enabled Requested requests', async ({ page }) => {

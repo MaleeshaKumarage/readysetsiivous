@@ -160,6 +160,14 @@ public sealed class ManagerOperations(IShiftRepository shifts, IEmployeeReposito
     public async Task DeleteOccurrence(Guid id, Guid exceptionId, CancellationToken ct)
     { await Load(id, ct); await mediator.Send(new DeleteShiftOccurrenceExceptionCommand(id, exceptionId), ct); }
 
+    /// <summary>Cancels a visit added by hand, as the Work queue does for administrators. It can be restored later.</summary>
+    public async Task<ShiftOccurrenceDto> CancelVisit(Guid id, Guid visitId, ShiftOccurrenceExceptionStatus status, string reason, CancellationToken ct)
+    { await Load(id, ct); return await mediator.Send(new CancelManualVisitCommand(id, visitId, status, reason), ct); }
+
+    /// <summary>Each employee's visits per local day, for the Work queue's availability picker. Carries no prices or pay.</summary>
+    public Task<IReadOnlyList<EmployeeDaySchedule>> EmployeeSchedule(DateTime from, DateTime to, CancellationToken ct) =>
+        mediator.Send(new EmployeeScheduleQuery(from, to), ct);
+
     private async Task<Shift> Load(Guid id, CancellationToken ct)
     {
         var shift = await shifts.GetAsync(id, ct);

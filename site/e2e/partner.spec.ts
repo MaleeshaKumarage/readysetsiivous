@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chooseEmployeeSection } from './employee-section';
 import { setupAdminMocks } from './admin-helpers';
-import { viaManagerPage } from './partner-operations-page';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const branch = { id: 'branch-one', companyId: 'company-one', name: 'Lake apartment', street: 'Lake road 1', city: 'Tampere', isActive: true, roomCount: 2, bedCount: 3, priceNet: 70, vatRatePercent: 25.5, estimatedDurationMinutes: 120, pricingReady: true };
@@ -121,39 +120,4 @@ test('administrator prices a quote and offers work only to staff', async ({ page
   await page.getByRole('dialog').getByRole('button', { name: /^Send offer to Test Employee/ }).click();
   await expect.poll(() => writes.length).toBe(3);
   expect(writes[2]).toEqual({ path: `/requests/${request.id}/offer`, body: { version: 2, employeeId: 'employee', plannedStartLocal: `${request.fromDate}T10:15` } });
-});
-
-test('switching inline staff editors resets fields to the newly selected record', async ({ page }) => {
-  await setupAdminMocks(page); const writes: { path: string; body: any }[] = [];
-  await page.route(/\/api\/v1\/admin\/employees$/, route => route.fulfill({ headers, json: [] }));
-  await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({ headers, json: { items: [{ id: branch.companyId, name: 'Owner company', isActive: true, isPartnerEnabled: true }], total: 1 } }));
-  const secondBranch = { ...branch, id: 'branch-two', name: 'Forest apartment', street: 'Forest road 9', roomCount: 4 };
-  const secondRequest = { ...request, id: 'request-two', branchId: secondBranch.id, branchName: secondBranch.name, fromDate: '2026-12-10', toDate: '2026-12-11', notes: 'Forest instructions' };
-  await page.route(/\/api\/v1\/admin\/partner\//, route => {
-    const req = route.request(), path = new URL(req.url()).pathname.split('/partner')[1];
-    if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'GET') return route.fulfill({ headers, json: path === '/requests' ? [request, secondRequest] : path === '/branches' ? [branch, secondBranch] : [] });
-    writes.push({ path, body: req.postDataJSON() }); return route.fulfill({ headers, json: {} });
-  });
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/');
-  await page.getByRole('article', { name: 'Lake apartment request', exact: true }).getByRole('button', { name: 'Edit / reschedule request' }).click();
-  await page.getByLabel('From date', { exact: true }).fill('2026-12-05');
-  // Modal dialog blocks the page: close it (discarding the draft) before opening the other request.
-  await page.getByRole('dialog', { name: /^Edit \/ reschedule / }).getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('article', { name: 'Forest apartment request', exact: true }).getByRole('button', { name: 'Edit / reschedule request' }).click();
-  await expect(page.getByLabel('From date', { exact: true })).toHaveValue('2026-12-10');
-  await expect(page.getByLabel('Cleaning instructions')).toHaveValue('Forest instructions');
-  await page.getByRole('button', { name: 'Save request changes' }).click();
-  await expect(page.getByText('Request updated. Arrange a new employee offer.')).toBeVisible();
-  expect(writes[0]).toMatchObject({ path: '/requests/request-two', body: { fromDate: '2026-12-10', notes: 'Forest instructions' } });
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
-  await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Lake apartment · Owner company' }) }).getByRole('button', { name: 'Edit property' }).click();
-  await page.getByLabel('Property name', { exact: true }).fill('Unsaved lake edit');
-  await page.getByRole('dialog', { name: 'Edit property', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Forest apartment · Owner company' }) }).getByRole('button', { name: 'Edit property' }).click();
-  await expect(page.getByLabel('Property name', { exact: true })).toHaveValue('Forest apartment');
-  await expect(page.getByLabel('street', { exact: true })).toHaveValue('Forest road 9');
-  await page.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.getByText('Property saved.')).toBeVisible();
-  expect(writes[1]).toMatchObject({ path: '/branches/branch-two', body: { name: 'Forest apartment', street: 'Forest road 9', roomCount: 4 } });
 });

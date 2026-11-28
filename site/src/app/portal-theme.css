@@ -36,7 +36,7 @@
 }
 
 /* Every portal root: brand text font, brand ink on cream. */
-:is(.admin-shell, .manager-portal, .partner-portal, .employee-portal, .partner-staff) {
+:is(.admin-shell, .manager-portal, .partner-portal, .employee-portal) {
   font-family: var(--brand-font-text);
 }
 :is(.admin-shell, .manager-portal, .partner-portal, .employee-portal) :is(h1, h2, h3, h4) {

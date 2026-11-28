@@ -20,7 +20,7 @@ public sealed class WorkQueueReader(ITenantSession tenant, ITenantProfileReposit
     public async Task<WorkQueuePage> ReadAsync(WorkQueueQuery query, CancellationToken ct = default)
     {
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        var includeBookings = query.Source is "all" or "booking";
+        var includeBookings = query.IncludeBookings && (query.Source is "all" or "booking");
         var includePartners = query.Source is "all" or "partner";
         var includeShifts = query.Source is "all" or "shift";
         var assignee = query.Assignee;

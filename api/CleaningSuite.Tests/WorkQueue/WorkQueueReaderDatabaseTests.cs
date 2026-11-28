@@ -115,6 +115,31 @@ public class WorkQueueReaderDatabaseTests
     }
 
     [QualityCycleDatabaseFact]
+    public async Task Manager_queue_leaves_bookings_out_of_items_and_counts()
+    {
+        using var f = await Fixture.Create();
+        var lake = new Company { Name = "Lake Owners Oy", BusinessId = "WQ-" + Guid.NewGuid().ToString("N")[..8], IsActive = true, IsPartnerEnabled = true };
+        using (var db = f.Store.LightweightSession(f.Tenant))
+        {
+            db.Store(lake);
+            db.Store(new Booking { BookingNumber = "BK-3003", Customer = new Customer { Name = "Anna Virtanen" }, Status = Booking.StatusNew, StartUtc = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc), StartLocalDate = "2026-12-01", StartLocalTime = "10:00" });
+            db.Store(new PartnerCleaningRequest { ClientRequestId = Guid.NewGuid(), CompanyId = lake.Id, BranchId = Guid.NewGuid(), Status = PartnerCleaningRequest.StatusRequested, FromDate = new DateOnly(2026, 12, 3), ToDate = new DateOnly(2026, 12, 3) });
+            await db.SaveChangesAsync();
+        }
+
+        using var session = f.Session();
+        var reader = Reader(f, session);
+
+        var admin = await reader.ReadAsync(new WorkQueueQuery(WorkQueueViews.NeedsAction, "all", null, 0, 25));
+        Assert.Equal(2, admin.Total);
+        var manager = await reader.ReadAsync(new WorkQueueQuery(WorkQueueViews.NeedsAction, "all", null, 0, 25, IncludeBookings: false));
+        Assert.Equal("partner", Assert.Single(manager.Items).Source);
+        Assert.Equal(1, manager.Total); Assert.Equal(1, manager.Counts[WorkQueueViews.NeedsAction]);
+        var managerBookings = await reader.ReadAsync(new WorkQueueQuery(WorkQueueViews.NeedsAction, "booking", null, 0, 25, IncludeBookings: false));
+        Assert.Empty(managerBookings.Items); Assert.Equal(0, managerBookings.Total);
+    }
+
+    [QualityCycleDatabaseFact]
     public async Task All_sources_merge_on_local_time_and_a_huge_skip_returns_an_empty_page()
     {
         using var f = await Fixture.Create();

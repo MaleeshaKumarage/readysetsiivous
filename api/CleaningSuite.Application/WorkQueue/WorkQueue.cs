@@ -129,7 +129,8 @@ public static class WorkQueueRules
 }
 
 /// <summary>DateFrom/DateTo are inclusive tenant-local dates (yyyy-MM-dd). Assignee is an employee id; partner requests have no assignee and are left out when it is set.</summary>
-public record WorkQueueQuery(string View, string Source, string? Search, int Skip, int Take, string? DateFrom = null, string? DateTo = null, string? Assignee = null, bool UnassignedOnly = false) : IRequest<WorkQueuePage>;
+/// <param name="IncludeBookings">False for managers: public bookings are an administrator's work, so they are never read.</param>
+public record WorkQueueQuery(string View, string Source, string? Search, int Skip, int Take, string? DateFrom = null, string? DateTo = null, string? Assignee = null, bool UnassignedOnly = false, bool IncludeBookings = true) : IRequest<WorkQueuePage>;
 
 public record WorkQueueItem(
     string Source,

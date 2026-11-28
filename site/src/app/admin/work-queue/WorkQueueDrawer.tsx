@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { adminBookings, adminBranchVisits, adminShifts, type Booking, type Employee, type WorkQueueVisit } from '@/lib/adminApi';
-import { staffPartnerApi, type CleaningRequest } from '@/lib/partnerApi';
+import type { Booking, Employee, WorkQueueVisit } from '@/lib/adminApi';
+import type { CleaningRequest } from '@/lib/partnerApi';
+import type { WorkQueueApi } from '@/lib/workQueueApi';
+import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
 import { AssignCard, type Plan, type Slot } from './AssignCard';
 import { Info } from './Info';
 import {
@@ -13,6 +15,8 @@ const STATUS_MOVED = 1, STATUS_EXTRA = 4, STATUS_COMPANY_CANCELLED = 3, MODE_REP
 const CANCEL_LABEL: Record<string, string> = { shift: 'Cancel visit', booking: 'Cancel booking', request: 'Cancel request', quote: 'Reject quote' };
 
 export interface DrawerProps {
+  /** The role's API: an administrator's, or a manager's without bookings. */
+  wq: WorkQueueApi;
   row: Row;
   employees: Employee[];
   zone: string;
@@ -26,8 +30,10 @@ export interface DrawerProps {
 const errorText = (error: unknown) => error instanceof Error && error.message ? error.message : 'The change could not be saved. Refresh and try again.';
 
 /** The side panel for one queue item. Every action the item allows happens here. */
-export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail }: DrawerProps) {
-  const api = staffPartnerApi('admin');
+export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onFail }: DrawerProps) {
+  const api = wq.partner;
+  // Where assigned work shows. Managers have no Scheduler, so their messages name the employee's schedule.
+  const where = wq.scheduler?.name ?? "the employee's schedule";
   const p = row.payload;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -53,9 +59,9 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
   useEffect(() => {
     if (p.t !== 'booking') return;
     let live = true;
-    void adminBookings.detail(p.item.id).then(found => { if (live) setBooking(found ?? null); });
+    void (wq.bookings?.detail(p.item.id) ?? Promise.resolve(null)).then(found => { if (live) setBooking(found ?? null); });
     return () => { live = false; };
-  }, [p]);
+  }, [p, wq]);
 
   const run = async (work: () => Promise<string>) => {
     if (busy) return;
@@ -107,7 +113,7 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
     const extra = v.status === STATUS_EXTRA ? v.extraExceptionId ?? v.exceptionId : null;
     const startUtc = zonedToUtc(slot.day, slot.start ?? 0, zone);
     const endUtc = new Date(Date.parse(startUtc) + slot.len * 3_600_000).toISOString();
-    return adminShifts.saveOccurrenceException(v.shiftId, {
+    return wq.saveOccurrenceException(v.shiftId, {
       id: extra ?? v.exceptionId ?? null, originalStartUtc: extra ? null : v.originalStartUtc ?? v.startUtc,
       startUtc, endUtc, status: extra ? STATUS_EXTRA : STATUS_MOVED, reason: 'Planned from the Work queue', employeeId,
     });
@@ -118,24 +124,24 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
     const changed = !!plan && (slot.day !== plan.day || slot.start !== plan.start || slot.len !== plan.len);
     if (p.t === 'shift') {
       const v = p.item.visit;
-      if (!v) throw new Error('This visit cannot be assigned here. Open it in the Scheduler.');
+      if (!v) throw new Error(wq.scheduler ? 'This visit cannot be assigned here. Open it in the Scheduler.' : 'This visit cannot be assigned here. Refresh the queue and try again.');
       if (v.isBranchMain && v.extraExceptionId) {
         if (changed) await moveShift(v, slot, v.visitEmployeeId);
-        const result = await adminBranchVisits.setEmployee(v.shiftId, v.extraExceptionId, employeeId, v.offerRevision);
+        const result = await wq.setExtraVisitEmployee(v.shiftId, v.extraExceptionId, employeeId, v.offerRevision);
         if (!result.ok) throw new Error(result.message);
       } else if (changed) {
         await moveShift(v, slot, employeeId);
       } else {
         const extra = v.status === STATUS_EXTRA ? v.extraExceptionId ?? v.exceptionId : null;
-        await adminShifts.setVisitAssignees(v.shiftId, {
+        await wq.setVisitAssignees(v.shiftId, {
           originalStartUtc: extra ? null : v.originalStartUtc ?? v.startUtc, extraExceptionId: extra, mode: MODE_REPLACE, employeeIds: [employeeId],
           reason: 'Assigned from the Work queue', rosterVersion: v.rosterVersion, assignmentVersion: v.assignmentVersion, fromThisDate: false, preview: false,
         });
       }
-      return `${row.reference} is assigned to ${name} for ${whenOf(slot)} and now shows in the Scheduler.`;
+      return `${row.reference} is assigned to ${name} for ${whenOf(slot)} and now shows in ${where}.`;
     }
     if (p.t === 'booking') {
-      if (!await adminBookings.assign(p.item.id, employeeId)) throw new Error('The booking could not be assigned. Refresh and check its status.');
+      if (!wq.bookings || !await wq.bookings.assign(p.item.id, employeeId)) throw new Error('The booking could not be assigned. Refresh and check its status.');
       return `Booking ${p.item.reference} is assigned to ${name} for ${whenOf(slot)} and now shows in the Scheduler.`;
     }
     if (p.t === 'request') {
@@ -143,8 +149,8 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
       const planned = plan?.canMove && slot.start !== null ? `${slot.day}T${hh(slot.start)}` : undefined;
       const result = await api.offer(r, employeeId, planned);
       return result.status === 'Accepted'
-        ? `${name} accepts work automatically, so ${r.branchName} (${whenOf(slot)}) is accepted and now shows in the Scheduler.`
-        : `Offer for ${r.branchName}, ${whenOf(slot)}, sent to ${name}. It moves to the Scheduler when they accept.`;
+        ? `${name} accepts work automatically, so ${r.branchName} (${whenOf(slot)}) is accepted and now shows in ${where}.`
+        : `Offer for ${r.branchName}, ${whenOf(slot)}, sent to ${name}. It moves to ${where} when they accept.`;
     }
     if (p.t === 'change' && p.request) {
       await api.apply(p.change.id, p.request.version, reply.trim() || `Moved to ${whenOf(slot)}.`);
@@ -164,6 +170,7 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
   const savePrice = () => {
     if (p.t !== 'quote') return;
     if (!price || !duration || Number(price) < 0 || Number(duration) < 1) { setProblem('Enter the price and the estimated duration.'); return; }
+    if (vat === '' || Number(vat) < 0 || Number(vat) > 100) { setProblem('Enter a VAT rate from 0 to 100.'); return; }
     void run(async () => {
       await api.price(p.branch.id, { priceNet: Number(price), vatRatePercent: Number(vat), estimatedDurationMinutes: Number(duration) });
       return `${p.branch.name} is priced at €${Number(price).toFixed(2)} excl. VAT. The partner can now book cleaning there.`;
@@ -207,7 +214,7 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
   };
   const completeKey = () => { if (p.t === 'key') void run(async () => { await api.completeKeyRequest(p.key); return `The ${p.key.kind === 'Handover' ? 'key handover' : 'key pickup'} for ${row.customer} is completed.`; }); };
   const confirmBooking = () => { if (p.t === 'booking') void run(async () => {
-    if (!await adminBookings.confirm(p.item.id)) throw new Error('The booking could not be confirmed. Refresh and check its status.');
+    if (!wq.bookings || !await wq.bookings.confirm(p.item.id)) throw new Error('The booking could not be confirmed. Refresh and check its status.');
     return `Booking ${p.item.reference} is confirmed. Assign an employee next.`;
   }); };
   const saveEdit = () => {
@@ -225,15 +232,15 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
       if (p.t === 'request') { await api.cancel(p.request, reason.trim()); return `${p.request.branchName} is cancelled. The partner sees your reason.`; }
       if (p.t === 'quote') { await api.rejectQuote(p.branch, reason.trim()); return `The quote for ${p.branch.name} is rejected and the partner sees your reason.`; }
       if (p.t === 'booking') {
-        if (!await adminBookings.cancel(p.item.id)) throw new Error('The booking could not be cancelled. Refresh and check its status.');
+        if (!wq.bookings || !await wq.bookings.cancel(p.item.id)) throw new Error('The booking could not be cancelled. Refresh and check its status.');
         return `Booking ${p.item.reference} is cancelled.`;
       }
       if (p.t === 'shift' && p.item.visit) {
         const v = p.item.visit;
         const extra = v.status === STATUS_EXTRA ? v.extraExceptionId ?? v.exceptionId : null;
         const text = reason.trim() || 'Cancelled from the Work queue';
-        if (extra) await adminShifts.cancelVisit(v.shiftId, extra, { status: STATUS_COMPANY_CANCELLED, reason: text });
-        else await adminShifts.saveOccurrenceException(v.shiftId, { id: v.exceptionId, originalStartUtc: v.originalStartUtc ?? v.startUtc, startUtc: v.startUtc, endUtc: v.endUtc, status: STATUS_COMPANY_CANCELLED, reason: text });
+        if (extra) await wq.cancelVisit(v.shiftId, extra, { status: STATUS_COMPANY_CANCELLED, reason: text });
+        else await wq.saveOccurrenceException(v.shiftId, { id: v.exceptionId, originalStartUtc: v.originalStartUtc ?? v.startUtc, startUtc: v.startUtc, endUtc: v.endUtc, status: STATUS_COMPANY_CANCELLED, reason: text });
         return `${row.reference} on ${row.when} is cancelled.`;
       }
       throw new Error('This item cannot be cancelled here.');
@@ -248,7 +255,8 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
       ['Contact', booking ? `${booking.customer.phone} · ${booking.customer.email}` : 'Loading…'], ['Service', `${p.item.service ?? booking?.service.nameFi ?? 'Cleaning'}${p.item.durationMinutes ? `, ${p.item.durationMinutes} min` : ''}`]];
     if (p.t === 'request') { const q = p.request; return [['Customer', row.customer], ['Status', row.state], ['Window', windowText(q.fromDate, q.toDate)],
       ['Start', q.exactStartLocalTime ? q.exactStartLocalTime.slice(0, 5) : 'Any time in the window'], ['Duration', lenText(q.estimatedDurationMinutes / 60)],
-      ['Cleaning type', row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
+      // Deep cleaning is billed with a surcharge per visit, so staff see it before arranging the visit.
+      ['Cleaning type', q.cleaningType === 'Deep' ? `${row.cleanType ?? 'Deep clean'} · adds €${DEEP_SURCHARGE_EUR} excl. VAT` : row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
     if (p.t === 'quote') return [['Company', row.customer], ['Property', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
     if (p.t === 'change') return [['Company', row.customer], ['About', row.reference], ['Sent', row.when.replace('Sent ', '')],
       ...(p.request ? [['Visit now', `${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}${p.request.acceptedCleanerName ? ` with ${p.request.acceptedCleanerName}` : ''}`] as [string, string]] : [])];
@@ -260,9 +268,9 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
     ? `Asks to move the visit to ${p.change.proposedFromDate ? windowText(p.change.proposedFromDate, p.change.proposedToDate ?? p.change.proposedFromDate) : 'another time'}${p.change.proposedExactStartLocalTime ? ` at ${p.change.proposedExactStartLocalTime.slice(0, 5)}` : ''}.`
     : p.changeKind === 'cancel' ? 'Asks to cancel the visit.' : p.changeKind === 'instructions' ? 'Asks to change the cleaning instructions.' : 'Sent a message.';
   const changeHelp = p.t !== 'change' ? '' : p.changeKind === 'reschedule' ? 'Make the change below: the visit is already on the card at the requested days. Drag it to the time that suits, change the person if needed, then move it.'
-    : p.changeKind === 'cancel' ? 'Cancelling removes the visit from the Scheduler, tells the assignee and tells the partner.'
+    : p.changeKind === 'cancel' ? `Cancelling removes the visit from ${where}, tells the assignee and tells the partner.`
     : p.changeKind === 'instructions' ? 'Update the instructions below so the assignee sees the change on the visit.' : 'Your reply is shown to the partner and the message is resolved.';
-  const assignWords = p.t === 'request' ? { label: 'Offer to', verb: 'Send offer to', save: 'send the offer', help: 'The employee gets an offer to accept. Once accepted, it moves to the Scheduler; people with automatic acceptance take it straight away. ' }
+  const assignWords = p.t === 'request' ? { label: 'Offer to', verb: 'Send offer to', save: 'send the offer', help: `The employee gets an offer to accept. Once accepted, it moves to ${where}; people with automatic acceptance take it straight away. ` }
     : p.t === 'change' ? { label: 'Move the visit', verb: 'Move with', save: 'move it', help: '' }
     : p.t === 'key' ? { label: 'Staff member who collects or hands over the keys', verb: 'Assign to', save: 'assign', help: '' }
     : { label: 'Assignee', verb: 'Assign to', save: 'assign', help: '' };
@@ -298,7 +306,7 @@ export function WorkQueueDrawer({ row, employees, zone, onClose, onDone, onFail 
         {p.changeKind === 'reschedule' && !p.request && <p className="note">The visit this request is about could not be found. Reply to the partner instead.</p>}
       </>}
 
-      {plan && <AssignCard key={row.id} plan={plan} employees={employees} zone={zone} pickLabel={assignWords.label} help={cardHelp} verb={assignWords.verb}
+      {plan && <AssignCard key={row.id} wq={wq} plan={plan} employees={employees} zone={zone} pickLabel={assignWords.label} help={cardHelp} verb={assignWords.verb}
         autoAcceptNote={p.t === 'request'} preselect={p.t === 'request' ? p.request.offeredEmployeeId : p.t === 'change' ? employees.find(e => personName(e) === p.request?.acceptedCleanerName)?.id : null} original={original} saveWord={assignWords.save} busy={busy} onAssign={assign} />}
 
       {p.t === 'change' && p.changeKind !== 'message' && <div className="row"><button type="button" className="btn btn-ghost" disabled={busy} onClick={decline}>Decline the request</button></div>}

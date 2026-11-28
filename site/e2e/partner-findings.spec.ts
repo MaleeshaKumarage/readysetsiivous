@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseEmployeeSection } from './employee-section';
 import { OWNER_COMPANY, PartnerFlowBackend, openActor, prepareRolePage } from './partner-flow-backend';
-import { viaManagerPage } from './partner-operations-page';
 
 // Deep cleaning is visible to every role that books, staffs or does the visit.
 
@@ -12,30 +11,6 @@ function pricedBackend() {
   const branch = backend.addBranch({ name: 'Lake apartment', companyId: OWNER_COMPANY.id, priceNet: 85, estimatedDurationMinutes: 90 });
   return { backend, branch };
 }
-
-test('staff see Deep cleaning and the surcharge on a partner request', async ({ page, browser }, testInfo) => {
-  const { backend, branch } = pricedBackend();
-  const request = backend.seedRequest(branch, WINDOW);
-  request.cleaningType = 'Deep';
-  const staff = await openActor(browser, testInfo, backend, 'admin');
-  try {
-    await viaManagerPage(staff.page); await staff.page.goto('/manager/partner-requests/');
-    const card = staff.page.getByRole('article', { name: 'Lake apartment request', exact: true });
-    await expect(card.getByTestId('request-cleaning-type')).toHaveText('Deep cleaning · adds €15.00 excl. VAT');
-  } finally { await staff.context.close(); }
-  void page;
-});
-
-test('a Normal request says Normal cleaning and adds no surcharge', async ({ browser }, testInfo) => {
-  const { backend, branch } = pricedBackend();
-  backend.seedRequest(branch, WINDOW);
-  const staff = await openActor(browser, testInfo, backend, 'admin');
-  try {
-    await viaManagerPage(staff.page); await staff.page.goto('/manager/partner-requests/');
-    const card = staff.page.getByRole('article', { name: 'Lake apartment request', exact: true });
-    await expect(card.getByTestId('request-cleaning-type')).toHaveText('Normal cleaning');
-  } finally { await staff.context.close(); }
-});
 
 test('the employee sees Deep cleaning on the visit offer', async ({ page, browser }, testInfo) => {
   const { backend, branch } = pricedBackend();
@@ -50,23 +25,6 @@ test('the employee sees Deep cleaning on the visit offer', async ({ page, browse
     await expect(offer.getByTestId('offer-cleaning-type')).toHaveText('Deep cleaning');
   } finally { await cleaner.context.close(); }
   void page;
-});
-
-test('two employees with the same name are told apart by email in the staff Arrange dialog', async ({ browser }, testInfo) => {
-  const { backend, branch } = pricedBackend();
-  backend.seedRequest(branch, WINDOW);
-  const people = backend.people as Record<string, any>;
-  people['dup-cleaner'] = { id: 'dup-cleaner', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true, autoAcceptWork: false, keycloakUserId: 'kc-dup' };
-  try {
-    const staff = await openActor(browser, testInfo, backend, 'admin');
-    try {
-      await viaManagerPage(staff.page); await staff.page.goto('/manager/partner-requests/');
-      await staff.page.getByRole('article', { name: 'Lake apartment request', exact: true }).getByRole('button', { name: 'Arrange employee / time', exact: true }).click();
-      const select = staff.page.getByLabel('Employee', { exact: true });
-      await expect(select.locator('option', { hasText: 'Test Employee (employee@example.invalid)' })).toHaveCount(1);
-      await expect(select.locator('option', { hasText: 'Test Employee (dup-cleaner@example.invalid)' })).toHaveCount(1);
-    } finally { await staff.context.close(); }
-  } finally { delete people['dup-cleaner']; }
 });
 
 test('the owner request form explains how to book one exact time', async ({ page }) => {

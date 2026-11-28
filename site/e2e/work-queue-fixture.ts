@@ -4,7 +4,7 @@ import { setupAdminMocks } from './admin-helpers';
 // A Work queue shaped like the design canvas. Times are Europe/Helsinki, UTC+2 in January 2030.
 export const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,POST,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 
-const employee = (id: string, firstName: string, lastName: string, extra: Record<string, unknown> = {}) =>
+export const employee = (id: string, firstName: string, lastName: string, extra: Record<string, unknown> = {}) =>
   ({ id, firstName, lastName, email: `${id}@example.fi`, phone: '', role: 'employee', isActive: true, ...extra });
 export const EMPLOYEES = [
   employee('anna', 'Anna', 'Korhonen', { autoAcceptWork: true }), employee('ville', 'Ville', 'Rantanen'),
@@ -79,30 +79,45 @@ const BOOKED = [
   { id: 'bk-old', bookingNumber: 'B-0999', status: 'Confirmed', employeeId: 'jari', startUtc: '2030-01-16T06:00:00Z', endUtc: '2030-01-16T08:00:00Z', customer: { name: 'X' }, service: { nameFi: 'Kotisiivous', durationMinutes: 120 } },
 ];
 
-export type Saved = { method: string; path: string; body: any };
-export type WorkQueueState = { saved: Saved[]; fail: Set<string>; queueCalls: number; partnerDown: boolean; queueDown: boolean };
+export type Saved = { method: string; path: string; body: any; scope: 'admin' | 'manager' };
+export type WorkQueueState = { saved: Saved[]; fail: Set<string>; queueCalls: number; partnerDown: boolean; queueDown: boolean;
+  /** Every API call the page made, as "admin GET /work-queue" or "manager PUT /shifts/…", to check which routes a role uses. */
+  calls: string[] };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const clone = (value: unknown): any[] => JSON.parse(JSON.stringify(value));
 
-/** Mocks every endpoint the Work queue reads and writes. Writes are recorded and remove the item, as the server would. */
-export async function setupWorkQueue(page: Page, options: { empty?: boolean; many?: number } = {}) {
+/**
+ * Mocks every endpoint the Work queue reads and writes. Writes are recorded and remove the item, as the server would.
+ * With role 'manager' the page signs in as a tenant manager and the same data is served on /api/v1/manager/: the
+ * manager roster, the paged company list and the time zone, and never a booking.
+ */
+export async function setupWorkQueue(page: Page, options: { empty?: boolean; many?: number; role?: 'admin' | 'manager'; extraEmployees?: ReturnType<typeof employee>[] } = {}) {
+  const staff = [...EMPLOYEES, ...(options.extraEmployees ?? [])];
   await setupAdminMocks(page);
-  const state: WorkQueueState = { saved: [], fail: new Set(), queueCalls: 0, partnerDown: false, queueDown: false };
+  if (options.role === 'manager') {
+    await page.addInitScript(() => { (window as any).__MOCK_ROLES__ = ['manager']; });
+    await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['manager'] })],
+      employee: { id: 'manager-1', firstName: 'Mika', lastName: 'Manager', role: 'manager', isActive: true } } }));
+  }
+  const state: WorkQueueState = { saved: [], fail: new Set(), queueCalls: 0, partnerDown: false, queueDown: false, calls: [] };
   let shifts = options.empty ? [] : clone(SHIFTS), bookings = options.empty ? [] : clone(BOOKINGS);
   let requests = options.empty ? [] : clone(REQUESTS), changes = options.empty ? [] : clone(CHANGES), keys = options.empty ? [] : clone(KEYS);
   let branches = options.empty ? [] : clone(BRANCHES);
   let fee = 25;
   if (options.many) for (let i = 0; i < options.many; i++) shifts.push({ ...clone(SHIFTS[1]), id: `occ-many-${i}`, reference: `Extra visit ${String(i).padStart(2, '0')}`, customerName: `Customer ${String(i).padStart(2, '0')}`, scheduledLocal: `2030-02-${String(1 + (i % 27)).padStart(2, '0')} 10:00` });
 
-  await page.route(/\/api\/v1\/admin\//, async route => {
-    const req = route.request(); const url = new URL(req.url()); const path = url.pathname.replace('/api/v1/admin', '');
+  await page.route(/\/api\/v1\/(admin|manager)\//, async route => {
+    const req = route.request(); const url = new URL(req.url());
+    const scope = url.pathname.startsWith('/api/v1/manager/') ? 'manager' : 'admin';
+    const path = url.pathname.replace(/^\/api\/v1\/(admin|manager)/, '');
     const method = req.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    state.calls.push(`${scope} ${method} ${path}`);
     const json = (body: unknown, status = 200) => route.fulfill({ status, headers, json: body });
     if (method !== 'GET') {
       const body = req.postDataBuffer() && !req.headers()['content-type']?.includes('multipart') ? (() => { try { return req.postDataJSON(); } catch { return null; } })() : null;
-      state.saved.push({ method, path, body });
+      state.saved.push({ method, path, body, scope });
       for (const fail of state.fail) if (path.includes(fail)) return json({ detail: `Refused by the server: ${fail}.` }, 409);
     }
     if (method === 'GET') {
@@ -113,7 +128,11 @@ export async function setupWorkQueue(page: Page, options: { empty?: boolean; man
         const items = source === 'shift' ? shifts : source === 'booking' ? bookings : [];
         return json({ view: 'needs-action', source, items: items.slice(skip, skip + take), total: items.length, counts: { 'needs-action': items.length, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } });
       }
-      if (path === '/employees') return json(EMPLOYEES);
+      if (path === '/employees') return json(scope === 'manager'
+        // The manager roster: active work-role staff only, without e-mail or role.
+        ? staff.filter(e => e.isActive && e.role !== 'partner').map(({ email: _email, role: _role, ...rest }) => rest)
+        : staff);
+      if (path === '/time-zone') return json({ timeZoneId: 'Europe/Helsinki' });
       if (path === '/companies') return json({ items: COMPANIES, total: COMPANIES.length });
       if (path === '/tenant') return json({ companyName: 'ReadySetSiivous', timeZoneId: 'Europe/Helsinki' });
       if (path === '/shifts/employee-schedule') return json(SCHEDULE);

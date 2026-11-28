@@ -321,35 +321,6 @@ test('disabled company account cannot show a portal link or fetch company data',
   await page.goto('/partner/'); await expect(page.getByText('Access denied.', { exact: false })).toBeVisible(); expect(state.reads).toEqual(['/me', '/me']);
 });
 
-test('manager navigation loads partner operations through manager routes only and can price a quote', async ({ page }) => {
-  await setupAdminMocks(page); await page.addInitScript(() => { (window as unknown as { __MOCK_ROLES__: string[] }).__MOCK_ROLES__ = ['manager']; });
-  await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['manager'] })], employee: { id: 'manager', firstName: 'Tenant', lastName: 'Manager', role: 'manager', isActive: true } } }));
-  const adminCalls: string[] = [], managerReads: string[] = [], writes: Write[] = []; let requestLoads = 0;
-  let quotedBranch: Branch = { ...priced, pricingReady: false, quoteRequestedUtc: '2026-11-01T10:00:00Z' };
-  await page.route(/\/api\/v1\/admin\//, route => { adminCalls.push(route.request().url()); return route.fulfill({ status: 403, headers }); });
-  await page.route(/\/api\/v1\/manager\//, route => {
-    const req = route.request(), path = new URL(req.url()).pathname.split('/manager')[1]; if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'GET') {
-      managerReads.push(path);
-      if (path === '/partner/requests' && ++requestLoads === 1) return route.fulfill({ status: 503, headers, json: { detail: 'Partner requests temporarily unavailable.' } });
-      const json = path === '/companies' ? { items: [{ id: companyId, name: 'Owner company', isActive: true, isPartnerEnabled: true }], total: 1 } : path === '/employees' ? [{ id: 'employee', firstName: 'Test', lastName: 'Employee', isActive: true }] : path === '/time-zone' ? { timeZoneId: 'Europe/Helsinki' } : path === '/shifts' ? [] : path === '/partner/requests' ? [pending] : path === '/partner/branches' ? [quotedBranch] : path === '/partner/quotes' ? (quotedBranch.pricingReady ? [] : [quotedBranch]) : [];
-      return route.fulfill({ headers, json });
-    }
-    const body = req.postDataJSON() as Record<string, unknown>; writes.push({ path, method: req.method(), body }); quotedBranch = { ...quotedBranch, ...body, pricingReady: true }; return route.fulfill({ headers, json: quotedBranch });
-  });
-  await page.goto('/manager/'); const link = page.getByRole('link', { name: 'Partner requests', exact: true }); await expect(link).toHaveAttribute('href', '/manager/partner-requests/'); await link.click();
-  await expect(page.getByText('Partner requests temporarily unavailable.', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Refresh partner operations', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Partner operations', exact: true })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Lake apartment · Requested', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
-  await expect(page.getByText('Quote requested', { exact: true })).toHaveClass(/text-red-800/);
-  await page.getByRole('tab', { name: 'Quote requests', exact: true }).click(); await page.getByRole('button', { name: 'Set cleaning price', exact: true }).click(); await page.getByLabel('Fixed cleaning price excl. VAT (€)').fill('95'); await page.getByRole('button', { name: 'Save pricing', exact: true }).click(); await expect(page.getByText('Pricing saved.', { exact: true })).toBeVisible();
-  expect(writes).toEqual([{ path: `/partner/branches/${priced.id}/pricing`, method: 'PUT', body: { priceNet: 95, vatRatePercent: 25.5, estimatedDurationMinutes: 120 } }]);
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
-  await expect(page.getByText('Quote requested', { exact: true })).toHaveCount(0);
-  for (const path of ['/employees', '/companies', '/partner/requests', '/partner/quotes', '/partner/branches', '/partner/change-requests']) expect(managerReads).toContain(path);
-  expect(adminCalls).toEqual([]);
-});
-
 test('owner load failure is distinct from an empty company and explicit refresh recovers', async ({ page }) => {
   const state = await owner(page); let loads = 0;
   await page.route(/\/api\/v1\/partner\/branches$/, route => {

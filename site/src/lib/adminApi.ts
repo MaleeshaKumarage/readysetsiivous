@@ -708,7 +708,7 @@ export class VisitConflictError extends Error {
   constructor(message: string, public readonly conflicts: ShiftConflictDetail[]) { super(message); this.name = 'VisitConflictError'; }
 }
 
-async function occurrenceRequest<T>(path: string, method: 'PUT' | 'DELETE' | 'POST', body?: unknown): Promise<T> {
+export async function occurrenceRequest<T>(path: string, method: 'PUT' | 'DELETE' | 'POST', body?: unknown): Promise<T> {
   const response = await authorizedFetch(path, { method, cache: 'no-store',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   if (!response.ok) {
