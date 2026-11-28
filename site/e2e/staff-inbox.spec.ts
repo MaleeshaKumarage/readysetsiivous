@@ -46,7 +46,9 @@ test('opening a notification goes to the page it is about and marks it read', as
 
   await page.getByRole('button', { name: 'Notifications, 1 unread', exact: true }).click();
   await page.getByRole('dialog', { name: 'Notifications', exact: true }).getByRole('link', { name: /Employee accepted partner work/ }).click();
-  await expect(page).toHaveURL(/\/admin\/work-queue\/\?source=partner$/);
+  // The dev server builds the Work queue route on its first client navigation, which can take several seconds;
+  // allow the same 15 seconds the other navigation specs give.
+  await expect(page).toHaveURL(/\/admin\/work-queue\/\?source=partner$/, { timeout: 15000 });
   await expect.poll(() => state.read.has('a1')).toBe(true);
 });
 
