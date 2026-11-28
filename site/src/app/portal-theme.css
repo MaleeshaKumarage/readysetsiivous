@@ -44,7 +44,7 @@
 }
 .manager-portal { min-height: 100vh; min-height: 100dvh; background: var(--brand-cream); color: var(--brand-ink); }
 .manager-portal :is(a, button):focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }
-.manager-portal .manager-nav a { color: var(--brand-ink); font-weight: 600; }
+.manager-portal .manager-nav > a { color: var(--brand-ink); font-weight: 600; }
 .manager-portal .manager-signout { border-color: var(--brand-border-strong); background: var(--brand-white); color: var(--brand-ink); }
 .manager-portal .manager-signout:hover { background: var(--brand-gold-soft); }
 .manager-portal .manager-signin { background: var(--brand-navy); color: var(--brand-white); }

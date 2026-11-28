@@ -42,6 +42,9 @@ test('manager portal and its leads screen use the same brand theme as the office
   await expect(shell).toHaveCSS('background-color', CREAM);
   await expect(shell).toHaveCSS('color', NAVY);
   await expect(page.getByRole('button', { name: 'View lead' })).toHaveCSS('background-color', NAVY);
+  // The current portal in the switch stays readable: white text on the navy pill.
+  const current = page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Manager', exact: true });
+  await expect(current).toHaveCSS('color', 'rgb(255, 255, 255)');
   expect(await css(page.getByRole('heading', { name: 'Leads', exact: true }), 'font-family')).toContain('Outfit');
   await expectBrandType(page.getByRole('heading', { name: 'Tenant operations' }), page.getByRole('link', { name: 'Leads', exact: true }));
 });
