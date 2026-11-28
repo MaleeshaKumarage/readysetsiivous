@@ -110,7 +110,7 @@ public class CreateEmployeeHandler : IRequestHandler<CreateEmployeeCommand, Guid
         employee.DefaultHours = fields.DefaultHours;
         employee.Skills = fields.Skills ?? new List<string>();
         employee.ServiceAreas = fields.ServiceAreas ?? new List<string>();
-        employee.PayRate = fields.PayRate;
+        employee.SetPayRate(fields.PayRate, DateTime.UtcNow);
         employee.Certifications = fields.Certifications?.Select(c => new Certification { Name = c.Name, ExpiresAtUtc = c.ExpiresAtUtc }).ToList() ?? new List<Certification>();
         employee.Notes = fields.Notes;
         employee.UpdatedUtc = DateTime.UtcNow;

@@ -1,0 +1,218 @@
+using CleaningSuite.Application.Companies;
+using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Finance;
+using CleaningSuite.Application.Invoicing;
+using CleaningSuite.Application.QualityCycle;
+using CleaningSuite.Application.Shifts;
+using CleaningSuite.Application.Tenants;
+using CleaningSuite.Domain.Companies;
+using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Invoicing;
+using CleaningSuite.Domain.QualityCycle;
+using CleaningSuite.Domain.Shifts;
+using CleaningSuite.Domain.Tenants;
+using FluentValidation;
+using Moq;
+
+namespace CleaningSuite.Tests.Finance;
+
+public class FinanceLedgerServiceTests
+{
+    // Fridays in October 2026, 16:00–18:00 Helsinki: 13:00 UTC until the 25 Oct change to standard time, 14:00 UTC after it.
+    private static readonly int[] Fridays = [2, 9, 16, 23, 30];
+
+    [Fact]
+    public async Task Pay_is_scheduled_hours_times_profile_rate_whatever_time_was_actually_recorded()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("PerOccurrence", 80, 25.5m, new(2026, 10, 1))];
+        foreach (var day in Fridays) f.Done(day, f.Aino, actualMinutes: 30);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(Assert.Single(ledger.Companies).Branches);
+        Assert.Equal(5, branch.Visits.Count);
+        Assert.All(branch.Visits, v => { Assert.Equal(2, v.ScheduledHours); Assert.Equal(80, v.IncomeNet); });
+        var worker = Assert.Single(branch.Visits[0].Workers);
+        Assert.Equal(2, worker.PaidHours); Assert.Equal(16.5m, worker.Rate); Assert.Equal(33, worker.PayNet); Assert.Equal(8.25m, worker.PayVat);
+        Assert.Equal(400, branch.IncomeNet); Assert.Equal(165, branch.PayNet); Assert.Equal(235, branch.ProfitNet);
+        var person = Assert.Single(ledger.People);
+        Assert.Equal("Aino Korhonen", person.Name); Assert.Equal(10, person.Hours); Assert.Equal(165, person.PayNet); Assert.Equal(206.25m, person.ToPay);
+        Assert.Equal(400, ledger.IncomeNet); Assert.Equal(235, ledger.ProfitNet); Assert.Empty(ledger.Warnings);
+    }
+
+    [Fact]
+    public async Task Two_cleaners_on_one_visit_split_its_scheduled_hours_at_their_own_rates()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino); f.Done(2, f.Mika);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var visit = Assert.Single(Assert.Single(ledger.Companies[0].Branches).Visits, v => v.Workers.Count > 0);
+        Assert.Equal(2, visit.Workers.Count);
+        var aino = visit.Workers.Single(w => w.EmployeeId == f.Aino.Id); var mika = visit.Workers.Single(w => w.EmployeeId == f.Mika.Id);
+        Assert.Equal(1, aino.PaidHours); Assert.Equal(16.5m, aino.PayNet);
+        Assert.Equal(1, mika.PaidHours); Assert.Equal(15, mika.PayNet);
+        Assert.Equal(31.5m, ledger.PayNet);
+    }
+
+    [Fact]
+    public async Task Missing_pay_rate_is_flagged_and_never_counted_as_a_zero_rate()
+    {
+        var f = new Fixture();
+        f.Lea.PayRate = null;
+        f.Done(2, f.Lea); f.Done(9, f.Aino);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        var lea = branch.Visits.SelectMany(v => v.Workers).Single(w => w.EmployeeId == f.Lea.Id);
+        Assert.Null(lea.Rate); Assert.Null(lea.PayNet); Assert.Null(lea.PayVat);
+        Assert.Equal(1, branch.MissingRates); Assert.Equal(1, ledger.Companies[0].MissingRates);
+        Assert.Equal(1, ledger.People.Single(p => p.EmployeeId == f.Lea.Id).MissingRates);
+        var warning = Assert.Single(ledger.Warnings);
+        Assert.Equal(FinanceLedgerService.WarningMissingRate, warning.Kind); Assert.Equal(f.Lea.Id, warning.EmployeeId);
+        Assert.Equal(33, ledger.PayNet);
+    }
+
+    [Theory]
+    [InlineData(5, 150)]
+    [InlineData(4, 120)]
+    public async Task Monthly_fee_is_location_income_as_invoiced_and_visits_carry_no_income_of_their_own(int completed, decimal income)
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("Monthly", 150, 25.5m, new(2026, 10, 1))];
+        foreach (var day in Fridays.Take(completed)) f.Done(day, f.Sara);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(income, branch.IncomeNet);
+        Assert.Equal("Monthly", Assert.Single(branch.IncomeLines).PricingMode);
+        Assert.All(branch.Visits.Where(v => v.Completed), v => { Assert.True(v.InMonthlyFee); Assert.Null(v.IncomeNet); });
+        Assert.Equal(completed * 34m, branch.PayNet);
+        Assert.Equal(income - completed * 34m, branch.ProfitNet);
+    }
+
+    [Fact]
+    public async Task Pay_rate_change_applies_only_to_work_completed_after_it()
+    {
+        var f = new Fixture();
+        foreach (var day in Fridays) f.Done(day, f.Aino);
+        f.Aino.SetPayRate(20, new DateTime(2026, 10, 20, 0, 0, 0, DateTimeKind.Utc));
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var rates = ledger.People.Single().Lines.Select(l => l.Rate).ToArray();
+        Assert.Equal([16.5m, 16.5m, 16.5m, 20m, 20m], rates);
+        Assert.Equal(3 * 33 + 2 * 40, ledger.PayNet);
+    }
+
+    [Fact]
+    public async Task Pay_vat_comes_from_the_tenant_setting()
+    {
+        var f = new Fixture();
+        f.Profile.PayVatRatePercent = 0;
+        f.Done(2, f.Aino);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        Assert.Equal(0, ledger.PayVatRatePercent); Assert.Equal(0, ledger.PayVat); Assert.Equal(33, ledger.ToPay);
+    }
+
+    [Fact]
+    public async Task Visit_without_a_submitted_checklist_is_open_and_earns_and_pays_nothing()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("PerOccurrence", 80, 25.5m, new(2026, 10, 1))];
+        foreach (var day in Fridays.Take(4)) f.Done(day, f.Aino);
+        f.Forms.Add(new QualityCycleForm { ShiftId = f.Shift.Id, EmployeeId = f.Aino.Id, EmployeeName = "Aino", IsSubmitted = false,
+            ShiftOccurrenceUtc = Fixture.Start(30), StartedAtUtc = Fixture.Start(30) });
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(4, branch.CompletedVisits); Assert.Equal(1, branch.OpenVisits);
+        var open = branch.Visits.Single(v => !v.Completed);
+        Assert.Empty(open.Workers); Assert.Null(open.IncomeNet);
+        Assert.Equal(320, branch.IncomeNet); Assert.Equal(132, branch.PayNet);
+    }
+
+    [Fact]
+    public async Task Location_without_a_price_still_shows_pay_and_warns_that_income_is_missing()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [];
+        f.Done(2, f.Aino);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(0, branch.IncomeNet); Assert.Equal(33, branch.PayNet); Assert.Equal(-33, branch.ProfitNet);
+        Assert.Contains(ledger.Warnings, w => w.Kind == FinanceLedgerService.WarningMissingPrice && w.ShiftId == f.Shift.Id);
+    }
+
+    [Fact]
+    public async Task Work_on_a_deleted_shift_is_ignored()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino);
+        f.Forms[0].ShiftDeletedUtc = new DateTime(2026, 10, 5, 0, 0, 0, DateTimeKind.Utc);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        Assert.Empty(ledger.People); Assert.Equal(0, ledger.PayNet);
+    }
+
+    [Theory]
+    [InlineData(1999, 12)] [InlineData(2026, 0)] [InlineData(2026, 13)]
+    public async Task Month_outside_the_supported_range_is_rejected(int year, int month)
+    {
+        var f = new Fixture();
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.MonthAsync(year, month, default));
+    }
+
+    internal sealed class Fixture
+    {
+        public readonly Company Company = new() { Id = Guid.NewGuid(), Name = "Company A Oy" };
+        public readonly Branch Branch;
+        public readonly Shift Shift = new() { Id = Guid.NewGuid(), Name = "Weekly clean", IsActive = true, ValidFrom = new(2026, 10, 1),
+            CreatedUtc = new(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc),
+            Schedule = new() { Type = ShiftScheduleType.Weekly, WeeklyDay = DayOfWeek.Friday, WeeklyStart = TimeSpan.FromHours(16), WeeklyEnd = TimeSpan.FromHours(18) } };
+        public readonly ShiftBillingProfile Pricing = new() { Plans = [new("PerOccurrence", 80, 25.5m, new(2026, 10, 1))] };
+        public readonly TenantProfile Profile = new() { TimeZoneId = "Europe/Helsinki" };
+        public readonly Employee Aino = new() { Id = Guid.NewGuid(), FirstName = "Aino", LastName = "Korhonen", PayRate = 16.5m };
+        public readonly Employee Mika = new() { Id = Guid.NewGuid(), FirstName = "Mika", LastName = "Laine", PayRate = 15m };
+        public readonly Employee Sara = new() { Id = Guid.NewGuid(), FirstName = "Sara", LastName = "Niemi", PayRate = 17m };
+        public readonly Employee Lea = new() { Id = Guid.NewGuid(), FirstName = "Lea", LastName = "Mäki", PayRate = 16.5m };
+        public readonly List<QualityCycleForm> Forms = [];
+        public readonly FinanceLedgerService Service;
+
+        public static DateTime Start(int day) => new(2026, 10, day, day > 25 ? 14 : 13, 0, 0, DateTimeKind.Utc);
+
+        public void Done(int day, Employee employee, int actualMinutes = 120) => Forms.Add(new QualityCycleForm { ShiftId = Shift.Id,
+            EmployeeId = employee.Id, EmployeeName = employee.FirstName, IsSubmitted = true, ShiftOccurrenceUtc = Start(day),
+            StartedAtUtc = Start(day), EndedAtUtc = Start(day).AddMinutes(actualMinutes), SubmittedUtc = Start(day).AddMinutes(actualMinutes) });
+
+        public Fixture()
+        {
+            Branch = new Branch { Id = Guid.NewGuid(), CompanyId = Company.Id, Name = "Location A1" };
+            Shift.CompanyId = Company.Id; Shift.BranchId = Branch.Id; Pricing.Id = Shift.Id; Pricing.ShiftId = Shift.Id;
+            var shifts = new Mock<IShiftRepository>();
+            shifts.Setup(x => x.ListIncludingInactiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new List<Shift> { Shift });
+            shifts.Setup(x => x.ListOccurrenceExceptionsAsync(Shift.Id, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceException>());
+            shifts.Setup(x => x.ListAssignmentHistoryAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftAssignment>());
+            shifts.Setup(x => x.ListOccurrenceAssignmentsAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceAssignment>());
+            var billing = new Mock<IShiftBillingRepository>(); billing.Setup(x => x.GetAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(() => Pricing);
+            var companies = new Mock<ICompanyRepository>(); companies.Setup(x => x.GetAsync(Company.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Company);
+            var branches = new Mock<IBranchRepository>(); branches.Setup(x => x.GetAsync(Branch.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Branch);
+            var forms = new Mock<IQualityCycleRepository>();
+            forms.Setup(x => x.ListFormsAsync(Shift.Id, It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => Forms);
+            var employees = new Mock<IEmployeeRepository>(); employees.Setup(x => x.ListAsync(true, It.IsAny<CancellationToken>())).ReturnsAsync(() => new List<Employee> { Aino, Mika, Sara, Lea });
+            var profiles = new Mock<ITenantProfileRepository>(); profiles.Setup(x => x.GetAsync("test", It.IsAny<CancellationToken>())).ReturnsAsync(Profile);
+            var tenant = new Mock<ITenantContext>(); tenant.SetupGet(x => x.TenantId).Returns("test");
+            Service = new(shifts.Object, billing.Object, companies.Object, branches.Object, forms.Object, employees.Object, profiles.Object, tenant.Object);
+        }
+    }
+}
