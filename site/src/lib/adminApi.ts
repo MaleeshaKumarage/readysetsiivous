@@ -113,6 +113,13 @@ export async function adminGet<T>(path: string, useCache = true): Promise<T | nu
   }
 }
 
+/** A list read: like adminGet, but a response that is not a list counts as a failed read, so a page shows its
+ *  "could not load" state instead of crashing on an unexpected shape. */
+export async function adminGetList<T>(path: string, useCache = true): Promise<T[] | null> {
+  const data = await adminGet<unknown>(path, useCache);
+  return Array.isArray(data) ? (data as T[]) : null;
+}
+
 export async function adminSend(
   path: string,
   method: 'POST' | 'PUT' | 'DELETE',
@@ -269,7 +276,7 @@ export const adminWorkQueue = {
 };
 
 export const adminBookings = {
-  list: (query = '') => adminGet<Booking[]>(`/api/v1/admin/bookings${query}`),
+  list: (query = '') => adminGetList<Booking>(`/api/v1/admin/bookings${query}`),
   detail: (id: string) => adminGet<Booking>(`/api/v1/admin/bookings/${id}`, false),
   confirm: (id: string) => adminSend(`/api/v1/admin/bookings/${id}/confirm`, 'POST', {}),
   cancel: (id: string) => adminSend(`/api/v1/admin/bookings/${id}/cancel`, 'POST', {}),
@@ -278,7 +285,7 @@ export const adminBookings = {
     adminSend(`/api/v1/admin/bookings/${id}/assign`, 'POST', { employeeId }),
   unassign: (id: string) => adminSend(`/api/v1/admin/bookings/${id}/unassign`, 'POST'),
   schedule: (date: string, employeeId: string) =>
-    adminGet<Booking[]>(`/api/v1/admin/schedule?date=${encodeURIComponent(date)}&employeeId=${encodeURIComponent(employeeId)}`, false),
+    adminGetList<Booking>(`/api/v1/admin/schedule?date=${encodeURIComponent(date)}&employeeId=${encodeURIComponent(employeeId)}`, false),
 };
 
 export interface ServiceFields {
@@ -299,7 +306,7 @@ export interface ServiceFields {
 
 export const adminServices = {
   list: (includeInactive = false) =>
-    adminGet<{ id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number }[]>(
+    adminGetList<{ id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number }>(
       `/api/v1/admin/services?includeInactive=${includeInactive}`
     ),
   create: (fields: ServiceFields): Promise<AdminSendResult> => adminSendResult('/api/v1/admin/services', 'POST', { fields }),
@@ -323,8 +330,8 @@ export const adminServices = {
 };
 
 export const adminInvoices = {
-  list: () => adminGet<Invoice[]>('/api/v1/admin/invoices'),
-  listForCustomer: (companyId: string) => adminGet<Invoice[]>(`/api/v1/admin/invoices?companyId=${encodeURIComponent(companyId)}`, false),
+  list: () => adminGetList<Invoice>('/api/v1/admin/invoices'),
+  listForCustomer: (companyId: string) => adminGetList<Invoice>(`/api/v1/admin/invoices?companyId=${encodeURIComponent(companyId)}`, false),
   create: (bookingId: string) => adminSend('/api/v1/admin/invoices', 'POST', { bookingId }),
   markPaid: (id: string) =>
     adminSend(`/api/v1/admin/invoices/${id}/mark-paid`, 'POST', { paidAtUtc: new Date().toISOString() }),
@@ -358,7 +365,7 @@ async function employeeMutation(path: string, body?: unknown): Promise<boolean> 
 }
 
 export const adminEmployees = {
-  list: (includeInactive = false) => adminGet<Employee[]>(`/api/v1/admin/employees${includeInactive ? '?includeInactive=true' : ''}`, false),
+  list: (includeInactive = false) => adminGetList<Employee>(`/api/v1/admin/employees${includeInactive ? '?includeInactive=true' : ''}`, false),
   create: (fields: EmployeeFields) => employeeMutation('/api/v1/admin/employees', { fields }),
   reactivate: (id: string) => employeeMutation(`/api/v1/admin/employees/${id}/reactivate`),
   update: (id: string, fields: EmployeeFields, isActive: boolean): Promise<AdminSendResult> =>
@@ -412,8 +419,8 @@ async function agreementCreateError(response: Response): Promise<string> {
 }
 
 export const adminAgreements = {
-  list: () => adminGet<AgreementListItem[]>('/api/v1/admin/agreements'),
-  listForCustomer: (companyId: string) => adminGet<AgreementListItem[]>(`/api/v1/admin/agreements?companyId=${encodeURIComponent(companyId)}`, false),
+  list: () => adminGetList<AgreementListItem>('/api/v1/admin/agreements'),
+  listForCustomer: (companyId: string) => adminGetList<AgreementListItem>(`/api/v1/admin/agreements?companyId=${encodeURIComponent(companyId)}`, false),
   get: (id: string) => adminGet<AgreementDetail>(`/api/v1/admin/agreements/${id}`),
   create: async (title: string, companyId: string, pdf: File, signers: { name: string; email: string }[]):
     Promise<{ ok: true; data: AgreementDetail } | { ok: false; error: string }> => {
@@ -440,7 +447,11 @@ export const adminAgreements = {
   activate: (id: string) => adminSend(`/api/v1/admin/agreements/${id}/activate`, 'POST'),
   deactivate: (id: string) => adminSend(`/api/v1/admin/agreements/${id}/deactivate`, 'POST'),
   deleteInactive: (id: string, confirmSigned = false) => adminDelete(`/api/v1/admin/agreements/${id}${confirmSigned ? '?confirmSigned=true' : ''}`),
-  legacyRepairPreview: () => adminGet<LegacyAgreementRepairPreview>('/api/v1/admin/agreements/legacy-repairs'),
+  // A preview without both lists counts as a failed read, so the page reports it instead of crashing.
+  legacyRepairPreview: async () => {
+    const preview = await adminGet<LegacyAgreementRepairPreview>('/api/v1/admin/agreements/legacy-repairs');
+    return preview && Array.isArray(preview.agreements) && Array.isArray(preview.companies) ? preview : null;
+  },
   repairLegacyCompany: async (agreementId: string, companyId: string, expectedVersion: string): Promise<{ ok: boolean; error?: string }> => {
     const response = await authorizedFetch(`/api/v1/admin/agreements/${agreementId}/repair-company`, {
       method: 'POST', body: JSON.stringify({ companyId, expectedVersion }),
@@ -771,9 +782,9 @@ export const adminShifts = {
     if (branchId) query.set('branchId', branchId);
     if (includeInactive) query.set('includeInactive', 'true');
     const suffix = query.toString();
-    return adminGet<Shift[]>(`/api/v1/admin/shifts${suffix ? `?${suffix}` : ''}`);
+    return adminGetList<Shift>(`/api/v1/admin/shifts${suffix ? `?${suffix}` : ''}`);
   },
-  listForCustomer: (companyId: string) => adminGet<Shift[]>(`/api/v1/admin/shifts?companyId=${encodeURIComponent(companyId)}&includeInactive=true`, false),
+  listForCustomer: (companyId: string) => adminGetList<Shift>(`/api/v1/admin/shifts?companyId=${encodeURIComponent(companyId)}&includeInactive=true`, false),
   // `fresh` bypasses the response cache, for a shift the admin is about to act on.
   get: (id: string, fresh = false) => adminGet<Shift>(`/api/v1/admin/shifts/${id}`, !fresh),
   create: (fields: unknown) => adminSendJsonResult<Shift>('/api/v1/admin/shifts', 'POST', fields),
@@ -786,9 +797,9 @@ export const adminShifts = {
   assignmentCounts: shiftAssignmentCounts,
   assigneeNames: shiftAssigneeNames,
   employeeSchedule: (fromDate: string, toDate: string) =>
-    adminGet<EmployeeDaySchedule[]>(`/api/v1/admin/shifts/employee-schedule?from=${fromDate}T00:00:00Z&to=${toDate}T00:00:00Z`, false),
+    adminGetList<EmployeeDaySchedule>(`/api/v1/admin/shifts/employee-schedule?from=${fromDate}T00:00:00Z&to=${toDate}T00:00:00Z`, false),
   overlapAudit: (fromDate: string, toDate: string) =>
-    adminGet<OverlapFinding[]>(`/api/v1/admin/shifts/overlap-audit?from=${fromDate}T00:00:00Z&to=${toDate}T00:00:00Z`, false),
+    adminGetList<OverlapFinding>(`/api/v1/admin/shifts/overlap-audit?from=${fromDate}T00:00:00Z&to=${toDate}T00:00:00Z`, false),
   assignments: (id: string) =>
     shiftAssignmentRequest<ShiftAssignment[]>(`/api/v1/admin/shifts/${id}/assignments`),
   assign: (id: string, employeeId: string) =>
@@ -796,7 +807,7 @@ export const adminShifts = {
   unassign: (id: string, employeeId: string) =>
     shiftAssignmentRequest<void>(`/api/v1/admin/shifts/${id}/assignments/${employeeId}`, 'DELETE'),
   occurrences: (id: string, fromUtc: string, toUtc: string) =>
-    adminGet<ShiftOccurrence[]>(
+    adminGetList<ShiftOccurrence>(
       `/api/v1/admin/shifts/${id}/occurrences?from=${encodeURIComponent(fromUtc)}&to=${encodeURIComponent(toUtc)}`
     ),
   setVisitAssignees: (id: string, fields: VisitAssigneesInput) =>

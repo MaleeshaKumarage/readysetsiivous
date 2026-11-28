@@ -877,7 +877,7 @@ export default function ShiftsAdminPage() {
                         const label = `${pr.completed} of ${pr.total} visits completed, ${pr.ongoing} ongoing, ${pr.scheduled} scheduled${pr.cancelled ? `, ${pr.cancelled} cancelled` : ''}`;
                         return (
                           <Group gap="xs" wrap="nowrap" className="group relative" tabIndex={0} role="img" aria-label={label}>
-                            <div style={{ width: 44, height: 44, borderRadius: 999, background: pr.total ? `conic-gradient(var(--mantine-color-accent-9, #0a1741) 0 ${doneDeg}deg, #c9a340 ${doneDeg}deg ${ongoingDeg}deg, #c6cee3 ${ongoingDeg}deg 360deg)` : '#e4e8f2', position: 'relative', flex: '0 0 44px' }}>
+                            <div style={{ width: 44, height: 44, borderRadius: 999, background: pr.total ? `conic-gradient(var(--brand-navy) 0 ${doneDeg}deg, #c9a340 ${doneDeg}deg ${ongoingDeg}deg, #c6cee3 ${ongoingDeg}deg 360deg)` : '#e4e8f2', position: 'relative', flex: '0 0 44px' }}>
                               <div style={{ position: 'absolute', inset: 8, borderRadius: 999, background: 'white' }} />
                             </div>
                             <div className="hidden group-hover:block group-focus:block absolute bottom-full left-0 z-10 mb-2 rounded-lg bg-accent-950 px-3 py-2 text-sm text-white shadow-lg whitespace-nowrap">

@@ -1,5 +1,6 @@
 'use client';
 import '@mantine/core/styles.css';
 import { MantineProvider } from '@mantine/core';
+import { adminTheme } from '@/lib/adminTheme';
 import { ManagerLeadsWorkspace } from '@/components/leads/ManagerLeadsWorkspace';
-export default function ManagerLeadsPage() { return <MantineProvider forceColorScheme="light"><ManagerLeadsWorkspace /></MantineProvider>; }
+export default function ManagerLeadsPage() { return <MantineProvider theme={adminTheme} forceColorScheme="light"><ManagerLeadsWorkspace /></MantineProvider>; }

@@ -11,7 +11,7 @@ type CompanyHours = { companyId: string; customerName: string; scheduledHours: n
 type Person = { employeeId: string; name: string; scheduledHours: number; companies: CompanyHours[] };
 type Week = { weekStart: string; fullTimeHours: number; employees: Person[] };
 
-const COLORS = ['#0b1a3a', '#c9a24a', '#4f46e5', '#0891b2', '#db2777', '#65a30d', '#94a3b8'];
+const COLORS = ['#14214d', '#c9a24a', '#5b6aa6', '#0891b2', '#db2777', '#65a30d', '#94a3b8'];
 
 function shiftWeek(weekStart: string, days: number) {
   const [y, m, d] = weekStart.split('-').map(Number);
@@ -43,7 +43,7 @@ function Donut({ name, companies, total, full }: { name: string; companies: Comp
   return <Stack gap={4} align="center">
     <div role="img" aria-label={`${name}: ${total.toFixed(1)} of ${full} scheduled hours, ${companies.map(c => `${c.customerName} ${c.scheduledHours.toFixed(1)}`).join(', ') || 'no visits'}`} style={{ position: 'relative', width: 120, height: 120 }}>
       <AgCharts options={options} />
-      <Text fw={700} size="md" c="#0b1a3a" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>{total.toFixed(1)}</Text>
+      <Text fw={700} size="md" c="brand.7" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>{total.toFixed(1)}</Text>
     </div>
     <Text size="sm" fw={600} ta="center">{name}</Text>
     <Text size="xs" c={over ? 'orange' : 'dimmed'} ta="center">{total.toFixed(1)} of {full} h{over ? ' · over' : ''}</Text>
