@@ -180,7 +180,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const navigationContent = (<>
     <Link href="/admin/" onClick={close} className="admin-brand">
       <Image src="/brand/readyset-logomark.png" alt="" width={32} height={32} />
-      <Text fw={700}>ReadySet<Text component="span" c="indigo" fw={700}>Siivous</Text></Text>
+      <Text fw={700}>ReadySet<Text component="span" c="gold.8" fw={700}>Siivous</Text></Text>
     </Link>
     <Box className="admin-nav-scroll" style={{ flexGrow: 1 }}>
       <Stack gap="md">

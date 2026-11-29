@@ -154,6 +154,11 @@ export class PartnerFlowBackend {
     if (method === 'GET' && path === 'admin/tenant') return { companyName: 'ReadySetSiivous', timeZoneId: TENANT_TIME_ZONE };
     if (method === 'GET' && path === 'admin/employees') return Object.values(this.people).map(person => ({ ...person, autoAcceptWork: this.effectiveAutoAccept(person), email: `${person.id}@example.invalid`, phone: '' }));
     if (method === 'GET' && (path === 'admin/companies' || path === 'manager/companies')) return { items: this.companies, total: this.companies.length };
+    // The Work queue: partner work comes from the partner routes; this flow has no unassigned company visits or bookings.
+    if (method === 'GET' && (path === 'admin/work-queue' || path === 'manager/work-queue'))
+      return { view: 'needs-action', source: 'all', items: [], total: 0, counts: { 'needs-action': 0, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } };
+    if (method === 'GET' && (path === 'admin/shifts/employee-schedule' || path === 'manager/shifts/employee-schedule')) return [];
+    if (method === 'GET' && (path === 'admin/bookings' || path === 'manager/time-zone')) return path === 'manager/time-zone' ? { timeZoneId: TENANT_TIME_ZONE } : [];
     if (method === 'GET' && path === 'manager/employees') return Object.values(this.people).map(person => ({ ...person, autoAcceptWork: this.effectiveAutoAccept(person), phone: '' }));
 
     if (path.startsWith('partner/')) return this.partnerRoute(actor, method, path.slice('partner/'.length), body);

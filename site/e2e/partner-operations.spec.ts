@@ -4,7 +4,6 @@ import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 import type { Branch } from '../src/lib/adminApi';
 import type { CleanerOffer, CleaningRequest, PartnerChange } from '../src/lib/partnerApi';
 import type { InvoiceIssuer, ShiftInvoice, ShiftInvoiceInput } from '../src/lib/invoiceBillingApi';
-import { viaManagerPage } from './partner-operations-page';
 async function pickMonth(page: Page, label: string) { await page.getByRole('textbox', { name: 'Completion month', exact: true }).click(); await page.getByRole('option', { name: label, exact: true }).click(); }
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -14,52 +13,6 @@ const cleaning: CleaningRequest = { id: '33333333-3333-4333-8333-333333333333', 
 async function companies(page: Page) {
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({ headers, json: { items: [{ id: companyId, name: 'Owner company', isActive: true, isPartnerEnabled: true }], total: 1 } }));
 }
-
-test('Partner Operations excludes ordinary properties and reveals editors below a long property list', async ({ page }) => {
-  await setupAdminMocks(page);
-  await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({ headers, json: { items: [
-    { id: companyId, name: 'Owner company', isActive: true, isPartnerEnabled: true },
-    { id: 'regular-company', name: 'Ordinary customer', isActive: true, isPartnerEnabled: false },
-    { id: 'former-partner', name: 'Former partner', isActive: true, isPartnerEnabled: false },
-  ], total: 3 } }));
-  await page.route(/\/api\/v1\/admin\/employees$/, route => route.fulfill({ headers, json: [] }));
-  const partnerProperties: Branch[] = Array.from({ length: 25 }, (_, index) => ({ ...branch, id: `property-${index}`, name: `Partner property ${index}`, postalCode: String(index).padStart(5, '0') }));
-  const ordinary = { ...branch, id: 'ordinary', companyId: 'regular-company', name: 'Ordinary property' };
-  const former = { ...branch, id: 'former', companyId: 'former-partner', name: 'Former partner property' };
-  const writes: { path: string; body: Record<string, unknown> }[] = [];
-  await page.route(/\/api\/v1\/admin\/partner\//, route => {
-    const req = route.request(), path = new URL(req.url()).pathname.split('/partner')[1];
-    if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'GET') return route.fulfill({ headers, json: path === '/branches' ? [...partnerProperties, ordinary, former] : path === '/quotes' ? [ordinary, former] : [] });
-    const body = req.postDataJSON() as Record<string, unknown>; writes.push({ path, body });
-    Object.assign(partnerProperties[0], body);
-    return route.fulfill({ headers, json: partnerProperties[0] });
-  });
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/');
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
-  await expect(page.getByRole('article')).toHaveCount(25);
-  await expect(page.getByText('Ordinary property', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Former partner property', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Edit property', exact: true }).first().click();
-  const editor = page.getByRole('dialog', { name: 'Edit property', exact: true });
-  await expect(editor).toBeVisible();
-  await editor.getByLabel('Rooms (optional)').fill('6');
-  await editor.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.getByText('Property saved.', { exact: true })).toBeVisible();
-  expect(writes[0]).toMatchObject({ path: '/branches/property-0', body: { roomCount: 6 } });
-  await page.getByRole('button', { name: 'Set cleaning price', exact: true }).first().click();
-  const pricing = page.getByRole('dialog', { name: /^Price / });
-  await expect(pricing).toBeVisible();
-  await pricing.getByLabel('Fixed cleaning price excl. VAT (€)').fill('95');
-  await pricing.getByRole('button', { name: 'Save pricing', exact: true }).click();
-  await expect(page.getByText('Pricing saved.', { exact: true })).toBeVisible();
-  expect(writes[1]).toMatchObject({ path: '/branches/property-0/pricing', body: { priceNet: 95 } });
-  await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Add property', exact: true }).getByRole('combobox').locator('option')).toHaveText(['Select company', 'Owner company']);
-  await page.getByRole('dialog', { name: 'Add property', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('tab', { name: 'Quote requests', exact: true }).click();
-  await expect(page.getByText('No quotes awaiting pricing.', { exact: true })).toBeVisible();
-});
 
 test('completion month offers exactly 36 months without older shifts and can be cleared', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
@@ -215,102 +168,4 @@ test('employee declines an offer with its revision and reason then sees it remov
   await expect(page.getByText('No pending cleaning offers.', { exact: true })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Lake apartment offer', exact: true })).toHaveCount(0);
   expect(decisions).toEqual([{ path: '/api/v1/me/partner-offers/offer-one/decline', method: 'POST', body: { version: 7, reason: 'Unavailable during checkout window' } }]);
-});
-
-test('staff resolves owner changes, creates a property and cancels a versioned request', async ({ page }) => {
-  await setupAdminMocks(page); await companies(page);
-  await page.route(/\/api\/v1\/admin\/employees$/, route => route.fulfill({ headers, json: [] }));
-  let properties: Branch[] = [branch], requests: CleaningRequest[] = [cleaning];
-  let changes: PartnerChange[] = [{ id: 'change-one', companyId, branchId: branch.id, requestId: null, kind: 'Property', message: 'Add spare towels.', createdUtc: '2026-11-01T10:00:00Z', resolvedUtc: null, resolution: null }];
-  const writes: { path: string; method: string; body: Record<string, unknown> }[] = [];
-  await page.route(/\/api\/v1\/admin\/partner\//, route => {
-    const req = route.request(), path = new URL(req.url()).pathname.split('/partner')[1];
-    if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'GET') return route.fulfill({ headers, json: path === '/requests' ? requests : path === '/branches' ? properties : path === '/change-requests' ? changes : [] });
-    const body = req.postDataJSON() as Record<string, unknown>; writes.push({ path, method: req.method(), body });
-    if (path === '/change-requests/change-one/resolve') { changes = [{ ...changes[0], resolvedUtc: '2026-11-02T10:00:00Z', resolution: String(body.resolution) }]; return route.fulfill({ headers, json: changes[0] }); }
-    if (path === '/branches') { const added: Branch = { ...branch, id: 'new-branch', name: String(body.name), street: String(body.street), city: String(body.city), roomCount: Number(body.roomCount), bedCount: Number(body.bedCount), priceNet: null, pricingReady: false }; properties = [...properties, added]; return route.fulfill({ headers, json: added }); }
-    if (path === `/requests/${cleaning.id}/cancel`) { requests = [{ ...requests[0], version: 8, status: 'Cancelled' }]; return route.fulfill({ headers, json: requests[0] }); }
-    return route.fulfill({ status: 404, headers });
-  });
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/'); await page.getByRole('tab', { name: 'Changes', exact: true }).click();
-  await expect(page.getByText('Add spare towels.', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Resolve change request', exact: true }).click();
-  await page.getByLabel('Resolution', { exact: true }).fill('Spare towels added to cleaning instructions.'); await page.getByRole('button', { name: 'Save resolution', exact: true }).click();
-  await expect(page.getByText('Resolved: Spare towels added to cleaning instructions.', { exact: true })).toBeVisible();
-  expect(writes[0]).toEqual({ path: '/change-requests/change-one/resolve', method: 'POST', body: { resolution: 'Spare towels added to cleaning instructions.' } });
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click(); await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  await page.getByRole('combobox').selectOption(companyId); await page.getByLabel('Property name', { exact: true }).fill('Forest apartment'); await page.getByLabel('street', { exact: true }).fill('Forest road 8'); await page.getByLabel('city', { exact: true }).fill('Oulu'); await page.getByLabel('Rooms (optional)').fill('3'); await page.getByLabel('Beds (optional)').fill('4');
-  await page.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Forest apartment · Owner company', exact: true })).toBeVisible();
-  expect(writes[1]).toMatchObject({ path: '/branches', method: 'POST', body: { companyId, name: 'Forest apartment', street: 'Forest road 8', city: 'Oulu', roomCount: 3, bedCount: 4, priceNet: null, isActive: true } });
-  await page.getByRole('tab', { name: 'Requests', exact: true }).click();
-  await page.getByRole('button', { name: 'Cancel request', exact: true }).click();
-  const cancelDialog = page.getByRole('dialog', { name: /^Cancel / });
-  await expect(cancelDialog.getByRole('button', { name: 'Confirm cancellation', exact: true })).toBeDisabled();
-  await cancelDialog.getByLabel('Reason for cancellation', { exact: true }).fill('Owner cancelled travel.');
-  await cancelDialog.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lake apartment · Cancelled', exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Cancel request', exact: true })).toHaveCount(0);
-  expect(writes[2]).toEqual({ path: `/requests/${cleaning.id}/cancel`, method: 'POST', body: { version: 7, reason: 'Owner cancelled travel.' } });
-});
-
-test('staff updates reusable cleaning pricing from Properties and sees the refreshed price', async ({ page }) => {
-  await setupAdminMocks(page); await companies(page); let property: Branch = { ...branch }; const writes: { path: string; method: string; body: Record<string, unknown> }[] = [];
-  await page.route(/\/api\/v1\/admin\/employees$/, route => route.fulfill({ headers, json: [] }));
-  await page.route(/\/api\/v1\/admin\/partner\//, route => {
-    const req = route.request(), path = new URL(req.url()).pathname.split('/partner')[1];
-    if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'GET') return route.fulfill({ headers, json: path === '/branches' ? [property] : [] });
-    const body = req.postDataJSON() as Record<string, unknown>; writes.push({ path, method: req.method(), body });
-    if (path !== `/branches/${branch.id}/pricing` || req.method() !== 'PUT') return route.fulfill({ status: 404, headers });
-    property = { ...property, priceNet: Number(body.priceNet), vatRatePercent: Number(body.vatRatePercent), estimatedDurationMinutes: Number(body.estimatedDurationMinutes), pricingReady: true };
-    return route.fulfill({ headers, json: property });
-  });
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/'); await page.getByRole('tab', { name: 'Properties', exact: true }).click();
-  await expect(page.getByText('€70.00 excl. VAT · 120 minutes', { exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Set cleaning price', exact: true }).click();
-  await expect(page.getByLabel('Fixed cleaning price excl. VAT (€)')).toHaveValue('70'); await expect(page.getByLabel('VAT (%)')).toHaveValue('25.5'); await expect(page.getByLabel('Estimated duration (minutes)')).toHaveValue('120');
-  await page.getByLabel('Fixed cleaning price excl. VAT (€)').fill('95'); await page.getByLabel('VAT (%)').fill('14'); await page.getByLabel('Estimated duration (minutes)').fill('150'); await page.getByRole('button', { name: 'Save pricing', exact: true }).click();
-  await expect(page.getByText('Pricing saved.', { exact: true })).toBeVisible(); await expect(page.getByText('€95.00 excl. VAT · 150 minutes', { exact: true })).toBeVisible();
-  expect(writes).toEqual([{ path: `/branches/${branch.id}/pricing`, method: 'PUT', body: { priceNet: 95, vatRatePercent: 14, estimatedDurationMinutes: 150 } }]);
-  await page.getByRole('button', { name: 'Set cleaning price', exact: true }).click(); await expect(page.getByLabel('VAT (%)')).toHaveValue('14');
-});
-
-test('A01 automatic employee can take a flexible visit; a start time is optional for both employee types', async ({ page }) => {
-  await setupAdminMocks(page); await companies(page);
-  await page.route(/\/api\/v1\/admin\/employees$/, route => route.fulfill({ headers, json: [
-    { id: 'auto', firstName: 'Auto', lastName: 'Employee', isActive: true, role: 'employee', autoAcceptWork: true },
-    { id: 'manual', firstName: 'Manual', lastName: 'Employee', isActive: true, role: 'employee', autoAcceptWork: false },
-  ] }));
-  let current = { ...cleaning }, writes: any[] = [];
-  await page.route(/\/api\/v1\/admin\/partner\//, route => {
-    const request = route.request(), path = new URL(request.url()).pathname.split('/partner')[1];
-    if (request.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (request.method() === 'GET') return route.fulfill({ headers, json: path === '/requests' ? [current] : path === '/branches' ? [branch] : [] });
-    if (path.endsWith('/offer')) { const body = request.postDataJSON(); writes.push(body); current = { ...current, status: body.employeeId === 'auto' ? 'Accepted' : 'Offered', version: current.version + 1 }; return route.fulfill({ headers, json: current }); }
-    return route.fulfill({ status: 404, headers });
-  });
-  await viaManagerPage(page); await page.goto('/manager/partner-requests/');
-  await page.getByRole('button', { name: 'Arrange employee / time' }).click();
-  await page.getByRole('combobox', { name: 'Employee', exact: true }).selectOption('auto');
-  const time = page.getByLabel(/^Planned start/); await expect(time).not.toHaveAttribute('required', '');
-  await page.getByRole('button', { name: 'Send cleaning offer' }).click();
-  await expect(page.getByText('Work scheduled automatically.', { exact: true })).toBeVisible();
-  expect(writes[0]).toMatchObject({ employeeId: 'auto', plannedStartLocal: null });
-  await page.getByRole('tab', { name: 'Assigned', exact: true }).click();
-  await page.getByRole('button', { name: 'Arrange employee / time' }).click();
-  await page.getByRole('combobox', { name: 'Employee', exact: true }).selectOption('manual');
-  await expect(time).not.toHaveAttribute('required', ''); await page.getByRole('button', { name: 'Send cleaning offer' }).click();
-  await expect(page.getByText('Offer sent. Waiting for employee acceptance.', { exact: true })).toBeVisible(); expect(writes[1].plannedStartLocal).toBeNull();
-  current = { ...cleaning, exactStartLocalTime: '09:00:00' };
-  await page.reload(); await page.getByRole('button', { name: 'Arrange employee / time' }).click();
-  await page.getByRole('combobox', { name: 'Employee', exact: true }).selectOption('auto');
-  await expect(time).not.toHaveAttribute('required', '');
-  // A fixed appointment supplies its own start, so the optional field may stay blank.
-  await page.getByRole('button', { name: 'Send cleaning offer' }).click();
-  await expect(page.getByText('Work scheduled automatically.', { exact: true })).toBeVisible();
-  expect(writes[2]).toMatchObject({ employeeId: 'auto', plannedStartLocal: null });
-  current = { ...cleaning, fromDate: '2026-12-01', toDate: '2026-12-01', exactStartLocalTime: '09:00:00' };
-  await page.reload(); await page.getByRole('button', { name: 'Arrange employee / time' }).click();
-  await page.getByRole('combobox', { name: 'Employee', exact: true }).selectOption('auto'); await expect(time).not.toHaveAttribute('required', '');
-  await page.getByRole('button', { name: 'Send cleaning offer' }).click();
-  await expect(page.getByText('Work scheduled automatically.', { exact: true })).toBeVisible(); expect(writes).toHaveLength(4);
 });

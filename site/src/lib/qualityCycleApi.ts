@@ -1,6 +1,6 @@
 import { API_URL } from './api';
 import { lifecycleRequest } from './reactivationApi';
-import { adminDelete, adminGet, adminSendJson, adminSendResult, authorizedFetch, type AdminSendResult } from './adminApi';
+import { adminDelete, adminGet, adminGetList, adminSendJson, adminSendResult, authorizedFetch, type AdminSendResult } from './adminApi';
 import { refreshToken } from './auth';
 import type { ShiftPhoto } from './shiftPhotos';
 
@@ -68,7 +68,7 @@ export const adminQualityCycle = {
   },
   createReportShare: (year: number, month: number, shiftId?: string, branchId?: string) =>
     adminSendJson<ReportShare>('/api/v1/admin/quality-cycle/report-shares', 'POST', { year, month, shiftId, branchId }),
-  listReportShares: () => adminGet<ReportShare[]>('/api/v1/admin/quality-cycle/report-shares'),
+  listReportShares: () => adminGetList<ReportShare>('/api/v1/admin/quality-cycle/report-shares'),
   // Keeps the server's reason (for example, a link already revoked elsewhere) so the user sees what to do next.
   revokeReportShare: (id: string): Promise<AdminSendResult> => adminSendResult(`/api/v1/admin/quality-cycle/report-shares/${id}`, 'DELETE'),
   listTemplates: (companyId?: string, branchId?: string) => {
@@ -76,7 +76,7 @@ export const adminQualityCycle = {
     if (companyId) query.set('companyId', companyId);
     if (branchId) query.set('branchId', branchId);
     const suffix = query.toString();
-    return adminGet<QualityCycleTemplate[]>(`/api/v1/admin/quality-cycle/templates${suffix ? `?${suffix}` : ''}`);
+    return adminGetList<QualityCycleTemplate>(`/api/v1/admin/quality-cycle/templates${suffix ? `?${suffix}` : ''}`);
   },
   getTemplate: (id: string) => adminGet<QualityCycleTemplate>(`/api/v1/admin/quality-cycle/templates/${id}`),
   createTemplate: (fields: { title: string; items: string[]; description?: string; companyId?: string; branchId?: string }) =>
@@ -93,7 +93,7 @@ export const adminQualityCycle = {
     if (from) query.set('from', from);
     if (to) query.set('to', to);
     const suffix = query.toString();
-    return adminGet<QualityCycleForm[]>(`/api/v1/admin/quality-cycle/forms${suffix ? `?${suffix}` : ''}`);
+    return adminGetList<QualityCycleForm>(`/api/v1/admin/quality-cycle/forms${suffix ? `?${suffix}` : ''}`);
   },
 
   monthlyReport: (year: number, month: number, companyId?: string, branchId?: string, shiftId?: string) => {

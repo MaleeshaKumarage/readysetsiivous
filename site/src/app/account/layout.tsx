@@ -1,3 +1,4 @@
+import '../portal-theme.css';
 import type { Metadata } from 'next';
 import { NOINDEX } from '@/lib/seo';
 

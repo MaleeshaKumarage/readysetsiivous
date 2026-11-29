@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { adminBookings, adminShifts, type Employee } from '@/lib/adminApi';
+import type { Employee } from '@/lib/adminApi';
+import type { WorkQueueApi } from '@/lib/workQueueApi';
 import { addDays, dayName, hh, hs, lenText, localOf, personName, snap } from './model';
 import { Info } from './Info';
 
@@ -21,6 +22,7 @@ export interface Slot { day: string; start: number | null; len: number }
 type Busy = [number, number, string][];
 
 export interface AssignCardProps {
+  wq: WorkQueueApi;
   plan: Plan;
   employees: Employee[];
   zone: string;
@@ -40,7 +42,7 @@ const pos = (a: number, b: number) => ({ left: `${(Math.max(a, 0) / 24 * 100).to
 
 /** The chosen employee's day as a 24-hour bar, with the work as a block to drag, stretch or move to another day. */
 export function AssignCard(props: AssignCardProps) {
-  const { plan, employees, zone } = props;
+  const { plan, employees, zone, wq } = props;
   const [day, setDay] = useState(plan.day);
   const [start, setStart] = useState(plan.start);
   const [len, setLen] = useState(plan.len);
@@ -56,7 +58,8 @@ export function AssignCard(props: AssignCardProps) {
   useEffect(() => {
     let live = true;
     setBusyMap(null); setLoadError(false);
-    Promise.all([adminShifts.employeeSchedule(first, addDays(last, 1)), adminBookings.list(`?fromUtc=${first}T00:00:00Z&toUtc=${addDays(last, 1)}T23:59:59Z`)])
+    // Managers see company visits only; public bookings are an administrator's work.
+    Promise.all([wq.employeeSchedule(first, addDays(last, 1)), wq.bookings ? wq.bookings.list(`?fromUtc=${first}T00:00:00Z&toUtc=${addDays(last, 1)}T23:59:59Z`) : Promise.resolve([])])
       .then(([schedule, bookings]) => {
         if (!live) return;
         if (!schedule) setLoadError(true);
@@ -85,7 +88,10 @@ export function AssignCard(props: AssignCardProps) {
     const blocks = [...(busyMap?.get(`${employee.id}|${day}`) ?? [])].sort((a, b) => a[0] - b[0]);
     const hours = blocks.reduce((total, b) => total + (b[1] - b[0]), 0);
     const hit = start === null ? undefined : blocks.find(b => b[0] < start + len && b[1] > start);
-    return { employee, name: personName(employee), blocks, hours: Math.round(hours * 100) / 100, hit };
+    // Two people with the same name are told apart by e-mail (administrators) or phone (managers, who see no e-mail).
+    const twin = employees.some(other => other.id !== employee.id && personName(other) === personName(employee));
+    const name = twin ? `${personName(employee)} (${employee.email || employee.phone || employee.id})` : personName(employee);
+    return { employee, name, blocks, hours: Math.round(hours * 100) / 100, hit };
   }).sort((a, b) => Number(!!a.hit) - Number(!!b.hit) || a.hours - b.hours || a.name.localeCompare(b.name)), [employees, busyMap, day, start, len]);
   const best = rows.find(row => !row.hit)?.employee.id;
   const chosenId = pick && rows.some(row => row.employee.id === pick) ? pick
@@ -132,13 +138,13 @@ export function AssignCard(props: AssignCardProps) {
     ? `${row.blocks.length} ${row.blocks.length === 1 ? 'visit' : 'visits'}, ${row.hours} h booked: ${row.blocks.map(b => `${hh(b[0])}–${hh(b[1])} ${b[2]}`).join(', ')}`
     : 'Nothing booked';
   const whenText = `${dayName(day)}${hasSlot ? ` ${timeText}` : ''}`;
-  const clash = chosen?.hit ? `${chosen.name} already has ${chosen.hit[2]} ${hh(chosen.hit[0])}–${hh(chosen.hit[1])}. Drag the block to a free time, try another day, or go ahead anyway and the Scheduler shows both as an overlap.` : '';
+  const clash = chosen?.hit ? `${chosen.name} already has ${chosen.hit[2]} ${hh(chosen.hit[0])}–${hh(chosen.hit[1])}. Drag the block to a free time, try another day, or go ahead anyway and ${wq.scheduler ? 'the Scheduler shows' : 'their schedule shows'} both as an overlap.` : '';
 
   return (
     <div className="assign">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span className="row" style={{ gap: 4 }}><strong style={{ fontSize: 15 }}>{props.pickLabel}</strong><Info text={props.help} /></span>
-        <a href={`/admin/shifts/scheduler/?date=${day}`} style={{ fontSize: 14 }}>Open this day in the Scheduler</a>
+        {wq.scheduler && <a href={`${wq.scheduler.href}?date=${day}`} style={{ fontSize: 14 }}>Open this day in the Scheduler</a>}
       </div>
       {employees.length === 0 ? <p className="note">There are no active employees to choose.</p> : (
         <div className="pp" data-testid="assign-card">

@@ -1,5 +1,5 @@
 /* Work queue: ported from docs/design/office-portal/Work-queue.dc.html, scoped to .work-queue so it cannot leak into other admin pages. */
-.work-queue{--ink:#0a1741;--ink-2:#232e54;--muted:#32406f;--line:#e4e8f2;--line-2:#c6cee3;--line-3:#9ca9cc;--wash:#f3f5fa;--surface:#fdfeff;--gold:#c9a340;--gold-wash:#fbf7ec;--gold-ink:#7d6220;--teal-wash:#e4f3f0;--teal-ink:#1d5c53;--teal:#5fa89c;
+.work-queue{--ink:var(--brand-navy);--ink-2:var(--brand-navy);--muted:var(--brand-muted);--line:var(--brand-border);--line-2:var(--brand-border-strong);--line-3:var(--brand-border-strong);--wash:var(--brand-cream);--surface:var(--brand-white);--gold:var(--brand-gold);--gold-wash:var(--brand-gold-soft);--gold-ink:var(--brand-gold-text);--teal-wash:#e4f3f0;--teal-ink:#1d5c53;--teal:#5fa89c;
   display:flex;flex-direction:column;gap:16px;color:var(--ink);font-size:16px;line-height:1.5;min-width:0}
 .work-queue :focus-visible{outline:3px solid var(--gold-ink);outline-offset:2px}
 .work-queue button:active{transform:translateY(1px)}

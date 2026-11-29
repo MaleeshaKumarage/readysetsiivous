@@ -1,3 +1,4 @@
+import '../portal-theme.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import ManagerLayoutClient from './ManagerLayoutClient';

@@ -175,7 +175,7 @@ export function PwaInstallButton({
       <Tooltip label={tooltipLabel} withArrow>
         <Button
           variant={variant}
-          color="indigo"
+          color="brand"
           size={size}
           leftSection={deferredPrompt ? <Download size={16} /> : <Smartphone size={16} />}
           onClick={handleInstallClick}
@@ -200,11 +200,11 @@ export function PwaInstallButton({
           </Text>
           <Stack gap="xs">
             <Group className="pwa-install-step" gap="xs" align="center">
-              <Share size={18} color="#4f46e5" />
+              <Share size={18} color="var(--brand-navy)" />
               <Text size="sm">{copy.share}</Text>
             </Group>
             <Group className="pwa-install-step" gap="xs" align="center">
-              <Smartphone size={18} color="#4f46e5" />
+              <Smartphone size={18} color="var(--brand-navy)" />
               <Text size="sm">{copy.home}</Text>
             </Group>
             <Group className="pwa-install-step" gap="xs" align="center">

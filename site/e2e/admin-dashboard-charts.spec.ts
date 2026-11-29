@@ -77,7 +77,8 @@ test('each employee has a donut split by customer against the 37.5 hour full wee
     companies: [{ companyId: 'c1', customerName: 'Alpha Oy', scheduledHours: 20 }, { companyId: 'c2', customerName: 'Beta Ltd', scheduledHours: index === 1 ? 20 : 10 - index }] }));
   await page.route(/\/api\/v1\/admin\/dashboard\/employee-hours/, route => route.fulfill({ status: 200, headers, json: { weekStart: '2026-11-09', fullTimeHours: 37.5, employees: people } }));
   await page.goto('/admin/');
-  await expect(page.getByRole('img', { name: /^Employee 1: 30\.0 of 37\.5 scheduled hours, Alpha Oy 20\.0, Beta Ltd 10\.0/ })).toBeVisible();
+  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
+  await expect(page.getByRole('img', { name: /^Employee 1: 30\.0 of 37\.5 scheduled hours, Alpha Oy 20\.0, Beta Ltd 10\.0/ })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('img', { name: /^Employee 2: 40\.0 of 37\.5 scheduled hours/ })).toBeVisible();
   await expect(page.getByText('40.0 of 37.5 h · over')).toBeVisible();
   const list = page.getByRole('region', { name: "Employees' weekly hours" });

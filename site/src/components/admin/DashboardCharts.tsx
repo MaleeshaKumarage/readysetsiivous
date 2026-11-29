@@ -16,7 +16,7 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: 'hours', label: 'Most scheduled hours' },
   { value: 'name', label: 'Customer name' },
 ];
-const CUSTOMER_COLORS = ['#4f46e5', '#0891b2', '#db2777', '#65a30d'];
+const CUSTOMER_COLORS = ['#c9a24a', '#0891b2', '#db2777', '#65a30d'];
 /** How many customers get their own line in the visits chart. */
 const SHOWN_CUSTOMERS = 4;
 
@@ -72,7 +72,7 @@ export function DashboardCharts() {
   }, [days, sort]);
 
   const visitSeries: LineSeries[] = [
-    { label: 'All customers', color: '#0b1a3a', strong: true, values: days.map(d => d.scheduledVisits) },
+    { label: 'All customers', color: '#14214d', strong: true, values: days.map(d => d.scheduledVisits) },
     ...customers.slice(0, SHOWN_CUSTOMERS).map((customer, index) => ({
       label: customer.name, color: CUSTOMER_COLORS[index % CUSTOMER_COLORS.length],
       values: days.map(d => customer.perDay.get(d.date)?.scheduledVisits ?? 0),

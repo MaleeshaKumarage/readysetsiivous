@@ -74,12 +74,51 @@ public class EmployeeReadScopeTests
             ("GET", $"companies/{id}/branches"), ("GET", "shifts"), ("GET", $"shifts/{id}"),
             ("POST", "shifts"), ("PUT", $"shifts/{id}"), ("POST", $"shifts/{id}/deactivate"),
             ("POST", $"shifts/{id}/reactivate"),
-            ("GET", $"shifts/{id}/assignments"), ("POST", $"shifts/{id}/assignments"), ("DELETE", $"shifts/{id}/assignments/{id}") }) {
+            ("GET", $"shifts/{id}/assignments"), ("POST", $"shifts/{id}/assignments"), ("DELETE", $"shifts/{id}/assignments/{id}"),
+            ("GET", "work-queue"), ("GET", "shifts/employee-schedule?from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z"),
+            ("POST", $"shifts/{id}/visits/{id}/cancel") }) {
             using var response = await host.Send(method, "/api/v1/manager/" + path, role);
             Assert.Equal(role is null ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden, response.StatusCode);
         }
         Assert.Empty(host.Mediator.Invocations);
         host.Employees.Verify(e => e.ListAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ManagerWorkQueueNeverReadsBookings()
+    {
+        using var host = new Host(); host.Employee.Role = "manager";
+        host.Mediator.Setup(m => m.Send(It.IsAny<CleaningSuite.Application.WorkQueue.WorkQueueQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CleaningSuite.Application.WorkQueue.WorkQueuePage("needs-action", "all", [], 0, new Dictionary<string, int> { ["needs-action"] = 0 }));
+        using (var all = await host.Send("GET", "/api/v1/manager/work-queue?source=all", "manager")) Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+        host.Mediator.Verify(m => m.Send(It.Is<CleaningSuite.Application.WorkQueue.WorkQueueQuery>(q => !q.IncludeBookings && q.Source == "all"), It.IsAny<CancellationToken>()), Times.Once);
+        using (var bookings = await host.Send("GET", "/api/v1/manager/work-queue?source=booking", "manager")) Assert.Equal(HttpStatusCode.BadRequest, bookings.StatusCode);
+        host.Mediator.Verify(m => m.Send(It.IsAny<CleaningSuite.Application.WorkQueue.WorkQueueQuery>(), It.IsAny<CancellationToken>()), Times.Once);
+        // The administrators' queue, which includes bookings, stays closed to managers.
+        using var admin = await host.Send("GET", "/api/v1/admin/work-queue", "manager");
+        Assert.Equal(HttpStatusCode.Forbidden, admin.StatusCode);
+    }
+
+    [Fact]
+    public async Task AdminWorkQueueStillReadsBookings()
+    {
+        using var host = new Host(); host.Employee.Role = "admin";
+        host.Mediator.Setup(m => m.Send(It.IsAny<CleaningSuite.Application.WorkQueue.WorkQueueQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CleaningSuite.Application.WorkQueue.WorkQueuePage("needs-action", "all", [], 0, new Dictionary<string, int> { ["needs-action"] = 0 }));
+        using var response = await host.Send("GET", "/api/v1/admin/work-queue?source=all", "admin");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        host.Mediator.Verify(m => m.Send(It.Is<CleaningSuite.Application.WorkQueue.WorkQueueQuery>(q => q.IncludeBookings), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ManagerReadsTheEmployeeScheduleForTheAvailabilityPicker()
+    {
+        using var host = new Host(); host.Employee.Role = "manager";
+        host.Mediator.Setup(m => m.Send(It.IsAny<CleaningSuite.Application.Shifts.EmployeeScheduleQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<CleaningSuite.Application.Shifts.EmployeeDaySchedule>());
+        using var response = await host.Send("GET", "/api/v1/manager/shifts/employee-schedule?from=2026-11-01T00:00:00Z&to=2026-11-08T00:00:00Z", "manager");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        host.Mediator.Verify(m => m.Send(It.IsAny<CleaningSuite.Application.Shifts.EmployeeScheduleQuery>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

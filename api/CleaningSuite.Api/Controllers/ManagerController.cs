@@ -16,6 +16,8 @@ public sealed class ManagerController(ManagerOperations operations) : Controller
     [HttpGet("employees")] public async Task<IActionResult> Employees(CancellationToken ct) => Ok(await operations.Roster(ct));
     [HttpGet("companies")] public async Task<IActionResult> Companies([FromQuery] int skip = 0, [FromQuery] int take = 100, CancellationToken ct = default) => Ok(await operations.Companies(skip, take, ct));
     [HttpGet("companies/{id:guid}/branches")] public async Task<IActionResult> Branches(Guid id, CancellationToken ct) => Ok(await operations.Branches(id, ct));
+    [HttpGet("shifts/employee-schedule")] public async Task<IActionResult> EmployeeSchedule([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct) => Ok(await operations.EmployeeSchedule(from, to, ct));
+    [HttpPost("shifts/{id:guid}/visits/{visitId:guid}/cancel")] public async Task<IActionResult> CancelVisit(Guid id, Guid visitId, CancelVisitBody body, CancellationToken ct) => Ok(await operations.CancelVisit(id, visitId, body.Status, body.Reason, ct));
     [HttpGet("shifts")] public async Task<IActionResult> Shifts(CancellationToken ct, [FromQuery] bool includeInactive = false) => Ok(await operations.List(ct, includeInactive));
     [HttpGet("time-zone")] public async Task<IActionResult> TimeZone(CancellationToken ct) => Ok(new { timeZoneId = await operations.TimeZone(ct) });
     [HttpGet("shifts/{id:guid}")] public async Task<IActionResult> Shift(Guid id, CancellationToken ct) => Ok(await operations.Get(id, ct));

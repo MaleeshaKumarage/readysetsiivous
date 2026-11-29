@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Building2, CalendarClock, KeyRound, MessageSquare, RefreshCw, Plus, ArrowRight, UserRound, LogOut, Settings } from 'lucide-react';
-import { Badge, Button, buttonClasses, Card, Dialog, Field, Input, Textarea, fontFamily, palette } from '@/ds';
+import { Badge, Button, buttonClasses, Card, Dialog, Field, Input, Textarea } from '@/ds';
+import { portalTheme } from '@/lib/portalTheme';
 import { authTenant, initAuth, isAuthenticated, isPartner, isAdmin, isManager, login, logout } from '@/lib/auth';
 import { partnerApi, type CleaningRequest, type PartnerAccount, type PartnerChangeAction, type PartnerCompletion, type PartnerIdentity, type PartnerShift, type PartnerChange } from '@/lib/partnerApi';
 import { partnerCopy, partnerLanguageKey, partnerMessage, partnerStatus, type PartnerLanguage } from '@/lib/partnerLocale';
@@ -24,13 +25,7 @@ const sections = [
   { key: 'Settings', label: 'settings', icon: Settings },
 ] as const;
 type Section = typeof sections[number]['key'];
-const theme = {
-  '--partner-ink': palette.navy.logo, '--partner-muted': palette.navy[600],
-  '--partner-background': palette.navy[50], '--partner-border': palette.navy[100],
-  '--partner-gold': palette.gold[500], '--partner-gold-light': palette.gold[50],
-  '--partner-focus': palette.gold[700],
-  fontFamily: fontFamily.sans,
-} as CSSProperties;
+const theme = portalTheme;
 const base = partnerCopy.en;
 // Identifies one settings state: photo sections and general instructions.
 const settingsKey = (labels: string[], instructions: string, access: string) => JSON.stringify([labels, instructions, access]);

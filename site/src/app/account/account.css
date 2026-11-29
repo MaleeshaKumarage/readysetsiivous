@@ -1,10 +1,9 @@
-:root { --partner-ink: #0b1a3a; --partner-muted: #55607a; --partner-border: #dde3ee; --partner-background: #f5f7fb; --partner-gold: #c9a24a; --partner-gold-light: #fbf6ea; --partner-focus: #8a6d1f; }
 
 /* Account and profile pages use the partner portal theme (see partner/partner.css) so the look matches. */
 .account-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1024px) { .account-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 
-.account-tile { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 20px; border: 1px solid var(--partner-border); border-radius: 18px; background: white; color: var(--partner-ink); font-size: 17px; font-weight: 650; text-decoration: none; box-shadow: 0 2px 8px #0a174106; transition: background-color .15s ease, border-color .15s ease; }
+.account-tile { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 20px; border: 1px solid var(--partner-border); border-radius: 18px; background: white; color: var(--partner-ink); font-size: 17px; font-weight: 650; text-decoration: none; box-shadow: 0 2px 8px #14214d06; transition: background-color .15s ease, border-color .15s ease; }
 .account-tile:hover { background: var(--partner-gold-light); border-color: var(--partner-gold); }
 .account-tile:focus-visible { outline: 3px solid var(--partner-focus); outline-offset: 2px; }
 .account-tile-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 9999px; background: var(--partner-ink); color: white; }
@@ -21,7 +20,7 @@
 .notify-bell:focus-visible, .notify-item:focus-visible, .notify-close:focus-visible, .notify-foot a:focus-visible { outline: 3px solid var(--partner-focus); outline-offset: 2px; }
 .notify-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: #b91c1c; color: white; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
 .notify-overlay { position: fixed; inset: 0; z-index: 40; background: #0a174066; }
-.notify-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-direction: column; width: min(420px, 100%); background: white; color: var(--partner-ink); box-shadow: -8px 0 24px #0a174133; }
+.notify-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-direction: column; width: min(420px, 100%); background: white; color: var(--partner-ink); box-shadow: -8px 0 24px #14214d33; }
 .notify-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid var(--partner-border); }
 .notify-drawer-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
 .notify-count { margin: 2px 0 0; font-size: 14px; color: var(--partner-muted); }

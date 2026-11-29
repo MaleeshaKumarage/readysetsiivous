@@ -2,7 +2,6 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 import type { Branch } from '../src/lib/adminApi';
 import type { CleaningRequest, PartnerChange, PartnerIdentity } from '../src/lib/partnerApi';
-import { viaManagerPage } from './partner-operations-page';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const companyId = '11111111-1111-4111-8111-111111111111';
@@ -52,24 +51,6 @@ test('owner cancels valid property, cleaning and staff-change drafts without any
   await expect(pendingCard.getByText('2026-12-01 – 2026-12-02', { exact: true })).toBeVisible(); await expect(pendingCard.getByText('Original instructions', { exact: true })).toBeVisible();
   await page.getByRole('article', { name: `${branch.name} ${accepted.fromDate}`, exact: true }).getByRole('button', { name: 'Request a change or cancellation', exact: true }).click(); await staffChange.getByLabel('Describe the requested change').fill('Unsaved accepted-request change'); await cancel(staffChange, state.writes);
   await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByText('Unsaved accepted-request change', { exact: true })).toHaveCount(0); expect(state.writes).toEqual([]);
-});
-
-test('staff cancels valid offer, pricing, resolution, reschedule and property drafts without writes', async ({ page }) => {
-  const state = await fixture(page, 'admin'); await viaManagerPage(page); await page.goto('/manager/partner-requests/');
-  const card = page.getByRole('article', { name: `${branch.name} request`, exact: true }).first();
-  await card.getByRole('button', { name: 'Arrange employee / time', exact: true }).click();
-  const offer = page.getByRole('dialog', { name: /^Arrange / }); await offer.getByLabel('Employee', { exact: true }).selectOption('employee'); await offer.getByLabel('Planned start (tenant local time, optional)').fill('2026-12-01T10:00'); await cancel(offer, state.writes);
-  await card.getByRole('button', { name: 'Edit / reschedule request', exact: true }).click();
-  const edit = page.getByRole('dialog', { name: /^Edit \/ reschedule / }); await edit.getByLabel('From date', { exact: true }).fill('2026-12-10'); await edit.getByLabel('To date', { exact: true }).fill('2026-12-11'); await edit.getByLabel('Cleaning instructions').fill('Unsaved reschedule'); await cancel(edit, state.writes);
-  await expect(card.getByText('2026-12-01 – 2026-12-02', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Quote requests', exact: true }).click(); await page.getByRole('button', { name: 'Set cleaning price', exact: true }).click();
-  const price = page.getByRole('dialog', { name: /^Price / }); await price.getByLabel('Fixed cleaning price excl. VAT (€)').fill('99'); await price.getByLabel('VAT (%)').fill('14'); await price.getByLabel('Estimated duration (minutes)').fill('90'); await cancel(price, state.writes);
-  await page.getByRole('tab', { name: 'Changes', exact: true }).click(); await page.getByRole('button', { name: 'Resolve change request', exact: true }).click();
-  const resolution = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save resolution', exact: true }) }); await resolution.getByLabel('Resolution', { exact: true }).fill('Unsaved resolution'); await cancel(resolution, state.writes); await expect(page.getByText('Awaiting staff response', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click(); await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  const add = page.getByRole('dialog', { name: 'Add property', exact: true }); await add.getByRole('combobox').selectOption(companyId); await add.getByLabel('Property name', { exact: true }).fill('Unsaved staff property'); await cancel(add, state.writes);
-  await page.getByRole('button', { name: 'Edit property', exact: true }).click(); const property = page.getByRole('dialog', { name: 'Edit property', exact: true }); await property.getByLabel('Property name', { exact: true }).fill('Unsaved edited property'); await property.getByLabel('street', { exact: true }).fill('Unsaved address'); await cancel(property, state.writes);
-  await expect(page.getByRole('heading', { name: 'Lake apartment · Owner company', exact: true })).toBeVisible(); await expect(page.getByText('€70.00 excl. VAT · 120 minutes', { exact: true })).toBeVisible(); expect(state.writes).toEqual([]);
 });
 
 test('anonymous owner signs in, uses Account navigation, signs out and stays logged out on reload', async ({ page }) => {

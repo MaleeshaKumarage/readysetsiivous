@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { chooseEmployeeSection } from './employee-section';
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { CORS, PartnerFlowBackend, OWNER_COMPANY, prepareRolePage } from './partner-flow-backend';
-import { viaManagerPage } from './partner-operations-page';
 
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -170,17 +169,14 @@ test('admin pending counts, request ordering, statuses and quote links keep thei
   await page.goto('/admin/');
   await expect(page.getByRole('status',{name:'Pending quote requests'})).toContainText('1 branch awaiting a quote');
   await expect(page.getByRole('link',{name:'Review quotes in the Work queue'})).toHaveAttribute('href','/admin/work-queue/?type=quote');
-  // Partner operations is the managers' screen now; its counts and ordering are unchanged.
-  await viaManagerPage(page);
-  await page.goto('/manager/partner-requests/');
-  const requestsHelp = page.getByText('The Requests badge counts requests needing arrangement; this list also includes offers awaiting an employee’s response.');
-  await expect(requestsHelp).toBeVisible();
-  await expect(page.getByRole('tab',{name:'Requests',exact:true})).toContainText('1');
-  await page.getByRole('tab',{name:'Assigned',exact:true}).click();
-  await expect(requestsHelp).toHaveCount(0);
-  await page.getByRole('tab',{name:'Requests',exact:true}).click();
-  await expect(requestsHelp).toBeVisible();
-  await expect(page.locator('.partner-staff-status')).toHaveText(['Requested','Offered']);
+  // Partner operations is gone: the waiting requests are in the Work queue, earliest first, each with its state.
+  await page.getByRole('link',{name:'Review quotes in the Work queue'}).click();
+  await expect(page).toHaveURL(/\/admin\/work-queue\/\?type=quote/, { timeout: 15000 });
+  await page.goto('/admin/work-queue/?type=cleaning&source=partner');
+  const items = page.getByRole('list',{name:'Work waiting for the office'}).getByRole('listitem');
+  await expect(items).toHaveCount(2, { timeout: 30000 });
+  await expect(items.nth(0)).toContainText('Needs an employee');
+  await expect(items.nth(1)).toContainText('Awaiting acceptance · offered to Test Employee');
   await noOverflow(page); expect(backend.writes).toHaveLength(0);
 });
 

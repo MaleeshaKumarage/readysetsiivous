@@ -1,0 +1,60 @@
+/*
+ * One theme for every signed-in portal (office, manager, partner, employee, account), taken from the brand
+ * guidelines in BrandDocument: Navy #14214D, Gold #C9A24A, Cream #F7F4ED, White; Outfit headings, Work Sans text.
+ * Portal stylesheets and the Mantine theme (lib/adminTheme.ts) read these tokens. Do not add colours elsewhere:
+ * add a role here. The public website keeps its own `.public-site` scope in globals.css.
+ */
+:root {
+  --brand-navy: #14214d;
+  --brand-navy-deep: #0c1638;
+  --brand-navy-soft: #e8eaf2;
+  --brand-gold: #c9a24a;
+  /* Gold as text or a thin line on light backgrounds; plain gold is too light for text (2.2:1). */
+  --brand-gold-text: #7d6220;
+  --brand-gold-soft: #fbf6ea;
+  --brand-gold-border: #ebdba0;
+  --brand-cream: #f7f4ed;
+  --brand-cream-deep: #eeeae0;
+  --brand-white: #ffffff;
+  --brand-ink: var(--brand-navy);
+  --brand-muted: #5a6383;
+  --brand-border: #e4dfd3;
+  --brand-border-strong: #c9c1af;
+  --brand-focus: var(--brand-gold-text);
+  --brand-shadow: 0 2px 8px #14214d0a;
+  --brand-font-text: 'Work Sans', system-ui, sans-serif;
+  --brand-font-heading: 'Outfit', system-ui, sans-serif;
+
+  /* The partner and account pages read these names; they are the brand tokens. */
+  --partner-ink: var(--brand-navy);
+  --partner-muted: var(--brand-muted);
+  --partner-border: var(--brand-border);
+  --partner-background: var(--brand-cream);
+  --partner-gold: var(--brand-gold);
+  --partner-gold-light: var(--brand-gold-soft);
+  --partner-focus: var(--brand-focus);
+}
+
+/* Every portal root: brand text font, brand ink on cream. */
+:is(.admin-shell, .manager-portal, .partner-portal, .employee-portal) {
+  font-family: var(--brand-font-text);
+}
+:is(.admin-shell, .manager-portal, .partner-portal, .employee-portal) :is(h1, h2, h3, h4) {
+  font-family: var(--brand-font-heading);
+}
+.manager-portal { min-height: 100vh; min-height: 100dvh; background: var(--brand-cream); color: var(--brand-ink); }
+.manager-portal :is(a, button):focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }
+.manager-portal .manager-nav > a { color: var(--brand-ink); font-weight: 600; }
+.manager-portal .manager-signout { border-color: var(--brand-border-strong); background: var(--brand-white); color: var(--brand-ink); }
+.manager-portal .manager-signout:hover { background: var(--brand-gold-soft); }
+.manager-portal .manager-signin { background: var(--brand-navy); color: var(--brand-white); }
+
+/* Portal screens built with Tailwind grey and accent utilities follow the brand roles in the light theme, as the
+   public site does in its own scope. The employee portal's dark theme keeps its own colours. */
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.text-gray-900, .text-gray-800, .text-accent-950) { color: var(--brand-ink); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.text-gray-700, .text-gray-600, .text-gray-500) { color: var(--brand-muted); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.border-gray-100, .border-gray-200) { border-color: var(--brand-border); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .border-gray-300 { border-color: var(--brand-border-strong); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray-50 { background-color: var(--brand-cream); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray-100 { background-color: var(--brand-cream-deep); }
+html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.bg-gray-900, .bg-accent-900) { background-color: var(--brand-navy); }

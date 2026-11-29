@@ -226,7 +226,7 @@ export default function AgreementsPage() {
         <AgreementEmailCopyButton title={agreementTitle} signerName={signerName} link={link} />
 
         <Tooltip label="Open mail app (plain text); use Copy email for formatting" withArrow>
-          <ActionIcon component="a" aria-label="Open mail app (plain text)" href={mailto} variant="subtle" color="blue" size="sm">
+          <ActionIcon component="a" aria-label="Open mail app (plain text)" href={mailto} variant="subtle" size="sm">
             <Mail size={14} />
           </ActionIcon>
         </Tooltip>
