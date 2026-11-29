@@ -52,6 +52,73 @@ public class FinanceLedgerAuthorizationTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("", 401)] [InlineData("employee", 403)] [InlineData("manager", 403)] [InlineData("partner", 403)] [InlineData("admin", 200)]
+    public async Task Pdf_statement_is_admin_only(string role, int expected)
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        f.Done(2, f.Aino);
+        using var factory = Factory(f);
+        using var client = factory.CreateClient(); if (role.Length > 0) client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        var response = await client.GetAsync($"/api/v1/admin/finance/ledger/pdf?month=2026-10&personId={f.Aino.Id}");
+
+        Assert.Equal((HttpStatusCode)expected, response.StatusCode);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        if (role != "admin") { Assert.False(bytes.Length > 4 && bytes[..4].SequenceEqual("%PDF"u8.ToArray())); return; }
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("finance-2026-10-person-aino-korhonen.pdf", response.Content.Headers.ContentDisposition?.FileName);
+        Assert.Contains("no-store", response.Headers.CacheControl?.ToString());
+        Assert.True(bytes[..4].SequenceEqual("%PDF"u8.ToArray()));
+    }
+
+    [Fact]
+    public async Task Pdf_statement_file_name_is_readable_by_the_portal_origin()
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        f.Done(2, f.Aino);
+        using var factory = Factory(f);
+        using var client = factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Test-Role", "admin");
+        client.DefaultRequestHeaders.Add("Origin", "http://localhost:3000");
+
+        var response = await client.GetAsync("/api/v1/admin/finance/ledger/pdf?month=2026-10");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Content-Disposition", string.Join(",", response.Headers.GetValues("Access-Control-Expose-Headers")), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Pdf_statement_for_every_scope_and_404_for_one_the_month_does_not_have()
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        f.Done(2, f.Aino);
+        using var factory = Factory(f);
+        using var client = factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Test-Role", "admin");
+        const string pdf = "/api/v1/admin/finance/ledger/pdf?month=2026-10";
+
+        foreach (var (query, file) in new[] { ("", "finance-2026-10.pdf"), ($"&companyId={f.Company.Id}", "finance-2026-10-company-a-oy.pdf"),
+            ($"&companyId={f.Company.Id}&branchId={f.Branch.Id}", "finance-2026-10-company-a-oy-location-a1.pdf") })
+        {
+            var response = await client.GetAsync(pdf + query);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(file, response.Content.Headers.ContentDisposition?.FileName);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{pdf}&companyId={Guid.NewGuid()}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{pdf}&personId={f.Mika.Id}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("month=2026-13")] [InlineData("month=")] [InlineData("month=2026-10&branchId=6f1c2a8e-0000-4000-8000-000000000001")]
+    [InlineData("month=2026-10&personId=6f1c2a8e-0000-4000-8000-000000000001&companyId=6f1c2a8e-0000-4000-8000-000000000002")]
+    public async Task Pdf_statement_rejects_a_bad_month_or_a_mixed_scope(string query)
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        using var factory = Factory(f);
+        using var client = factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Test-Role", "admin");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/admin/finance/ledger/pdf?{query}")).StatusCode);
+    }
+
     private static WebApplicationFactory<Program> Factory(FinanceLedgerServiceTests.Fixture f)
     {
         var registry = new Mock<ITenantRegistry>();
@@ -63,6 +130,8 @@ public class FinanceLedgerAuthorizationTests
                 services.RemoveAll<IEmployeeRepository>(); services.AddSingleton(new Mock<IEmployeeRepository>().Object);
                 services.RemoveAll<ITenantRegistry>(); services.AddSingleton(registry.Object);
                 services.RemoveAll<FinanceLedgerService>(); services.AddSingleton(f.Service);
+                var profiles = new Mock<ITenantProfileRepository>(); profiles.Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(f.Profile);
+                services.RemoveAll<ITenantProfileRepository>(); services.AddSingleton(profiles.Object);
                 services.AddAuthentication(options => { options.DefaultAuthenticateScheme = "qc-test"; options.DefaultChallengeScheme = "qc-test"; options.DefaultForbidScheme = "qc-test"; })
                     .AddScheme<AuthenticationSchemeOptions, QualityCycleAuthorizationTests.TestAuthentication>("qc-test", _ => { });
             });

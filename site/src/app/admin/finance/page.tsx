@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Paper, SimpleGrid, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
-import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileDown, TriangleAlert } from 'lucide-react';
 import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
 import './finance.css';
@@ -57,6 +57,8 @@ export default function FinancePage() {
   const [ledger, setLedger] = useState<FinanceLedger | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -103,6 +105,14 @@ export default function FinancePage() {
   if (branch) crumbs.push({ label: branch.name });
   if (person) crumbs.push({ label: person.name });
 
+  // The PDF covers exactly what the screen shows.
+  const statementLabel = `Export PDF of ${person ? `${person.name}'s pay statement` : branch ? branch.name : company ? company.name : `the ${monthName(view.month)} ledger`}`;
+  const exportPdf = async () => {
+    setExporting(true); setExportFailed(false);
+    const ok = await financeApi.downloadStatement({ month: view.month, companyId: company?.companyId, branchId: branch?.branchId, personId: person?.employeeId });
+    setExporting(false); setExportFailed(!ok);
+  };
+
   // The figures for the screen: the whole month, one company or location, or one person.
   const scope = (() => {
     if (!ledger) return null;
@@ -131,12 +141,17 @@ export default function FinancePage() {
                 : 'What each location brings in at its agreed price, what cleaners are paid for the work done there, and what is left.'}
             </Text>
           </div>
-          <Group gap={4} role="group" aria-label="Month" className="fin-month">
-            <Button variant="subtle" aria-label="Previous month" onClick={() => go({ ...view, month: shiftMonth(view.month, -1) })}><ChevronLeft size={18} /></Button>
-            <Text fw={700} miw={130} ta="center" aria-live="polite">{monthName(view.month)}</Text>
-            <Button variant="subtle" aria-label="Next month" onClick={() => go({ ...view, month: shiftMonth(view.month, 1) })}><ChevronRight size={18} /></Button>
+          <Group gap="sm" wrap="wrap">
+            <Group gap={4} role="group" aria-label="Month" className="fin-month">
+              <Button variant="subtle" aria-label="Previous month" onClick={() => go({ ...view, month: shiftMonth(view.month, -1) })}><ChevronLeft size={18} /></Button>
+              <Text fw={700} miw={130} ta="center" aria-live="polite">{monthName(view.month)}</Text>
+              <Button variant="subtle" aria-label="Next month" onClick={() => go({ ...view, month: shiftMonth(view.month, 1) })}><ChevronRight size={18} /></Button>
+            </Group>
+            <Button variant="light" leftSection={<FileDown size={16} />} aria-label={statementLabel} loading={exporting}
+              disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
+        {exportFailed && <Text role="alert" size="sm" c="red.9">The PDF could not be made. Try again.</Text>}
         <Text size="xs" c="dimmed">Completed shifts only · income at the agreed location price · pay = scheduled hours × the profile pay rate · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 

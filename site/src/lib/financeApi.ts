@@ -1,4 +1,4 @@
-import { adminGet } from './adminApi';
+import { adminGet, authorizedFetch } from './adminApi';
 
 /** One cleaner's part of a visit: its scheduled hours (split between the cleaners who did it) × their pay rate. */
 export interface LedgerWorker { employeeId: string; name: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null }
@@ -28,4 +28,27 @@ export const financeApi = {
     const data = await adminGet<unknown>(`/api/v1/admin/finance/ledger?month=${encodeURIComponent(month)}`, false);
     return isLedger(data) ? data : null;
   },
+  /**
+   * Downloads the ledger as a PDF statement: the whole month, one company, one of its locations, or one person.
+   * Returns false when it could not be made, so the page can say so.
+   */
+  downloadStatement: async (scope: StatementScope): Promise<boolean> => {
+    const query = new URLSearchParams({ month: scope.month });
+    if (scope.companyId) query.set('companyId', scope.companyId);
+    if (scope.companyId && scope.branchId) query.set('branchId', scope.branchId);
+    if (scope.personId) query.set('personId', scope.personId);
+    let response: Response;
+    try { response = await authorizedFetch(`/api/v1/admin/finance/ledger/pdf?${query}`, { cache: 'no-store' }); } catch { return false; }
+    if (!response.ok) return false;
+    const blob = await response.blob();
+    const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `finance-${scope.month}.pdf`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  },
 };
+
+export interface StatementScope { month: string; companyId?: string | null; branchId?: string | null; personId?: string | null }

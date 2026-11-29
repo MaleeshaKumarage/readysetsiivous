@@ -177,3 +177,73 @@ for (const [name, url, heading] of [['month', '/admin/finance/?month=2026-11', '
     const results = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(" ")} — ${(n.failureSummary ?? "").split("\n").slice(1).join(" ")}`))).toEqual([]);
   });
+
+// PDF statements: each view exports exactly what it shows, as the file the server names.
+async function setupPdf(page: Page, options: { fail?: boolean } = {}) {
+  const asked: Record<string, string>[] = [];
+  await page.route(/\/api\/v1\/admin\/finance\/ledger\/pdf\?/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    asked.push(query);
+    if (options.fail) return route.fulfill({ status: 500, headers, json: { title: 'Failed' } });
+    const name = query.personId ? `finance-${query.month}-person-${query.personId}.pdf` : query.branchId ? `finance-${query.month}-${query.companyId}-${query.branchId}.pdf`
+      : query.companyId ? `finance-${query.month}-${query.companyId}.pdf` : `finance-${query.month}.pdf`;
+    return route.fulfill({ headers: { ...headers, 'Access-Control-Expose-Headers': 'Content-Disposition', 'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename=${name}; filename*=UTF-8''${name}` }, body: Buffer.from('%PDF-1.7\n%%EOF\n') });
+  });
+  return asked;
+}
+
+async function exportPdf(page: Page, label: string) {
+  const button = page.getByRole('button', { name: label });
+  await expect(button).toBeEnabled({ timeout: 15000 });
+  const download = page.waitForEvent('download');
+  await button.click();
+  return (await download).suggestedFilename();
+}
+
+test('each ledger view exports its own PDF statement: the month, a company, a location and a person', async ({ page }) => {
+  await setup(page);
+  const asked = await setupPdf(page);
+
+  await page.goto('/admin/finance/?month=2026-11');
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible({ timeout: 15000 });
+  expect(await exportPdf(page, 'Export PDF of the November 2026 ledger')).toBe('finance-2026-11.pdf');
+
+  await page.goto('/admin/finance/?month=2026-11&company=ca');
+  await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible({ timeout: 15000 });
+  expect(await exportPdf(page, 'Export PDF of Company A Oy')).toBe('finance-2026-11-ca.pdf');
+
+  await page.goto('/admin/finance/?month=2026-11&company=ca&branch=a2');
+  await expect(page.getByRole('heading', { name: 'Location A2', level: 1 })).toBeVisible({ timeout: 15000 });
+  expect(await exportPdf(page, 'Export PDF of Location A2')).toBe('finance-2026-11-ca-a2.pdf');
+
+  await page.goto('/admin/finance/?month=2026-11&person=sara');
+  await expect(page.getByRole('heading', { name: 'Sara Niemi', level: 1 })).toBeVisible({ timeout: 15000 });
+  expect(await exportPdf(page, "Export PDF of Sara Niemi's pay statement")).toBe('finance-2026-11-person-sara.pdf');
+
+  expect(asked).toEqual([{ month: '2026-11' }, { month: '2026-11', companyId: 'ca' }, { month: '2026-11', companyId: 'ca', branchId: 'a2' }, { month: '2026-11', personId: 'sara' }]);
+  await expect(page.getByRole('alert').filter({ hasText: 'The PDF could not be made' })).toHaveCount(0);
+});
+
+test('the PDF follows the month switcher, and a failed export says so without leaving the page', async ({ page }) => {
+  await setup(page);
+  const asked = await setupPdf(page, { fail: true });
+  await page.goto('/admin/finance/?month=2026-11');
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await expect(page.getByText('October 2026', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Export PDF of the October 2026 ledger' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The PDF could not be made. Try again.' })).toBeVisible();
+  expect(asked).toEqual([{ month: '2026-10' }]);
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible();
+});
+
+test('a link to a company the month does not have offers no PDF', async ({ page }) => {
+  await setup(page);
+  const asked = await setupPdf(page);
+  await page.goto('/admin/finance/?month=2026-11&company=gone');
+  await expect(page.getByText('€430.00', { exact: true }).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: /^Export PDF/ })).toBeDisabled();
+  expect(asked).toEqual([]);
+});
