@@ -31,21 +31,31 @@ public class ListAgreementsHandler : IRequestHandler<ListAgreementsQuery, IReadO
     }
 }
 
-public record AgreementSummaryDto(Guid Id, string Title, string Code, string Status, bool IsActive, int SignerCount, int SignedCount, DateTime CreatedUtc, bool HasSignedEvidence, Guid CompanyId, string CompanyName);
+public record AgreementSummaryDto(Guid Id, string Title, string Code, string Status, bool IsActive, int SignerCount, int SignedCount, DateTime CreatedUtc, bool HasSignedEvidence, Guid CompanyId, string? CompanyName,
+    Guid? EmployeeId = null, string? EmployeeName = null);
 
-/// <summary>Agreement summaries with the customer name; a missing company (legacy association) is named rather than dropped.</summary>
-public record ListAgreementSummariesQuery(Guid? CompanyId = null) : IRequest<IReadOnlyList<AgreementSummaryDto>>;
+/// <summary>
+/// Agreement summaries with the other party's name; a missing company (legacy association) or a removed employee is named
+/// rather than dropped. Company agreements by default; employee agreements when <see cref="Employees"/> is set or an
+/// <see cref="EmployeeId"/> is given.
+/// </summary>
+public record ListAgreementSummariesQuery(Guid? CompanyId = null, Guid? EmployeeId = null, bool Employees = false) : IRequest<IReadOnlyList<AgreementSummaryDto>>;
 
 public class ListAgreementSummariesHandler : IRequestHandler<ListAgreementSummariesQuery, IReadOnlyList<AgreementSummaryDto>>
 {
     private readonly ITenantContext _context;
     private readonly IAgreementRepository _repo;
     private readonly CleaningSuite.Application.Companies.ICompanyRepository _companies;
-    public ListAgreementSummariesHandler(ITenantContext context, IAgreementRepository repo, CleaningSuite.Application.Companies.ICompanyRepository companies) { _context = context; _repo = repo; _companies = companies; }
+    private readonly CleaningSuite.Application.Employees.IEmployeeRepository? _employees;
+    public ListAgreementSummariesHandler(ITenantContext context, IAgreementRepository repo, CleaningSuite.Application.Companies.ICompanyRepository companies,
+        CleaningSuite.Application.Employees.IEmployeeRepository? employees = null) { _context = context; _repo = repo; _companies = companies; _employees = employees; }
 
     public async Task<IReadOnlyList<AgreementSummaryDto>> Handle(ListAgreementSummariesQuery request, CancellationToken ct)
     {
         var list = await _repo.ListAsync(_context.TenantId, ct);
+        if (request.EmployeeId is Guid employeeId) return await EmployeeSummaries(list.Where(a => a.EmployeeId == employeeId).ToList(), ct);
+        if (request.Employees) return await EmployeeSummaries(list.Where(a => a.EmployeeId is not null).ToList(), ct);
+        list = list.Where(a => a.EmployeeId is null).ToList();
         if (request.CompanyId is Guid companyId) list = list.Where(a => a.CompanyId == companyId).ToList();
         var names = new Dictionary<Guid, string>();
         foreach (var id in list.Select(a => a.CompanyId).Distinct())
@@ -56,6 +66,20 @@ public class ListAgreementSummariesHandler : IRequestHandler<ListAgreementSummar
         return list.Select(a => new AgreementSummaryDto(a.Id, a.Title, a.Code, a.Status, a.IsActive,
             a.Signers.Count, a.Signers.Count(s => s.Status == Signer.StatusSigned), a.CreatedUtc, a.HasSignedEvidence,
             a.CompanyId, names[a.CompanyId])).ToList();
+    }
+
+    private async Task<IReadOnlyList<AgreementSummaryDto>> EmployeeSummaries(IReadOnlyList<Agreement> list, CancellationToken ct)
+    {
+        var names = new Dictionary<Guid, string>();
+        foreach (var id in list.Select(a => a.EmployeeId!.Value).Distinct())
+        {
+            var employee = _employees is null ? null : await _employees.GetByIdAsync(id, ct);
+            var name = employee is null ? "" : $"{employee.FirstName} {employee.LastName}".Trim();
+            names[id] = name.Length > 0 ? name : "Removed employee";
+        }
+        return list.Select(a => new AgreementSummaryDto(a.Id, a.Title, a.Code, a.Status, a.IsActive,
+            a.Signers.Count, a.Signers.Count(s => s.Status == Signer.StatusSigned), a.CreatedUtc, a.HasSignedEvidence,
+            Guid.Empty, null, a.EmployeeId, names[a.EmployeeId!.Value])).ToList();
     }
 }
 

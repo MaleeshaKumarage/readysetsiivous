@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Title, Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, TagsInput, NumberInput, Textarea } from '@mantine/core';
 import { isAdmin } from '@/lib/auth';
 import { Plus } from 'lucide-react';
+import Link from 'next/link';
 import { adminEmployees, adminCompanies, authorizedFetch, invalidateAdminCache, type Company, type Employee } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 
@@ -221,7 +222,7 @@ export default function EmployeesAdminPage() {
             <Table.Tbody>
               {pagedEmployees.map((e) => (
                 <Table.Tr key={e.id}>
-                  <Table.Td fw={500}>{e.firstName} {e.lastName}</Table.Td>
+                  <Table.Td fw={500}><Link href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`}>{e.firstName} {e.lastName}</Link></Table.Td>
                   <Table.Td>{e.email}</Table.Td>
                   <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>

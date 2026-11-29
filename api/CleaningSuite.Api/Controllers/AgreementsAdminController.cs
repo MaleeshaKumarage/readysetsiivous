@@ -32,8 +32,8 @@ public class AgreementsAdminController : ControllerBase
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
     [HttpPost]
     [RequestSizeLimit(21 * 1024 * 1024)]
-    public async Task<IActionResult> Create([FromForm] string title, [FromForm] Guid companyId, [FromForm] IFormFile pdf,
-        [FromForm] string signersJson, CancellationToken ct)
+    public async Task<IActionResult> Create([FromForm] string title, [FromForm] Guid? companyId, [FromForm] IFormFile pdf,
+        [FromForm] string signersJson, [FromForm] Guid? employeeId, CancellationToken ct)
     {
         if (pdf is null)
             throw new FluentValidation.ValidationException("A PDF document is required.");
@@ -42,7 +42,7 @@ public class AgreementsAdminController : ControllerBase
         var signers = System.Text.Json.JsonSerializer.Deserialize<List<SignerInput>>(signersJson,
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
             ?? throw new BadHttpRequestException("signersJson invalid");
-        var dto = await _mediator.Send(new CreateAgreementCommand(title, companyId, pdf.OpenReadStream(), pdf.FileName, signers), ct);
+        var dto = await _mediator.Send(new CreateAgreementCommand(title, companyId ?? Guid.Empty, pdf.OpenReadStream(), pdf.FileName, signers, employeeId), ct);
         return Ok(dto);
     }
 
@@ -50,8 +50,9 @@ public class AgreementsAdminController : ControllerBase
     // Not cached: the response is tenant- and companyId-specific, and the output cache key does not vary by tenant.
     [OutputCache(NoStore = true)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> List([FromQuery] Guid? companyId, CancellationToken ct) =>
-        Ok(await _mediator.Send(new ListAgreementSummariesQuery(companyId), ct));
+    // Company agreements by default; party=employee lists employee agreements, and employeeId one employee's.
+    public async Task<IActionResult> List([FromQuery] Guid? companyId, [FromQuery] Guid? employeeId, [FromQuery] string? party, CancellationToken ct) =>
+        Ok(await _mediator.Send(new ListAgreementSummariesQuery(companyId, employeeId, string.Equals(party, "employee", StringComparison.OrdinalIgnoreCase)), ct));
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct)

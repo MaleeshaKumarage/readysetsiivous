@@ -36,7 +36,8 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     // Dashboard heading and navigation cards
     await expect(page.getByRole('heading', { name: 'Office portal' })).toBeVisible();
     await expect(page.getByText('Manage cleaning services, prices and descriptions.')).toBeVisible();
-    await expect(page.getByText('Upload agreements and collect e-signatures.')).toBeVisible();
+    // Agreements are no longer a menu or dashboard item: they live inside each company and employee.
+    await expect(page.getByText('Upload agreements and collect e-signatures.')).toHaveCount(0);
     await expect(page.getByText('Manage staff profiles, availability, skills and certifications.')).toBeVisible();
     await expect(page.getByText('Manage customer companies and branch locations.')).toBeVisible();
     await expect(page.getByText('Create and assign recurring shifts across company branches.')).toBeVisible();

@@ -1,0 +1,479 @@
+'use client';
+
+import { showError } from '@/lib/toast';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Title, Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
+import { Plus, Trash2, Copy, Mail, Check, Eye } from 'lucide-react';
+import { adminAgreements, adminEmployees, adminSendResult, authorizedFetch, invalidateAdminCache, type AgreementListItem, type AgreementDetail, type Employee, type LegacyAgreementRepairPreview } from '@/lib/adminApi';
+import { AgreementEmailCopyButton } from '@/components/AgreementEmailCopyButton';
+import { agreementEmail } from '@/lib/agreementEmail';
+import { CompanyPicker } from '@/components/admin/CompanyPicker';
+import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
+
+/** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
+export type AgreementParty = 'company' | 'employee';
+
+const employeeName = (employee: Employee) => `${employee.firstName} ${employee.lastName}`.trim() || employee.email;
+
+/** Picks the employee an agreement is with. Inactive employees are listed last and marked. */
+function EmployeePicker({ value, onChange, employees }: { value: string | null; onChange: (value: string | null) => void; employees: Employee[] | null }) {
+  const data = (employees ?? []).slice().sort((a, b) => Number(b.isActive) - Number(a.isActive) || employeeName(a).localeCompare(employeeName(b)))
+    .map(employee => ({ value: employee.id, label: `${employeeName(employee)} (${employee.email})${employee.isActive ? '' : ' · inactive'}` }));
+  return <Select label="Employee" required searchable placeholder={employees === null ? 'Loading employees…' : 'Choose employee'} nothingFoundMessage="No employee found"
+    data={data} value={value} onChange={onChange} disabled={employees === null} />;
+}
+
+/**
+ * Agreements for one party. Used as the office's own page (Agreements, Employee agreements is gone from the menu) and,
+ * embedded, as the Agreements tab of a company or an employee: then the party is fixed, the page heading is hidden,
+ * and only that party's agreements are listed.
+ */
+export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employeeId: fixedEmployeeId, embedded = false }: {
+  party: AgreementParty; companyId?: string; employeeId?: string; embedded?: boolean;
+}) {
+  const forEmployees = party === 'employee';
+  const [employees, setEmployees] = useState<Employee[] | null>(forEmployees ? null : []);
+  const [listFailed, setListFailed] = useState(false);
+  const [items, setItems] = useState<AgreementListItem[] | null>(null);
+  const [lifecycle, setLifecycle] = useState<LifecycleStatus>('active');
+  const visibleItems = items?.filter(item => inLifecycle(item, lifecycle)) ?? [];
+  const [lifecycleError, setLifecycleError] = useState('');
+  const [lifecycleBusy, setLifecycleBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [companyId, setCompanyId] = useState<string | null>(fixedCompanyId ?? null);
+  const [employeeId, setEmployeeId] = useState<string | null>(fixedEmployeeId ?? null);
+  const [pdf, setPdf] = useState<File | null>(null);
+  const [signers, setSigners] = useState<{ name: string; email: string }[]>([{ name: '', email: '' }]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedAgreement, setSelectedAgreement] = useState<AgreementDetail | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [newSigner, setNewSigner] = useState({ name: '', email: '' });
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [detailError, setDetailError] = useState('');
+
+  const [createdAgreement, setCreatedAgreement] = useState<AgreementDetail | null>(null);
+  const [repairPreview, setRepairPreview] = useState<LegacyAgreementRepairPreview | null>(null);
+  const [repairLoading, setRepairLoading] = useState(!forEmployees);
+  const [repairSelections, setRepairSelections] = useState<Record<string, string | null>>({});
+  const [repairBusy, setRepairBusy] = useState<string | null>(null);
+  const [repairError, setRepairError] = useState('');
+
+  // Badge colours are the dark shades so white text keeps a 4.5:1 contrast.
+  // A failed list read comes back as null: keep the rows already on screen and report false.
+  const load = useCallback(async () => {
+    const list = embedded
+      ? await (forEmployees ? adminAgreements.listForEmployee(fixedEmployeeId ?? '') : adminAgreements.listForCustomer(fixedCompanyId ?? ''))
+      : forEmployees ? await adminAgreements.listEmployees() : await adminAgreements.list();
+    setListFailed(list === null);
+    if (list) setItems(list);
+    return list !== null;
+  }, [forEmployees, embedded, fixedEmployeeId, fixedCompanyId]);
+  const loadRepairPreview = useCallback(async () => {
+    setRepairLoading(true);
+    try {
+      const preview = await adminAgreements.legacyRepairPreview();
+      setRepairPreview(preview);
+      if (!preview) setRepairError('Could not load legacy agreement links. Refresh and try again.');
+      else setRepairError('');
+      setRepairSelections(Object.fromEntries((preview?.agreements ?? []).map(item => [item.agreementId, null])));
+    } catch {
+      setRepairPreview(null);
+      setRepairError('Could not load legacy agreement links. Refresh and try again.');
+    } finally { setRepairLoading(false); }
+  }, []);
+  // Loads once per list (party and company or employee). Development runs effects twice; the key keeps that to one request.
+  const listKey = `${embedded}|${party}|${fixedCompanyId ?? ''}|${fixedEmployeeId ?? ''}`;
+  const loadedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (loadedKey.current === listKey) return;
+    loadedKey.current = listKey;
+    void load();
+  }, [load, listKey]);
+  // A customer workspace link carries ?company=, and an employee row ?employee=: the form opens with that party already selected.
+  useEffect(() => {
+    if (embedded) return;
+    const preselected = new URLSearchParams(window.location.search).get(forEmployees ? 'employee' : 'company');
+    if (preselected) { if (forEmployees) setEmployeeId(preselected); else setCompanyId(preselected); setOpen(true); }
+  }, [forEmployees, embedded]);
+  useEffect(() => {
+    if (!forEmployees) return;
+    let live = true;
+    void adminEmployees.list(true).then(list => { if (live) setEmployees(list ?? []); }).catch(() => { if (live) setEmployees([]); });
+    return () => { live = false; };
+  }, [forEmployees]);
+  // The employee usually signs their own contract: suggest them as the first signer while the signer rows are still empty.
+  useEffect(() => {
+    const employee = employees?.find(e => e.id === employeeId);
+    if (!employee) return;
+    setSigners(current => current.length === 1 && !current[0].name.trim() && !current[0].email.trim() ? [{ name: employeeName(employee), email: employee.email }] : current);
+  }, [employeeId, employees]);
+  // The legacy panel is the office's own page only; on a company it is shown there, with a link to that company.
+  useEffect(() => { if (!forEmployees) loadRepairPreview(); }, [forEmployees, loadRepairPreview]);
+
+  const linkHere = async (agreementId: string, expectedVersion: string) => {
+    if (!companyId) return;
+    setRepairBusy(agreementId); setRepairError('');
+    const result = await adminAgreements.repairLegacyCompany(agreementId, companyId, expectedVersion);
+    if (!result.ok) setRepairError(result.error || 'Could not link this agreement.');
+    else { invalidateAdminCache(); await load(); await loadRepairPreview(); }
+    setRepairBusy(null);
+  };
+
+  const repairCompany = async (agreementId: string) => {
+    const selectedCompanyId = repairSelections[agreementId];
+    const candidate = repairPreview?.agreements.find(item => item.agreementId === agreementId);
+    if (!selectedCompanyId || !candidate) return;
+    setRepairBusy(agreementId); setRepairError('');
+    const result = await adminAgreements.repairLegacyCompany(agreementId, selectedCompanyId, candidate.expectedVersion);
+    if (!result.ok) setRepairError(result.error || 'Could not repair this agreement.');
+    else await loadRepairPreview();
+    setRepairBusy(null);
+  };
+
+  const changeActivity = async (agreement: AgreementListItem) => {
+    setLifecycleBusy(agreement.id); setLifecycleError('');
+    try {
+      const response = await authorizedFetch(`/api/v1/admin/agreements/${agreement.id}/${agreement.isActive ? 'deactivate' : 'activate'}`, { method: 'POST' });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw new Error(problem.detail || problem.title || 'Could not update agreement activity. Please retry.');
+      }
+      invalidateAdminCache(); await load();
+    } catch (failure) { const message = failure instanceof Error ? failure.message : 'Could not update agreement activity. Please retry.'; setLifecycleError(message); showError(message, 'Agreement activity not changed'); }
+    finally { setLifecycleBusy(null); }
+  };
+
+  const deleteAgreement = async (agreement: AgreementListItem) => {
+    const signed = agreement.hasSignedEvidence || agreement.signedCount > 0 || agreement.status === 'PartiallySigned' || agreement.status === 'Completed';
+    const message = signed
+      ? `Permanently delete signed agreement “${agreement.title}”? Its signing and download links will stop working. This cannot be undone.`
+      : `Permanently delete inactive agreement “${agreement.title}”? This cannot be undone.`;
+    if (!window.confirm(message)) return;
+    setLifecycleBusy(agreement.id); setLifecycleError('');
+    try { await adminAgreements.deleteInactive(agreement.id, signed); await load(); }
+    catch (failure) {
+      const message = failure instanceof Error ? failure.message : 'Could not delete agreement. Please retry.';
+      if (!signed && message.toLowerCase().includes('signed evidence')) {
+        invalidateAdminCache(); await load();
+      }
+      setLifecycleError(message); showError(message, 'Agreement not deleted');
+    }
+    finally { setLifecycleBusy(null); }
+  };
+
+  const create = async () => {
+    const validSigners = signers.filter((s) => s.name.trim() && s.email.trim());
+    const partyId = forEmployees ? employeeId : companyId;
+    if (!pdf || !partyId || !title.trim()) { setError(`${forEmployees ? 'Employee' : 'Company'}, title and PDF are required.`); return; }
+    if (validSigners.length === 0) { setError('At least one signer with name and email is required.'); return; }
+    setSubmitting(true); setError('');
+    const res = await adminAgreements.create(title.trim(), forEmployees ? { employeeId: partyId } : { companyId: partyId }, pdf, validSigners);
+    setSubmitting(false);
+    if (!res.ok) { setError(res.error); showError(res.error, 'Agreement not created'); return; }
+    setLifecycle('active');
+    setOpen(false); setTitle(''); setCompanyId(null); setEmployeeId(null); setPdf(null); setSigners([{ name: '', email: '' }]);
+    setCreatedAgreement(res.data);
+    load();
+  };
+
+  const handleDownload = (id: string) => {
+    adminAgreements.downloadDocument(id);
+  };
+
+  // Signers can change only while the agreement is open; once it is completed or cancelled the record is final.
+  const canChangeSigners = (status: string) => status === 'Draft' || status === 'PartiallySigned';
+
+  const reloadSelected = async (id: string) => {
+    invalidateAdminCache();
+    // The dialog's detail is fetched first, so a list-only failure never discards a good refresh.
+    const detail = await adminAgreements.get(id);
+    // A failed read comes back as null; keep the last good view and report the refresh failure instead of blanking the dialog.
+    if (!detail) throw new Error('The agreement could not be refreshed.');
+    setSelectedAgreement(detail);
+    if (!(await load())) showError('The agreement list could not be refreshed. Reload the page to see the latest list.', 'List not refreshed');
+  };
+
+  // Runs one signer change. The busy flag is always cleared, and a failed reload is shown as a message, not left unhandled.
+  const runDetailChange = async (
+    failureTitle: string,
+    change: () => Promise<{ ok: true } | { ok: false; message: string }>,
+    onSuccess?: () => void,
+  ) => {
+    if (!selectedAgreement) return;
+    const agreementId = selectedAgreement.id;
+    setDetailBusy(true); setDetailError('');
+    try {
+      const result = await change();
+      if (!result.ok) { setDetailError(result.message); showError(result.message, failureTitle); return; }
+      onSuccess?.();
+      await reloadSelected(agreementId);
+    } catch {
+      const message = 'The change may have been saved, but the agreement could not be refreshed. Close and reopen it to check the current signers.';
+      setDetailError(message); showError(message, 'Agreement not refreshed');
+    } finally {
+      setDetailBusy(false);
+    }
+  };
+
+  const addDetailSigner = async () => {
+    if (!selectedAgreement) return;
+    const name = newSigner.name.trim();
+    const email = newSigner.email.trim();
+    if (!name || !email) { setDetailError('Enter a name and an email address for the new signer.'); return; }
+    await runDetailChange('Signer not added',
+      () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/signers`, 'POST', { name, email }),
+      () => setNewSigner({ name: '', email: '' }));
+  };
+
+  const removeDetailSigner = async (signerId: string) => {
+    if (!selectedAgreement) return;
+    const signer = selectedAgreement.signers.find(s => s.id === signerId);
+    if (!window.confirm(`Remove ${signer?.name ?? 'this signer'} (${signer?.email ?? ''}) from “${selectedAgreement.title}”? Their signing link will stop working.`)) return;
+    await runDetailChange('Signer not removed',
+      () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/signers/${signerId}`, 'DELETE'));
+  };
+
+  const cancelDetailAgreement = async () => {
+    if (!selectedAgreement) return;
+    if (!window.confirm(`Cancel agreement “${selectedAgreement.title}”? Signers will no longer be able to open or sign it. Signed copies stay on record.`)) return;
+    await runDetailChange('Agreement not cancelled',
+      () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/cancel`, 'POST'));
+  };
+
+  const openDetail = async (id: string) => {
+    setLoadingDetail(true);
+    setDetailError(''); setNewSigner({ name: '', email: '' }); setSelectedAgreement(null);
+    setDetailModalOpen(true);
+    try {
+      const detail = await adminAgreements.get(id);
+      setSelectedAgreement(detail);
+      if (!detail) setDetailError('This agreement could not be loaded. Close it and try again.');
+    } catch {
+      setDetailError('This agreement could not be loaded. Close it and try again.');
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  const getSignLink = (token: string) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${origin}/fi/sign?token=${encodeURIComponent(token)}`;
+  };
+
+  const renderSignerActions = (agreementTitle: string, signerName: string, signerEmail: string, token: string) => {
+    const link = getSignLink(token);
+    const body = agreementEmail(agreementTitle, signerName, link).text;
+    const subject = encodeURIComponent(`Sopimus allekirjoitettavaksi: ${agreementTitle}`);
+    const mailto = `mailto:${signerEmail}?subject=${subject}&body=${encodeURIComponent(body)}`;
+
+    return (
+      <Group gap={6} wrap="wrap">
+        <CopyButton value={link} timeout={2000}>
+          {({ copied, copy }) => (
+            <Tooltip label={copied ? 'Copied link!' : 'Copy signing link'} withArrow>
+              <Button size="xs" variant="light" color={copied ? 'teal' : 'blue'} leftSection={copied ? <Check size={14} /> : <Copy size={14} />} onClick={copy}>
+                {copied ? 'Copied link' : 'Copy link'}
+              </Button>
+            </Tooltip>
+          )}
+        </CopyButton>
+
+        <AgreementEmailCopyButton title={agreementTitle} signerName={signerName} link={link} />
+
+        <Tooltip label="Open mail app (plain text); use Copy email for formatting" withArrow>
+          <ActionIcon component="a" aria-label="Open mail app (plain text)" href={mailto} variant="subtle" size="sm">
+            <Mail size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+    );
+  };
+
+  return (
+    <>
+      <Group justify={embedded ? 'flex-end' : 'space-between'} align="center" mb="md" wrap="wrap" gap="sm">
+        {!embedded && <Title order={2} component="h1">{forEmployees ? 'Employee agreements' : 'Agreements'}</Title>}
+        <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>{forEmployees ? 'New employee agreement' : 'New agreement'}</Button>
+      </Group>
+
+      {lifecycleError && <Text role="alert" c="red">{lifecycleError}</Text>}
+      {embedded && listFailed && <Group gap="sm"><Text role="alert" c="red">Agreements could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
+      {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
+        <Stack gap="sm">
+          <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
+          {repairError && <Text role="alert" c="red">{repairError}</Text>}
+          <Table.ScrollContainer minWidth={520}><Table withTableBorder>
+            <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
+              <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
+              <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!!repairBusy} onClick={() => linkHere(item.agreementId, item.expectedVersion)}>Link to this company</Button></Table.Td>
+            </Table.Tr>)}</Table.Tbody>
+          </Table></Table.ScrollContainer>
+        </Stack>
+      </Paper>}
+      {!forEmployees && !embedded && (repairLoading || repairError || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
+        <Stack gap="sm">
+          <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct company. Signed agreements are excluded.</Text></div>
+          {repairError && <Text role="alert" c="red">{repairError}</Text>}
+          {repairLoading && <Loader size="sm" />}
+          {!repairLoading && repairPreview?.agreements.length === 0 && <Text size="sm" c="dimmed">No eligible legacy agreements need repair.</Text>}
+          {!repairLoading && repairPreview && repairPreview.agreements.length > 0 && <>
+          <Table.ScrollContainer minWidth={650}><Table withTableBorder>
+            <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Company</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
+              <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
+              <Table.Td><Select aria-label={`Company for ${item.title}`} placeholder="Choose company" searchable data={repairPreview.companies.map(company => ({ value: company.id, label: `${company.name}${company.isActive ? '' : ' (inactive)'}` }))} value={repairSelections[item.agreementId] ?? null} onChange={value => setRepairSelections(current => ({ ...current, [item.agreementId]: value }))} /></Table.Td>
+              <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!repairSelections[item.agreementId] || !!repairBusy} onClick={() => repairCompany(item.agreementId)}>Apply reviewed link</Button></Table.Td>
+            </Table.Tr>)}</Table.Tbody>
+          </Table></Table.ScrollContainer>
+          </>}
+        </Stack>
+      </Paper>}
+      <LifecycleTabs value={lifecycle} onChange={setLifecycle} label="Agreement activity"
+        activeCount={items?.filter(item => item.isActive).length} inactiveCount={items?.filter(item => !item.isActive).length}>
+      {items === null ? <Loader /> : items.length === 0 ? (
+        <Text c="dimmed">{embedded ? `No agreements for this ${forEmployees ? 'employee' : 'customer'} yet.` : 'No agreements yet.'}</Text>
+      ) : visibleItems.length === 0 ? (
+        <Text c="dimmed">No {lifecycle} agreements. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
+      ) : (
+        <Table.ScrollContainer minWidth={600}>
+          <Table striped highlightOnHover withTableBorder>
+            <Table.Thead>
+              <Table.Tr><Table.Th>Title</Table.Th><Table.Th>{forEmployees ? 'Employee' : 'Customer'}</Table.Th><Table.Th>Code</Table.Th><Table.Th>Signers</Table.Th><Table.Th>Status</Table.Th><Table.Th w={180}>Actions</Table.Th></Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {visibleItems.map((a) => (
+                <Table.Tr key={a.id}>
+                  <Table.Td fw={500}>{a.title}</Table.Td>
+                  <Table.Td>{(forEmployees ? a.employeeName : a.companyName) ?? '—'}</Table.Td>
+                  <Table.Td>{a.code}</Table.Td>
+                  <Table.Td>{a.signedCount} / {a.signerCount}</Table.Td>
+                  <Table.Td><Badge color={a.isActive ? 'teal.9' : 'gray.7'}>{a.status}</Badge></Table.Td>
+                  <Table.Td>
+                    <Group gap={6} wrap="wrap">
+                      <Button size="xs" variant="light" leftSection={<Eye size={14} />} onClick={() => openDetail(a.id)}>Signers</Button>
+                      <Button size="xs" variant="outline" onClick={() => handleDownload(a.id)}>PDF</Button>
+                      <Button size="xs" loading={lifecycleBusy === a.id} disabled={!!lifecycleBusy || (!a.isActive && a.status === 'Cancelled')} onClick={() => changeActivity(a)}>{a.isActive ? 'Deactivate' : 'Reactivate'}</Button>
+                      {!a.isActive && <Button size="xs" color="red" variant="subtle" loading={lifecycleBusy === a.id} disabled={!!lifecycleBusy} onClick={() => deleteAgreement(a)}>Delete</Button>}
+                      {!a.isActive && a.status === 'Cancelled' && <Text size="xs">Cancelled agreements cannot be reactivated.</Text>}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      )}
+      </LifecycleTabs>
+
+      {/* New Agreement Modal */}
+      <Modal opened={open} onClose={() => setOpen(false)} title={forEmployees ? 'New employee agreement' : 'New agreement'} size="lg" radius="md">
+        <Stack gap="sm">
+          {embedded ? null : forEmployees ? <EmployeePicker value={employeeId} onChange={setEmployeeId} employees={employees} /> : <CompanyPicker required value={companyId} onChange={setCompanyId} />}
+          <TextInput label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div>
+            <Text size="sm" fw={500} mb={4}>PDF Document</Text>
+            <input type="file" accept=".pdf" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} style={{ width: '100%' }} />
+          </div>
+          <Stack gap={8}>
+            <Text size="sm" fw={500}>Signers</Text>
+            {signers.map((s, i) => (
+              <Group key={i} gap={8} wrap="nowrap" align="center">
+                <TextInput placeholder="Name" value={s.name} onChange={(e) => { const n = [...signers]; n[i].name = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
+                <TextInput placeholder="Email" value={s.email} onChange={(e) => { const n = [...signers]; n[i].email = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
+                <ActionIcon variant="subtle" color="red" aria-label={`Remove signer ${i + 1}`} onClick={() => setSigners(signers.filter((_, j) => j !== i))}><Trash2 size={16} /></ActionIcon>
+              </Group>
+            ))}
+            <Button size="xs" variant="light" leftSection={<Plus size={14} />} onClick={() => setSigners([...signers, { name: '', email: '' }])}>Add signer</Button>
+          </Stack>
+          {error && <Text size="sm" c="red">{error}</Text>}
+          <Group justify="flex-end" mt="xs">
+            <Button variant="default" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button loading={submitting} onClick={create}>Create</Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      {/* Agreement Detail / Signers Modal */}
+      <Modal opened={detailModalOpen} onClose={() => { setDetailModalOpen(false); setSelectedAgreement(null); }} title={selectedAgreement?.title ?? 'Agreement Signers'} size="lg" radius="md">
+        {loadingDetail ? (
+          <Loader />
+        ) : !selectedAgreement ? (
+          <Text size="sm" c="red" role="alert">{detailError || 'This agreement could not be loaded. Close it and try again.'}</Text>
+        ) : (
+          <Stack gap="md">
+            <Group justify="space-between" wrap="wrap">
+              <Text size="sm">Code: <b>{selectedAgreement.code}</b></Text>
+              <Badge color={selectedAgreement.isActive ? 'teal.9' : 'gray.7'}>{selectedAgreement.status}</Badge>
+            </Group>
+            <Text size="sm" fw={500}>Signers ({selectedAgreement.signedCount}/{selectedAgreement.signerCount} signed):</Text>
+            <Stack gap="xs">
+              {selectedAgreement.signers.map((s) => (
+                <Stack key={s.id} p="xs" style={{ border: '1px solid var(--mantine-color-gray-3)', borderRadius: 8 }}>
+                  <Group justify="space-between" wrap="wrap" gap="xs">
+                    <div>
+                      <Text size="sm" fw={500}>{s.name}</Text>
+                      <Text size="xs" c="dimmed">{s.email}</Text>
+                    </div>
+                    <Group gap="xs">
+                      <Badge size="sm" color={s.status === 'Signed' ? 'teal.9' : 'gray.7'}>{s.status}</Badge>
+                      {canChangeSigners(selectedAgreement.status) && s.status !== 'Signed' && (
+                        <ActionIcon variant="subtle" color="red" aria-label={`Remove signer ${s.name}`} disabled={detailBusy} onClick={() => removeDetailSigner(s.id)}><Trash2 size={16} /></ActionIcon>
+                      )}
+                    </Group>
+                  </Group>
+                  {renderSignerActions(selectedAgreement.title, s.name, s.email, s.token)}
+                </Stack>
+              ))}
+            </Stack>
+            {canChangeSigners(selectedAgreement.status) ? (
+              <Stack gap="xs">
+                <Text size="sm" fw={500}>Add signer</Text>
+                <Group align="flex-end" wrap="wrap">
+                  <TextInput label="Name" value={newSigner.name} onChange={(e) => setNewSigner({ ...newSigner, name: e.target.value })} style={{ flex: 1, minWidth: 160 }} />
+                  <TextInput label="Email" type="email" value={newSigner.email} onChange={(e) => setNewSigner({ ...newSigner, email: e.target.value })} style={{ flex: 1, minWidth: 200 }} />
+                  <Button size="sm" leftSection={<Plus size={14} />} loading={detailBusy} onClick={addDetailSigner}>Add signer</Button>
+                </Group>
+              </Stack>
+            ) : (
+              <Text size="sm" c="dimmed">Signers cannot be changed on a {selectedAgreement.status.toLowerCase()} agreement.</Text>
+            )}
+            {detailError && <Text size="sm" c="red" role="alert">{detailError}</Text>}
+            {canChangeSigners(selectedAgreement.status) && (
+              <Group justify="flex-end">
+                <Button color="red" variant="light" size="sm" disabled={detailBusy} onClick={cancelDetailAgreement}>Cancel agreement</Button>
+              </Group>
+            )}
+          </Stack>
+        )}
+      </Modal>
+
+      {/* Post-Creation Signer Links Modal */}
+      <Modal opened={createdAgreement !== null} onClose={() => setCreatedAgreement(null)} title="Agreement Created Successfully" size="lg" radius="md">
+        {createdAgreement && (
+          <Stack gap="md">
+            <Text size="sm">Agreement <b>{createdAgreement.title}</b> has been created. Use the buttons below to copy signing links or email messages for each signer:</Text>
+            <Stack gap="xs">
+              {createdAgreement.signers.map((s) => (
+                <Stack key={s.id} p="xs" style={{ border: '1px solid var(--mantine-color-gray-3)', borderRadius: 8 }}>
+                  <div>
+                    <Text size="sm" fw={500}>{s.name}</Text>
+                    <Text size="xs" c="dimmed">{s.email}</Text>
+                  </div>
+                  {renderSignerActions(createdAgreement.title, s.name, s.email, s.token)}
+                </Stack>
+              ))}
+            </Stack>
+            <Group justify="flex-end">
+              <Button onClick={() => setCreatedAgreement(null)}>Close</Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
+    </>
+  );
+}

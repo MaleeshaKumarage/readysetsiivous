@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Sparkles, FileSignature, Users, Building2, CalendarClock, Receipt, CheckSquare, ArrowUpRight } from 'lucide-react';
+import { Sparkles, Users, Building2, CalendarClock, Receipt, CheckSquare, ArrowUpRight } from 'lucide-react';
 import { Title, SimpleGrid, Paper, Group, Text, ThemeIcon, Stack } from '@mantine/core';
 import { DashboardStatus } from '@/components/admin/DashboardStatus';
 import { LazyDashboardCharts as DashboardCharts } from '@/components/LazySections';
@@ -17,7 +17,6 @@ const SECTIONS = [
   { title: 'Customers', description: 'Move from the first conversation to an active customer.', items: [
     { href: 'leads', title: 'Leads', description: 'Manage prospects, contact details and customer conversion.', icon: Users },
     { href: 'companies', title: 'Companies', description: 'Manage customer companies and branch locations.', icon: Building2 },
-    { href: 'agreements', title: 'Agreements', description: 'Upload agreements and collect e-signatures.', icon: FileSignature },
   ] },
   { title: 'Business administration', description: 'Keep your people, billing and service catalog up to date.', items: [
     { href: 'employees', title: 'Employees', description: 'Manage staff profiles, availability, skills and certifications.', icon: Users },

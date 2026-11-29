@@ -264,7 +264,7 @@ test('empty state: customer has no agreements', async ({ page }) => {
   await mockWorkspace(page, { agreementsList: [] });
   await page.goto(ws(CUSTOMER, 'agreements'));
   await expect(page.getByText('No agreements for this customer yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'New agreement' })).toHaveAttribute('href', `/admin/agreements/?company=${CUSTOMER}`);
+  await expect(page.getByRole('button', { name: 'New agreement' })).toBeVisible();
 });
 
 test('properties tab shows an empty state when the customer has no branches', async ({ page }) => {
@@ -380,15 +380,16 @@ test('invoices tab shows an empty state', async ({ page }) => {
   await expect(page.getByText('No invoices for this customer yet.', { exact: true })).toBeVisible();
 });
 
-test('new agreement link preselects this customer', async ({ page }) => {
+test('new agreement inside a customer is with that customer', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER, 'agreements'));
-  await page.getByRole('link', { name: 'New agreement' }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/agreements/\\?company=${CUSTOMER}`));
+  // Inside the company, the agreement is always with this company: the form has no company picker.
+  await page.getByRole('button', { name: 'New agreement', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New agreement', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue('Acme Oy');
+  await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`section=agreements`));
 });
 
 test('add shift link preselects this customer', async ({ page }) => {

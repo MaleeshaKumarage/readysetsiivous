@@ -12,7 +12,10 @@ public class Agreement : BaseDocument
     public string Slug { get; set; } = "";
     public string Title { get; set; } = "";
     public string Code { get; set; } = "";
+    /// <summary>The customer company this agreement is with. Empty for an employee agreement.</summary>
     public Guid CompanyId { get; set; }
+    /// <summary>The employee this agreement is with, such as a freelancer contract. Null for a company agreement.</summary>
+    public Guid? EmployeeId { get; set; }
     public bool IsActive { get; set; } = true;
     public string OriginalPdfPath { get; set; } = "";
     public string Status { get; set; } = StatusDraft;
