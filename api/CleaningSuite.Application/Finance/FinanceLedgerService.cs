@@ -1,0 +1,228 @@
+using CleaningSuite.Application.Common;
+using CleaningSuite.Application.Companies;
+using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Invoicing;
+using CleaningSuite.Application.QualityCycle;
+using CleaningSuite.Application.Shifts;
+using CleaningSuite.Application.Tenants;
+using CleaningSuite.Domain.Companies;
+using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Partners;
+using CleaningSuite.Domain.QualityCycle;
+using CleaningSuite.Domain.Shifts;
+using FluentValidation;
+using static CleaningSuite.Application.Invoicing.ShiftBillingSettingsService;
+
+namespace CleaningSuite.Application.Finance;
+
+/// <summary>One cleaner's part of a visit: scheduled hours (split between the cleaners who did it) × their pay rate.</summary>
+public record LedgerWorker(Guid EmployeeId, string Name, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat);
+
+/// <summary>
+/// One scheduled visit in the month. <see cref="IncomeNet"/> is null when the visit is covered by a monthly fee, which is
+/// income of the location rather than of a single visit.
+/// </summary>
+public record LedgerVisit(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc, decimal ScheduledHours, bool Completed,
+    bool InMonthlyFee, decimal? IncomeNet, IReadOnlyList<LedgerWorker> Workers);
+
+/// <summary>An income line exactly as invoicing calculates it for this location and month.</summary>
+public record LedgerIncomeLine(Guid ShiftId, string ShiftName, string PricingMode, string Description, decimal NetAmount, int Occurrences);
+
+public record LedgerBranch(Guid BranchId, string Name, decimal IncomeNet, decimal PayNet, decimal PayVat, decimal ProfitNet,
+    int CompletedVisits, int OpenVisits, int MissingRates, IReadOnlyList<LedgerIncomeLine> IncomeLines, IReadOnlyList<LedgerVisit> Visits);
+
+public record LedgerCompany(Guid CompanyId, string Name, decimal IncomeNet, decimal PayNet, decimal PayVat, decimal ProfitNet,
+    int MissingRates, IReadOnlyList<LedgerBranch> Branches);
+
+public record LedgerPersonLine(Guid CompanyId, string CompanyName, Guid BranchId, string BranchName, Guid ShiftId, string ShiftName,
+    DateTime StartUtc, DateTime EndUtc, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat);
+
+public record LedgerPerson(Guid EmployeeId, string Name, decimal? CurrentRate, int Shifts, decimal Hours, decimal PayNet, decimal PayVat,
+    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines);
+
+/// <summary>Something that keeps a figure incomplete, such as a missing pay rate or a location without a price.</summary>
+public record LedgerWarning(string Kind, string Message, Guid? ShiftId = null, Guid? EmployeeId = null);
+
+public record FinanceLedger(string Month, decimal PayVatRatePercent, decimal IncomeNet, decimal PayNet, decimal PayVat, decimal ToPay,
+    decimal ProfitNet, IReadOnlyList<LedgerCompany> Companies, IReadOnlyList<LedgerPerson> People, IReadOnlyList<LedgerWarning> Warnings);
+
+/// <summary>
+/// Monthly income and cleaner pay, location by location. Income is what invoicing bills for the month's completed
+/// visits at the agreed prices. Pay is the scheduled hours of each completed visit, split between the cleaners who
+/// submitted it, times each cleaner's pay rate in force when they completed it, plus the tenant's pay VAT. Actual
+/// worked time never changes pay. Reads only.
+/// </summary>
+public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingRepository billing, ICompanyRepository companies,
+    IBranchRepository branches, IQualityCycleRepository forms, IEmployeeRepository employees, ITenantProfileRepository profiles,
+    ITenantContext tenant, IPartnerInvoiceSource? partnerSource = null)
+{
+    public const string WarningMissingRate = "missing-rate";
+    public const string WarningMissingPrice = "missing-price";
+    public const string WarningUnknownWorker = "unknown-worker";
+
+    private sealed record WorkLine(Guid CompanyId, Guid BranchId, Shift Shift, string ShiftName, DateTime StartUtc, DateTime EndUtc, LedgerWorker Worker);
+
+    public async Task<FinanceLedger> MonthAsync(int year, int month, CancellationToken ct)
+    {
+        if (year is < 2000 or > 2100 || month is < 1 or > 12)
+            throw new ValidationException([new FluentValidation.Results.ValidationFailure("Month", "Choose a month between January 2000 and December 2100.")]);
+        var profile = await profiles.GetAsync(tenant.TenantId, ct) ?? throw new NotFoundException("TenantProfile", Guid.Empty);
+        var zone = TenantTimeZone.Resolve(profile.TimeZoneId);
+        var vatPercent = profile.PayVatRatePercent;
+        var first = new DateOnly(year, month, 1); var last = first.AddMonths(1).AddDays(-1);
+        var from = TenantTimeZone.StartOfLocalDay(first.ToDateTime(TimeOnly.MinValue), zone);
+        var to = TenantTimeZone.StartOfLocalDay(first.AddMonths(1).ToDateTime(TimeOnly.MinValue), zone);
+        var people = (await employees.ListAsync(true, ct)).ToDictionary(e => e.Id);
+        var warnings = new List<LedgerWarning>();
+        var partnerByCompany = new Dictionary<Guid, IReadOnlyList<PartnerCleaningRequest>>();
+        var companyCache = new Dictionary<Guid, Company?>(); var branchCache = new Dictionary<Guid, Branch?>();
+        async Task<Branch?> BranchAsync(Guid id) => branchCache.TryGetValue(id, out var b) ? b : branchCache[id] = await branches.GetAsync(id, ct);
+        async Task<Company?> CompanyAsync(Guid id) => companyCache.TryGetValue(id, out var c) ? c : companyCache[id] = await companies.GetAsync(id, ct);
+
+        var branchVisits = new Dictionary<Guid, List<LedgerVisit>>();
+        var branchIncome = new Dictionary<Guid, List<LedgerIncomeLine>>();
+        var branchCompany = new Dictionary<Guid, Guid>();
+        var work = new List<WorkLine>();
+
+        foreach (var shift in (await shifts.ListIncludingInactiveAsync(ct)).OrderBy(s => s.Id))
+        {
+            if (!partnerByCompany.TryGetValue(shift.CompanyId, out var partnerRequests))
+                partnerByCompany[shift.CompanyId] = partnerRequests = partnerSource is null ? [] : await partnerSource.ListCompanyAsync(shift.CompanyId, ct);
+            // A partner-created shift counts only while its request is live and accepted, as on invoices.
+            if (shift.PartnerRequestId is { } requestId && !partnerRequests.Any(r => r.Id == requestId && r.LinkedShiftId == shift.Id
+                && r.Status != "Cancelled" && r.FirstAcceptedAtUtc.HasValue)) continue;
+            var schedule = ShiftContractSchedule.Snapshot(shift, zone);
+            var resolved = (await QualityCycleOccurrences.ResolvedInWindowAsync(shifts, schedule, from, to, zone, ct, true))
+                .Where(v => v.Plan.CompanyId == shift.CompanyId).GroupBy(v => v.Occurrence.StartUtc).Select(g => g.First()).ToArray();
+            if (resolved.Length == 0) continue;
+            var submitted = (await forms.ListFormsAsync(shift.Id, from, to, ct))
+                .Where(f => f.IsSubmitted && !f.ShiftDeletedUtc.HasValue).ToArray();
+            var visits = new List<(BillableShiftVisit Billable, QualityCycleForm[] Evidence, Guid BranchId, string ShiftName)>();
+            foreach (var v in resolved)
+            {
+                var evidence = submitted.Where(f => f.ShiftOccurrenceUtc == v.Occurrence.StartUtc
+                    && (v.EmployeeIds.Count == 0 || v.EmployeeIds.Contains(f.EmployeeId)))
+                    .GroupBy(f => f.EmployeeId).Select(g => RecordedWork.Representative(g)!).ToArray();
+                var done = evidence.Select(f => f.EmployeeId).ToHashSet();
+                var completed = v.EmployeeIds.Count > 0 ? v.EmployeeIds.All(done.Contains) : done.Count > 0;
+                // Only completed visits earn income: an unfinished visit is neither billed hourly nor per visit.
+                visits.Add((new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName, completed, !completed),
+                    evidence, v.Plan.BranchId, v.Plan.ShiftName));
+            }
+
+            var names = new Dictionary<Guid, string>();
+            var valid = true;
+            foreach (var branchId in visits.Select(v => v.BranchId).Concat(shift.QualityCyclePlans.Where(p => p.CompanyId == shift.CompanyId).Select(p => p.BranchId)).Append(shift.BranchId).Distinct())
+            {
+                var branch = await BranchAsync(branchId);
+                if (branch is null || branch.CompanyId != shift.CompanyId) { valid = false; continue; }
+                names[branchId] = branch.Name;
+            }
+            if (!valid)
+            {
+                warnings.Add(new(WarningMissingPrice, $"{shift.Name}: a location is missing or belongs to another company, so its income is not counted.", shift.Id));
+                visits.RemoveAll(v => !names.ContainsKey(v.BranchId));
+            }
+
+            List<CleaningSuite.Domain.Invoicing.InvoiceLine> lines;
+            try
+            {
+                var (pricing, _) = await ShiftPricingResolver.ResolveAsync(shift, partnerRequests, billing, branches, ct);
+                var monthVisits = visits.Select(v => v.Billable with { Completed = false }).ToArray();
+                lines = visits.Count == 0 ? [] : ShiftInvoiceCalculator.Calculate(schedule, pricing, visits.Select(v => v.Billable).ToArray(),
+                    first, last, zone, names, [], null, null, monthVisits);
+            }
+            catch (Exception ex) when (ex is ValidationException or ShiftConflictException)
+            {
+                var message = ex is ValidationException validation ? validation.Errors.FirstOrDefault()?.ErrorMessage ?? ex.Message : ex.Message;
+                warnings.Add(new(WarningMissingPrice, $"{shift.Name}: income is not counted. {message}", shift.Id));
+                lines = [];
+            }
+
+            // Per-visit income from the same lines, so a location's visits add up to its invoice amount.
+            var incomeByStart = new Dictionary<DateTime, decimal>();
+            var monthlyStarts = new HashSet<DateTime>();
+            foreach (var line in lines)
+            {
+                if (line.PricingMode == "Monthly") { monthlyStarts.UnionWith(line.OccurrenceStartsUtc); continue; }
+                var starts = line.OccurrenceStartsUtc;
+                if (starts.Count == 0) continue;
+                var shares = starts.Select(start => line.PricingMode == "Hourly"
+                    ? Round(line.UnitPriceNet * Hours(visits.First(v => v.Billable.StartUtc == start).Billable)) : Round(line.UnitPriceNet)).ToArray();
+                shares[^1] += line.NetAmount!.Value - shares.Sum();
+                for (var i = 0; i < starts.Count; i++) incomeByStart[starts[i]] = incomeByStart.GetValueOrDefault(starts[i]) + shares[i];
+            }
+            foreach (var group in lines.Where(l => l.BranchId.HasValue).GroupBy(l => l.BranchId!.Value))
+            {
+                if (!branchIncome.TryGetValue(group.Key, out var list)) branchIncome[group.Key] = list = [];
+                list.AddRange(group.Select(l => new LedgerIncomeLine(shift.Id, l.ShiftName, l.PricingMode, l.Description, l.NetAmount!.Value, l.Occurrences)));
+                branchCompany[group.Key] = shift.CompanyId;
+            }
+
+            foreach (var visit in visits)
+            {
+                var hours = Hours(visit.Billable);
+                var workers = visit.Evidence.OrderBy(f => f.EmployeeName).ThenBy(f => f.EmployeeId).Select(f =>
+                {
+                    var paidHours = decimal.Round(hours / visit.Evidence.Length, 2, MidpointRounding.AwayFromZero);
+                    people.TryGetValue(f.EmployeeId, out var person);
+                    if (person is null) warnings.Add(new(WarningUnknownWorker, $"{f.EmployeeName}: no employee profile, so this work has no pay rate.", shift.Id, f.EmployeeId));
+                    var rate = person?.PayRateAt(f.EndedAtUtc ?? f.SubmittedUtc ?? visit.Billable.StartUtc);
+                    var pay = rate is { } r ? Round(paidHours * r) : (decimal?)null;
+                    return new LedgerWorker(f.EmployeeId, person is null ? f.EmployeeName : Name(person), paidHours, rate, pay,
+                        pay is { } p ? Round(p * vatPercent / 100) : null);
+                }).ToArray();
+                var inMonthlyFee = monthlyStarts.Contains(visit.Billable.StartUtc);
+                var income = incomeByStart.TryGetValue(visit.Billable.StartUtc, out var amount) ? amount : (decimal?)null;
+                if (!branchVisits.TryGetValue(visit.BranchId, out var list)) branchVisits[visit.BranchId] = list = [];
+                list.Add(new(shift.Id, visit.ShiftName, visit.Billable.StartUtc, visit.Billable.EndUtc, hours, visit.Billable.Completed,
+                    inMonthlyFee, income, workers));
+                branchCompany[visit.BranchId] = shift.CompanyId;
+                work.AddRange(workers.Select(w => new WorkLine(shift.CompanyId, visit.BranchId, shift, visit.ShiftName, visit.Billable.StartUtc, visit.Billable.EndUtc, w)));
+            }
+        }
+
+        foreach (var missing in work.Where(w => w.Worker.Rate is null && people.ContainsKey(w.Worker.EmployeeId)).GroupBy(w => w.Worker.EmployeeId))
+            warnings.Add(new(WarningMissingRate, $"{missing.First().Worker.Name} has no pay rate for {missing.Count()} {(missing.Count() == 1 ? "shift" : "shifts")}. Set it on their profile.", null, missing.Key));
+
+        var companyList = new List<LedgerCompany>();
+        foreach (var companyGroup in branchCompany.GroupBy(kv => kv.Value, kv => kv.Key))
+        {
+            var company = await CompanyAsync(companyGroup.Key);
+            var branchList = new List<LedgerBranch>();
+            foreach (var branchId in companyGroup.Distinct())
+            {
+                var visits = (branchVisits.GetValueOrDefault(branchId) ?? []).OrderBy(v => v.StartUtc).ToArray();
+                var incomeLines = branchIncome.GetValueOrDefault(branchId) ?? [];
+                var workers = visits.SelectMany(v => v.Workers).ToArray();
+                var income = incomeLines.Sum(l => l.NetAmount); var pay = workers.Sum(w => w.PayNet ?? 0);
+                branchList.Add(new(branchId, (await BranchAsync(branchId))?.Name ?? "Unknown location", income, pay, workers.Sum(w => w.PayVat ?? 0),
+                    income - pay, visits.Count(v => v.Completed), visits.Count(v => !v.Completed), workers.Count(w => w.Rate is null), incomeLines, visits));
+            }
+            branchList = branchList.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            companyList.Add(new(companyGroup.Key, company?.Name ?? "Unknown company", branchList.Sum(b => b.IncomeNet), branchList.Sum(b => b.PayNet),
+                branchList.Sum(b => b.PayVat), branchList.Sum(b => b.ProfitNet), branchList.Sum(b => b.MissingRates), branchList));
+        }
+        companyList = companyList.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var companyNames = companyList.ToDictionary(c => c.CompanyId, c => c.Name);
+        var branchNames = companyList.SelectMany(c => c.Branches).ToDictionary(b => b.BranchId, b => b.Name);
+
+        var personList = work.GroupBy(w => w.Worker.EmployeeId).Select(g =>
+        {
+            people.TryGetValue(g.Key, out var person);
+            var lines = g.OrderBy(w => w.StartUtc).Select(w => new LedgerPersonLine(w.CompanyId, companyNames.GetValueOrDefault(w.CompanyId, ""),
+                w.BranchId, branchNames.GetValueOrDefault(w.BranchId, ""), w.Shift.Id, w.ShiftName, w.StartUtc, w.EndUtc,
+                w.Worker.PaidHours, w.Worker.Rate, w.Worker.PayNet, w.Worker.PayVat)).ToArray();
+            var pay = lines.Sum(l => l.PayNet ?? 0); var vat = lines.Sum(l => l.PayVat ?? 0);
+            return new LedgerPerson(g.Key, g.First().Worker.Name, person?.PayRate, lines.Length, lines.Sum(l => l.PaidHours), pay, vat, pay + vat,
+                lines.Count(l => l.Rate is null), lines);
+        }).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        var totalIncome = companyList.Sum(c => c.IncomeNet); var totalPay = companyList.Sum(c => c.PayNet); var totalVat = companyList.Sum(c => c.PayVat);
+        return new($"{year:D4}-{month:D2}", vatPercent, totalIncome, totalPay, totalVat, totalPay + totalVat, totalIncome - totalPay,
+            companyList, personList, warnings);
+    }
+
+    private static decimal Hours(BillableShiftVisit visit) => (decimal)(visit.EndUtc - visit.StartUtc).Ticks / TimeSpan.TicksPerHour;
+    private static string Name(Employee e) => $"{e.FirstName} {e.LastName}".Trim() is { Length: > 0 } name ? name : e.Email;
+}

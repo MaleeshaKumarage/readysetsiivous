@@ -28,6 +28,8 @@ public class TenantProfile : BaseDocument
 
     public string DefaultLocale { get; set; } = "fi";
     public decimal DefaultVatRatePercent { get; set; } = 25.5m;
+    /// <summary>VAT added on top of cleaner pay (freelancers invoice their hours plus this VAT). One rate for everyone.</summary>
+    public decimal PayVatRatePercent { get; set; } = 25m;
     public int PaymentTermsDays { get; set; } = 14;
 
     /// <summary>Net fee (EUR, excl. VAT) charged for each partner key pickup or handover request. Frozen per request.</summary>

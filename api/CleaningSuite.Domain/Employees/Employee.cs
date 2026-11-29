@@ -37,12 +37,41 @@ public class Employee : BaseDocument
     public List<string> Skills { get; set; } = new();
     public List<string> ServiceAreas { get; set; } = new();
     public decimal? PayRate { get; set; }
+    /// <summary>
+    /// Append-only pay rate history, so work is always paid at the rate in force when it was completed. Empty for a
+    /// profile whose rate never changed: its <see cref="PayRate"/> then applies to all of its work.
+    /// </summary>
+    public List<PayRateChange> PayRateHistory { get; set; } = new();
+
+    /// <summary>
+    /// Changes the pay rate from <paramref name="nowUtc"/> on. Work completed before the change keeps the rate it was
+    /// done at. The first rate set on a profile that never had one also covers its earlier work, so a missing rate
+    /// can be filled in afterwards.
+    /// </summary>
+    public void SetPayRate(decimal? rate, DateTime nowUtc)
+    {
+        if (rate == PayRate) return;
+        if (PayRateHistory.Count == 0)
+        {
+            if (PayRate is null) { PayRate = rate; return; }
+            PayRateHistory.Add(new PayRateChange(DateTime.MinValue, PayRate));
+        }
+        PayRateHistory.Add(new PayRateChange(nowUtc, rate));
+        PayRate = rate;
+    }
+
+    /// <summary>The pay rate in force at <paramref name="utc"/>; null when none was set then.</summary>
+    public decimal? PayRateAt(DateTime utc) => PayRateHistory.Count == 0 ? PayRate
+        : PayRateHistory.Where(c => c.EffectiveFromUtc <= utc).OrderBy(c => c.EffectiveFromUtc).LastOrDefault()?.Rate;
     public List<Certification> Certifications { get; set; } = new();
     public string? Notes { get; set; }
 
     /// <summary>Default weekly working hours. Keys: Monday..Sunday. Missing or null End means closed.</summary>
     public Dictionary<string, WorkHours> DefaultHours { get; set; } = new();
 }
+
+/// <summary>A pay rate (EUR per hour, excl. VAT) in force from <see cref="EffectiveFromUtc"/>.</summary>
+public record PayRateChange(DateTime EffectiveFromUtc, decimal? Rate);
 
 public record ShiftCalendarAccessChange(string AdminSubject, DateTime ChangedAtUtc, bool Enabled);
 
