@@ -81,9 +81,11 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   // The shared legacy helper hides the mobile sidebar; exercise the real shell.
   await page.locator('#mock-test-style').evaluate(element => element.remove());
   const main = page.getByRole('main');
-  for (const destination of ['shifts', 'quality-cycle', 'leads', 'companies', 'agreements', 'employees', 'invoices', 'services']) {
+  for (const destination of ['shifts', 'quality-cycle', 'leads', 'companies', 'employees', 'invoices', 'services']) {
     await expect(main.locator(`a[href="/admin/${destination}/"]`)).toHaveCount(1);
   }
+  // Agreements are reached from inside a company or an employee, not from the dashboard.
+  await expect(main.locator('a[href="/admin/agreements/"]')).toHaveCount(0);
   const noOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await noOverflow();
   await page.screenshot({ path: testInfo.outputPath(`dashboard-${width}.png`), fullPage: true });

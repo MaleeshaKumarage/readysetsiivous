@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Badge, Button, Group, Loader, Stack, Table, Tabs, Text, Title } from '@mantine/core';
 import { ArrowLeft, Plus } from 'lucide-react';
-import { adminAgreements, adminInvoices, adminShifts, authorizedFetch, type AgreementListItem, type CompanyDetail, type Invoice, type Shift } from '@/lib/adminApi';
+import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace';
+import { adminInvoices, adminShifts, authorizedFetch, type CompanyDetail, type Invoice, type Shift } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 
 // Expenses and reports are not shown: E01 is not implemented and report shares store the company only inside report JSON.
@@ -44,13 +45,12 @@ const listHref = (back: string) => {
 export default function CustomerWorkspacePage() {
   const [route, setRoute] = useState<Route | null>(null);
   const [detail, setDetail] = useState<Detail>({ status: 'loading' });
-  const [agreements, setAgreements] = useState<Panel<AgreementListItem> | null>(null);
   const [shifts, setShifts] = useState<Panel<Shift> | null>(null);
   const [invoices, setInvoices] = useState<Panel<Invoice> | null>(null);
   const [workStatus, setWorkStatus] = useState<LifecycleStatus>('active');
   // The customer currently shown; responses for any other customer or an older request are ignored.
   const current = useRef<string | null>(null);
-  const generation = useRef({ detail: 0, agreements: 0, work: 0, invoices: 0 });
+  const generation = useRef({ detail: 0, work: 0, invoices: 0 });
 
   const loadDetail = async (id: string) => {
     const version = ++generation.current.detail;
@@ -68,13 +68,6 @@ export default function CustomerWorkspacePage() {
       }
     }
     if (version === generation.current.detail && current.current === id) setDetail(next);
-  };
-
-  const loadAgreements = async (id: string) => {
-    const version = ++generation.current.agreements;
-    setAgreements({ status: 'loading', items: [] });
-    const items = await adminAgreements.listForCustomer(id).catch(() => null);
-    if (version === generation.current.agreements && current.current === id) setAgreements(items ? { status: 'ready', items } : { status: 'error', items: [] });
   };
 
   const loadShifts = async (id: string) => {
@@ -102,17 +95,16 @@ export default function CustomerWorkspacePage() {
   useEffect(() => {
     if (!route || current.current === route.id) return;
     current.current = route.id;
-    setAgreements(null); setShifts(null); setInvoices(null); setWorkStatus('active');
+    setShifts(null); setInvoices(null); setWorkStatus('active');
     void loadDetail(route.id);
   }, [route]);
 
   // Each secondary tab loads only when opened, and only after the customer itself is known.
   useEffect(() => {
     if (!route || detail.status !== 'ready') return;
-    if (route.section === 'agreements' && agreements === null) void loadAgreements(route.id);
     if (route.section === 'work' && shifts === null) void loadShifts(route.id);
     if (route.section === 'invoices' && invoices === null) void loadInvoices(route.id);
-  }, [route, detail, agreements, shifts, invoices]);
+  }, [route, detail, shifts, invoices]);
 
   const changeSection = (section: Section) => {
     if (!route || section === route.section) return;
@@ -190,31 +182,8 @@ export default function CustomerWorkspacePage() {
               </Tabs.Panel>
 
               <Tabs.Panel value="agreements" pt="md">
-                <Stack gap="sm">
-                  <Group justify="space-between" wrap="wrap" gap="xs">
-                    <Text size="sm" fw={600}>Agreements</Text>
-                    <Button size="xs" variant="light" leftSection={<Plus size={14} />} component={Link} href={`/admin/agreements/?company=${company.id}`}>New agreement</Button>
-                  </Group>
-                  {!agreements || agreements.status === 'loading' ? <Loader size="sm" /> : agreements.status === 'error' ? (
-                    <Stack><Text role="alert" c="red">Agreements could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void loadAgreements(company.id)}>Retry agreements</Button></Stack>
-                  ) : agreements.items.length === 0 ? <Text size="sm" c="dimmed">No agreements for this customer yet.</Text> : (
-                    <Table.ScrollContainer minWidth={420}>
-                      <Table striped withTableBorder>
-                        <Table.Thead><Table.Tr><Table.Th>Title</Table.Th><Table.Th>Code</Table.Th><Table.Th>Signers</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead>
-                        <Table.Tbody>
-                          {agreements.items.map(agreement => (
-                            <Table.Tr key={agreement.id}>
-                              <Table.Td>{agreement.title}</Table.Td>
-                              <Table.Td>{agreement.code}</Table.Td>
-                              <Table.Td>{agreement.signedCount} / {agreement.signerCount}</Table.Td>
-                              <Table.Td><Badge color={agreement.isActive ? 'green' : 'gray'}>{agreement.isActive ? agreement.status : `Inactive · ${agreement.status}`}</Badge></Table.Td>
-                            </Table.Tr>
-                          ))}
-                        </Table.Tbody>
-                      </Table>
-                    </Table.ScrollContainer>
-                  )}
-                </Stack>
+                {/* The company's own agreements, with the same actions as the office's: signers, PDF, activity, cancel and delete. */}
+                {route?.section === 'agreements' ? <AgreementsWorkspace party="company" companyId={company.id} embedded /> : null}
               </Tabs.Panel>
 
               <Tabs.Panel value="work" pt="md">

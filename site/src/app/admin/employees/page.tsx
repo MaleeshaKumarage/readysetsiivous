@@ -222,7 +222,7 @@ export default function EmployeesAdminPage() {
             <Table.Tbody>
               {pagedEmployees.map((e) => (
                 <Table.Tr key={e.id}>
-                  <Table.Td fw={500}>{e.firstName} {e.lastName}</Table.Td>
+                  <Table.Td fw={500}><Link href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`}>{e.firstName} {e.lastName}</Link></Table.Td>
                   <Table.Td>{e.email}</Table.Td>
                   <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
@@ -230,7 +230,6 @@ export default function EmployeesAdminPage() {
                   <Table.Td><Group gap="xs" wrap="wrap">
                     {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar'}</Button>}
                     {isAdmin() && <Button size="xs" variant="light" onClick={() => openEdit(e)}>Edit</Button>}
-                    {isAdmin() && e.isActive && <Button size="xs" variant="light" component={Link} href={`/admin/employee-agreements/?employee=${encodeURIComponent(e.id)}`} aria-label={`New agreement with ${e.firstName} ${e.lastName}`}>New agreement</Button>}
                     {isAdmin() && e.isActive && <Button size="xs" variant="light" loading={inviteBusy === e.id} disabled={Boolean(inviteBusy && inviteBusy !== e.id)} onClick={() => invite(e)}>{e.keycloakUserId ? 'Resend setup email' : 'Invite'}</Button>}
                     {isAdmin() && e.isActive && e.identitySyncPending && <Button size="xs" loading={restoring === e.id} disabled={!!restoring} onClick={() => reactivate(e)}>Retry reactivation</Button>}
                     {isAdmin() && !e.isActive && <Button size="xs" loading={restoring === e.id} disabled={!!restoring} onClick={() => reactivate(e)}>Reactivate</Button>}

@@ -424,6 +424,8 @@ export const adminAgreements = {
   list: () => adminGetList<AgreementListItem>('/api/v1/admin/agreements'),
   /** Agreements with employees, such as freelancer contracts. */
   listEmployees: () => adminGetList<AgreementListItem>('/api/v1/admin/agreements?party=employee', false),
+  /** One employee's agreements, for the employee's Agreements tab. */
+  listForEmployee: (employeeId: string) => adminGetList<AgreementListItem>(`/api/v1/admin/agreements?employeeId=${encodeURIComponent(employeeId)}`, false),
   listForCustomer: (companyId: string) => adminGetList<AgreementListItem>(`/api/v1/admin/agreements?companyId=${encodeURIComponent(companyId)}`, false),
   get: (id: string) => adminGet<AgreementDetail>(`/api/v1/admin/agreements/${id}`),
   create: async (title: string, party: { companyId: string } | { employeeId: string }, pdf: File, signers: { name: string; email: string }[]):

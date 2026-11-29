@@ -1,7 +1,7 @@
 'use client';
 
 import { showError } from '@/lib/toast';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Title, Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
 import { Plus, Trash2, Copy, Mail, Check, Eye } from 'lucide-react';
 import { adminAgreements, adminEmployees, adminSendResult, authorizedFetch, invalidateAdminCache, type AgreementListItem, type AgreementDetail, type Employee, type LegacyAgreementRepairPreview } from '@/lib/adminApi';
@@ -23,9 +23,17 @@ function EmployeePicker({ value, onChange, employees }: { value: string | null; 
     data={data} value={value} onChange={onChange} disabled={employees === null} />;
 }
 
-export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
+/**
+ * Agreements for one party. Used as the office's own page (Agreements, Employee agreements is gone from the menu) and,
+ * embedded, as the Agreements tab of a company or an employee: then the party is fixed, the page heading is hidden,
+ * and only that party's agreements are listed.
+ */
+export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employeeId: fixedEmployeeId, embedded = false }: {
+  party: AgreementParty; companyId?: string; employeeId?: string; embedded?: boolean;
+}) {
   const forEmployees = party === 'employee';
   const [employees, setEmployees] = useState<Employee[] | null>(forEmployees ? null : []);
+  const [listFailed, setListFailed] = useState(false);
   const [items, setItems] = useState<AgreementListItem[] | null>(null);
   const [lifecycle, setLifecycle] = useState<LifecycleStatus>('active');
   const visibleItems = items?.filter(item => inLifecycle(item, lifecycle)) ?? [];
@@ -33,8 +41,8 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
   const [lifecycleBusy, setLifecycleBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [companyId, setCompanyId] = useState<string | null>(null);
-  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [companyId, setCompanyId] = useState<string | null>(fixedCompanyId ?? null);
+  const [employeeId, setEmployeeId] = useState<string | null>(fixedEmployeeId ?? null);
   const [pdf, setPdf] = useState<File | null>(null);
   const [signers, setSigners] = useState<{ name: string; email: string }[]>([{ name: '', email: '' }]);
   const [submitting, setSubmitting] = useState(false);
@@ -57,10 +65,13 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
   // Badge colours are the dark shades so white text keeps a 4.5:1 contrast.
   // A failed list read comes back as null: keep the rows already on screen and report false.
   const load = useCallback(async () => {
-    const list = forEmployees ? await adminAgreements.listEmployees() : await adminAgreements.list();
+    const list = embedded
+      ? await (forEmployees ? adminAgreements.listForEmployee(fixedEmployeeId ?? '') : adminAgreements.listForCustomer(fixedCompanyId ?? ''))
+      : forEmployees ? await adminAgreements.listEmployees() : await adminAgreements.list();
+    setListFailed(list === null);
     if (list) setItems(list);
     return list !== null;
-  }, [forEmployees]);
+  }, [forEmployees, embedded, fixedEmployeeId, fixedCompanyId]);
   const loadRepairPreview = useCallback(async () => {
     setRepairLoading(true);
     try {
@@ -74,12 +85,20 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
       setRepairError('Could not load legacy agreement links. Refresh and try again.');
     } finally { setRepairLoading(false); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  // Loads once per list (party and company or employee). Development runs effects twice; the key keeps that to one request.
+  const listKey = `${embedded}|${party}|${fixedCompanyId ?? ''}|${fixedEmployeeId ?? ''}`;
+  const loadedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (loadedKey.current === listKey) return;
+    loadedKey.current = listKey;
+    void load();
+  }, [load, listKey]);
   // A customer workspace link carries ?company=, and an employee row ?employee=: the form opens with that party already selected.
   useEffect(() => {
+    if (embedded) return;
     const preselected = new URLSearchParams(window.location.search).get(forEmployees ? 'employee' : 'company');
     if (preselected) { if (forEmployees) setEmployeeId(preselected); else setCompanyId(preselected); setOpen(true); }
-  }, [forEmployees]);
+  }, [forEmployees, embedded]);
   useEffect(() => {
     if (!forEmployees) return;
     let live = true;
@@ -92,7 +111,17 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
     if (!employee) return;
     setSigners(current => current.length === 1 && !current[0].name.trim() && !current[0].email.trim() ? [{ name: employeeName(employee), email: employee.email }] : current);
   }, [employeeId, employees]);
+  // The legacy panel is the office's own page only; on a company it is shown there, with a link to that company.
   useEffect(() => { if (!forEmployees) loadRepairPreview(); }, [forEmployees, loadRepairPreview]);
+
+  const linkHere = async (agreementId: string, expectedVersion: string) => {
+    if (!companyId) return;
+    setRepairBusy(agreementId); setRepairError('');
+    const result = await adminAgreements.repairLegacyCompany(agreementId, companyId, expectedVersion);
+    if (!result.ok) setRepairError(result.error || 'Could not link this agreement.');
+    else { invalidateAdminCache(); await load(); await loadRepairPreview(); }
+    setRepairBusy(null);
+  };
 
   const repairCompany = async (agreementId: string) => {
     const selectedCompanyId = repairSelections[agreementId];
@@ -266,13 +295,27 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
 
   return (
     <>
-      <Group justify="space-between" align="center" mb="md" wrap="wrap" gap="sm">
-        <Title order={2} component="h1">{forEmployees ? 'Employee agreements' : 'Agreements'}</Title>
-        <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>New agreement</Button>
+      <Group justify={embedded ? 'flex-end' : 'space-between'} align="center" mb="md" wrap="wrap" gap="sm">
+        {!embedded && <Title order={2} component="h1">{forEmployees ? 'Employee agreements' : 'Agreements'}</Title>}
+        <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>{forEmployees ? 'New employee agreement' : 'New agreement'}</Button>
       </Group>
 
       {lifecycleError && <Text role="alert" c="red">{lifecycleError}</Text>}
-      {!forEmployees && (repairLoading || repairError || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
+      {embedded && listFailed && <Group gap="sm"><Text role="alert" c="red">Agreements could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
+      {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
+        <Stack gap="sm">
+          <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
+          {repairError && <Text role="alert" c="red">{repairError}</Text>}
+          <Table.ScrollContainer minWidth={520}><Table withTableBorder>
+            <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
+              <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
+              <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!!repairBusy} onClick={() => linkHere(item.agreementId, item.expectedVersion)}>Link to this company</Button></Table.Td>
+            </Table.Tr>)}</Table.Tbody>
+          </Table></Table.ScrollContainer>
+        </Stack>
+      </Paper>}
+      {!forEmployees && !embedded && (repairLoading || repairError || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct company. Signed agreements are excluded.</Text></div>
           {repairError && <Text role="alert" c="red">{repairError}</Text>}
@@ -293,7 +336,7 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
       <LifecycleTabs value={lifecycle} onChange={setLifecycle} label="Agreement activity"
         activeCount={items?.filter(item => item.isActive).length} inactiveCount={items?.filter(item => !item.isActive).length}>
       {items === null ? <Loader /> : items.length === 0 ? (
-        <Text c="dimmed">No agreements yet.</Text>
+        <Text c="dimmed">{embedded ? `No agreements for this ${forEmployees ? 'employee' : 'customer'} yet.` : 'No agreements yet.'}</Text>
       ) : visibleItems.length === 0 ? (
         <Text c="dimmed">No {lifecycle} agreements. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
       ) : (
@@ -330,7 +373,7 @@ export function AgreementsWorkspace({ party }: { party: AgreementParty }) {
       {/* New Agreement Modal */}
       <Modal opened={open} onClose={() => setOpen(false)} title={forEmployees ? 'New employee agreement' : 'New agreement'} size="lg" radius="md">
         <Stack gap="sm">
-          {forEmployees ? <EmployeePicker value={employeeId} onChange={setEmployeeId} employees={employees} /> : <CompanyPicker required value={companyId} onChange={setCompanyId} />}
+          {embedded ? null : forEmployees ? <EmployeePicker value={employeeId} onChange={setEmployeeId} employees={employees} /> : <CompanyPicker required value={companyId} onChange={setCompanyId} />}
           <TextInput label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
           <div>
             <Text size="sm" fw={500} mb={4}>PDF Document</Text>
