@@ -18,6 +18,7 @@ import {
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import {
   LayoutDashboard, ListChecks, Sparkles, FileSignature, Users, Building2, CalendarClock, CalendarCheck2, CheckSquare, Receipt, LogOut, LogIn, UserRound, Package, LayoutGrid, CalendarDays,
+  BookOpenCheck,
 } from 'lucide-react';
 import { initAuth, isAuthenticated, isAdmin, authTenant, refreshToken, login, logout } from '@/lib/auth';
 import { showError } from '@/lib/toast';
@@ -31,7 +32,7 @@ const NAV_GROUPS = [
   { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality Cycle', icon: CheckSquare }] },
   { label: 'Customers', items: [{ href: 'leads', label: 'Leads', icon: Users }, { href: 'companies', label: 'Companies', icon: Building2 }, { href: 'agreements', label: 'Agreements', icon: FileSignature }] },
   { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }] },
-  { label: 'Finance', items: [{ href: 'invoices', label: 'Invoices', icon: Receipt }] },
+  { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },
   { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }] },
   { label: 'Stock', items: [{ href: 'inventory', label: 'Inventory', icon: Package }] },
 ];
