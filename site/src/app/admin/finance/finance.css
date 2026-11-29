@@ -1,0 +1,23 @@
+/* Finance ledger: brand tokens only (app/portal-theme.css). */
+.fin .fin-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin .fin-profit { color: #146c43; }
+.fin .fin-loss { color: #a1261b; }
+.fin .fin-link { font-weight: 700; color: var(--brand-navy); text-decoration: underline; text-decoration-color: var(--brand-border-strong); text-underline-offset: 3px; min-height: 24px; text-align: left; }
+.fin .fin-link:hover { text-decoration-color: var(--brand-navy); }
+.fin .fin-stat { background: var(--brand-white); }
+.fin .fin-stat-label, .fin .fin-stat-note { color: var(--brand-muted); }
+/* More specific than the office portal's white panel rule (admin.css), so the result card is really navy or red. */
+html .fin .fin-stat-profit.mantine-Paper-root { background-color: var(--brand-navy); border-color: var(--brand-navy); }
+html .fin .fin-stat-loss.mantine-Paper-root { background-color: #7a1d14; border-color: #7a1d14; }
+.fin :is(.fin-stat-profit, .fin-stat-loss) .mantine-Text-root { color: var(--brand-white); }
+.fin :is(.fin-stat-profit, .fin-stat-loss) .fin-stat-note { color: var(--brand-gold-border); }
+.fin .fin-company-row td { background: var(--brand-cream); font-weight: 700; }
+.fin .fin-indent { padding-left: 32px !important; }
+.fin .fin-total-row td { font-weight: 800; color: var(--brand-navy); border-top: 2px solid var(--brand-navy); }
+.fin .fin-month { background: var(--brand-white); border: 1px solid var(--brand-border-strong); border-radius: 10px; padding: 0 2px; }
+.fin .fin-place { display: block; padding: 12px 14px; border: 1px solid var(--brand-border-strong); border-radius: 12px; background: var(--brand-white); min-height: 44px; }
+.fin .fin-place:hover { border-color: var(--brand-gold); background: var(--brand-gold-soft); }
+.fin .fin-place:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }
+.fin .fin-place-name { text-decoration: underline; text-decoration-color: var(--brand-border-strong); text-underline-offset: 3px; }
+/* The Loss badge in a dark tone that passes 4.5:1 on its light background. */
+.fin .fin-loss-badge { color: #7a1d14; background: #fdecea; }

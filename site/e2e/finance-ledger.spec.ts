@@ -1,0 +1,179 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { setupAdminMocks } from './admin-helpers';
+
+// Finance → Ledger in the office portal: income per company and location, pay per person, and the links between them.
+// Runs on chromium-desktop and mobile-touch.
+
+const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS' };
+const worker = (employeeId: string, name: string, paidHours: number, rate: number | null) =>
+  ({ employeeId, name, paidHours, rate, payNet: rate === null ? null : paidHours * rate, payVat: rate === null ? null : paidHours * rate * 0.25 });
+const visit = (day: number, startHour: number, hoursLong: number, incomeNet: number | null, workers: ReturnType<typeof worker>[], inMonthlyFee = false) => ({
+  shiftId: 'shift-main', shiftName: 'Main', scheduledHours: hoursLong, completed: true, inMonthlyFee, incomeNet, workers,
+  startUtc: new Date(Date.UTC(2026, 10, day, startHour - 2)).toISOString(), endUtc: new Date(Date.UTC(2026, 10, day, startHour - 2 + hoursLong)).toISOString() });
+
+const A1 = { branchId: 'a1', name: 'Location A1', incomeNet: 160, payNet: 33, payVat: 8.25, profitNet: 127, completedVisits: 2, openVisits: 1, missingRates: 1,
+  incomeLines: [{ shiftId: 'shift-main', shiftName: 'Main', pricingMode: 'PerOccurrence', description: '', netAmount: 160, occurrences: 2 }],
+  visits: [visit(2, 8, 2, 80, [worker('aino', 'Aino Korhonen', 2, 16.5)]), visit(21, 8, 2, 80, [worker('lea', 'Lea Mäki', 2, null)])] };
+const A2 = { branchId: 'a2', name: 'Location A2', incomeNet: 20, payNet: 22.5, payVat: 5.63, profitNet: -2.5, completedVisits: 1, openVisits: 0, missingRates: 0,
+  incomeLines: [{ shiftId: 'shift-a2', shiftName: 'Evening', pricingMode: 'PerOccurrence', description: '', netAmount: 20, occurrences: 1 }],
+  visits: [visit(3, 17, 1.5, 20, [worker('mika', 'Mika Laine', 1.5, 15)])] };
+const A3 = { branchId: 'a3', name: 'Location A3', incomeNet: 150, payNet: 68, payVat: 17, profitNet: 82, completedVisits: 2, openVisits: 0, missingRates: 0,
+  incomeLines: [{ shiftId: 'shift-a3', shiftName: 'Monthly', pricingMode: 'Monthly', description: '150.00 EUR × 2/2 completed visits', netAmount: 150, occurrences: 2 }],
+  visits: [visit(11, 6, 2, null, [worker('sara', 'Sara Niemi', 2, 17)], true), visit(25, 6, 2, null, [worker('sara', 'Sara Niemi', 2, 17)], true)] };
+const B1 = { branchId: 'b1', name: 'Location B1', incomeNet: 100, payNet: 37.5, payVat: 9.38, profitNet: 62.5, completedVisits: 1, openVisits: 0, missingRates: 0,
+  incomeLines: [{ shiftId: 'shift-b1', shiftName: 'Weekly', pricingMode: 'PerOccurrence', description: '', netAmount: 100, occurrences: 1 }],
+  visits: [visit(7, 9, 2.5, 100, [worker('aino', 'Aino Korhonen', 1.25, 16.5), worker('juho', 'Juho Virtanen', 1.25, 15)])] };
+
+const line = (companyId: string, companyName: string, branch: { branchId: string; name: string }, v: ReturnType<typeof visit>, w: ReturnType<typeof worker>) =>
+  ({ companyId, companyName, branchId: branch.branchId, branchName: branch.name, shiftId: v.shiftId, shiftName: v.shiftName, startUtc: v.startUtc, endUtc: v.endUtc,
+    paidHours: w.paidHours, rate: w.rate, payNet: w.payNet, payVat: w.payVat });
+const person = (employeeId: string, name: string, currentRate: number | null, lines: ReturnType<typeof line>[]) => {
+  const pay = lines.reduce((t, l) => t + (l.payNet ?? 0), 0), vat = lines.reduce((t, l) => t + (l.payVat ?? 0), 0);
+  return { employeeId, name, currentRate, shifts: lines.length, hours: lines.reduce((t, l) => t + l.paidHours, 0), payNet: pay, payVat: vat, toPay: pay + vat,
+    missingRates: lines.filter(l => l.rate === null).length, lines };
+};
+
+const LEDGER = {
+  month: '2026-11', payVatRatePercent: 25, incomeNet: 430, payNet: 161, payVat: 40.26, toPay: 201.26, profitNet: 269,
+  companies: [
+    { companyId: 'ca', name: 'Company A Oy', incomeNet: 330, payNet: 123.5, payVat: 30.88, profitNet: 206.5, missingRates: 1, branches: [A1, A2, A3] },
+    { companyId: 'cb', name: 'Company B Oy', incomeNet: 100, payNet: 37.5, payVat: 9.38, profitNet: 62.5, missingRates: 0, branches: [B1] },
+  ],
+  people: [
+    person('aino', 'Aino Korhonen', 16.5, [line('ca', 'Company A Oy', A1, A1.visits[0], A1.visits[0].workers[0]), line('cb', 'Company B Oy', B1, B1.visits[0], B1.visits[0].workers[0])]),
+    person('lea', 'Lea Mäki', null, [line('ca', 'Company A Oy', A1, A1.visits[1], A1.visits[1].workers[0])]),
+    person('sara', 'Sara Niemi', 17, A3.visits.map(v => line('ca', 'Company A Oy', A3, v, v.workers[0]))),
+  ],
+  warnings: [{ kind: 'missing-rate', message: 'Lea Mäki has no pay rate for 1 shift. Set it on their profile.', employeeId: 'lea' }],
+};
+
+const panel = (page: Page, name: string) => page.getByRole('region', { name });
+
+async function setup(page: Page, options: { fail?: () => boolean; empty?: boolean } = {}) {
+  await setupAdminMocks(page);
+  const months: string[] = [];
+  await page.route(/\/api\/v1\/admin\/finance\/ledger(\?.*)?$/, route => {
+    const month = new URL(route.request().url()).searchParams.get('month') ?? '';
+    months.push(month);
+    if (options.fail?.()) return route.fulfill({ status: 503, headers, json: { title: 'Unavailable' } });
+    const empty = options.empty || month !== '2026-11';
+    return route.fulfill({ headers, json: empty ? { ...LEDGER, month, incomeNet: 0, payNet: 0, payVat: 0, toPay: 0, profitNet: 0, companies: [], people: [], warnings: [] } : LEDGER });
+  });
+  return months;
+}
+
+test('the Finance menu opens the ledger: profit and loss by company and location, pay by person, and a missing rate warning', async ({ page }, info) => {
+  await setup(page);
+  await page.goto('/admin/');
+  if (info.project.name === 'mobile-touch') {
+    await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
+    await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  }
+  await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Ledger', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/finance\//, { timeout: 15000 });
+  await page.goto('/admin/finance/?month=2026-11');
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible();
+  await expect(page.getByText('November 2026', { exact: true })).toBeVisible();
+  await expect(page.getByText('€430.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('€269.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('alert', { name: 'Pay rate missing' })).toContainText('1 shift has no pay rate');
+
+  const pl = page.getByRole('table', { name: 'Profit and loss by company and location' });
+  await expect(pl.getByRole('row')).toHaveCount(8);
+  await expect(pl.getByRole('row').filter({ hasText: 'Location A2' })).toContainText('Loss');
+  await expect(pl.getByRole('row').filter({ hasText: 'Location A2' })).toContainText('−€2.50');
+  await expect(pl.getByRole('row').filter({ hasText: 'All companies' })).toContainText('€430.00');
+
+  const pay = page.getByRole('table', { name: 'Pay by person' });
+  await expect(pay.getByRole('row').filter({ hasText: 'Lea Mäki' })).toContainText('Not set');
+  await expect(pay.getByRole('row').filter({ hasText: 'Lea Mäki' })).toContainText('No rate');
+  await expect(pay.getByRole('row').filter({ hasText: 'Aino Korhonen' })).toContainText('Location A1, Location B1');
+});
+
+test('a company opens location by location with every completed shift, and a cleaner opens their pay', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/finance/?month=2026-11');
+  await page.getByRole('table', { name: 'Profit and loss by company and location' }).getByRole('button', { name: 'Company A Oy' }).click();
+  await expect(page).toHaveURL(/month=2026-11&company=ca$/);
+  await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible();
+
+  const a1 = panel(page, 'Location A1');
+  await expect(a1).toContainText('1 still scheduled or not completed');
+  const shifts = a1.getByRole('table', { name: 'Shifts at Location A1' });
+  await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('08:00–10:00');
+  await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€80.00');
+  await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€47.00');
+  await expect(shifts.getByRole('row').filter({ hasText: 'Sat 21 Nov' })).toContainText('No rate');
+
+  const a3 = panel(page, 'Location A3');
+  await expect(a3).toContainText('150.00 EUR × 2/2 completed visits');
+  await expect(a3.getByRole('row').filter({ hasText: 'Wed 11 Nov' })).toContainText('In monthly fee');
+  await expect(panel(page, 'Location A2')).toContainText('Loss');
+
+  await a3.getByRole('button', { name: 'Sara Niemi' }).first().click();
+  await expect(page).toHaveURL(/month=2026-11&person=sara$/);
+  await expect(page.getByRole('heading', { name: 'Sara Niemi', level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible();
+});
+
+test('a location opens on its own, can show all locations again, and the breadcrumb returns to the month', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/finance/?month=2026-11');
+  await page.getByRole('table', { name: 'Profit and loss by company and location' }).getByRole('button', { name: 'Location B1' }).click();
+  await expect(page).toHaveURL(/company=cb&branch=b1$/);
+  await expect(page.getByRole('heading', { name: 'Location B1', level: 1 })).toBeVisible();
+  const row = panel(page, 'Location B1').getByRole('row').filter({ hasText: 'Sat 7 Nov' });
+  await expect(row).toContainText('Aino Korhonen (1.25 h)');
+  await expect(row).toContainText('Juho Virtanen (1.25 h)');
+  await page.getByRole('button', { name: 'Show all 1 locations' }).click();
+  await expect(page.getByRole('heading', { name: 'Company B Oy', level: 1 })).toBeVisible();
+  await page.getByLabel('Breadcrumb').getByRole('button', { name: 'Finance · November 2026' }).click();
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible();
+});
+
+test('a person shows where they worked and every shift with rate, VAT and the amount to pay', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/finance/?month=2026-11');
+  await page.getByRole('table', { name: 'Pay by person' }).getByRole('button', { name: 'Aino Korhonen' }).click();
+  await expect(page.getByRole('heading', { name: 'Aino Korhonen', level: 1 })).toBeVisible();
+  await expect(page.getByText('€16.50/h', { exact: true }).first()).toBeVisible();
+  const shifts = page.getByRole('table', { name: 'Shifts by Aino Korhonen' });
+  await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€41.25');
+  await expect(shifts.getByRole('row').filter({ hasText: 'Sat 7 Nov' })).toContainText('1.25 h');
+  await page.getByRole('button', { name: /Location B1/ }).first().click();
+  await expect(page).toHaveURL(/company=cb&branch=b1$/);
+  await expect(page.getByRole('heading', { name: 'Location B1', level: 1 })).toBeVisible();
+});
+
+test('the month switcher reads the chosen month, and a month without work says so', async ({ page }) => {
+  const months = await setup(page);
+  await page.goto('/admin/finance/?month=2026-11');
+  await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await expect(page).toHaveURL(/month=2026-10$/);
+  await expect(page.getByText('October 2026', { exact: true })).toBeVisible();
+  await expect(page.getByText('No completed work in this month.')).toBeVisible();
+  expect(months).toContain('2026-10');
+});
+
+test('a ledger that cannot be read offers Retry', async ({ page }) => {
+  let down = true;
+  await setup(page, { fail: () => down });
+  await page.goto('/admin/finance/?month=2026-11');
+  await expect(page.getByRole('alert').filter({ hasText: 'The ledger could not be loaded.' })).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('table', { name: 'Profit and loss by company and location' })).toBeVisible();
+});
+
+for (const [name, url, heading] of [['month', '/admin/finance/?month=2026-11', 'Finance ledger'], ['company', '/admin/finance/?month=2026-11&company=ca', 'Company A Oy'], ['person', '/admin/finance/?month=2026-11&person=aino', 'Aino Korhonen']] as const)
+  test(`the ${name} view has no WCAG 2.2 A/AA violations`, async ({ page }) => {
+    await setup(page);
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    await expect(page.getByRole('table').first()).toBeVisible();
+    const results = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(" ")} — ${(n.failureSummary ?? "").split("\n").slice(1).join(" ")}`))).toEqual([]);
+  });
