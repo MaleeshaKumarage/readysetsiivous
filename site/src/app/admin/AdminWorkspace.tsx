@@ -31,7 +31,7 @@ const NAV_GROUPS = [
   { label: 'Workspace', items: [{ href: '', label: 'Dashboard', icon: LayoutDashboard }] },
   { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality Cycle', icon: CheckSquare }] },
   { label: 'Customers', items: [{ href: 'leads', label: 'Leads', icon: Users }, { href: 'companies', label: 'Companies', icon: Building2 }, { href: 'agreements', label: 'Agreements', icon: FileSignature }] },
-  { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }] },
+  { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }, { href: 'employee-agreements', label: 'Employee agreements', icon: FileSignature }] },
   { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },
   { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }] },
   { label: 'Stock', items: [{ href: 'inventory', label: 'Inventory', icon: Package }] },

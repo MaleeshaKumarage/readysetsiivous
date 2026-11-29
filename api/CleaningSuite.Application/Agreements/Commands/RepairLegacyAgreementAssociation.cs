@@ -50,8 +50,10 @@ public sealed class PreviewLegacyAgreementRepairsHandler : IRequestHandler<Previ
             .ToArray());
     }
 
+    // An employee agreement has no company by design, so it is never a legacy company link to repair.
     internal static bool IsEligible(Agreement agreement) =>
-        agreement.Status is Agreement.StatusDraft or Agreement.StatusCancelled
+        agreement.EmployeeId is null
+        && agreement.Status is Agreement.StatusDraft or Agreement.StatusCancelled
         && agreement.Signers.All(s => s.Status != Signer.StatusSigned
             && s.SignatureImagePath is null
             && s.TypedName is null
