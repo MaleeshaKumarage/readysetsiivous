@@ -30,6 +30,8 @@ jobs:
       RELEASE_SHA: ${{ github.event.workflow_run.head_sha || inputs.release_sha }}
       BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
       DEPLOY_DIR: ${{ vars.PROD_DEPLOY_DIR }}
+      # Prod's Docker daemon on the host; release_deploy.py accepts only a local socket or loopback TCP.
+      DEPLOY_DOCKER_HOST: ${{ vars.PROD_DOCKER_HOST }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REGISTRY_USER: ${{ github.actor }}
       REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -161,6 +161,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('stage="$DEPLOY_DIR/releases/$RELEASE_SHA"', source)
         self.assertIn('[[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]', source)
         self.assertIn('runs-on: [self-hosted, readyset-prod-deploy]', source)
+        self.assertIn('DEPLOY_DOCKER_HOST: ${{ vars.PROD_DOCKER_HOST }}', source)
         self.assertIn('actions: read', source)
         self.assertNotIn('ref: main', source)
         self.assertNotIn('pull_request', source)

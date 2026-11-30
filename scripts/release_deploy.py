@@ -27,7 +27,8 @@ SHA = re.compile('[0-9a-f]{40}')
 IMMUTABLE = re.compile(re.escape(IMAGE) + '@sha256:[0-9a-f]{64}')
 # Execute the authenticated helper source directly, rather than accepting an
 # unbound cached bytecode file or a helper from another Python search directory.
-ReleaseCleanup = runpy.run_path(str(Path(__file__).resolve().with_name('release_cleanup.py')))['ReleaseCleanup']
+_cleanup_module = runpy.run_path(str(Path(__file__).resolve().with_name('release_cleanup.py')))
+ReleaseCleanup, docker_host = _cleanup_module['ReleaseCleanup'], _cleanup_module['docker_host']
 validate_policy = runpy.run_path(str(Path(__file__).resolve().with_name('release_policy.py')))['validate_policy']
 
 MAINTENANCE_SERVICE = 'cloudflared.service'
@@ -73,6 +74,7 @@ class Deployment:
         # Compose interpolation must come from the selected env file, never inherited new secrets.
         # The production host uses its local Docker daemon, not an ambient remote context.
         self.env = {'PATH': environment.get('PATH', os.defpath), 'HOME': environment.get('HOME', str(Path.home()))}
+        self.docker_host = docker_host(environment)
         self.project = None
         self.timeout = 30
         self.maintenance_service = None
@@ -81,7 +83,7 @@ class Deployment:
         if args[0] == 'docker':
             # Explicit CLI host wins over HOME/.docker/config currentContext on every call,
             # including preflight before the isolated registry-auth directory exists.
-            args = ('docker', '--host', 'unix:///var/run/docker.sock', *args[1:])
+            args = ('docker', '--host', self.docker_host, *args[1:])
         result = subprocess.run(args, input=stdin, text=True, capture_output=True, env=self.env,
                                 cwd=self.root, timeout=120)
         require(result.returncode == 0, 'Deployment command failed: ' + args[0])

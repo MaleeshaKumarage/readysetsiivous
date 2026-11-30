@@ -25,5 +25,5 @@ Multi-tenant SaaS backend for cleaning companies. First tenant: ReadySetSiivous 
 
 ## Deploy
 - Push to main: `docker-build-push` requires reusable `ci-build-test` checks, then successful image publishing triggers `docker-deploy-prod`.
-- `docker-deploy-prod` runs on the production host's own runner (label `readyset-prod-deploy`); no inbound SSH. Image publishing uses `GITHUB_TOKEN`; production runtime secrets are in `$PROD_DEPLOY_DIR/.env`, which also sets `KEYCLOAK_IMAGE` to the provider image built for the host CPU.
+- `docker-deploy-prod` runs on the production host's own runner (label `readyset-prod-deploy`); no inbound SSH. Image publishing uses `GITHUB_TOKEN`; production runtime secrets are in `$PROD_DEPLOY_DIR/.env`, which also sets `KEYCLOAK_IMAGE` to the provider image built for the host CPU. Prod runs on the Docker daemon named by the `PROD_DOCKER_HOST` variable (a local socket or `tcp://127.0.0.1:<port>`); on the Mac mini that is the apt daemon at `tcp://127.0.0.1:2375`, not the snap one.
 - Production public domains: api.readysetsiivous.fi (host loopback :8090), auth.readysetsiivous.fi (host loopback :8082).
