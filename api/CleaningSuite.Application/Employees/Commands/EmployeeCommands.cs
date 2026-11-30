@@ -27,7 +27,8 @@ public record EmployeeFields(
     decimal? PayRate,
     List<CertificationInput>? Certifications,
     string? Notes,
-    Guid? PartnerCompanyId = null);
+    Guid? PartnerCompanyId = null,
+    string? BusinessId = null);
 
 public record CreateEmployeeCommand(EmployeeFields Fields) : IRequest<Guid>;
 
@@ -57,6 +58,9 @@ public class EmployeeFieldsValidator : AbstractValidator<EmployeeFields>
             .WithMessage("Choose a role: admin, manager, employee or partner. Then save again.");
         RuleFor(x => x.PartnerCompanyId).Must(id => id.HasValue && id != Guid.Empty).When(x => x.Role == Employee.RolePartner).WithMessage("Choose a partner-enabled company.");
         RuleFor(x => x.PartnerCompanyId).Null().When(x => x.Role != Employee.RolePartner);
+        RuleFor(x => x.BusinessId).Matches(@"^\d{7}-\d$")
+            .WithMessage("Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the registration, then try again.")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessId));
         RuleFor(x => x.PayRate).GreaterThanOrEqualTo(0).WithMessage("Pay rate cannot be negative. Enter 0 or a positive amount.").When(x => x.PayRate.HasValue);
         RuleForEach(x => x.Certifications).ChildRules(c =>
         {
@@ -113,6 +117,7 @@ public class CreateEmployeeHandler : IRequestHandler<CreateEmployeeCommand, Guid
         employee.SetPayRate(fields.PayRate, DateTime.UtcNow);
         employee.Certifications = fields.Certifications?.Select(c => new Certification { Name = c.Name, ExpiresAtUtc = c.ExpiresAtUtc }).ToList() ?? new List<Certification>();
         employee.Notes = fields.Notes;
+        employee.BusinessId = fields.BusinessId?.Trim() ?? "";
         employee.UpdatedUtc = DateTime.UtcNow;
     }
 }

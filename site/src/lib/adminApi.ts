@@ -31,6 +31,8 @@ export interface Invoice {
 }
 
 export interface Employee { autoAcceptWork?: boolean;
+  /** A freelancer's Finnish business ID (1234567-8); empty for an employee without one. */
+  businessId?: string;
   shiftCalendarEnabled?: boolean;
   id: string;
   email: string;
@@ -340,6 +342,7 @@ export const adminInvoices = {
 };
 
 export interface EmployeeFields {
+  businessId?: string | null;
   email: string;
   firstName: string;
   lastName: string;

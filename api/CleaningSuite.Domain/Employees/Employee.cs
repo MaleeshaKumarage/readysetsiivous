@@ -25,6 +25,8 @@ public class Employee : BaseDocument
     public string FirstName { get; set; } = "";
     public string LastName { get; set; } = "";
     public string Phone { get; set; } = "";
+    /// <summary>Finnish business ID (1234567-8) of a freelancer, a sole trader. Empty for an employee without one.</summary>
+    public string BusinessId { get; set; } = "";
     public string Role { get; set; } = RoleEmployee;
     public Guid? PartnerCompanyId { get; set; }
     public bool IsActive { get; set; } = true;
