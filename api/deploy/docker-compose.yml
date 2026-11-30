@@ -24,8 +24,9 @@ services:
           memory: 512m
 
   keycloak:
-    # Exact reviewed ARM64 provider image, staged from the verified build before activation.
-    image: sha256:ec2484e749c4f33b989e3cc3de2ced15366d10e8090f68a08020cc67ceb370eb
+    # Exact reviewed provider image, staged on the host before activation. The host env file
+    # names the image built for its CPU; the default is the reviewed ARM64 build.
+    image: ${KEYCLOAK_IMAGE:-sha256:ec2484e749c4f33b989e3cc3de2ced15366d10e8090f68a08020cc67ceb370eb}
     pull_policy: never
     restart: unless-stopped
     command: start

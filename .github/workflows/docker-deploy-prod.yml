@@ -1,4 +1,4 @@
-name: docker-deploy-oracle
+name: docker-deploy-prod
 
 on:
   workflow_run:
@@ -13,13 +13,15 @@ on:
         type: string
 
 concurrency:
-  group: oracle-deploy
+  group: prod-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
+    # Production host's own runner. Only this workflow_run/dispatch job uses the label;
+    # fork pull requests need maintainer approval before any workflow runs.
+    runs-on: [self-hosted, readyset-prod-deploy]
     permissions:
       contents: read
       actions: read
@@ -27,6 +29,7 @@ jobs:
     env:
       RELEASE_SHA: ${{ github.event.workflow_run.head_sha || inputs.release_sha }}
       BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
+      DEPLOY_DIR: ${{ vars.PROD_DEPLOY_DIR }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REGISTRY_USER: ${{ github.actor }}
       REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,8 +48,11 @@ jobs:
       GAME_GEMINI_RPD: ${{ vars.GAME_GEMINI_RPD || '15' }}
       RELEASE_MIN_FREE_GIB: ${{ vars.RELEASE_MIN_FREE_GIB || '6' }}
     steps:
-      - name: Validate release SHA
-        run: '[[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - name: Validate release SHA and deploy directory
+        run: |
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          test -f "$DEPLOY_DIR/.env" -a -f "$DEPLOY_DIR/docker-compose.yml"
       - name: Checkout trusted release controller
         uses: actions/checkout@v4
         with:
@@ -66,21 +72,11 @@ jobs:
           test "$(git -C release rev-parse HEAD)" = "$RELEASE_SHA"
           python3 control/scripts/release_manifest.py bundle --root release --manifest release.json --output bundle
       - name: Stage selected release assets
-        uses: appleboy/scp-action@v1
-        with:
-          host: 130.61.140.7
-          username: ubuntu
-          key: ${{ secrets.ORACLE_SSH_KEY }}
-          source: bundle
-          target: /home/ubuntu/cleaning-suite/releases/${{ env.RELEASE_SHA }}
-          strip_components: 1
-          overwrite: true
-      - name: Deploy to Oracle via SSH
-        uses: appleboy/ssh-action@v1
-        with:
-          host: 130.61.140.7
-          username: ubuntu
-          key: ${{ secrets.ORACLE_SSH_KEY }}
-          envs: RELEASE_SHA,RELEASE_MANIFEST_HASH,REGISTRY_USER,REGISTRY_TOKEN,GAME_GEMINI_API_KEY,GEMINI_KEY_1,GEMINI_KEY_2,GEMINI_KEY_3,GEMINI_KEY_4,GEMINI_KEY_5,GEMINI_KEY_6,GEMINI_KEY_7,GEMINI_KEY_8,GEMINI_KEY_9,GEMINI_KEY_10,GAME_GEMINI_RPM,GAME_GEMINI_RPD,RELEASE_MIN_FREE_GIB
-          script_path: release/scripts/deploy-api.sh
-          command_timeout: 10m
+        run: |
+          stage="$DEPLOY_DIR/releases/$RELEASE_SHA"
+          rm -rf "$stage"
+          install -d -m 700 "$stage"
+          cp -a bundle/. "$stage/"
+      - name: Deploy on the production host
+        timeout-minutes: 10
+        run: sh release/scripts/deploy-api.sh

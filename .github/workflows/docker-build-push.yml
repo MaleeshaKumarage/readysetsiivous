@@ -7,7 +7,7 @@ on:
     paths:
       - 'scripts/deploy-api.sh'
       - 'scripts/release_*.py'
-      - '.github/workflows/docker-deploy-oracle.yml'
+      - '.github/workflows/docker-deploy-prod.yml'
       - 'global.json'
       - 'api/**'
       - '.github/workflows/docker-build-push.yml'

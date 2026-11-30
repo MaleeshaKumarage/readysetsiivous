@@ -7,7 +7,7 @@ Multi-tenant SaaS backend for cleaning companies. First tenant: ReadySetSiivous 
 - Marten document store on PostgreSQL (conjoined multi-tenancy, optimistic concurrency)
 - Keycloak for auth (realm per tenant, provisioned via Admin REST)
 - QuestPDF for invoice PDFs
-- Production runs on Oracle (130.61.140.7), compose at `/home/ubuntu/cleaning-suite`; shared dev runs on the agent VM (130.61.208.211), compose at `/home/ubuntu/cleaning-dev`.
+- Production runs on the Mac mini (home LAN, x86), compose in the directory set by the `PROD_DEPLOY_DIR` Actions variable; public traffic reaches it only through the Cloudflare tunnel. Shared dev runs on the agent VM (130.61.208.211), compose at `/home/ubuntu/cleaning-dev`.
 
 ## Conventions
 - Tenant id == Keycloak realm name == slug. Registry partition `registry` holds TenantRegistration docs.
@@ -24,6 +24,6 @@ Multi-tenant SaaS backend for cleaning companies. First tenant: ReadySetSiivous 
 - Swagger at `/swagger` in Development.
 
 ## Deploy
-- Push to main: `docker-build-push` requires reusable `ci-build-test` checks, then successful image publishing triggers `docker-deploy-oracle`.
-- SSH secret: `ORACLE_SSH_KEY` in Actions. Image publishing uses `GITHUB_TOKEN`; production runtime secrets are in `/home/ubuntu/cleaning-suite/.env`.
+- Push to main: `docker-build-push` requires reusable `ci-build-test` checks, then successful image publishing triggers `docker-deploy-prod`.
+- `docker-deploy-prod` runs on the production host's own runner (label `readyset-prod-deploy`); no inbound SSH. Image publishing uses `GITHUB_TOKEN`; production runtime secrets are in `$PROD_DEPLOY_DIR/.env`, which also sets `KEYCLOAK_IMAGE` to the provider image built for the host CPU.
 - Production public domains: api.readysetsiivous.fi (host loopback :8090), auth.readysetsiivous.fi (host loopback :8082).

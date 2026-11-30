@@ -20,7 +20,7 @@ been migrated automatically by these source changes.
 | Keycloak | http://130.61.208.211:8081 | https://auth.readysetsiivous.fi |
 | Tenant / Keycloak realm | `readysetsiivous` | `readysetsiivous` |
 | Frontend OAuth client | `cleaning-suite-web` | `cleaning-suite-web` |
-| Backend host | Agent VM, `130.61.208.211` | Oracle VM, `130.61.140.7` |
+| Backend host | Agent VM, `130.61.208.211` | Mac mini (home LAN), via Cloudflare tunnel |
 | Host deployment directory | `/home/ubuntu/cleaning-dev` | `/home/ubuntu/cleaning-suite` |
 | Compose source | `api/deploy/docker-compose.dev.yml` | `api/deploy/docker-compose.yml` |
 | API image | `cleaning-dev-api:dev`, built on the agent VM | `ghcr.io/maleeshakumarage/readysetsiivous-api:sha-<commit>` |
@@ -30,7 +30,7 @@ uses `cleaning_pgdata` and loopback port `5435`. The identical tenant name does
 not imply shared data: these stacks run on separate hosts and databases.
 
 The environment map comes from the former preview configuration,
-`.github/workflows/docker-deploy-oracle.yml`, and the two deployment Compose files.
+`.github/workflows/docker-deploy-prod.yml`, and the two deployment Compose files.
 The former Mac mini deployment is not the current workflow target.
 
 ## Testing a change
@@ -162,7 +162,7 @@ The API release sequence is:
 2. `docker-build-push.yml` invokes the reusable backend/frontend checks in
    `ci-build-test.yml` for that same commit. Image publishing requires success.
 3. The image is published to GHCR with a `sha-<commit>` label; deployment identity must use its immutable digest.
-4. Successful completion triggers `docker-deploy-oracle.yml`, which verifies the exact successful build's release manifest, checks out and hashes its assets, stages them, and deploys its immutable image only after the reviewed compatibility gate permits replacement. See [release integrity and activation requirements](features/release-integrity.md). The default unapproved policy blocks activation safely; production must not be switched without the documented rollout review.
+4. Successful completion triggers `docker-deploy-prod.yml`, which verifies the exact successful build's release manifest, checks out and hashes its assets, stages them, and deploys its immutable image only after the reviewed compatibility gate permits replacement. See [release integrity and activation requirements](features/release-integrity.md). The default unapproved policy blocks activation safely; production must not be switched without the documented rollout review.
 
 The production stack's secrets live in `/home/ubuntu/cleaning-suite/.env`.
 Its API and Keycloak are bound to host loopback ports `8090` and `8082` and
