@@ -45,7 +45,7 @@ export default function EmployeesAdminPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [form, setForm] = useState({ email: '', firstName: '', lastName: '', phone: '', role: 'employee', partnerCompanyId: '' });
-  const emptyProfile = { skills: [] as string[], serviceAreas: [] as string[], colorHex: '', payRate: '' as number | '', notes: '', certifications: [] as CertificationDraft[], hours: {} as HoursDraft };
+  const emptyProfile = { skills: [] as string[], serviceAreas: [] as string[], colorHex: '', payRate: '' as number | '', businessId: '', notes: '', certifications: [] as CertificationDraft[], hours: {} as HoursDraft };
   const [profile, setProfile] = useState(emptyProfile);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -89,6 +89,8 @@ export default function EmployeesAdminPage() {
     const colour = profile.colorHex.trim();
     if (colour && !/^#[0-9a-fA-F]{6}$/.test(colour)) { setError('Colour must be a 6-digit hex value such as #1a2b3c.'); return; }
     if (profile.payRate !== '' && (!Number.isFinite(Number(profile.payRate)) || Number(profile.payRate) < 0)) { setError('Pay rate must be zero or more.'); return; }
+    const businessId = profile.businessId.trim();
+    if (businessId && !/^\d{7}-\d$/.test(businessId)) { setError('Business ID must look like 1234567-8: seven digits, a dash and one check digit.'); return; }
     if (profile.certifications.some(c => !c.name.trim())) { setError('Each certification needs a name. Remove empty rows before saving.'); return; }
     for (const day of WEEKDAYS) {
       const entry = profile.hours[day];
@@ -111,6 +113,7 @@ export default function EmployeesAdminPage() {
       serviceAreas: profile.serviceAreas,
       colorHex: colour || null,
       payRate: profile.payRate === '' ? null : Number(profile.payRate),
+      businessId: businessId || null,
       notes: profile.notes.trim() || null,
       certifications: profile.certifications.map(c => {
         const original = c.source?.expiresAtUtc ?? null;
@@ -146,6 +149,7 @@ export default function EmployeesAdminPage() {
       serviceAreas: employee.serviceAreas ?? [],
       colorHex: employee.colorHex ?? '',
       payRate: employee.payRate ?? '',
+      businessId: employee.businessId ?? '',
       notes: employee.notes ?? '',
       certifications: (employee.certifications ?? []).map(c => ({ name: c.name, expiresAt: c.expiresAtUtc ? c.expiresAtUtc.slice(0, 10) : '', source: { ...c } })),
       hours: Object.fromEntries(WEEKDAYS.filter(day => employee.defaultHours?.[day]).map(day => [day, { start: (employee.defaultHours[day].start ?? '').slice(0, 5), end: (employee.defaultHours[day].end ?? '').slice(0, 5) }])),
@@ -262,6 +266,7 @@ export default function EmployeesAdminPage() {
             <TextInput label="Last name" required value={form.lastName} onChange={set('lastName')} />
           </Group>
           <TextInput label="Phone" value={form.phone} onChange={set('phone')} />
+          <TextInput label="Business ID (freelancers)" description="Optional. Finnish format, for example 1234567-8." placeholder="1234567-8" value={profile.businessId} onChange={e => { const businessId = e.currentTarget.value; setProfile(current => ({ ...current, businessId })); }} />
           <Select label="Role" data={ROLES} value={form.role} onChange={(v) => setForm((f) => ({ ...f, role: v ?? 'employee' }))} />
           {form.role === 'partner' && <><Select label="Partner company" required searchable data={companies.filter(c => c.isActive && c.isPartnerEnabled).map(c => ({ value: c.id, label: c.name }))} value={form.partnerCompanyId || null} onChange={value => setForm(current => ({ ...current, partnerCompanyId: value ?? '' }))} description="Only companies with partner access enabled are available." />{companyError && <Text role="alert" c="red">{companyError}</Text>}</>}
           {editingEmployee && <>

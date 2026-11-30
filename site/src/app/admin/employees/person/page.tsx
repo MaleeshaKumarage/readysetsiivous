@@ -58,6 +58,7 @@ export default function EmployeePersonPage() {
                 <Table.Tr><Table.Th w={180}>Name</Table.Th><Table.Td>{name}</Table.Td></Table.Tr>
                 <Table.Tr><Table.Th>Email</Table.Th><Table.Td>{employee.email}</Table.Td></Table.Tr>
                 <Table.Tr><Table.Th>Role</Table.Th><Table.Td>{employee.role}</Table.Td></Table.Tr>
+                <Table.Tr><Table.Th>Business ID</Table.Th><Table.Td>{employee.businessId || 'Not set'}</Table.Td></Table.Tr>
                 <Table.Tr><Table.Th>Pay rate</Table.Th><Table.Td>{employee.payRate != null ? `€${employee.payRate.toFixed(2)} per hour` : 'Not set'}</Table.Td></Table.Tr>
                 <Table.Tr><Table.Th>Status</Table.Th><Table.Td>{employee.isActive ? 'Active' : 'Inactive'}</Table.Td></Table.Tr>
               </Table.Tbody>
