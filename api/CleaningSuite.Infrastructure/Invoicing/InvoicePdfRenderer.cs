@@ -79,7 +79,8 @@ public static class InvoicePdfRenderer
                         {
                         table.Cell().Element(Cell).Column(detail =>
                         {
-                            detail.Item().Text(string.IsNullOrWhiteSpace(line.ShiftName) ? line.Description : line.ShiftName).SemiBold();
+                            // A key handling line names its task in the invoice language; other names are customer data, shown as entered.
+                            detail.Item().Text(string.IsNullOrWhiteSpace(line.ShiftName) ? line.Description : line.KeyRequestId.HasValue ? T(line.ShiftName) : line.ShiftName).SemiBold();
                             if (!string.IsNullOrWhiteSpace(line.ShiftName) && line.Description != line.ShiftName) detail.Item().Text(line.Description);
                             if (line.CompletedOn.HasValue) detail.Item().Text(T("Completed on") + ": " + line.CompletedOn.Value.ToString("d", culture));
                             if (line.ShiftId.HasValue)
@@ -193,6 +194,7 @@ public static class InvoicePdfRenderer
             "Sample payment notice" => ("Esimerkkitiedot: lisää oikeat pankkitiedot ennen maksamista. Maksuviivakoodia ei luoda.", "Exempeluppgifter: ange riktiga bankuppgifter före betalning. Ingen betalningsstreckkod skapas."),
             "Credit transfer terms" => ("Maksu välitetään saajalle maksujenvälityksen ehtojen mukaisesti ja vain maksajan ilmoittaman tilinumeron perusteella.", "Betalningen förmedlas till mottagaren enligt villkoren för betalningsförmedling och endast till det kontonummer som betalaren angivit."),
             "Status" => ("Tila", "Status"), "Issued" => ("Laadittu", "Utfärdad"),
+            "Key pickup" => ("Avainten nouto", "Nyckelhämtning"), "Key handover" => ("Avainten luovutus", "Nyckelöverlämning"),
             "Paid" => ("Maksettu", "Betald"), "Voided" => ("Mitätöity", "Makulerad"), "Draft" => ("Luonnos", "Utkast"),
             "Sample issuer details" => ("Esimerkkitiedot laskuttajasta", "Exempeluppgifter för fakturautställaren"),
             "Invoice" => ("Lasku", "Faktura"), "Supplier" => ("Myyjä", "Säljare"), "Business ID" => ("Y-tunnus", "FO-nummer"),

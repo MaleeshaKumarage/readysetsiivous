@@ -29,7 +29,7 @@ public class PartnerKeyRequestDatabaseTests
         public Task DeleteAsync(Guid requestId, KeyRequestPhoto photo) { Stored.Remove((requestId, photo.Id)); return Task.CompletedTask; }
     }
 
-    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId);
+    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId);
 
     private static async Task<Fixture> Create()
     {
@@ -52,9 +52,12 @@ public class PartnerKeyRequestDatabaseTests
         // A customer without partner access: administrators can still create key requests for its work orders.
         var plainCompany = Company.Create("1111111-1", "Synthetic plain customer");
         var plainBranch = new Branch { CompanyId = plainCompany.Id, Name = "Synthetic office", IsActive = true };
+        // A company with its own key fee, which overrides the tenant default.
+        var pricedCompany = Company.Create("2222222-2", "Synthetic priced customer"); pricedCompany.KeyRequestFeeNet = 12.5m;
+        var pricedBranch = new Branch { CompanyId = pricedCompany.Id, Name = "Synthetic warehouse", IsActive = true };
         using (var seed = store.LightweightSession(tenantId))
         {
-            seed.Store(company); seed.Store(otherCompany); seed.Store(partner); seed.Store(otherPartner); seed.Store(manager); seed.Store(cleaner); seed.Store(inactive); seed.Store(stranger); seed.Store(branch); seed.Store(plainCompany); seed.Store(plainBranch);
+            seed.Store(company); seed.Store(otherCompany); seed.Store(partner); seed.Store(otherPartner); seed.Store(manager); seed.Store(cleaner); seed.Store(inactive); seed.Store(stranger); seed.Store(branch); seed.Store(plainCompany); seed.Store(plainBranch); seed.Store(pricedCompany); seed.Store(pricedBranch);
             await seed.SaveChangesAsync();
         }
         var profile = new TenantProfile { Slug = "synthetic", KeyRequestFeeNet = 15m, DefaultVatRatePercent = 25.5m };
@@ -69,7 +72,7 @@ public class PartnerKeyRequestDatabaseTests
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.IsAny<ReadOnlyMemory<byte>>())).Returns(".jpg");
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.Is<ReadOnlyMemory<byte>>(m => m.Length == 0))).Throws(new ValidationException("Photo is not an image."));
         var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, TimeProvider.System);
-        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, profile, profiles, files, uploads, tenantId);
+        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId);
     }
 
     private static async Task<PartnerKeyRequestDto> Pickup(Fixture f, DateOnly day) =>
@@ -93,6 +96,15 @@ public class PartnerKeyRequestDatabaseTests
         Assert.Equal(created.Id, (await f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, clientId), default)).Id);
         Assert.Single((await f.Service.List(f.Manager.Id, true, f.PlainBranch.CompanyId, default)).Items);
         Assert.Contains((await f.Service.Assigned(f.Cleaner.Id, default)), item => item.Id == created.Id);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task A_company_key_fee_overrides_the_default_fee()
+    {
+        var f = await Create();
+        var priced = await f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f) with { BranchId = f.PricedBranch.Id }, default);
+        var plain = await f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f), default);
+        Assert.Equal((12.5m, 15m), (priced.FeeNet, plain.FeeNet));
     }
 
     [QualityCycleDatabaseFact]

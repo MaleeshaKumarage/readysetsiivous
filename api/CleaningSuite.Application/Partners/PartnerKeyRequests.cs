@@ -79,7 +79,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         var profile = await Profile(ct);
         var item = new PartnerKeyRequest { Id = id, ClientRequestId = body.ClientRequestId, CompanyId = company.Id,
             BranchId = branch.Id, RequestedByEmployeeId = actor, Kind = kind!, Date = body.Date, Notes = notes,
-            FeeNet = profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
+            FeeNet = company.KeyRequestFeeNet ?? profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
         Db.Store(item);
         await Db.SaveChangesAsync(ct);
         return await Map(item, false, ct);
@@ -123,7 +123,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         var profile = await Profile(ct);
         var item = new PartnerKeyRequest { Id = id, ClientRequestId = body.ClientRequestId, CompanyId = company.Id,
             BranchId = branch.Id, RequestedByEmployeeId = actor, Kind = kind!, Date = body.Date, StartUtc = start, EndUtc = end,
-            Notes = notes, AssignedEmployeeId = employee.Id, FeeNet = profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
+            Notes = notes, AssignedEmployeeId = employee.Id, FeeNet = company.KeyRequestFeeNet ?? profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
         Db.Store(item);
         await Db.SaveChangesAsync(ct);
         return await Map(item, true, ct);

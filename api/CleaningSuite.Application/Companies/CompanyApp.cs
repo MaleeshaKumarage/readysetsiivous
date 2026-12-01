@@ -27,7 +27,8 @@ public record CompanyDto(
     bool IsActive,
     bool IsPartnerEnabled = false,
     bool IsQualityCycleEnabled = false,
-    Guid? QualityCycleTemplateId = null);
+    Guid? QualityCycleTemplateId = null,
+    decimal? KeyRequestFeeNet = null);
 
 public record BranchDto(
     Guid Id,
@@ -89,6 +90,9 @@ public record UpdateCompanyCommand(
     bool? IsPartnerEnabled = null,
     bool? IsQualityCycleEnabled = null,
     Guid? QualityCycleTemplateId = null) : IRequest<CompanyDto>;
+
+/// <summary>Sets this company's key request fee, excl. VAT; null clears it so the tenant default applies.</summary>
+public record SetCompanyKeyRequestFeeCommand(Guid Id, decimal? FeeNet) : IRequest<CompanyDto>;
 
 public record DeactivateCompanyCommand(Guid Id) : IRequest;
 public record ReactivateCompanyCommand(Guid Id) : IRequest;
@@ -268,6 +272,20 @@ public class CompanyHandlers
                     $"This company still has {active} active shift(s). Deactivate or move them first, then deactivate the company.");
             company.Deactivate();
             await _repository.SaveAsync(company, ct);
+        }
+    }
+
+    public class SetCompanyKeyRequestFeeCommandHandler(ICompanyRepository repository) : IRequestHandler<SetCompanyKeyRequestFeeCommand, CompanyDto>
+    {
+        public async Task<CompanyDto> Handle(SetCompanyKeyRequestFeeCommand request, CancellationToken ct)
+        {
+            if (request.FeeNet is < 0 or > 10000)
+                throw new FluentValidation.ValidationException([new FluentValidation.Results.ValidationFailure("FeeNet", "Enter a fee between 0 and 10000 EUR, excluding VAT, or leave it empty for the default.")]);
+            var company = await repository.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
+            company.KeyRequestFeeNet = request.FeeNet is { } fee ? decimal.Round(fee, 2) : null;
+            company.UpdatedUtc = DateTime.UtcNow;
+            await repository.SaveAsync(company, ct);
+            return MapCompany(company);
         }
     }
 
@@ -606,7 +624,7 @@ public class CompanyHandlers
             company.ContactEmail,
             company.ContactPhone,
             company.Notes,
-            company.IsActive, company.IsPartnerEnabled, company.IsQualityCycleEnabled, company.QualityCycleTemplateId);
+            company.IsActive, company.IsPartnerEnabled, company.IsQualityCycleEnabled, company.QualityCycleTemplateId, company.KeyRequestFeeNet);
 
     public static BranchDto MapBranch(Branch branch) =>
         new(

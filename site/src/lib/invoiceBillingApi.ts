@@ -9,7 +9,9 @@ export type BranchPriceVersion = { effectiveFrom: string; mode: 'Monthly' | 'Hou
 export type ShiftPricing = { plans: PricingPlan[]; overrides: OccurrencePrice[]; branchPriceVersions?: BranchPriceVersion[] | null; branchPriceEffectiveFrom?: string | null };
 export type MonthlyOverride = { shiftId: string; month: string; amountNet: number; reason: string };
 export type UnstartedVisitDecision = { shiftId: string; startUtc: string; include: boolean };
-export type ShiftInvoiceInput = { partnerMonth?: boolean; companyId: string; shiftIds: string[]; from: string; to: string; billingAddress: BillingAddress; language: string; monthlyOverrides: MonthlyOverride[]; unstartedDecisions?: UnstartedVisitDecision[] };
+export type ShiftInvoiceInput = { partnerMonth?: boolean; companyId: string; shiftIds: string[]; from: string; to: string; billingAddress: BillingAddress; language: string; monthlyOverrides: MonthlyOverride[]; unstartedDecisions?: UnstartedVisitDecision[]; extraLines?: InvoiceExtraLine[] };
+/** A line added by hand to a shift invoice in the preview, priced excl. VAT. */
+export type InvoiceExtraLine = { description: string; quantity: number; unitPriceNet: number };
 // A scheduled visit with no started work yet. It is billed only when included.
 export type UnstartedVisit = { shiftId: string; shiftName: string; startUtc: string; endUtc: string; included: boolean };
 export type ManualInvoiceInput = { companyId: string; submissionId: string; billingAddress: BillingAddress; language: string; lines: { description: string; quantity: number; unitPriceNet: number }[] };

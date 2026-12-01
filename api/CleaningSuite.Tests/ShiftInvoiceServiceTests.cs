@@ -273,6 +273,58 @@ public class ShiftInvoiceServiceTests
         Assert.Equal(90m, line.NetAmount);
     }
 
+    private static (Fixture Fixture, CleaningSuite.Domain.Partners.PartnerKeyRequest Key) WithKeyRequest(DateTime completedUtc)
+    {
+        var source = new Mock<IPartnerInvoiceSource>();
+        source.Setup(x => x.ListCompanyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<CleaningSuite.Domain.Partners.PartnerCleaningRequest>());
+        var f = new Fixture(partnerSource: source.Object);
+        var key = new CleaningSuite.Domain.Partners.PartnerKeyRequest { Id = Guid.NewGuid(), CompanyId = f.Company.Id, BranchId = f.Shift.BranchId, Kind = "Pickup",
+            Date = new(2026, 10, 13), FeeNet = 10m, VatRatePercent = 25.5m, Status = "Completed", CompletedUtc = completedUtc };
+        source.Setup(x => x.ListCompletedKeyRequestsAsync(f.Company.Id, It.IsAny<CancellationToken>())).ReturnsAsync([key]);
+        return (f, key);
+    }
+
+    [Fact]
+    public async Task A_completed_key_request_is_billed_once_at_its_frozen_fee()
+    {
+        var (f, key) = WithKeyRequest(new DateTime(2026, 10, 13, 9, 0, 0, DateTimeKind.Utc));
+
+        var line = Assert.Single((await f.Service.PreviewAsync(f.Request, default)).Invoice.Lines, l => l.KeyRequestId == key.Id);
+
+        Assert.Equal(("Key pickup", "KeyHandling", 10m, 2.55m, new DateOnly(2026, 10, 13)), (line.ShiftName, line.PricingMode, line.NetAmount!.Value, line.VatAmount, line.CompletedOn!.Value));
+        Assert.Equal("AAA1 · 13.10.2026", line.Description);
+        // Once an issued invoice carries it, it is not billed again; voiding that invoice frees it.
+        var issued = new Invoice { Status = Invoice.StatusIssued, PeriodFrom = new(2026, 9, 1), PeriodTo = new(2026, 9, 30), Lines = [new() { KeyRequestId = key.Id }] };
+        f.Existing.Add(issued);
+        Assert.DoesNotContain((await f.Service.PreviewAsync(f.Request, default)).Invoice.Lines, l => l.KeyRequestId == key.Id);
+        issued.Status = Invoice.StatusVoided;
+        Assert.Contains((await f.Service.PreviewAsync(f.Request, default)).Invoice.Lines, l => l.KeyRequestId == key.Id);
+    }
+
+    [Fact]
+    public async Task A_key_request_completed_outside_the_period_is_not_billed()
+    {
+        var (f, key) = WithKeyRequest(new DateTime(2026, 11, 2, 9, 0, 0, DateTimeKind.Utc));
+        Assert.DoesNotContain((await f.Service.PreviewAsync(f.Request, default)).Invoice.Lines, l => l.KeyRequestId == key.Id);
+    }
+
+    [Fact]
+    public async Task Extra_lines_are_added_at_the_default_vat_and_counted_in_the_totals()
+    {
+        var f = new Fixture();
+        var plain = await f.Service.PreviewAsync(f.Request, default);
+        var extra = await f.Service.PreviewAsync(f.Request with { ExtraLines = [new("Window washing, extra", 2, 22.50m)] }, default);
+
+        var line = Assert.Single(extra.Invoice.Lines, l => l.PricingMode == "Manual");
+        var vat = f.Profile.DefaultVatRatePercent;
+        Assert.Equal(("Window washing, extra", 2m, 45m, vat, decimal.Round(45m * vat / 100m, 2, MidpointRounding.AwayFromZero)),
+            (line.Description, line.Quantity, line.NetAmount!.Value, line.VatRatePercent, line.VatAmount));
+        Assert.Equal(plain.Invoice.Total.Net + 45m, extra.Invoice.Total.Net);
+        Assert.NotEqual(plain.PreviewToken, extra.PreviewToken);
+        foreach (var bad in new InvoiceExtraLine[] { new(" ", 1, 10), new("Fee", 0, 10), new("Fee", 1, -1), new("Fee", 1, 10.001m) })
+            await Assert.ThrowsAsync<ValidationException>(() => f.Service.PreviewAsync(f.Request with { ExtraLines = [bad] }, default));
+    }
+
     [Fact]
     public async Task A_shift_with_its_own_monthly_fee_bills_that_fee_instead_of_the_branch_price()
     {

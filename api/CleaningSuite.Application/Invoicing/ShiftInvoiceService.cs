@@ -18,7 +18,10 @@ namespace CleaningSuite.Application.Invoicing;
 
 public record ShiftInvoiceRequest(Guid CompanyId, IReadOnlyList<Guid> ShiftIds, DateOnly From, DateOnly To,
     Address? BillingAddress = null, string Language = "fi", IReadOnlyList<MonthlyInvoiceOverride>? MonthlyOverrides = null,
-    string? PreviewToken = null, bool PartnerMonth = false, IReadOnlyList<UnstartedVisitDecision>? UnstartedDecisions = null);
+    string? PreviewToken = null, bool PartnerMonth = false, IReadOnlyList<UnstartedVisitDecision>? UnstartedDecisions = null,
+    IReadOnlyList<InvoiceExtraLine>? ExtraLines = null);
+/// <summary>A line the admin adds to a shift invoice by hand, priced excl. VAT. VAT uses the tenant default rate.</summary>
+public record InvoiceExtraLine(string Description, decimal Quantity, decimal UnitPriceNet);
 /// <summary>Tick choice for a scheduled visit that has not started. Excluded visits are not billed (or counted as done) on the invoice.</summary>
 public record UnstartedVisitDecision(Guid ShiftId, DateTime StartUtc, bool Include);
 public record UnstartedVisit(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc, bool Included);
@@ -234,6 +237,35 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             lines.AddRange(calculated);
             fingerprints.Add(JsonSerializer.Serialize(new { Shift = shift, Pricing = pricing, PartnerRequest = partnerRequest, Visits = visits,
                 Completion = submitted.OrderBy(f => f.Id).Select(f => new { f.Id, f.EmployeeId, f.IsSubmitted, f.ShiftOccurrenceUtc, f.StartedAtUtc, f.EndedAtUtc, f.ShiftDeletedUtc }) }));
+        }
+        // Completed key pickups and handovers of this company, by completion time, each billed once while its invoice stands.
+        var keyRequests = partnerSource is null ? [] : (await partnerSource.ListCompletedKeyRequestsAsync(request.CompanyId, ct) ?? Array.Empty<PartnerKeyRequest>());
+        var billedKeys = existing.Where(i => i.Status is Invoice.StatusIssued or Invoice.StatusPaid).SelectMany(i => i.Lines)
+            .Where(l => l.KeyRequestId.HasValue).Select(l => l.KeyRequestId!.Value).ToHashSet();
+        foreach (var key in keyRequests.Where(k => k.CompletedUtc is DateTime done && done >= from && done < to && !billedKeys.Contains(k.Id))
+                     .OrderBy(k => k.CompletedUtc).ThenBy(k => k.Id))
+        {
+            var branch = await branches.GetAsync(key.BranchId, ct);
+            var completedOn = DateOnly.FromDateTime(TenantTimeZone.LocalDate(key.CompletedUtc!.Value, zone));
+            var kind = key.Kind == PartnerKeyRequest.KindHandover ? "Key handover" : "Key pickup";
+            lines.Add(new() { Description = $"{branch?.Name ?? "Property"} · {key.Date:d.M.yyyy}", ShiftName = kind,
+                BranchId = key.BranchId, BranchName = branch?.Name ?? "", PricingMode = "KeyHandling", Quantity = 1, UnitPriceNet = key.FeeNet,
+                NetAmount = key.FeeNet, VatRatePercent = key.VatRatePercent, VatAmount = Round(key.FeeNet * key.VatRatePercent / 100m),
+                PeriodFrom = key.Date, PeriodTo = key.Date, CompletedAtUtc = key.CompletedUtc, CompletedOn = completedOn,
+                LineKey = $"key:{key.Id:N}", KeyRequestId = key.Id });
+        }
+        // Lines added by hand in the preview, at the tenant's default VAT rate.
+        var extras = request.ExtraLines?.ToArray() ?? [];
+        if (extras.Length > 50) Invalid("Add at most 50 extra lines.");
+        for (var index = 0; index < extras.Length; index++)
+        {
+            var extra = extras[index];
+            if (string.IsNullOrWhiteSpace(extra.Description) || extra.Description.Trim().Length > 1000) Invalid("Each extra line needs a description of at most 1,000 characters.");
+            if (extra.Quantity <= 0 || extra.Quantity > 10000 || extra.Quantity != Round(extra.Quantity)) Invalid("Enter an extra line quantity from 0.01 to 10,000 with at most two decimals.");
+            Rate(extra.UnitPriceNet, profile.DefaultVatRatePercent);
+            var net = Round(extra.Quantity * extra.UnitPriceNet);
+            lines.Add(new() { Description = extra.Description.Trim(), PricingMode = "Manual", Quantity = extra.Quantity, UnitPriceNet = extra.UnitPriceNet,
+                NetAmount = net, VatRatePercent = profile.DefaultVatRatePercent, VatAmount = Round(net * profile.DefaultVatRatePercent / 100m), LineKey = $"extra:{index}" });
         }
         foreach (var decision in decisions)
             if (!unstarted.Any(u => u.ShiftId == decision.ShiftId && u.StartUtc == decision.StartUtc))

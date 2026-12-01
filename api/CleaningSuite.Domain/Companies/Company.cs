@@ -15,6 +15,8 @@ public class Company : BaseDocument
     // Partner cleaning requests accepted for this company get this quality-cycle checklist on their shift.
     public bool IsQualityCycleEnabled { get; set; }
     public Guid? QualityCycleTemplateId { get; set; }
+    /// <summary>This company's key pickup or handover fee, excl. VAT. Null uses the tenant's default key request fee.</summary>
+    public decimal? KeyRequestFeeNet { get; set; }
 
     public static Company Create(
         string businessId,

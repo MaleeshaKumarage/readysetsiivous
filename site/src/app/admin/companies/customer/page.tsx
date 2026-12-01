@@ -7,6 +7,7 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace';
 import { adminInvoices, adminShifts, authorizedFetch, type CompanyDetail, type Invoice, type Shift } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
+import { CompanyKeyFee } from '@/components/admin/CompanyKeyFee';
 
 // Expenses and reports are not shown: E01 is not implemented and report shares store the company only inside report JSON.
 const SECTIONS = ['overview', 'properties', 'agreements', 'work', 'invoices'] as const;
@@ -160,6 +161,7 @@ export default function CustomerWorkspacePage() {
                   <Text size="sm">Contact: {company.contactName || '—'}{company.contactEmail ? ` · ${company.contactEmail}` : ''}{company.contactPhone ? ` · ${company.contactPhone}` : ''}</Text>
                   <Text size="sm">Partner access: {company.isPartnerEnabled ? 'Enabled' : 'Not enabled'}</Text>
                   <Text size="sm">Properties: {activeBranches} active · {branches.length - activeBranches} inactive</Text>
+                  <CompanyKeyFee companyId={company.id} feeNet={company.keyRequestFeeNet} />
                   <Group gap="xs">
                     <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Edit in companies list</Button>
                   </Group>
