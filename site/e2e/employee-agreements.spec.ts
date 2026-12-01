@@ -29,6 +29,8 @@ async function setup(page: Page) {
   await setupAdminMocks(page);
   const lists: string[] = [];
   const created: { fields: Record<string, string> }[] = [];
+  const moves: { id: string; body: unknown }[] = [];
+  const move = { status: 200, json: {} as object };
   await page.route('**/api/v1/admin/employees**', route => route.fulfill({ headers, json: EMPLOYEES }));
   await page.route('**/api/v1/admin/agreements**', route => {
     const request = route.request();
@@ -42,14 +44,20 @@ async function setup(page: Page) {
       return route.fulfill({ headers, json: { id: 'ea3', title: fields.title, code: 'N3W1', status: 'Draft', isActive: true, createdUtc: '2026-11-29T10:00:00Z', completedUtc: null,
         signers: JSON.parse(fields.signersJson).map((s: { name: string; email: string }, i: number) => ({ id: `s${i}`, name: s.name, email: s.email, status: 'Pending', token: `new-${i}` })) } });
     }
+    if (request.method() === 'POST' && url.pathname.endsWith('/move-to-employee')) {
+      moves.push({ id: url.pathname.split('/').at(-2)!, body: request.postDataJSON() });
+      return route.fulfill({ headers, status: move.status, json: move.json });
+    }
     if (url.pathname.endsWith('/agreements/ea1')) return route.fulfill({ headers, json: { ...AINO_CONTRACT, completedUtc: null,
       signers: [signer('aino', 'Aino Korhonen', 'Signed'), signer('office', 'Office Manager')] } });
+    if (url.pathname.endsWith('/agreements/ca1')) return route.fulfill({ headers, json: { ...COMPANY_AGREEMENT, status: 'Completed', signedCount: 1, completedUtc: '2026-10-02T08:00:00Z',
+      signers: [signer('aino', 'Aino Korhonen', 'Signed')] } });
     lists.push(url.search);
     const employeeId = url.searchParams.get('employeeId');
     if (employeeId) return route.fulfill({ headers, json: [AINO_CONTRACT, OLD_CONTRACT].filter(a => a.employeeId === employeeId) });
-    return route.fulfill({ headers, json: [COMPANY_AGREEMENT] });
+    return route.fulfill({ headers, json: move.status === 200 && moves.length ? [] : [COMPANY_AGREEMENT] });
   });
-  return { lists, created };
+  return { lists, created, moves, move };
 }
 
 test('an employee page lists only that employee\'s agreements, with the Agreements tab and no company repair panel', async ({ page }, info) => {
@@ -114,6 +122,53 @@ test('the signers dialog of an employee agreement offers the same signing links 
   await expect(dialog.getByRole('button', { name: 'Remove signer Office Manager' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Remove signer Aino Korhonen' })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Cancel agreement' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Move to employee' })).toHaveCount(0);
+});
+
+const openCompanyAgreement = async (page: Page) => {
+  await page.goto('/admin/agreements/');
+  await page.getByRole('row', { name: /Service agreement/ }).getByRole('button', { name: 'Signers' }).click({ timeout: 15000 });
+  return page.getByRole('dialog', { name: 'Service agreement' });
+};
+
+test('a signed company agreement moves to an employee and leaves the company list', async ({ page }) => {
+  const { moves } = await setup(page);
+  const dialog = await openCompanyAgreement(page);
+  await expect(dialog).toContainText('Signers (1/1 signed)');
+  await dialog.getByRole('textbox', { name: 'Employee email' }).fill('aino@example.fi');
+  page.once('dialog', confirm => { expect(confirm.message()).toContain('Signed copies, signatures and links are kept'); void confirm.accept(); });
+  await dialog.getByRole('button', { name: 'Move to employee' }).click();
+
+  await expect(page.getByText('is now on the employee\'s Agreements tab')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(moves).toEqual([{ id: 'ca1', body: { employeeEmail: 'aino@example.fi' } }]);
+  await expect(page.getByText('No agreements yet.')).toBeVisible();
+});
+
+test('a refused move keeps the agreement and explains why', async ({ page }) => {
+  const { moves, move } = await setup(page);
+  Object.assign(move, { status: 400, json: { title: 'Validation failed', errors: { EmployeeEmail: ['No active employee uses this email address.'] } } });
+  const dialog = await openCompanyAgreement(page);
+  await dialog.getByRole('textbox', { name: 'Employee email' }).fill('nobody@example.fi');
+  page.once('dialog', confirm => void confirm.accept());
+  await dialog.getByRole('button', { name: 'Move to employee' }).click();
+
+  await expect(dialog.getByRole('alert')).toContainText('No active employee uses this email address.');
+  await expect(dialog).toBeVisible();
+  expect(moves).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('row', { name: /Service agreement/ })).toBeVisible();
+});
+
+test('declining the move confirmation sends nothing', async ({ page }) => {
+  const { moves } = await setup(page);
+  const dialog = await openCompanyAgreement(page);
+  await dialog.getByRole('textbox', { name: 'Employee email' }).fill('aino@example.fi');
+  page.once('dialog', confirm => void confirm.dismiss());
+  await dialog.getByRole('button', { name: 'Move to employee' }).click();
+  await expect(dialog).toBeVisible();
+  expect(moves).toHaveLength(0);
 });
 
 test('customer Agreements never list employee agreements and still create with a company', async ({ page }) => {
