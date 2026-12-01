@@ -78,7 +78,7 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
       <Stack gap="sm">
         <Text size="sm" c="dimmed">The visit is added to the property&apos;s shift. Company details and the price come from the property. Times use the tenant time zone: {timeZoneId}.</Text>
         {preset ? <TextInput label="Property" readOnly value={preset.propertyName} /> : <>
-          <CompanyPicker allowInactive={false} value={companyId} onChange={value => { setBranches([]); setCompanyId(value); setBranchId(null); }} />
+          <CompanyPicker value={companyId} onChange={value => { setBranches([]); setCompanyId(value); setBranchId(null); }} />
           <Select label="Property" placeholder={companyId ? 'Choose a property' : 'Choose a company first'} disabled={!companyId} allowDeselect={false}
             data={branches.filter(branch => branch.isActive !== false).map(branch => ({ value: branch.id, label: branch.name }))} value={branchId} onChange={setBranchId} />
         </>}

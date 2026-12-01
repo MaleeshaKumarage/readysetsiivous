@@ -6,9 +6,9 @@ import { setupAdminMocks, isShiftsRoute, shiftsResponse } from './admin-helpers'
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const companies = Array.from({ length: 130 }, (_, index) => ({ id: `company-${index + 1}`, name: `Company ${String(index + 1).padStart(3, '0')}`, businessId: `B-${index + 1}`, isActive: true }));
 
-async function setup(page: Page, options: { inactiveEdit?: boolean; inactiveSearch?: boolean } = {}) {
+async function setup(page: Page, options: { inactiveEdit?: boolean; inactiveSearch?: boolean; inactiveFirstPage?: boolean } = {}) {
   await setupAdminMocks(page);
-  const searchCompanies = companies.map(company => (options.inactiveSearch && company.id === 'company-130') || (options.inactiveEdit && company.id === 'company-125') ? { ...company, isActive: false } : company);
+  const searchCompanies = companies.map(company => (options.inactiveSearch && company.id === 'company-130') || (options.inactiveEdit && company.id === 'company-125') || (options.inactiveFirstPage && company.id === 'company-2') ? { ...company, isActive: false } : company);
   const queries: { search: string; skip: number; take: number }[] = [];
   const writes: any[] = [];
   const state = { fail: false, failMore: false, failSelection: false, slow: false, delayCompany: false, release: () => {}, releaseCompany: () => {} };
@@ -160,7 +160,6 @@ test('editing a shift can return to its original inactive company after selectin
   await page.getByRole('textbox', { name: 'Search companies' }).fill('Company 125');
   const original = page.getByRole('option', { name: 'Company 125 (inactive)', exact: true });
   await expect(original).toBeEnabled();
-  await expect(original).toHaveAttribute('aria-disabled', 'false');
   await original.click();
   await expect(company).toHaveValue('Company 125 (inactive)');
   await expect(branch).toHaveValue('');
@@ -217,11 +216,9 @@ test('a new shift cannot select an inactive company returned by server search', 
   const company = dialog.getByRole('textbox', { name: 'Company', exact: true });
   await company.click();
   await page.getByRole('textbox', { name: 'Search companies' }).fill('Company 130');
-  const inactive = page.getByRole('option', { name: 'Company 130 (inactive)', exact: true });
-  await expect(inactive).toBeVisible();
-  await expect(inactive).toBeDisabled();
-  // Even a direct pointer attempt must leave the selection unchanged.
-  await inactive.click({ force: true });
+  // An inactive company is not offered at all.
+  await expect(page.getByText('No companies found.')).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Company 130 (inactive)', exact: true })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Search companies' }).press('ArrowDown');
   await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
   await page.getByRole('textbox', { name: 'Search companies' }).press('Escape');
@@ -232,23 +229,22 @@ test('a new shift cannot select an inactive company returned by server search', 
   expect(writes).toHaveLength(0);
 });
 
-test('agreement creation can select an inactive company and shows its inactive label', async ({ page }) => {
-  const { writes } = await setup(page, { inactiveSearch: true });
+test('agreement creation does not offer an inactive company', async ({ page }) => {
+  await setup(page, { inactiveSearch: true });
   await page.goto('/admin/agreements/');
   await page.getByRole('button', { name: 'New agreement', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New agreement', exact: true });
-  const company = dialog.getByRole('textbox', { name: 'Company', exact: true });
-  await company.click();
+  await dialog.getByRole('textbox', { name: 'Company', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search companies' }).fill('Company 130');
-  const inactive = page.getByRole('option', { name: 'Company 130 (inactive)', exact: true });
-  await expect(inactive).toBeEnabled();
-  await inactive.click();
-  await expect(company).toHaveValue('Company 130 (inactive)');
-  await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill('Historical company agreement');
-  await dialog.locator('input[type=file]').setInputFiles({ name: 'agreement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
-  await dialog.getByPlaceholder('Name', { exact: true }).fill('Signer');
-  await dialog.getByPlaceholder('Email', { exact: true }).fill('signer@example.test');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  expect(writes[0]).toContain('company-130');
+  await expect(page.getByText('No companies found.')).toBeVisible();
+  await expect(page.getByRole('option', { name: /Company 130/ })).toHaveCount(0);
+});
+
+test('the Shifts company filter offers only active companies', async ({ page }) => {
+  await setup(page, { inactiveFirstPage: true });
+  await page.goto('/admin/shifts/');
+  await page.getByRole('textbox', { name: 'Filter by company' }).fill('Company 00');
+  await expect(page.getByRole('option', { name: 'Company 001', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Company 003', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Company 002', exact: true })).toHaveCount(0);
 });

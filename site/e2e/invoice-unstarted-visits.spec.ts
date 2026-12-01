@@ -47,7 +47,7 @@ async function setup(page: Page, timeZoneId = 'Europe/Helsinki', withBaseLine = 
       if (previewFor(body, withBaseLine).lines.length === 0) return route.fulfill({ status: 400, headers, json: { title: 'Invalid request', status: 400, errors: { Billing: ['No billable work is selected. Tick at least one unstarted visit or choose billable work before issuing.'] } } });
       return route.fulfill({ headers, json: { ...previewFor(body, withBaseLine), id: 'invoice', invoiceNumber: 'INV-1', status: 'Issued' } });
     }
-    return route.fulfill({ headers, json: path.endsWith('/issuer') ? issuer : path.endsWith('/invoices') ? [] : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Methehe', isActive: true, isPartnerEnabled: false }], total: 1 } : path.endsWith('/shifts') ? [shift] : path.endsWith('/tenant') ? { timeZoneId } : [] });
+    return route.fulfill({ headers, json: path.endsWith('/issuer') ? issuer : path.endsWith('/invoices') ? [] : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Methehe', isActive: true, isPartnerEnabled: false }, { id: 'gone', name: 'Gone Oy', isActive: false, isPartnerEnabled: false }], total: 2 } : path.endsWith('/shifts') ? [shift] : path.endsWith('/tenant') ? { timeZoneId } : [] });
   });
   return calls;
 }
@@ -127,4 +127,13 @@ test('issuing a selection with no billable lines is refused and nothing is issue
   await expect(page.getByRole('status').filter({ hasText: 'Invoice INV-1 issued.' })).toHaveCount(0);
   expect(calls.issues).toHaveLength(1);
   expect(calls.issues[0].unstartedDecisions ?? []).toEqual([]);
+});
+
+test('a new invoice offers only active companies', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/invoices/');
+  await page.getByRole('button', { name: 'New invoice', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Company', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Methehe', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Gone Oy', exact: true })).toHaveCount(0);
 });
