@@ -75,13 +75,22 @@ test('an employee page lists only that employee\'s agreements, with the Agreemen
   expect([...new Set(lists)]).toEqual([`?employeeId=${AINO}`]);
 });
 
+test('an employee row has an Open button like a company row, and the name is not a link', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/employees/');
+  await expect(page.getByRole('heading', { name: 'Employees', level: 1 })).toBeVisible({ timeout: 15000 });
+  const row = page.getByRole('row', { name: /Aino Korhonen/ });
+  await expect(row.getByRole('link', { name: 'Open Aino Korhonen' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'Aino Korhonen', exact: true })).toHaveCount(0);
+});
+
 test('the Employee agreements menu item is gone; agreements open from the employee', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/employees/');
   await expect(page.getByRole('heading', { name: 'Employees', level: 1 })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Employee agreements' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Agreements', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Aino Korhonen', exact: true }).click();
+  await page.getByRole('link', { name: 'Open Aino Korhonen' }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/employees/person/\\?id=${AINO}$`), { timeout: 15000 });
   await page.getByRole('tab', { name: 'Agreements' }).click();
   await expect(page.getByRole('row', { name: /Freelancer contract 2026/ })).toBeVisible();

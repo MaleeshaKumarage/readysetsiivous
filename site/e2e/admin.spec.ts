@@ -493,7 +493,7 @@ test.describe('Admin Panel - Employees Page', () => {
     await page.getByRole('button', { name: 'Create employee' }).click();
 
     await expect(page.getByRole('dialog', { name: 'Add employee' })).not.toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Lauri Siivooja' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Lauri Siivooja', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'lauri@siivous.fi' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 
