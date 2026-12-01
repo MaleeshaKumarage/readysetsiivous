@@ -86,7 +86,7 @@ test('an admin adds a signer from the agreement screen and sees the list update'
   await openSigners(page);
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('Ben Newsigner');
-  await dialog.getByLabel('Email').fill('ben@example.test');
+  await dialog.getByLabel('Email', { exact: true }).fill('ben@example.test');
   await dialog.getByRole('button', { name: 'Add signer' }).click();
   await expect(dialog.getByText('Ben Newsigner').first()).toBeVisible();
   await expect(dialog.getByText('ben@example.test').first()).toBeVisible();
@@ -112,7 +112,7 @@ test('an email that is already a signer is refused with the reason and a toast, 
   await openSigners(page);
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('Ben Again');
-  await dialog.getByLabel('Email').fill('ben@example.test');
+  await dialog.getByLabel('Email', { exact: true }).fill('ben@example.test');
   await dialog.getByRole('button', { name: 'Add signer' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(DUPLICATE);
   await expect(page.getByText('Signer not added').first()).toBeVisible();
@@ -198,7 +198,7 @@ test('a signer change that saves but cannot refresh the agreement says it may ha
   const dialog = page.getByRole('dialog');
   control.failDetailReads = true;
   await dialog.getByLabel('Name').fill('Ben Newsigner');
-  await dialog.getByLabel('Email').fill('ben@example.test');
+  await dialog.getByLabel('Email', { exact: true }).fill('ben@example.test');
   await dialog.getByRole('button', { name: 'Add signer', exact: true }).click();
   await expect(dialog.getByRole('alert')).toHaveText('The change may have been saved, but the agreement could not be refreshed. Close and reopen it to check the current signers.');
   await expect(page.getByText('Agreement not refreshed').first()).toBeVisible();
@@ -272,7 +272,7 @@ test('a change that saves but cannot refresh the list says so and still shows th
   const dialog = page.getByRole('dialog');
   control.failList = true;
   await dialog.getByLabel('Name').fill('Ben Newsigner');
-  await dialog.getByLabel('Email').fill('ben@example.test');
+  await dialog.getByLabel('Email', { exact: true }).fill('ben@example.test');
   await dialog.getByRole('button', { name: 'Add signer', exact: true }).click();
   await expect(page.getByText('List not refreshed').first()).toBeVisible();
   await expect(dialog.getByText('Ben Newsigner').first()).toBeVisible();
