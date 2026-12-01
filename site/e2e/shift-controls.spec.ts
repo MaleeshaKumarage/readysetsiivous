@@ -9,15 +9,15 @@ const shifts = [
   { id: 'evening', companyId: 'c-2', branchId: 'b-2', name: 'Evening clean', isActive: true, schedule: { type: 3, biWeeklyDay: 1, biWeeklyStart: '18:00', biWeeklyEnd: '20:00' } },
 ];
 const day = (d: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), d)).toISOString().slice(0, 10);
-const visit = (n: number, extra: object) => ({ startUtc: `${day(2 + n)}T08:00:00Z`, endUtc: `${day(2 + n)}T10:00:00Z`, status: 1, visitNumber: n, visitCleaningType: 'Normal', assigneeIds: ['e1'], workStatus: 'Scheduled', isCancelledManualVisit: false, canAssign: true, ...extra });
+const visit = (n: number, extra: object) => ({ startUtc: `${day(2 + n)}T08:00:00Z`, endUtc: `${day(2 + n)}T10:00:00Z`, status: 1, visitNumber: n, visitCleaningType: 'Normal', assigneeIds: ['e1'], workStatus: 'scheduled', isCancelledManualVisit: false, canAssign: true, ...extra });
 
 async function setup(page: Page) {
   await setupAdminMocks(page);
   const pageUrls: string[] = [];
   await page.route(/\/api\/v1\/admin\/shifts\/morning\/occurrences/, route => route.fulfill({ headers, json: [
-    visit(1, { workStatus: 'Scheduled' }),
-    visit(2, { workStatus: 'InProgress' }),
-    visit(3, { workStatus: 'Completed' }),
+    visit(1, { workStatus: 'scheduled' }),
+    visit(2, { workStatus: 'in-progress' }),
+    visit(3, { workStatus: 'completed' }),
     visit(4, { isCancelledManualVisit: true, status: 3, exceptionId: 'c4' }),
     visit(5, { assigneeIds: [] }),
   ] }));

@@ -407,7 +407,7 @@ test('a visit that has already ended with a waiting offer says the employee can 
 
 test('a finished visit is listed under the Completed filter and an open visit under Scheduled', async ({ page }) => {
   const state = await setup(page);
-  state.occurrences = [{ ...adminVisit, workStatus: 'Completed' }, { ...partnerVisit, workStatus: 'Scheduled' }];
+  state.occurrences = [{ ...adminVisit, workStatus: 'completed' }, { ...partnerVisit, workStatus: 'scheduled' }];
   await shiftAction(page, MAIN, 'Visits');
   const list = page.getByRole('dialog', { name: /^Visits/ });
   const show = list.getByRole('combobox', { name: 'Show visits', exact: true });

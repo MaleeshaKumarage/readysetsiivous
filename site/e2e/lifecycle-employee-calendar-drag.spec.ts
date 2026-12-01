@@ -28,20 +28,20 @@ async function setup(page: Page, options: { moveConflict?: boolean } = {}) {
     if (path.endsWith('/employee-schedule')) return route.fulfill({ headers, json: [
       { employeeId: 'neil', localDay: `${MONDAY}T00:00:00`, visits: [
         // 09:00–10:00, an unchanged scheduled visit that can be moved and reassigned.
-        { shiftId: 'deep', shiftName: 'Deep clean', startUtc: `${MONDAY}T07:00:00Z`, endUtc: `${MONDAY}T08:00:00Z`, workStatus: 'Scheduled',
+        { shiftId: 'deep', shiftName: 'Deep clean', startUtc: `${MONDAY}T07:00:00Z`, endUtc: `${MONDAY}T08:00:00Z`, workStatus: 'scheduled',
           status: null, originalStartUtc: null, extraExceptionId: null, exceptionId: null, visitEmployeeId: null,
           assigneeIds: ['neil'], rosterVersion: 'roster-1', assignmentVersion: 'assign-1', isBranchMain: false, isPartnerBooking: false, moveLockReason: null },
         // 13:00–14:00, finished work: not draggable.
-        { shiftId: 'done', shiftName: 'Office clean', startUtc: `${MONDAY}T11:00:00Z`, endUtc: `${MONDAY}T12:00:00Z`, workStatus: 'Completed',
+        { shiftId: 'done', shiftName: 'Office clean', startUtc: `${MONDAY}T11:00:00Z`, endUtc: `${MONDAY}T12:00:00Z`, workStatus: 'completed',
           assigneeIds: ['neil'], rosterVersion: 'roster-2', assignmentVersion: null, moveLockReason: 'Started or completed work cannot be moved or reassigned.' },
       ] },
       { employeeId: 'aiden', localDay: `${MONDAY}T00:00:00`, visits: [
         // 10:00–11:00, a manual (extra) visit: moved by its own id.
-        { shiftId: 'lawn', shiftName: 'Lawn service', startUtc: `${MONDAY}T08:00:00Z`, endUtc: `${MONDAY}T09:00:00Z`, workStatus: 'Scheduled',
+        { shiftId: 'lawn', shiftName: 'Lawn service', startUtc: `${MONDAY}T08:00:00Z`, endUtc: `${MONDAY}T09:00:00Z`, workStatus: 'scheduled',
           status: 4, originalStartUtc: null, extraExceptionId: 'extra-1', exceptionId: 'extra-1', visitEmployeeId: 'aiden',
           assigneeIds: ['aiden'], rosterVersion: 'roster-3', assignmentVersion: null, isBranchMain: false, isPartnerBooking: false, moveLockReason: null },
         // 15:00–16:00, scheduled but never started on a past day: it can be moved in time, not reassigned.
-        { shiftId: 'overdue', shiftName: 'Overdue clean', startUtc: `${MONDAY}T13:00:00Z`, endUtc: `${MONDAY}T14:00:00Z`, workStatus: 'NeedsAction',
+        { shiftId: 'overdue', shiftName: 'Overdue clean', startUtc: `${MONDAY}T13:00:00Z`, endUtc: `${MONDAY}T14:00:00Z`, workStatus: 'needs-action',
           status: null, originalStartUtc: null, extraExceptionId: null, exceptionId: null, visitEmployeeId: null,
           assigneeIds: ['aiden'], rosterVersion: 'roster-4', assignmentVersion: null, isBranchMain: false, isPartnerBooking: false,
           moveLockReason: null, reassignLockReason: 'Past visits cannot be reassigned.' },

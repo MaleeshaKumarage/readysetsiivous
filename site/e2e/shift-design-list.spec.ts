@@ -13,10 +13,10 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   const now = new Date();
   const day = (d: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), d)).toISOString().slice(0, 10);
   await page.route(/\/api\/v1\/admin\/shifts\/design-list\/occurrences/, route => route.fulfill({ headers, json: [
-    { startUtc: `${day(3)}T08:00:00Z`, endUtc: `${day(3)}T10:00:00Z`, status: 1, visitNumber: 1, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'Completed', isCancelledManualVisit: false },
-    { startUtc: `${day(4)}T08:00:00Z`, endUtc: `${day(4)}T10:00:00Z`, status: 1, visitNumber: 2, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'Completed', isCancelledManualVisit: false },
-    { startUtc: `${day(5)}T08:00:00Z`, endUtc: `${day(5)}T10:00:00Z`, status: 1, visitNumber: 3, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'InProgress', isCancelledManualVisit: false },
-    { startUtc: `${day(6)}T08:00:00Z`, endUtc: `${day(6)}T10:00:00Z`, status: 1, visitNumber: 4, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'Scheduled', isCancelledManualVisit: false },
+    { startUtc: `${day(3)}T08:00:00Z`, endUtc: `${day(3)}T10:00:00Z`, status: 1, visitNumber: 1, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'completed', isCancelledManualVisit: false },
+    { startUtc: `${day(4)}T08:00:00Z`, endUtc: `${day(4)}T10:00:00Z`, status: 1, visitNumber: 2, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'completed', isCancelledManualVisit: false },
+    { startUtc: `${day(5)}T08:00:00Z`, endUtc: `${day(5)}T10:00:00Z`, status: 1, visitNumber: 3, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'in-progress', isCancelledManualVisit: false },
+    { startUtc: `${day(6)}T08:00:00Z`, endUtc: `${day(6)}T10:00:00Z`, status: 1, visitNumber: 4, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'scheduled', isCancelledManualVisit: false },
     { startUtc: `${day(7)}T08:00:00Z`, endUtc: `${day(7)}T10:00:00Z`, status: 4, visitNumber: 5, visitCleaningType: 'Normal', assigneeIds: [], workStatus: null, isCancelledManualVisit: true },
   ] }));
   await page.route(/\/api\/v1\/admin\/shifts\/page/, route => route.fulfill({ headers, json: { items: [
