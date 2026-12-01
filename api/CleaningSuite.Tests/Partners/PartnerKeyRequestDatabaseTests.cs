@@ -29,7 +29,7 @@ public class PartnerKeyRequestDatabaseTests
         public Task DeleteAsync(Guid requestId, KeyRequestPhoto photo) { Stored.Remove((requestId, photo.Id)); return Task.CompletedTask; }
     }
 
-    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId);
+    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId);
 
     private static async Task<Fixture> Create()
     {
@@ -49,9 +49,12 @@ public class PartnerKeyRequestDatabaseTests
         var inactive = new Employee { Role = Employee.RoleEmployee, IsActive = false };
         var stranger = new Employee { Role = Employee.RoleEmployee, IsActive = true, FirstName = "Ilkka", LastName = "Korpi" };
         var branch = new Branch { CompanyId = company.Id, Name = "Synthetic lake flat", IsActive = true };
+        // A customer without partner access: administrators can still create key requests for its work orders.
+        var plainCompany = Company.Create("1111111-1", "Synthetic plain customer");
+        var plainBranch = new Branch { CompanyId = plainCompany.Id, Name = "Synthetic office", IsActive = true };
         using (var seed = store.LightweightSession(tenantId))
         {
-            seed.Store(company); seed.Store(otherCompany); seed.Store(partner); seed.Store(otherPartner); seed.Store(manager); seed.Store(cleaner); seed.Store(inactive); seed.Store(stranger); seed.Store(branch);
+            seed.Store(company); seed.Store(otherCompany); seed.Store(partner); seed.Store(otherPartner); seed.Store(manager); seed.Store(cleaner); seed.Store(inactive); seed.Store(stranger); seed.Store(branch); seed.Store(plainCompany); seed.Store(plainBranch);
             await seed.SaveChangesAsync();
         }
         var profile = new TenantProfile { Slug = "synthetic", KeyRequestFeeNet = 15m, DefaultVatRatePercent = 25.5m };
@@ -66,11 +69,44 @@ public class PartnerKeyRequestDatabaseTests
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.IsAny<ReadOnlyMemory<byte>>())).Returns(".jpg");
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.Is<ReadOnlyMemory<byte>>(m => m.Length == 0))).Throws(new ValidationException("Photo is not an image."));
         var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, TimeProvider.System);
-        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, profile, profiles, files, uploads, tenantId);
+        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, profile, profiles, files, uploads, tenantId);
     }
 
     private static async Task<PartnerKeyRequestDto> Pickup(Fixture f, DateOnly day) =>
         await f.Service.Create(f.Partner.Id, new(Guid.NewGuid(), f.Branch.Id, "Pickup", day), default);
+
+    private static CreateStaffKeyRequest StaffPickup(Fixture f, Guid? clientId = null, string start = "09:00", string end = "09:30", Guid? employee = null) =>
+        new(clientId ?? Guid.NewGuid(), f.PlainBranch.Id, "Pickup", new DateOnly(2026, 12, 4), start, end, employee ?? f.Cleaner.Id, "Keys at reception");
+
+    [QualityCycleDatabaseFact]
+    public async Task A_manager_creates_a_timed_assigned_key_request_for_a_company_without_partner_access()
+    {
+        var f = await Create();
+        var clientId = Guid.NewGuid();
+        var created = await f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, clientId), default);
+
+        Assert.Equal(("Pickup", "Requested", f.PlainBranch.Id, f.PlainBranch.CompanyId), (created.Kind, created.Status, created.BranchId, created.CompanyId));
+        Assert.Equal((f.Cleaner.Id, "Aino Virtanen"), (created.AssignedEmployeeId, created.AssignedEmployeeName));
+        // 09:00-09:30 in Helsinki in December (UTC+2), and the current fee frozen with it.
+        Assert.Equal((new DateTime(2026, 12, 4, 7, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 4, 7, 30, 0, DateTimeKind.Utc)), (created.StartUtc, created.EndUtc));
+        Assert.Equal((15m, 25.5m, "Keys at reception"), (created.FeeNet, created.VatRatePercent, created.Notes));
+        Assert.Equal(created.Id, (await f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, clientId), default)).Id);
+        Assert.Single((await f.Service.List(f.Manager.Id, true, f.PlainBranch.CompanyId, default)).Items);
+        Assert.Contains((await f.Service.Assigned(f.Cleaner.Id, default)), item => item.Id == created.Id);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task Only_managers_create_staff_key_requests_and_bad_input_is_refused()
+    {
+        var f = await Create();
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Service.CreateForStaff(f.Partner.Id, StaffPickup(f), default));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Service.CreateForStaff(f.Cleaner.Id, StaffPickup(f), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, start: "10:00", end: "09:00"), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, employee: f.Inactive.Id), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f, employee: f.Partner.Id), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.CreateForStaff(f.Manager.Id, StaffPickup(f) with { BranchId = Guid.NewGuid() }, default));
+        Assert.Empty((await f.Service.List(f.Manager.Id, true, f.PlainBranch.CompanyId, default)).Items);
+    }
 
     [QualityCycleDatabaseFact]
     public async Task A_partner_pickup_request_freezes_the_current_fee_and_retries_idempotently()

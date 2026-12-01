@@ -66,6 +66,7 @@ async function setup(page: Page, allowed = true) {
     if (path.endsWith('/employees')) return route.fulfill({ headers, json: Object.entries(EMPLOYEES).map(([id, name]) =>
       ({ id, firstName: name.split(' ')[0], lastName: name.split(' ')[1], role: 'employee', isActive: true, defaultHours: {} })) });
     if (path.endsWith('/tenant')) return route.fulfill({ headers, json: { companyName: 'QA', timeZoneId: 'Europe/Helsinki' } });
+    if (path.endsWith('/partner/key-requests')) return route.fulfill({ headers, json: { feeNet: 0, vatRatePercent: 25.5, items: [] } });
     return route.fallback();
   });
   await page.route(/\/api\/v1\/admin\/shifts\/calendar(?:\?|\/|$)/, async route => {

@@ -200,6 +200,54 @@ test('+ Visit schedules a work order visit for that assignee and day', async ({ 
   await expect(page.getByRole('status')).toHaveCount(0);
 });
 
+test('+ Visit can schedule a deep clean', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New visit' });
+  await expect(dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByLabel('Work order').selectOption({ label: 'Helsinki showroom' });
+  await dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Deep' }).click();
+  await expect(dialog.getByText('Billed as a deep clean.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save visit' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled a deep clean at Helsinki showroom for Anna Korhonen');
+  expect(state.saved.find(item => item.path.endsWith('/branch-visits'))!.body).toMatchObject({ branchId: 'helsinki-branch', cleaningType: 'Deep', employeeId: 'anna' });
+});
+
+test('+ Visit creates a key handling request for the work order, shown on the schedule', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New visit' });
+  await dialog.getByRole('group', { name: 'Visit type' }).getByRole('button', { name: 'Key handling' }).click();
+  await expect(dialog.getByRole('group', { name: 'Cleaning type' })).toHaveCount(0);
+  await dialog.getByLabel('Work order').selectOption({ label: 'Helsinki showroom' });
+  await dialog.getByRole('group', { name: 'Key task' }).getByRole('button', { name: 'Handover' }).click();
+  await dialog.getByLabel('Start').selectOption('10:00');
+  await dialog.getByLabel('Length').selectOption({ label: '0 h 30 min' });
+  await dialog.getByLabel('Notes (optional)').fill('Keys to the reception desk');
+  await dialog.getByRole('button', { name: 'Save key request' }).click();
+
+  await expect(page.getByRole('status')).toContainText('Key handover at Helsinki showroom for Anna Korhonen on Tue 15 Jan, 10:00–10:30.');
+  const body = state.saved.find(item => item.path.endsWith('/partner/key-requests'))!.body;
+  expect(body).toMatchObject({ branchId: 'helsinki-branch', kind: 'Handover', date: DAY, startTime: '10:00', endTime: '10:30', employeeId: 'anna', notes: 'Keys to the reception desk' });
+  expect(body.clientRequestId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(state.saved.some(item => item.path.endsWith('/branch-visits'))).toBe(false);
+
+  const block = column(page, 'Anna Korhonen').getByRole('button', { name: 'Key handover, 10:00–10:30, Key handling' });
+  await expect(block).toBeVisible();
+  await block.click();
+  await expect(panel(page)).toContainText('Helsinki showroom');
+  await expect(panel(page)).toContainText('Keys to the reception desk');
+  await expect(panel(page).getByRole('link', { name: 'Work queue' })).toBeVisible();
+});
+
+test('a failed key request load keeps the visits and says so', async ({ page }) => {
+  const state = await setupScheduler(page);
+  state.failKeys = true;
+  await page.reload();
+  await expect(page.getByRole('alert').filter({ hasText: 'Key requests could not be loaded' })).toBeVisible();
+  await expect(column(page, 'Anna Korhonen').getByRole('button', { name: /^Espoo, weekly clean/ })).toBeVisible();
+});
+
 test('a refused new visit keeps the dialog open with the reason; Cancel closes it', async ({ page }) => {
   const state = await setupScheduler(page);
   state.failVisit = true;
@@ -257,7 +305,8 @@ test('dialogs take focus, close with Escape and give focus back', async ({ page 
   await setupScheduler(page, { query: `?date=${PAST}` });
   const add = page.getByRole('button', { name: 'Add visit for Anna Korhonen' });
   await add.click();
-  await expect(page.getByRole('dialog', { name: 'New visit' }).getByLabel('Work order')).toBeFocused();
+  // The first field, the visit type, takes focus.
+  await expect(page.getByRole('dialog', { name: 'New visit' }).getByRole('group', { name: 'Visit type' }).getByRole('button', { name: 'Cleaning' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(add).toBeFocused();

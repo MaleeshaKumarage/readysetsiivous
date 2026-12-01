@@ -6,6 +6,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { adminBranchVisits, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
 import { calendarDuration, calendarLocalInput, calendarRequest, CalendarAccessError, type AdminShiftCalendar, type CalendarEmployee, type CalendarVisit } from '@/lib/adminShiftCalendarApi';
 import { readShiftPhotos, photoNoteMessage, type ShiftPhoto } from '@/lib/shiftPhotos';
+import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
 import './scheduler.css';
 
 // The Scheduler joins the employee schedule (who works when, drag to move or reassign) and the
@@ -23,7 +24,7 @@ const STATUS_EXTRA = 4;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LENGTHS = [[30, '0 h 30 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [150, '2 h 30 min'], [180, '3 h'], [240, '4 h'], [300, '5 h'], [360, '6 h'], [480, '8 h']] as const;
 
-type Kind = 'done' | 'progress' | 'sched' | 'needs' | 'cancelled' | 'offered';
+type Kind = 'done' | 'progress' | 'sched' | 'needs' | 'cancelled' | 'offered' | 'key';
 const KIND: Record<Kind, { text: string; block: string; chip: string; locked: boolean }> = {
   done: { text: 'Done', block: 'blk-done', chip: 'chip chip-done', locked: true },
   progress: { text: 'In progress', block: 'blk-progress', chip: 'chip chip-progress', locked: true },
@@ -32,6 +33,8 @@ const KIND: Record<Kind, { text: string; block: string; chip: string; locked: bo
   cancelled: { text: 'Cancelled', block: 'blk-cancelled', chip: 'chip chip-mute', locked: true },
   // Offered to the employee, who has not accepted yet: greyed, and it can only be offered to someone else.
   offered: { text: 'Waiting for acceptance', block: 'blk-offered', chip: 'chip chip-mute', locked: true },
+  // A key pickup or handover. It is changed and completed in the Work queue, not dragged here.
+  key: { text: 'Key handling', block: 'blk-key', chip: 'chip chip-sched', locked: true },
 };
 const kindOf = (status?: string | null): Kind =>
   status === 'Offered' ? 'offered' : status === 'completed' ? 'done' : status === 'in-progress' ? 'progress' : status === 'needs-action' ? 'needs' : 'sched';
@@ -39,7 +42,7 @@ const kindOf = (status?: string | null): Kind =>
 type Block = {
   key: string; employeeId: string; day: string; start: number; end: number; kind: Kind; overlap: boolean;
   shiftId: string; name: string; startUtc: string; endUtc: string; place: string;
-  visit: ScheduleVisit | null; calVisit: CalendarVisit | null; person: CalendarEmployee | null;
+  visit: ScheduleVisit | null; calVisit: CalendarVisit | null; person: CalendarEmployee | null; keyRequest?: KeyRequest;
 };
 type Column = { key: string; name: string; sub: string; hours: string; employeeId: string; day: string; blocks: Block[] };
 type Drag = { block: Block; grab: number; resize: boolean };
@@ -143,6 +146,14 @@ export default function SchedulerPage() {
   const [newStart, setNewStart] = useState('08:00');
   const [newLength, setNewLength] = useState(60);
   const [newError, setNewError] = useState('');
+  const [newType, setNewType] = useState<'cleaning' | 'key'>('cleaning');
+  const [newCleaning, setNewCleaning] = useState<'Normal' | 'Deep'>('Normal');
+  const [newKeyKind, setNewKeyKind] = useState<'Pickup' | 'Handover'>('Pickup');
+  const [newNotes, setNewNotes] = useState('');
+  // One identifier per opened dialog, so a retried save never creates a second key request.
+  const newRequestId = useRef('');
+  const [keyRequests, setKeyRequests] = useState<KeyRequest[]>([]);
+  const [keysFailed, setKeysFailed] = useState(false);
   const [offerTo, setOfferTo] = useState('');
   const [workFor, setWorkFor] = useState<Block | null>(null);
   const [workStart, setWorkStart] = useState(''); const [workEnd, setWorkEnd] = useState(''); const [workReason, setWorkReason] = useState('');
@@ -187,6 +198,10 @@ export default function SchedulerPage() {
       })
       .catch(() => { if (!cancelled) setError('Could not load the schedule. Check your connection, then retry.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    // Key requests are shown next to visits; a failed read keeps the visits and says so.
+    staffPartnerApi('admin').keyRequests()
+      .then(list => { if (!cancelled) { setKeyRequests(list.items ?? []); setKeysFailed(false); } })
+      .catch(() => { if (!cancelled) setKeysFailed(true); });
     return () => { cancelled = true; };
   }, [ready, weekStart, weekEnd, reloadKey]);
 
@@ -262,7 +277,13 @@ export default function SchedulerPage() {
       place: [item.branchName, item.companyName].filter(Boolean).join(' · '),
       visit: null, calVisit: item, person: item.assignees.find(person => person.employeeId === employeeId) ?? null,
     } satisfies Block));
-    return [...scheduled, ...cancelled];
+    const keys = keyRequests.filter(item => item.assignedEmployeeId === employeeId && item.status !== 'Cancelled' && item.startUtc && item.endUtc
+      && local(item.startUtc).day === day).map(item => ({
+      key: `${employeeId}|key|${item.id}`, employeeId, day, ...span(item.startUtc!, item.endUtc!), kind: 'key' as Kind, overlap: false,
+      shiftId: '', name: item.kind === 'Handover' ? 'Key handover' : 'Key pickup', startUtc: item.startUtc!, endUtc: item.endUtc!,
+      place: item.branchName, visit: null, calVisit: null, person: null, keyRequest: item,
+    } satisfies Block));
+    return [...scheduled, ...cancelled, ...keys];
   };
 
   const columns: Column[] = !timeZone ? [] : view === 'week'
@@ -456,6 +477,7 @@ export default function SchedulerPage() {
   // ---- New visit ----
   const openNewVisit = (column: Column) => {
     setNewVisit({ employeeId: column.employeeId, day: column.day }); setNewBranch(''); setNewStart('08:00'); setNewLength(60); setNewError('');
+    setNewType('cleaning'); setNewCleaning('Normal'); setNewKeyKind('Pickup'); setNewNotes(''); newRequestId.current = crypto.randomUUID();
     if (!workOrders) adminShifts.list().then(rows => setWorkOrders((rows ?? []).filter(shift => shift.isActive && shift.isBranchMain)));
   };
   const newEnd = (() => { const [h, m] = newStart.split(':').map(Number); return Math.min(24 * 60 - 1, h * 60 + m + newLength); })();
@@ -463,12 +485,23 @@ export default function SchedulerPage() {
     if (!newVisit || saving) return;
     if (!newBranch) { setNewError('Choose a work order.'); return; }
     setSaving(true); setNewError('');
+    const order = workOrders?.find(shift => shift.branchId === newBranch);
+    const who = nameOf(staff.find(e => e.id === newVisit.employeeId));
+    if (newType === 'key') {
+      try {
+        await staffPartnerApi('admin').createKeyRequest({ clientRequestId: newRequestId.current, branchId: newBranch, kind: newKeyKind, date: newVisit.day,
+          startTime: newStart, endTime: hhmm(newEnd), employeeId: newVisit.employeeId, notes: newNotes.trim() || null });
+      } catch (failure) { setSaving(false); setNewError(failure instanceof Error ? failure.message : 'Could not save the key request.'); return; }
+      setSaving(false);
+      setNotice({ text: `${newKeyKind === 'Handover' ? 'Key handover' : 'Key pickup'} at ${order?.name ?? 'the work order'} for ${who} on ${dayLabel(newVisit.day)}, ${newStart}–${hhmm(newEnd)}.` });
+      setNewVisit(null); setReloadKey(key => key + 1);
+      return;
+    }
     const result = await adminBranchVisits.add({ branchId: newBranch, fromDate: newVisit.day, toDate: newVisit.day, startTime: newStart, endTime: hhmm(newEnd),
-      notes: null, employeeId: newVisit.employeeId, useDefaultEmployee: false, cleaningType: 'Normal' });
+      notes: null, employeeId: newVisit.employeeId, useDefaultEmployee: false, cleaningType: newCleaning });
     setSaving(false);
     if (!result.ok) { setNewError(result.message); return; }
-    const order = workOrders?.find(shift => shift.branchId === newBranch);
-    setNotice({ text: `Scheduled ${order?.name ?? 'the visit'} for ${nameOf(staff.find(e => e.id === newVisit.employeeId))} on ${dayLabel(newVisit.day)}, ${newStart}–${hhmm(newEnd)}.` });
+    setNotice({ text: `Scheduled ${newCleaning === 'Deep' ? 'a deep clean at ' : ''}${order?.name ?? 'the visit'} for ${who} on ${dayLabel(newVisit.day)}, ${newStart}–${hhmm(newEnd)}.` });
     setNewVisit(null); setReloadKey(key => key + 1);
   };
 
@@ -555,7 +588,28 @@ export default function SchedulerPage() {
     </button>;
   };
 
-  const details = selected && (() => {
+  const keyDetails = selected?.keyRequest && (() => {
+    const item = selected.keyRequest;
+    return <aside className="panel" aria-label="Visit details">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>{selected.name}</h2>
+          <p className="note" style={{ marginTop: 4 }}>{selected.place}</p>
+          <div style={{ marginTop: 10 }}><span className="chip chip-sched">{item.status}</span></div>
+        </div>
+        <button ref={closeButton} type="button" className="btn btn-ghost x" aria-label="Close visit details" onClick={closeDetails}>×</button>
+      </div>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '10px 16px', fontSize: 14, margin: '16px 0' }}>
+        <dt style={{ color: 'var(--muted)' }}>When</dt><dd style={{ margin: 0, fontWeight: 600 }}>{dayLabel(selected.day)}, {formatTime(selected.startUtc)}–{formatTime(selected.endUtc)}</dd>
+        <dt style={{ color: 'var(--muted)' }}>Assignee</dt><dd style={{ margin: 0, fontWeight: 600 }}>{item.assignedEmployeeName || nameOf(staff.find(employee => employee.id === selected.employeeId))}</dd>
+        <dt style={{ color: 'var(--muted)' }}>Fee</dt><dd style={{ margin: 0 }}>{item.feeNet.toFixed(2)} EUR + VAT {item.vatRatePercent}%</dd>
+        <dt style={{ color: 'var(--muted)' }}>Notes</dt><dd style={{ margin: 0 }}>{item.notes || 'No notes'}</dd>
+      </dl>
+      <p className="note">Complete it or add photos in the <a href="/admin/work-queue/">Work queue</a>.</p>
+    </aside>;
+  })();
+
+  const details = selected && !selected.keyRequest && (() => {
     const kind = KIND[selected.kind];
     const visit = selected.visit;
     const person = selected.person;
@@ -662,6 +716,7 @@ export default function SchedulerPage() {
         </span>
       </div>}
       {loading && !schedule && <Loader aria-label="Loading schedule" />}
+      {keysFailed && !error && <div role="alert" className="msg error"><span>Key requests could not be loaded, so they are not shown.</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
       {calendarError && !error && <div role="alert" className="msg error"><span>{calendarError}</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
       {error && <div role="alert" className="msg error"><span>{error}</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
       {!error && schedule && staff.length === 0 && <p style={{ margin: 0 }}>No active employees yet. Add employees, then their visits appear here.</p>}
@@ -711,15 +766,28 @@ export default function SchedulerPage() {
         <p className="note">Visits in progress, done or cancelled cannot be moved. Gold outline: overlaps another visit for the same assignee. Grey dashed: offered, waiting for the employee to accept.</p>
       </>}
 
-      {details}
+      {details}{keyDetails}
 
       {newVisit && <Dialog label="New visit" busy={saving} onClose={() => setNewVisit(null)}>
           <div className="dlg-head"><strong>New visit</strong><button type="button" className="btn btn-ghost x" aria-label="Close" disabled={saving} onClick={() => setNewVisit(null)}>×</button></div>
           <p className="note">{nameOf(staff.find(e => e.id === newVisit.employeeId))}, {dayLabel(newVisit.day)}</p>
+          <div className="field">Type<div className="seg" role="group" aria-label="Visit type">
+            <button type="button" aria-pressed={newType === 'cleaning'} onClick={() => setNewType('cleaning')}>Cleaning</button>
+            <button type="button" aria-pressed={newType === 'key'} onClick={() => setNewType('key')}>Key handling</button>
+          </div></div>
           <label className="field">Work order<select className="input" value={newBranch} onChange={event => { setNewBranch(event.currentTarget.value); setNewError(''); }}>
             <option value="">{workOrders ? 'Choose a work order' : 'Loading work orders…'}</option>
             {(workOrders ?? []).map(shift => <option key={shift.id} value={shift.branchId}>{shift.name}</option>)}
           </select></label>
+          {newType === 'cleaning'
+            ? <div className="field">Cleaning<div className="seg" role="group" aria-label="Cleaning type">
+              <button type="button" aria-pressed={newCleaning === 'Normal'} onClick={() => setNewCleaning('Normal')}>Normal</button>
+              <button type="button" aria-pressed={newCleaning === 'Deep'} onClick={() => setNewCleaning('Deep')}>Deep</button>
+            </div></div>
+            : <div className="field">Key task<div className="seg" role="group" aria-label="Key task">
+              <button type="button" aria-pressed={newKeyKind === 'Pickup'} onClick={() => setNewKeyKind('Pickup')}>Pickup</button>
+              <button type="button" aria-pressed={newKeyKind === 'Handover'} onClick={() => setNewKeyKind('Handover')}>Handover</button>
+            </div></div>}
           <div className="two">
             <label className="field">Start<select className="input" value={newStart} onChange={event => setNewStart(event.currentTarget.value)}>
               {Array.from({ length: 96 }, (_, index) => hhmm(index * 15)).map(time => <option key={time} value={time}>{time}</option>)}
@@ -728,11 +796,12 @@ export default function SchedulerPage() {
               {LENGTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></label>
           </div>
-          <p className="note">Ends at {hhmm(newEnd)}.</p>
+          {newType === 'key' && <label className="field">Notes (optional)<textarea className="input" rows={2} maxLength={1000} value={newNotes} onChange={event => setNewNotes(event.currentTarget.value)} /></label>}
+          <p className="note">Ends at {hhmm(newEnd)}.{newType === 'cleaning' && newCleaning === 'Deep' ? ' Billed as a deep clean.' : ''}{newType === 'key' ? ' The current key fee applies.' : ''}</p>
           {newError && <p role="alert" className="alert">{newError}</p>}
           <div className="dlg-foot">
             <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setNewVisit(null)}>Cancel</button>
-            <button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void saveNewVisit(); }}>Save visit</button>
+            <button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void saveNewVisit(); }}>{newType === 'key' ? 'Save key request' : 'Save visit'}</button>
           </div>
       </Dialog>}
 

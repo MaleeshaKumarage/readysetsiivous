@@ -14,11 +14,12 @@ const visit = (fields: Record<string, unknown>) => ({ status: null, originalStar
 export type SchedulerState = {
   calendarCalls: string[]; scheduleCalls: string[]; saved: { method: string; path: string; body: any }[];
   workSaved: boolean; failWork: number; failVisit: boolean; failOffer: boolean;
+  keyRequests: Record<string, unknown>[]; failKeys: boolean;
 };
 
 export async function setupScheduler(page: Page, options: { calendar?: boolean; query?: string; thirdOverlap?: boolean; offered?: boolean } = {}) {
   await setupAdminMocks(page);
-  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false };
+  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false };
   const calendar = options.calendar ?? true;
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], canUseShiftCalendar: calendar, employee: null } }));
   await page.route(/\/api\/v1\/admin\//, route => {
@@ -37,6 +38,15 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
         if (state.failOffer) return route.fulfill({ status: 409, headers, json: { detail: 'The visit was offered to someone else. Reload and try again.' } });
         return route.fulfill({ headers, json: { id: 'offer-1', shiftId: 'toolo', status: body.employeeId === 'ville' ? 'Assigned' : 'Offered', offerRevision: (body.offerRevision ?? 0) + 1,
           employeeId: body.employeeId === 'ville' ? 'ville' : null, offeredEmployeeId: body.employeeId === 'ville' ? null : body.employeeId } });
+      }
+      if (path.endsWith('/partner/key-requests')) {
+        // 10:00 local in January is 08:00 UTC: the stored request carries its time like the real API.
+        const item = { id: 'key-1', revision: 1, companyId: 'c', branchId: body.branchId, branchName: 'Helsinki showroom', kind: body.kind, date: body.date,
+          notes: body.notes, feeNet: 20, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, assignedEmployeeId: body.employeeId,
+          assignedEmployeeName: 'Anna Korhonen', photos: [], startUtc: `${body.date}T${String(Number(body.startTime.slice(0, 2)) - 2).padStart(2, '0')}${body.startTime.slice(2)}:00Z`,
+          endUtc: `${body.date}T${String(Number(body.endTime.slice(0, 2)) - 2).padStart(2, '0')}${body.endTime.slice(2)}:00Z` };
+        state.keyRequests.push(item);
+        return route.fulfill({ headers, json: item });
       }
       if (path.endsWith('/branch-visits')) {
         if (state.failVisit) return route.fulfill({ status: 409, headers, json: { detail: 'Anna Korhonen already has a visit at this time.' } });
@@ -106,6 +116,8 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       { id: 'minna', firstName: 'Minna', lastName: 'Salo', role: 'employee', isActive: true, defaultHours: {} },
     ] });
     if (path.endsWith('/tenant')) return route.fulfill({ headers, json: { companyName: 'QA', timeZoneId: 'Europe/Helsinki' } });
+    if (path.endsWith('/partner/key-requests')) return state.failKeys ? route.fulfill({ status: 500, headers, json: {} })
+      : route.fulfill({ headers, json: { feeNet: 20, vatRatePercent: 25.5, items: state.keyRequests } });
     return route.fulfill({ headers, json: [] });
   });
   await page.goto(`/admin/shifts/scheduler/${options.query ?? `?date=${DAY}`}`);

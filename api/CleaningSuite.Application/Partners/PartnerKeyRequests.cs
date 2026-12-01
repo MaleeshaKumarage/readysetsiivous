@@ -11,6 +11,9 @@ using Marten;
 namespace CleaningSuite.Application.Partners;
 
 public record CreatePartnerKeyRequest(Guid ClientRequestId, Guid BranchId, string Kind, DateOnly Date, string? Notes = null);
+/// <summary>An administrator's key request for any company's property, at a set local time and for one staff member.</summary>
+public record CreateStaffKeyRequest(Guid ClientRequestId, Guid BranchId, string Kind, DateOnly Date, string StartTime, string EndTime,
+    Guid EmployeeId, string? Notes = null);
 public record KeyRequestFeeInput(decimal FeeNet);
 public record KeyRequestAssignment(int Revision, Guid EmployeeId);
 public record KeyRequestRevision(int Revision);
@@ -19,7 +22,7 @@ public record KeyRequestPhotoDto(Guid Id, int SizeBytes, DateTime UploadedUtc);
 public record PartnerKeyRequestDto(Guid Id, int Revision, Guid CompanyId, Guid BranchId, string BranchName,
     string Kind, DateOnly Date, string? Notes, decimal FeeNet, decimal VatRatePercent, string Status, string? CancellationReason,
     DateTime? CompletedUtc = null, Guid? AssignedEmployeeId = null, string? AssignedEmployeeName = null,
-    IReadOnlyList<KeyRequestPhotoDto>? Photos = null);
+    IReadOnlyList<KeyRequestPhotoDto>? Photos = null, DateTime? StartUtc = null, DateTime? EndUtc = null);
 // The current fee applies to new requests; each listed request keeps the fee it was submitted with.
 public record PartnerKeyRequestList(decimal FeeNet, decimal VatRatePercent, IReadOnlyList<PartnerKeyRequestDto> Items);
 public sealed record KeyRequestPhotoFile(byte[] Content, string ContentType);
@@ -80,6 +83,50 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         Db.Store(item);
         await Db.SaveChangesAsync(ct);
         return await Map(item, false, ct);
+    }
+
+    /// <summary>
+    /// An administrator or manager creates a key request for any active company's property, already assigned and timed.
+    /// The fee is the current tenant fee, frozen like a partner request's. A retry with the same identifier returns the first.
+    /// </summary>
+    public async Task<PartnerKeyRequestDto> CreateForStaff(Guid actor, CreateStaffKeyRequest body, CancellationToken ct)
+    {
+        await using var lease = await reservation.AcquireAsync(ct);
+        await RequireManager(actor, ct);
+        var missing = new List<ValidationFailure>();
+        var kind = body.Kind?.Trim();
+        var notes = string.IsNullOrWhiteSpace(body.Notes) ? null : body.Notes.Trim();
+        if (body.ClientRequestId == Guid.Empty) missing.Add(new("ClientRequestId", "A request identifier is required."));
+        if (body.BranchId == Guid.Empty) missing.Add(new("BranchId", "Choose the work order for this key request."));
+        if (kind is not (PartnerKeyRequest.KindPickup or PartnerKeyRequest.KindHandover)) missing.Add(new("Kind", "Choose key pickup or key handover."));
+        if (body.Date == default) missing.Add(new("Date", "Choose the day for the key request."));
+        if (!TimeOnly.TryParseExact(body.StartTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var startTime))
+            missing.Add(new("StartTime", "Enter the start time as HH:mm."));
+        if (!TimeOnly.TryParseExact(body.EndTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var endTime))
+            missing.Add(new("EndTime", "Enter the end time as HH:mm."));
+        if (notes?.Length > PartnerKeyRequest.MaxNotesLength) missing.Add(new("Notes", $"Keep the notes to {PartnerKeyRequest.MaxNotesLength} characters or fewer."));
+        if (missing.Count > 0) throw new ValidationException(missing);
+
+        var id = PartnerKeyRequest.StableId($"staff-key-request:{actor}:{body.ClientRequestId}");
+        if (await Db.LoadAsync<PartnerKeyRequest>(id, ct) is { } existing) return await Map(existing, true, ct);
+        var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
+        var start = PartnerService.LocalToUtc(body.Date.ToDateTime(startTime), zone);
+        var end = PartnerService.LocalToUtc(body.Date.ToDateTime(endTime), zone);
+        if (end <= start) throw new ValidationException([new("EndTime", "The end time must be after the start time.")]);
+        var branch = await Db.LoadAsync<Branch>(body.BranchId, ct);
+        var company = branch is null ? null : await Db.LoadAsync<Company>(branch.CompanyId, ct);
+        if (branch is not { IsActive: true } || company is not { IsActive: true })
+            throw new ValidationException([new("BranchId", "Choose an active work order.")]);
+        var employee = await Db.LoadAsync<Employee>(body.EmployeeId, ct);
+        if (employee is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(employee.Role))
+            throw new ValidationException([new("EmployeeId", "Choose an active staff member.")]);
+        var profile = await Profile(ct);
+        var item = new PartnerKeyRequest { Id = id, ClientRequestId = body.ClientRequestId, CompanyId = company.Id,
+            BranchId = branch.Id, RequestedByEmployeeId = actor, Kind = kind!, Date = body.Date, StartUtc = start, EndUtc = end,
+            Notes = notes, AssignedEmployeeId = employee.Id, FeeNet = profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
+        Db.Store(item);
+        await Db.SaveChangesAsync(ct);
+        return await Map(item, true, ct);
     }
 
     public async Task<PartnerKeyRequestDto> Cancel(Guid actor, Guid id, int revision, string? reason, CancellationToken ct)
@@ -291,6 +338,6 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         return new(item.Id, item.Revision, item.CompanyId, item.BranchId, branch?.Name ?? "Property", item.Kind,
             item.Date, item.Notes, item.FeeNet, item.VatRatePercent, item.Status, item.CancellationReason,
             item.CompletedUtc, staff ? item.AssignedEmployeeId : null, assigneeName,
-            item.Photos.Select(p => new KeyRequestPhotoDto(p.Id, p.SizeBytes, p.UploadedUtc)).ToList());
+            item.Photos.Select(p => new KeyRequestPhotoDto(p.Id, p.SizeBytes, p.UploadedUtc)).ToList(), item.StartUtc, item.EndUtc);
     }
 }

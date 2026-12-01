@@ -35,6 +35,7 @@
 .scheduler .blk-progress{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .scheduler .blk-progress span{color:var(--line-2)}
 .scheduler .blk-sched{background:var(--line)}
+.scheduler .blk-key{background:var(--surface);border-style:dashed;border-color:var(--ink-2)}
 .scheduler .blk-needs{background:var(--gold-wash);border-color:var(--gold)}
 .scheduler .blk-cancelled{background:var(--wash);color:var(--muted);border-style:dashed;text-decoration:line-through}
 .scheduler .blk-offered{background:var(--wash);color:var(--muted);border-style:dashed;border-color:var(--line-3);opacity:.75}
