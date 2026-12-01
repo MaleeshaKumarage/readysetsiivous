@@ -63,6 +63,17 @@ public class AgreementRepository : IAgreementRepository, IDisposable
         await session.SaveChangesAsync(ct);
     }
 
+    public async Task<AgreementEmployeeMoveAudit?> GetEmployeeMoveAuditAsync(string tenantId, Guid agreementId, CancellationToken ct = default) =>
+        await Session(tenantId).LoadAsync<AgreementEmployeeMoveAudit>(agreementId, ct);
+
+    public async Task SaveEmployeeMoveAsync(string tenantId, Agreement agreement, AgreementEmployeeMoveAudit audit, CancellationToken ct = default)
+    {
+        var session = Session(tenantId);
+        session.Store(agreement);
+        session.Insert(audit);
+        await session.SaveChangesAsync(ct);
+    }
+
     private IDocumentSession Session(string tenantId)
     {
         if (!_sessions.TryGetValue(tenantId, out var session))

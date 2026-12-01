@@ -1,6 +1,6 @@
 'use client';
 
-import { showError } from '@/lib/toast';
+import { showError, showSuccess } from '@/lib/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Title, Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
 import { Plus, Trash2, Copy, Mail, Check, Eye } from 'lucide-react';
@@ -52,6 +52,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const [selectedAgreement, setSelectedAgreement] = useState<AgreementDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [newSigner, setNewSigner] = useState({ name: '', email: '' });
+  const [moveEmail, setMoveEmail] = useState('');
   const [detailBusy, setDetailBusy] = useState(false);
   const [detailError, setDetailError] = useState('');
 
@@ -244,9 +245,24 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/cancel`, 'POST'));
   };
 
+  // A company agreement that really belongs to an employee (such as a freelancer contract) moves to that employee as it is.
+  const moveToEmployee = async () => {
+    if (!selectedAgreement) return;
+    const email = moveEmail.trim();
+    if (!email) { setDetailError('Enter the employee\'s email address.'); return; }
+    if (!window.confirm(`Move “${selectedAgreement.title}” to the employee ${email}? It leaves this company's agreements. Signed copies, signatures and links are kept.`)) return;
+    setDetailBusy(true); setDetailError('');
+    const result = await adminAgreements.moveToEmployee(selectedAgreement.id, email);
+    setDetailBusy(false);
+    if (!result.ok) { setDetailError(result.message); showError(result.message, 'Agreement not moved'); return; }
+    setDetailModalOpen(false); setSelectedAgreement(null); setMoveEmail('');
+    showSuccess(`“${selectedAgreement.title}” is now on the employee's Agreements tab.`, 'Agreement moved');
+    if (!(await load())) showError('The agreement list could not be refreshed. Reload the page to see the latest list.', 'List not refreshed');
+  };
+
   const openDetail = async (id: string) => {
     setLoadingDetail(true);
-    setDetailError(''); setNewSigner({ name: '', email: '' }); setSelectedAgreement(null);
+    setDetailError(''); setNewSigner({ name: '', email: '' }); setMoveEmail(''); setSelectedAgreement(null);
     setDetailModalOpen(true);
     try {
       const detail = await adminAgreements.get(id);
@@ -441,6 +457,16 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
               </Stack>
             ) : (
               <Text size="sm" c="dimmed">Signers cannot be changed on a {selectedAgreement.status.toLowerCase()} agreement.</Text>
+            )}
+            {!forEmployees && (
+              <Stack gap="xs">
+                <Text size="sm" fw={500}>Move to an employee</Text>
+                <Text size="xs" c="dimmed">For an agreement that belongs to an employee, such as a freelancer contract. Signed copies, signatures and links are kept.</Text>
+                <Group align="flex-end" wrap="wrap">
+                  <TextInput label="Employee email" type="email" value={moveEmail} onChange={(e) => setMoveEmail(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+                  <Button size="sm" variant="light" loading={detailBusy} onClick={moveToEmployee}>Move to employee</Button>
+                </Group>
+              </Stack>
             )}
             {detailError && <Text size="sm" c="red" role="alert">{detailError}</Text>}
             {canChangeSigners(selectedAgreement.status) && (

@@ -29,6 +29,14 @@ public class AgreementsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("{id:guid}/move-to-employee")]
+    public async Task<IActionResult> MoveToEmployee(Guid id, [FromBody] MoveAgreementToEmployeeRequest request, CancellationToken ct)
+    {
+        var actorId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrWhiteSpace(actorId)) return Unauthorized();
+        return Ok(await _mediator.Send(new MoveAgreementToEmployeeCommand(id, request.EmployeeEmail ?? "", actorId), ct));
+    }
+
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
     [HttpPost]
     [RequestSizeLimit(21 * 1024 * 1024)]
@@ -115,3 +123,4 @@ public class AgreementsAdminController : ControllerBase
 }
 
 public sealed record RepairLegacyAgreementAssociationRequest(Guid CompanyId, Guid ExpectedVersion);
+public sealed record MoveAgreementToEmployeeRequest(string? EmployeeEmail);

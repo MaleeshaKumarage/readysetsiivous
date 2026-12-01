@@ -469,6 +469,9 @@ export const adminAgreements = {
     const body = await response.json().catch(() => ({})) as { detail?: string; title?: string };
     return { ok: false, error: body.detail || body.title || `Repair failed (${response.status}).` };
   },
+  /** Moves a company agreement to the active employee with this email. Signed copies, signatures and links stay. */
+  moveToEmployee: (agreementId: string, employeeEmail: string): Promise<AdminSendResult> =>
+    adminSendResult(`/api/v1/admin/agreements/${agreementId}/move-to-employee`, 'POST', { employeeEmail }),
   documentUrl: (id: string) => `${API_URL}/api/v1/admin/agreements/${id}/document`,
   downloadDocument: async (id: string): Promise<void> => {
     const t = token();
