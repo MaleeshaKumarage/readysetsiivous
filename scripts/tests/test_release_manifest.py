@@ -152,16 +152,20 @@ class ManifestTests(unittest.TestCase):
 
 class WorkflowTests(unittest.TestCase):
     def test_trusted_controller_provenance_precedes_release_code_and_staging(self):
-        source = (SCRIPTS.parent / '.github/workflows/docker-deploy-oracle.yml').read_text()
+        source = (SCRIPTS.parent / '.github/workflows/docker-deploy-prod.yml').read_text()
         self.assertLess(source.index('Validate release SHA'), source.index('actions/checkout'))
         self.assertLess(source.index('ref: ${{ github.workflow_sha }}'), source.index('release_manifest.py resolve'))
         self.assertLess(source.index('release_manifest.py resolve'), source.index('ref: ${{ env.RELEASE_SHA }}'))
-        self.assertLess(source.index('release_manifest.py bundle'), source.index('appleboy/scp-action'))
-        self.assertIn('target: /home/ubuntu/cleaning-suite/releases/${{ env.RELEASE_SHA }}', source)
-        self.assertIn('source: bundle', source)
-        self.assertIn('script_path: release/scripts/deploy-api.sh', source)
+        self.assertLess(source.index('release_manifest.py bundle'), source.index('cp -a bundle/. "$stage/"'))
+        self.assertLess(source.index('cp -a bundle/. "$stage/"'), source.index('sh release/scripts/deploy-api.sh'))
+        self.assertIn('stage="$DEPLOY_DIR/releases/$RELEASE_SHA"', source)
+        self.assertIn('[[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]', source)
+        self.assertIn('runs-on: [self-hosted, readyset-prod-deploy]', source)
+        self.assertIn('DEPLOY_DOCKER_HOST: ${{ vars.PROD_DOCKER_HOST }}', source)
         self.assertIn('actions: read', source)
         self.assertNotIn('ref: main', source)
+        self.assertNotIn('pull_request', source)
+        self.assertNotIn('appleboy/', source)
         self.assertEqual(2, source.count('persist-credentials: false'))
 
     def test_build_preserves_digest_and_all_release_assets_trigger_build(self):
@@ -183,7 +187,7 @@ class WorkflowTests(unittest.TestCase):
         compose = (SCRIPTS.parent / 'api/deploy/docker-compose.yml').read_text()
         self.assertIn('${API_IMAGE:?', compose)
         self.assertNotIn('${IMAGE_TAG:-latest}', compose)
-        self.assertIn('image: sha256:ec2484e749c4f33b989e3cc3de2ced15366d10e8090f68a08020cc67ceb370eb', compose)
+        self.assertIn('image: ${KEYCLOAK_IMAGE:-sha256:ec2484e749c4f33b989e3cc3de2ced15366d10e8090f68a08020cc67ceb370eb}', compose)
 
 
 if __name__ == '__main__':

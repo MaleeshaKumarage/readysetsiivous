@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from release_cleanup import ReleaseCleanup
+from release_cleanup import ReleaseCleanup, docker_host
 
 
 def identity(number):
@@ -41,6 +41,16 @@ class Docker:
         if args[:2] == ('builder', 'prune'): return self.cache_help if '--help' in args else ''
         if args[0] == 'info': return str(Path(tempfile.gettempdir()).resolve())
         raise AssertionError(args)
+
+
+class DockerHostTests(unittest.TestCase):
+    def test_only_local_daemons_are_accepted_and_ambient_docker_host_is_ignored(self):
+        self.assertEqual('unix:///var/run/docker.sock', docker_host({'DOCKER_HOST': 'tcp://evil:2375'}))
+        self.assertEqual('tcp://127.0.0.1:2375', docker_host({'DEPLOY_DOCKER_HOST': 'tcp://127.0.0.1:2375'}))
+        self.assertEqual('unix:///run/docker-apt.sock', docker_host({'DEPLOY_DOCKER_HOST': 'unix:///run/docker-apt.sock'}))
+        for bad in ['tcp://0.0.0.0:2375', 'tcp://10.0.0.5:2375', 'ssh://host', 'unix:///x;rm -rf /', 'tcp://127.0.0.1:2375/x']:
+            with self.assertRaises(RuntimeError):
+                docker_host({'DEPLOY_DOCKER_HOST': bad})
 
 
 class CleanupTests(unittest.TestCase):

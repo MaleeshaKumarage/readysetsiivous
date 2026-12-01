@@ -5,7 +5,7 @@ Monorepo for readysetsiivous.fi.
 | Directory | What | Deploy |
 |---|---|---|
 | `site/` | Next.js 14 static site (fi/en/sv), booking flow + admin UI | GitHub Pages via `.github/workflows/deploy.yml` |
-| `api/` | Cleaning Suite backend: .NET 8 + Marten + Keycloak, multi-tenant SaaS | GHCR image via `docker-build-push.yml`, deployed to Oracle by `docker-deploy-oracle.yml` |
+| `api/` | Cleaning Suite backend: .NET 8 + Marten + Keycloak, multi-tenant SaaS | GHCR image via `docker-build-push.yml`, deployed to the production host by `docker-deploy-prod.yml` |
 
 ## Environments and testing
 
@@ -51,6 +51,6 @@ See `api/CLAUDE.md` for architecture, dev env and deploy details.
 - `deploy.yml` — Pages deploy, runs on `site/**` changes only
 - `ci-build-test.yml` — backend build/tests and frontend build/browser tests on `api/**` or `site/**`; also reusable by the image-publishing workflow
 - `docker-build-push.yml` — runs the reusable backend and frontend CI checks for the same commit before publishing the API image to GHCR (`readysetsiivous-api`)
-- `docker-deploy-oracle.yml` — deploys the tested image to Oracle after successful image build
+- `docker-deploy-prod.yml` — deploys the tested image on the production host's own runner after successful image build
 
 Agreement PDFs and signatures remain on the persistent uploads volume, but `/uploads` serves only the generated service card images at the volume root. Agreement files are available through the agreement controllers, which enforce admin authorization or signer-token checks. Existing stored file paths require no migration.

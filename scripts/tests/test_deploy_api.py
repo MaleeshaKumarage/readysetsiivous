@@ -278,6 +278,20 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(docker_calls)
         self.assertTrue(all(call[1:3] == ['--host', 'unix:///var/run/docker.sock'] for call in docker_calls))
 
+    def test_configured_loopback_daemon_is_used_and_remote_one_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(DEPLOY_DOCKER_HOST='tcp://127.0.0.1:2375', DOCKER_HOST='tcp://unrelated-host:2375')
+            deployment = deploy.Deployment(Path(tmp), Path(tmp), env)
+            calls = []
+            def run(args, **kwargs):
+                calls.append(list(args))
+                return SimpleNamespace(returncode=0, stdout='', stderr='')
+            with patch.object(deploy.subprocess, 'run', run):
+                deployment.command('docker', 'ps')
+            self.assertEqual(['docker', '--host', 'tcp://127.0.0.1:2375', 'ps'], calls[0])
+            with self.assertRaises(RuntimeError):
+                deploy.Deployment(Path(tmp), Path(tmp), dict(DEPLOY_DOCKER_HOST='tcp://10.0.0.5:2375'))
+
     def test_identity_preflight_failure_precedes_every_docker_operation(self):
         failure, commands, _ = self.run_deploy('identity')
         self.assertIsNotNone(failure)

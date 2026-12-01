@@ -12,10 +12,20 @@ import tempfile
 
 REPOSITORIES = ('ghcr.io/maleeshakumarage/readysetsiivous-api', 'cleaning-dev-api')
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}')
+DEFAULT_DOCKER_HOST = 'unix:///var/run/docker.sock'
+# A local socket or a loopback-only TCP daemon; never a remote or ambient DOCKER_HOST.
+LOCAL_DOCKER_HOST = re.compile(r'unix:///[A-Za-z0-9._/-]+|tcp://127\.0\.0\.1:[0-9]{1,5}')
+
+
+def docker_host(environ=os.environ):
+    host = environ.get('DEPLOY_DOCKER_HOST') or DEFAULT_DOCKER_HOST
+    if not LOCAL_DOCKER_HOST.fullmatch(host):
+        raise RuntimeError('DEPLOY_DOCKER_HOST must be a local unix socket or tcp://127.0.0.1:<port>')
+    return host
 
 
 def docker(*args):
-    result = subprocess.run(['docker', '--host', 'unix:///var/run/docker.sock', *args],
+    result = subprocess.run(['docker', '--host', docker_host(), *args],
                             capture_output=True, text=True, timeout=300)
     if result.returncode:
         raise RuntimeError('Docker cleanup command failed; no application data was removed')
