@@ -190,8 +190,9 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             }
             // A monthly fee is divided by every scheduled visit in the calendar month, not just the invoiced window,
             // so two partial invoices for one month bill the same total as one full-month invoice.
+            // Both invoice modes need this denominator: a completed-month invoice without it bills 0 (completed/0).
             var monthVisits = Array.Empty<BillableShiftVisit>();
-            if (!request.PartnerMonth && pricing.Plans.Any(p => p.Mode == "Monthly"))
+            if (pricing.Plans.Any(p => p.Mode == "Monthly"))
             {
                 var monthStart = TenantTimeZone.StartOfLocalDay(new DateTime(request.From.Year, request.From.Month, 1), zone);
                 var monthEnd = TenantTimeZone.StartOfLocalDay(new DateOnly(request.To.Year, request.To.Month, 1).AddMonths(1).ToDateTime(TimeOnly.MinValue), zone);
