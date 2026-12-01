@@ -259,6 +259,21 @@ public class ShiftInvoiceServiceTests
     }
 
     [Fact]
+    public async Task Completed_month_divides_the_monthly_fee_by_the_visits_scheduled_in_that_month()
+    {
+        // Five Fridays are scheduled in October and three are completed: 150 x 3/5 = 90, never 150 x 3/0 = 0.
+        var source = new Mock<IPartnerInvoiceSource>();
+        source.Setup(x => x.ListCompanyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<CleaningSuite.Domain.Partners.PartnerCleaningRequest>());
+        var f = new Fixture(completedDays: [2, 9, 16], partnerSource: source.Object);
+        var completedMonth = new ShiftInvoiceRequest(f.Company.Id, [], new(2026, 10, 1), new(2026, 10, 31), PartnerMonth: true);
+
+        var line = Assert.Single((await f.Service.PreviewAsync(completedMonth, default)).Invoice.Lines);
+
+        Assert.Contains("3/5 completed visits", line.Description);
+        Assert.Equal(90m, line.NetAmount);
+    }
+
+    [Fact]
     public async Task A_shift_with_its_own_monthly_fee_bills_that_fee_instead_of_the_branch_price()
     {
         var f = new Fixture();
