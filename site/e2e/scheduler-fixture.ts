@@ -26,7 +26,8 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
     const request = route.request(); const url = new URL(request.url()); const path = url.pathname;
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     if (request.method() !== 'GET') {
-      const body = request.postDataJSON();
+      // Photo uploads are multipart, not JSON.
+      let body: any = null; try { body = request.postDataJSON(); } catch { body = null; }
       state.saved.push({ method: request.method(), path, body });
       if (path.endsWith('/calendar/work-time')) {
         if (state.failWork) return route.fulfill({ status: state.failWork, headers, json: { detail: 'Work times changed. Reload the calendar before saving.' } });
@@ -38,6 +39,14 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
         if (state.failOffer) return route.fulfill({ status: 409, headers, json: { detail: 'The visit was offered to someone else. Reload and try again.' } });
         return route.fulfill({ headers, json: { id: 'offer-1', shiftId: 'toolo', status: body.employeeId === 'ville' ? 'Assigned' : 'Offered', offerRevision: (body.offerRevision ?? 0) + 1,
           employeeId: body.employeeId === 'ville' ? 'ville' : null, offeredEmployeeId: body.employeeId === 'ville' ? null : body.employeeId } });
+      }
+      const keyAction = path.match(/\/partner\/key-requests\/([^/]+)\/(complete|photos)$/);
+      if (keyAction) {
+        const item = state.keyRequests.find(entry => entry.id === keyAction[1])!;
+        if (keyAction[2] === 'complete') Object.assign(item, { status: 'Completed', completedUtc: `${DAY}T12:00:00Z` });
+        else item.photos = [...(item.photos as unknown[]), { id: `photo-${(item.photos as unknown[]).length + 1}`, sizeBytes: 10, uploadedUtc: `${DAY}T12:00:00Z` }];
+        item.revision = (item.revision as number) + 1;
+        return route.fulfill({ headers, json: item });
       }
       if (path.endsWith('/partner/key-requests')) {
         // 10:00 local in January is 08:00 UTC: the stored request carries its time like the real API.

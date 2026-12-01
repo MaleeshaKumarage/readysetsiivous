@@ -240,6 +240,25 @@ test('+ Visit creates a key handling request for the work order, shown on the sc
   await expect(panel(page).getByRole('link', { name: 'Work queue' })).toBeVisible();
 });
 
+test('an admin completes a key request and adds its photo from the scheduler', async ({ page }) => {
+  const state = await setupScheduler(page);
+  state.keyRequests.push({ id: 'key-9', revision: 3, companyId: 'c', branchId: 'helsinki-branch', branchName: 'Helsinki showroom', kind: 'Pickup', date: DAY,
+    notes: null, feeNet: 10, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, assignedEmployeeId: 'anna', assignedEmployeeName: 'Anna Korhonen',
+    photos: [], startUtc: `${DAY}T07:00:00Z`, endUtc: `${DAY}T07:30:00Z` });
+  await page.reload();
+  await column(page, 'Anna Korhonen').getByRole('button', { name: 'Key pickup, 09:00–09:30, Key handling' }).click();
+  await panel(page).getByRole('button', { name: 'Mark completed' }).click();
+  await expect(page.getByRole('status')).toContainText('The key pickup at Helsinki showroom is completed.');
+  expect(state.saved.find(item => item.path.endsWith('/key-requests/key-9/complete'))!.body).toEqual({ revision: 3 });
+
+  // The open panel refreshes in place with the completed request.
+  await expect(panel(page)).toContainText('Completed. Photos can still be added.');
+  await expect(panel(page).getByRole('button', { name: 'Mark completed' })).toHaveCount(0);
+  await panel(page).getByText('Add photo').locator('input[type=file]').setInputFiles({ name: 'keys.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff]) });
+  await expect(page.getByRole('status')).toContainText('Photo added to the key pickup.');
+  expect(state.saved.some(item => item.path.endsWith('/key-requests/key-9/photos'))).toBe(true);
+});
+
 test('a failed key request load keeps the visits and says so', async ({ page }) => {
   const state = await setupScheduler(page);
   state.failKeys = true;

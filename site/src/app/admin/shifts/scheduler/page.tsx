@@ -588,6 +588,21 @@ export default function SchedulerPage() {
     </button>;
   };
 
+  // Completing a key request or adding its photo, with the same API and rules as the Work queue.
+  const keyAction = async (item: KeyRequest, action: 'complete' | 'photo', file?: File) => {
+    if (saving) return;
+    setSaving(true);
+    const what = item.kind === 'Handover' ? 'key handover' : 'key pickup';
+    try {
+      if (action === 'complete') await staffPartnerApi('admin').completeKeyRequest(item);
+      else await staffPartnerApi('admin').addKeyRequestPhoto(item, file!);
+      setNotice({ text: action === 'complete' ? `The ${what} at ${item.branchName} is completed.` : `Photo added to the ${what}.` });
+      setReloadKey(key => key + 1);
+    } catch (failure) {
+      setNotice({ text: failure instanceof Error ? failure.message : 'The key request could not be changed. Reload and try again.', error: true });
+    } finally { setSaving(false); }
+  };
+
   const keyDetails = selected?.keyRequest && (() => {
     const item = selected.keyRequest;
     return <aside className="panel" aria-label="Visit details">
@@ -604,8 +619,14 @@ export default function SchedulerPage() {
         <dt style={{ color: 'var(--muted)' }}>Assignee</dt><dd style={{ margin: 0, fontWeight: 600 }}>{item.assignedEmployeeName || nameOf(staff.find(employee => employee.id === selected.employeeId))}</dd>
         <dt style={{ color: 'var(--muted)' }}>Fee</dt><dd style={{ margin: 0 }}>{item.feeNet.toFixed(2)} EUR + VAT {item.vatRatePercent}%</dd>
         <dt style={{ color: 'var(--muted)' }}>Notes</dt><dd style={{ margin: 0 }}>{item.notes || 'No notes'}</dd>
+        <dt style={{ color: 'var(--muted)' }}>Photos</dt><dd style={{ margin: 0 }}>{item.photos?.length ?? 0}</dd>
       </dl>
-      <p className="note">Complete it or add photos in the <a href="/admin/work-queue/">Work queue</a>.</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {item.status === 'Requested' && <button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void keyAction(item, 'complete'); }}>Mark completed</button>}
+        {item.status !== 'Cancelled' && <label className="btn btn-ghost" style={{ textAlign: 'center', cursor: saving ? 'default' : 'pointer' }}>Add photo
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={saving} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void keyAction(item, 'photo', file); }} /></label>}
+        <p className="note">{item.status === 'Completed' ? 'Completed. Photos can still be added.' : 'Mark it completed when the keys have changed hands.'} Also in the <a href="/admin/work-queue/">Work queue</a>.</p>
+      </div>
     </aside>;
   })();
 
