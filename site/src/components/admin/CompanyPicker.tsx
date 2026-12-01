@@ -7,12 +7,14 @@ import { adminCompanies, type Company } from '@/lib/adminApi';
 const PAGE_SIZE = 50;
 const label = (company: Company) => `${company.name}${company.isActive === false ? ' (inactive)' : ''}`;
 
-/** A bounded, server-searched company selector. Selection is independent of result pages. */
-export function CompanyPicker({ value, onChange, required, allowInactive = true, allowedInactiveCompanyId }: {
+/**
+ * A bounded, server-searched company selector. Selection is independent of result pages.
+ * Only active companies are offered, plus allowedInactiveCompanyId: the inactive company a record already uses, so an edit can return to it.
+ */
+export function CompanyPicker({ value, onChange, required, allowedInactiveCompanyId }: {
   value: string | null;
   onChange: (value: string | null) => void;
   required?: boolean;
-  allowInactive?: boolean;
   allowedInactiveCompanyId?: string;
 }) {
   const [search, setSearch] = useState('');
@@ -51,7 +53,7 @@ export function CompanyPicker({ value, onChange, required, allowInactive = true,
     const version = ++generation.current; retryOffset.current = skip;
     setLoading(true); setError('');
     try {
-      const result = await adminCompanies.list(query, skip, PAGE_SIZE);
+      const result = await adminCompanies.list(query, skip, PAGE_SIZE, allowedInactiveCompanyId ? 'all' : 'active');
       if (version !== generation.current) return;
       if (!result || !Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0
           || result.items.some(item => !item?.id || typeof item.name !== 'string')
@@ -79,12 +81,12 @@ export function CompanyPicker({ value, onChange, required, allowInactive = true,
     store.resetSelectedOption();
   };
 
-  const isDisabled = (company: Company) => !allowInactive && company.isActive === false && company.id !== allowedInactiveCompanyId;
+  const shown = rows.filter(company => company.isActive !== false || company.id === allowedInactiveCompanyId);
 
   return <div>
     <Combobox store={store} withinPortal onOptionSubmit={id => {
       const company = companies.current.get(id);
-      if (!company || isDisabled(company)) return;
+      if (!company) return;
       setSelected(company); onChange(id); store.closeDropdown();
     }}>
       <Combobox.Target withExpandedAttribute>
@@ -97,18 +99,17 @@ export function CompanyPicker({ value, onChange, required, allowInactive = true,
           onChange={event => changeSearch(event.currentTarget.value)} />
         <Combobox.Options>
           <ScrollArea.Autosize mah={240} type="auto">
-            {rows.map(company => <Combobox.Option key={company.id} value={company.id} aria-label={label(company)}
-              active={value === company.id} disabled={isDisabled(company)}
-              aria-disabled={isDisabled(company)}>
+            {shown.map(company => <Combobox.Option key={company.id} value={company.id} aria-label={label(company)}
+              active={value === company.id}>
               <Text size="sm">{label(company)}</Text>{company.businessId && <Text size="xs" c="dimmed">{company.businessId}</Text>}
             </Combobox.Option>)}
-            {!loading && !error && !rows.length && <Combobox.Empty>No companies found.</Combobox.Empty>}
+            {!loading && !error && !shown.length && <Combobox.Empty>No companies found.</Combobox.Empty>}
           </ScrollArea.Autosize>
         </Combobox.Options>
         <Combobox.Footer>
           {error && <Text role="alert" size="sm" c="red">{error}</Text>}
           <Group justify="space-between" gap="xs">
-            <Text size="xs" c="dimmed" role="status">{loading ? 'Loading companies…' : `${rows.length} of ${total} companies`}</Text>
+            <Text size="xs" c="dimmed" role="status">{loading ? 'Loading companies…' : `${shown.length} of ${total} companies`}</Text>
             {loading && <Loader size="xs" />}
             {!loading && error && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, retryOffset.current)}>Retry companies</Button>}
             {!loading && !error && offset < total && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, offset)}>Load more companies</Button>}

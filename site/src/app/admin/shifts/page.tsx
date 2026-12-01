@@ -150,7 +150,8 @@ export default function ShiftsAdminPage() {
   const [pageRows, setPageRows] = useState<Shift[]>([]);
   const [filterCompany, setFilterCompany] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
-  const [companyChoices, setCompanyChoices] = useState<{ value: string; label: string }[]>([]);
+  // All companies, so rows and exports keep names of inactive ones; the filter offers only active ones.
+  const [companyChoices, setCompanyChoices] = useState<{ value: string; label: string; isActive: boolean }[]>([]);
   const [pageTotal, setPageTotal] = useState(0);
   // Property details for the rows on this page, keyed by branch id. A failed load leaves the row on its shift name.
   const [propertyById, setPropertyById] = useState<Record<string, Branch>>({});
@@ -348,7 +349,7 @@ export default function ShiftsAdminPage() {
   // Reload the current tab and page whenever either changes, and once on mount.
   useEffect(() => { void load(); }, [lifecycle, shiftPage, filterCompany, filterType]);
   useEffect(() => {
-    adminCompanies.list('', 0, 100).then(r => setCompanyChoices((r?.items ?? []).map(c => ({ value: c.id, label: c.name })))).catch(() => setCompanyChoices([]));
+    adminCompanies.list('', 0, 100).then(r => setCompanyChoices((r?.items ?? []).map(c => ({ value: c.id, label: c.name, isActive: c.isActive !== false })))).catch(() => setCompanyChoices([]));
   }, []);
   useEffect(() => { adminTenant.get().then(profile => {
     if (!profile) throw new Error('Could not load scheduling settings. Refresh the page to retry.');
@@ -807,7 +808,7 @@ export default function ShiftsAdminPage() {
       {countError && <Text role="alert" c="red" mb="md">{countError}</Text>}
 
       <Group grow align="flex-end" mb="sm">
-        <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices} value={filterCompany}
+        <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
           onChange={(value) => { setFilterCompany(value); setShiftPage(1); }} />
         <Select label="Filter by type" placeholder="All types" clearable data={SCHEDULE_TYPES} value={filterType}
           onChange={(value) => { setFilterType(value); setShiftPage(1); }} />
@@ -1168,7 +1169,7 @@ export default function ShiftsAdminPage() {
       <Modal opened={modalOpen} onClose={closeModal} title={editingShift ? 'Edit schedule' : 'New work order'} size="lg" radius="md">
         <Stack gap="sm">
           <Text size="sm" c="dimmed">Schedule times use the tenant time zone: {timeZoneId}.</Text>
-          <CompanyPicker allowInactive={false} allowedInactiveCompanyId={editingShift?.companyId} value={companyId} onChange={(v) => { setBranches([]); setCompanyId(v); setBranchId(null); setQualityCycleTemplateId(null); }} />
+          <CompanyPicker allowedInactiveCompanyId={editingShift?.companyId} value={companyId} onChange={(v) => { setBranches([]); setCompanyId(v); setBranchId(null); setQualityCycleTemplateId(null); }} />
           <Select label="Branch" data={branches.filter(b => b.isActive !== false || b.id === editingShift?.branchId).map((b) => ({ value: b.id, label: `${b.name}${b.isActive === false ? ' (inactive)' : ''}` }))} value={branchId} onChange={v => { setBranchId(v); setPriceFrom(null); setQualityCycleTemplateId(null); }} searchable disabled={!companyId} />
           {editingShift && <Group align="flex-end" gap="xs" wrap="nowrap">
             <TextInput label="Name" readOnly style={{ flex: 1 }} value={name} description="Generated from the property: cleaning type, address, size, rooms and beds." />
