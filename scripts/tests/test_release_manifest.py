@@ -157,6 +157,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(source.index('ref: ${{ github.workflow_sha }}'), source.index('release_manifest.py resolve'))
         self.assertLess(source.index('release_manifest.py resolve'), source.index('ref: ${{ env.RELEASE_SHA }}'))
         self.assertLess(source.index('release_manifest.py bundle'), source.index('cp -a bundle/. "$stage/"'))
+        # Self-hosted runners keep the workspace, so the previous run's bundle must be removed first.
+        self.assertLess(source.index('rm -rf bundle'), source.index('release_manifest.py bundle'))
         self.assertLess(source.index('cp -a bundle/. "$stage/"'), source.index('sh release/scripts/deploy-api.sh'))
         self.assertIn('stage="$DEPLOY_DIR/releases/$RELEASE_SHA"', source)
         self.assertIn('[[ "$DEPLOY_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]]', source)

@@ -72,6 +72,8 @@ jobs:
       - name: Verify checkout and stage only authenticated assets
         run: |
           test "$(git -C release rev-parse HEAD)" = "$RELEASE_SHA"
+          # The self-hosted runner keeps its workspace between runs; bundle refuses an existing output.
+          rm -rf bundle
           python3 control/scripts/release_manifest.py bundle --root release --manifest release.json --output bundle
       - name: Stage selected release assets
         run: |
