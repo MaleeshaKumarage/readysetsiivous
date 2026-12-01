@@ -118,6 +118,8 @@ test('admin adds an extra visit with a replacement employee and deletes it', asy
 });
 
 test('changing the month reloads the visits of that month', async ({ page }) => {
+  // The dialog opens on the current month; pin November so choosing December is a real change.
+  await page.clock.setFixedTime(new Date('2026-11-15T10:00:00Z'));
   const state = await setup(page);
   await shiftAction(page, 'Morning clean', 'Visits');
   const list = page.getByRole('dialog', { name: /^Visits of/ });
