@@ -20,6 +20,7 @@ public sealed class PartnerOperationsController(PartnerService service, PartnerK
     [HttpGet("requests")] public async Task<IActionResult> Requests([FromQuery] Guid? companyId, CancellationToken ct) => Ok(await service.Requests(Actor, true, companyId, ct));
     [HttpGet("quotes")] public async Task<IActionResult> Quotes(CancellationToken ct) => Ok(await service.Quotes(Actor, ct));
     [HttpGet("key-requests")] public async Task<IActionResult> KeyRequests([FromQuery] Guid? companyId, CancellationToken ct) => Ok(await keyRequests.List(Actor, true, companyId, ct));
+    [HttpPost("key-requests")] public async Task<IActionResult> CreateKeyRequest(CreateStaffKeyRequest body, CancellationToken ct) => Ok(await keyRequests.CreateForStaff(Actor, body, ct));
     [HttpPut("key-request-fee")] public async Task<IActionResult> KeyRequestFee(KeyRequestFeeInput body, CancellationToken ct) => Ok(await keyRequests.SetFee(Actor, body, ct));
     [HttpPost("key-requests/{id:guid}/assignment")] public async Task<IActionResult> AssignKeyRequest(Guid id, KeyRequestAssignment body, CancellationToken ct) => Ok(await keyRequests.Assign(Actor, id, body, ct));
     [HttpPost("key-requests/{id:guid}/complete")] public async Task<IActionResult> CompleteKeyRequest(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));

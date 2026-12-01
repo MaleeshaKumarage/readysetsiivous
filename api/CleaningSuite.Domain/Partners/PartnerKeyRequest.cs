@@ -5,8 +5,9 @@ using System.Text;
 namespace CleaningSuite.Domain.Partners;
 
 /// <summary>
-/// A partner's request for staff to collect or hand over keys at one property on one day. The fee is frozen
-/// from the tenant setting when the request is submitted, so later fee changes never rewrite it.
+/// A request for staff to collect or hand over keys at one property on one day: from a partner, or created by an
+/// administrator for any company. The fee is frozen from the tenant setting when the request is created, so later
+/// fee changes never rewrite it.
 /// </summary>
 public sealed class PartnerKeyRequest : BaseDocument
 {
@@ -25,6 +26,9 @@ public sealed class PartnerKeyRequest : BaseDocument
     public int Revision { get; set; } = 1;
     public string Kind { get; set; } = KindPickup;
     public DateOnly Date { get; set; }
+    /// <summary>The planned time, set when staff create the request; null on partner requests, which give a day only.</summary>
+    public DateTime? StartUtc { get; set; }
+    public DateTime? EndUtc { get; set; }
     public string? Notes { get; set; }
     public decimal FeeNet { get; set; }
     public decimal VatRatePercent { get; set; }

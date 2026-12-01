@@ -21,9 +21,11 @@ export interface PartnerCompletion { requestId: string; branchName: string; from
 // Key pickup or handover at one property. The fee is the amount frozen when the request was submitted, excl. VAT.
 export interface KeyRequestPhoto { id: string; sizeBytes: number; uploadedUtc: string }
 // Assignee, assignee name and photos are staff-only: partners never receive them.
-export interface KeyRequest { id: string; revision: number; companyId: string; branchId: string; branchName: string; kind: string; date: string; notes: string | null; feeNet: number; vatRatePercent: number; status: string; cancellationReason: string | null; completedUtc?: string | null; assignedEmployeeId?: string | null; assignedEmployeeName?: string | null; photos?: KeyRequestPhoto[] | null }
+export interface KeyRequest { id: string; revision: number; companyId: string; branchId: string; branchName: string; kind: string; date: string; notes: string | null; feeNet: number; vatRatePercent: number; status: string; cancellationReason: string | null; completedUtc?: string | null; assignedEmployeeId?: string | null; assignedEmployeeName?: string | null; photos?: KeyRequestPhoto[] | null; startUtc?: string | null; endUtc?: string | null }
 export interface KeyRequestList { feeNet: number; vatRatePercent: number; items: KeyRequest[] }
 export interface KeyRequestInput { clientRequestId: string; branchId: string; kind: 'Pickup' | 'Handover'; date: string; notes: string | null }
+/** A key request staff create for any company's work order: timed and already assigned. */
+export interface StaffKeyRequestInput extends KeyRequestInput { startTime: string; endTime: string; employeeId: string }
 export interface RequestInput { clientRequestId?: string; version?: number; branchId?: string; fromDate: string; toDate: string; exactStartLocalTime: string | null; notes: string; cleaningType?: string }
 export async function partnerSend<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await authorizedFetch(`/api/v1/${path}`, { method, cache: 'no-store', signal, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -96,6 +98,7 @@ export function staffPartnerApi(role: 'admin' | 'manager') {
     // Applies a structured request to the request at the version staff reviewed, then resolves the change.
     apply: (id: string, version: number, resolution: string) => partnerSend<PartnerChange>(`${base}/change-requests/${id}/apply`, 'POST', { version, resolution }),
     keyRequests: (signal?: AbortSignal) => partnerSend<KeyRequestList>(`${base}/key-requests`, 'GET', undefined, signal),
+    createKeyRequest: (body: StaffKeyRequestInput) => partnerSend<KeyRequest>(`${base}/key-requests`, 'POST', body),
     // One fee for every new key request. Existing requests keep the fee they were submitted with.
     setKeyRequestFee: (feeNet: number) => partnerSend<KeyRequestList>(`${base}/key-request-fee`, 'PUT', { feeNet }),
     assignKeyRequest: (request: KeyRequest, employeeId: string) => partnerSend<KeyRequest>(`${base}/key-requests/${request.id}/assignment`, 'POST', { revision: request.revision, employeeId }),
