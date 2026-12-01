@@ -34,7 +34,7 @@ const KIND: Record<Kind, { text: string; block: string; chip: string; locked: bo
   offered: { text: 'Waiting for acceptance', block: 'blk-offered', chip: 'chip chip-mute', locked: true },
 };
 const kindOf = (status?: string | null): Kind =>
-  status === 'Offered' ? 'offered' : status === 'Completed' ? 'done' : status === 'InProgress' ? 'progress' : status === 'NeedsAction' ? 'needs' : 'sched';
+  status === 'Offered' ? 'offered' : status === 'completed' ? 'done' : status === 'in-progress' ? 'progress' : status === 'needs-action' ? 'needs' : 'sched';
 
 type Block = {
   key: string; employeeId: string; day: string; start: number; end: number; kind: Kind; overlap: boolean;

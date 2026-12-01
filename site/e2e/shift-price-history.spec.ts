@@ -10,7 +10,7 @@ async function setup(page: import('@playwright/test').Page, options: { pricingFa
   await setupAdminMocks(page);
   const day = (d: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), d)).toISOString().slice(0, 10);
   await page.route(/\/api\/v1\/admin\/shifts\/price-history\/occurrences/, route => route.fulfill({ headers, json: [
-    { startUtc: `${day(3)}T08:00:00Z`, endUtc: `${day(3)}T10:00:00Z`, status: 1, visitNumber: 1, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'Scheduled', isCancelledManualVisit: false, canAssign: true },
+    { startUtc: `${day(3)}T08:00:00Z`, endUtc: `${day(3)}T10:00:00Z`, status: 1, visitNumber: 1, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'scheduled', isCancelledManualVisit: false, canAssign: true },
   ] }));
   await page.route(/\/api\/v1\/admin\/shifts\/price-history\/pricing/, route => options.pricingFails ? route.abort('failed') : route.fulfill({ headers, json: { plans: [], overrides: [] } }));
   await page.route(/\/api\/v1\/admin\/shifts\/page/, route => route.fulfill({ headers, json: { items: [

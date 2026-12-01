@@ -647,7 +647,7 @@ export interface ScheduleVisit {
   shiftId: string; shiftName: string; startUtc: string; endUtc: string;
   // Set on the employee schedule only; the overlap audit sends the four fields above.
   exceptionId?: string | null; companyName?: string | null; branchName?: string | null; address?: string | null;
-  /** Completed, InProgress, Scheduled or NeedsAction, as in the shift's Visits list. */
+  /** completed, in-progress, scheduled or needs-action (the API's work-queue view names), or Offered. */
   workStatus?: string | null;
   visitNotes?: string | null; visitNumber?: number | null;
   /** This employee's checklist for the visit: ticked items and all items. Null before a checklist exists. */
@@ -686,7 +686,7 @@ export interface ShiftOccurrence {
   offeredEmployeeId?: string | null; offerRevision?: number | null; isPartnerBooking?: boolean;
   /** A manually created visit that was cancelled; it can be restored. */
   isCancelledManualVisit?: boolean;
-  // Work state from the visit's quality forms: Completed, InProgress, Scheduled or NeedsAction. Null when cancelled.
+  // Work state from the visit's quality forms: completed, in-progress, scheduled or needs-action. Null when cancelled.
   workStatus?: string | null;
 }
 

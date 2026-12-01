@@ -38,7 +38,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 type VisitFilter = 'all' | 'scheduled' | 'ongoing' | 'completed' | 'cancelled' | 'noclean';
 const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'No cleaner']];
 const visitStatusOf = (v: ShiftOccurrence): 'scheduled' | 'ongoing' | 'completed' | 'cancelled' =>
-  v.isCancelledManualVisit ? 'cancelled' : v.workStatus === 'Completed' ? 'completed' : v.workStatus === 'InProgress' ? 'ongoing' : 'scheduled';
+  v.isCancelledManualVisit ? 'cancelled' : v.workStatus === 'completed' ? 'completed' : v.workStatus === 'in-progress' ? 'ongoing' : 'scheduled';
 const visitMatchesFilter = (v: ShiftOccurrence, filter: VisitFilter) =>
   filter === 'all' ? true : filter === 'noclean' ? visitStatusOf(v) === 'scheduled' && (v.assigneeIds ?? []).length === 0 : visitStatusOf(v) === filter;
 const VISIT_NOTES: Record<string, string> = {
@@ -57,13 +57,6 @@ const SCHEDULE_TYPES = [
   { value: '6', label: 'One-time' },
 ];
 
-/** What a visit's work is doing now, in words an admin can act on. */
-const WORK_STATUS_LABEL: Record<string, string> = {
-  Completed: 'Done',
-  InProgress: 'In progress',
-  Scheduled: 'Scheduled',
-  NeedsAction: 'Not started',
-};
 
 const OCCURRENCE_STATUSES = [
   { value: '1', label: 'Move / change time' },
@@ -328,8 +321,8 @@ export default function ShiftsAdminPage() {
       const visits = list ?? [];
       const live = visits.filter(v => !v.isCancelledManualVisit);
       const cancelled = visits.length - live.length;
-      const completed = live.filter(v => v.workStatus === 'Completed').length;
-      const ongoing = live.filter(v => v.workStatus === 'InProgress').length;
+      const completed = live.filter(v => v.workStatus === 'completed').length;
+      const ongoing = live.filter(v => v.workStatus === 'in-progress').length;
       return [s.id, { total: live.length, completed, ongoing, scheduled: live.length - completed - ongoing, cancelled }] as const;
     }).catch(() => [s.id, null] as const))).then(pairs => {
       if (seq !== progressSeq.current) return;

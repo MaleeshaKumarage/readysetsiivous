@@ -52,12 +52,12 @@ async function setup(page: Page, allowed = true) {
       for (let offset = 0; offset < 7; offset++) {
         const day = dayOf(offset, monday);
         for (const visit of occurrencesFor(day).filter(item => !item.cancelled)) for (const person of visit.assignees) {
-          const workStatus = person.status === 'Recorded' ? 'Completed' : person.status === 'Started' ? 'InProgress' : day < '2026-11-01' ? 'NeedsAction' : 'Scheduled';
+          const workStatus = person.status === 'Recorded' ? 'completed' : person.status === 'Started' ? 'in-progress' : day < '2026-11-01' ? 'needs-action' : 'scheduled';
           let row = rows.find(item => item.employeeId === person.employeeId && item.localDay.startsWith(day));
           if (!row) rows.push(row = { employeeId: person.employeeId, localDay: `${day}T00:00:00`, visits: [] });
           row.visits.push({ shiftId: visit.shiftId, shiftName: visit.shiftName, startUtc: visit.startUtc, endUtc: visit.endUtc, companyName: visit.companyName,
             branchName: visit.branchName, workStatus, assigneeIds: [person.employeeId], rosterVersion: `roster-${visit.shiftId}`,
-            moveLockReason: workStatus === 'Completed' || workStatus === 'InProgress' ? 'Started or completed work cannot be moved or reassigned.' : null });
+            moveLockReason: workStatus === 'completed' || workStatus === 'in-progress' ? 'Started or completed work cannot be moved or reassigned.' : null });
         }
       }
       return route.fulfill({ headers, json: rows });

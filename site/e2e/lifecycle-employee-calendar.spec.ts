@@ -19,18 +19,18 @@ async function setup(page: Page, options: { calendarAccess?: boolean } = {}) {
       { employeeId: 'neil', localDay: `${MONDAY}T00:00:00`, visits: [
         { shiftId: 'deep', shiftName: 'Deep clean', startUtc: `${MONDAY}T05:00:00Z`, endUtc: `${MONDAY}T07:00:00Z`,
           companyName: 'Quay Dental', branchName: 'Harbour Road', address: 'Harbour Road 14, 00180 Helsinki',
-          workStatus: 'InProgress', visitNotes: 'Alarm code is with reception.', checklistDone: 2, checklistTotal: 4 },
+          workStatus: 'in-progress', visitNotes: 'Alarm code is with reception.', checklistDone: 2, checklistTotal: 4 },
         { shiftId: 'window', shiftName: 'Window clean', startUtc: `${MONDAY}T09:00:00Z`, endUtc: `${MONDAY}T10:00:00Z`,
-          companyName: 'Quay Dental', branchName: 'Harbour Road', workStatus: 'NeedsAction', checklistDone: null, checklistTotal: null },
+          companyName: 'Quay Dental', branchName: 'Harbour Road', workStatus: 'needs-action', checklistDone: null, checklistTotal: null },
       ] },
       { employeeId: 'aiden', localDay: `${MONDAY}T00:00:00`, visits: [
-        { shiftId: 'lawn', shiftName: 'Lawn service', startUtc: `${MONDAY}T06:00:00Z`, endUtc: `${MONDAY}T08:00:00Z`, workStatus: 'Completed', visitNumber: 12 },
+        { shiftId: 'lawn', shiftName: 'Lawn service', startUtc: `${MONDAY}T06:00:00Z`, endUtc: `${MONDAY}T08:00:00Z`, workStatus: 'completed', visitNumber: 12 },
       ] },
       { employeeId: 'neil', localDay: `${SATURDAY}T00:00:00`, visits: [
-        { shiftId: 'weekend', shiftName: 'Saturday deep clean', startUtc: `${SATURDAY}T08:00:00Z`, endUtc: `${SATURDAY}T10:00:00Z`, workStatus: 'Scheduled' },
+        { shiftId: 'weekend', shiftName: 'Saturday deep clean', startUtc: `${SATURDAY}T08:00:00Z`, endUtc: `${SATURDAY}T10:00:00Z`, workStatus: 'scheduled' },
       ] },
       { employeeId: 'neil', localDay: `${TUESDAY}T00:00:00`, visits: [
-        { shiftId: 'carpet', shiftName: 'Carpet clean', startUtc: `${TUESDAY}T07:00:00Z`, endUtc: `${TUESDAY}T08:00:00Z`, workStatus: 'Scheduled' },
+        { shiftId: 'carpet', shiftName: 'Carpet clean', startUtc: `${TUESDAY}T07:00:00Z`, endUtc: `${TUESDAY}T08:00:00Z`, workStatus: 'scheduled' },
       ] },
     ] });
     if (path.endsWith('/overlap-audit')) return route.fulfill({ headers, json: [] });

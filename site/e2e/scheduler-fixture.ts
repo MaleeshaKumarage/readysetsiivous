@@ -48,24 +48,24 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       state.scheduleCalls.push(url.searchParams.get('from')!.slice(0, 10));
       return route.fulfill({ headers, json: [
         { employeeId: 'anna', localDay: `${PAST}T00:00:00`, visits: [visit({ shiftId: 'kallio', shiftName: 'Kallio, Lindqvist flat', startUtc: `${PAST}T06:00:00Z`, endUtc: `${PAST}T09:00:00Z`,
-          companyName: 'Virtanen Oy', branchName: 'Kallio', workStatus: 'Completed', visitNumber: 3, checklistDone: 12, checklistTotal: 12, assigneeIds: ['anna'], rosterVersion: 'r-kallio',
+          companyName: 'Virtanen Oy', branchName: 'Kallio', workStatus: 'completed', visitNumber: 3, checklistDone: 12, checklistTotal: 12, assigneeIds: ['anna'], rosterVersion: 'r-kallio',
           isBranchMain: true, moveLockReason: 'Started or completed work cannot be moved or reassigned.' })] },
         { employeeId: 'anna', localDay: `${DAY}T00:00:00`, visits: [
           ...(options.offered ? [visit({ shiftId: 'toolo', shiftName: 'Töölö, move-out', startUtc: `${DAY}T11:00:00Z`, endUtc: `${DAY}T13:00:00Z`, companyName: 'Aurora clinic',
             branchName: 'Töölö', workStatus: 'Offered', status: 4, exceptionId: 'offer-1', extraExceptionId: 'offer-1', visitNumber: 2, isBranchMain: true, assigneeIds: [],
             offerPending: true, offerRevision: 2, moveLockReason: 'Waiting for the employee to accept. Drag it to another employee to offer it to them instead.' })] : []),
           visit({ shiftId: 'espoo', shiftName: 'Espoo, weekly clean', startUtc: `${DAY}T07:00:00Z`, endUtc: `${DAY}T10:00:00Z`,
-          companyName: 'Virtanen Oy', branchName: 'Espoo', workStatus: 'InProgress', checklistDone: 4, checklistTotal: 10, assigneeIds: ['anna'], rosterVersion: 'r-espoo',
+          companyName: 'Virtanen Oy', branchName: 'Espoo', workStatus: 'in-progress', checklistDone: 4, checklistTotal: 10, assigneeIds: ['anna'], rosterVersion: 'r-espoo',
           moveLockReason: 'Started or completed work cannot be moved or reassigned.' })] },
         { employeeId: 'ville', localDay: `${DAY}T00:00:00`, visits: [
           visit({ shiftId: 'hietaniemi', shiftName: 'Hietaniemi office', startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Hietaniemi office Oy', branchName: 'Hietaniemi',
-            workStatus: 'Scheduled', visitNumber: 1, checklistDone: 0, checklistTotal: 9, assigneeIds: ['ville'], rosterVersion: 'r-hieta' }),
+            workStatus: 'scheduled', visitNumber: 1, checklistDone: 0, checklistTotal: 9, assigneeIds: ['ville'], rosterVersion: 'r-hieta' }),
           visit({ shiftId: 'kallio-ville', shiftName: 'Kallio, Ville R.', startUtc: `${DAY}T10:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Virtanen Oy', branchName: 'Kallio',
-            workStatus: 'Scheduled', assigneeIds: ['ville'], rosterVersion: 'r-kv' }),
+            workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-kv' }),
           ...(options.thirdOverlap ? [visit({ shiftId: 'third', shiftName: 'Third overlapping clean with a long property name', startUtc: `${DAY}T09:00:00Z`, endUtc: `${DAY}T11:00:00Z`,
-            companyName: 'Virtanen Oy', branchName: 'Töölö', workStatus: 'Scheduled', assigneeIds: ['ville'], rosterVersion: 'r-third' })] : [])] },
+            companyName: 'Virtanen Oy', branchName: 'Töölö', workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-third' })] : [])] },
         { employeeId: 'minna', localDay: `${DAY}T00:00:00`, visits: [visit({ shiftId: 'espoo-minna', shiftName: 'Espoo, weekly clean', startUtc: `${DAY}T05:30:00Z`, endUtc: `${DAY}T07:30:00Z`,
-          companyName: 'Virtanen Oy', branchName: 'Espoo', workStatus: 'NeedsAction', visitNumber: 3, visitNotes: 'Not started. Call the assignee.', assigneeIds: ['minna'], rosterVersion: 'r-em' })] },
+          companyName: 'Virtanen Oy', branchName: 'Espoo', workStatus: 'needs-action', visitNumber: 3, visitNotes: 'Not started. Call the assignee.', assigneeIds: ['minna'], rosterVersion: 'r-em' })] },
       ] });
     }
     if (path.endsWith('/shifts/overlap-audit')) return route.fulfill({ headers, json: [{ employeeId: 'ville',
