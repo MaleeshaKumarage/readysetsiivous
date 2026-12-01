@@ -79,4 +79,6 @@ public class InvoiceLine
     public List<DateTime> OccurrenceStartsUtc { get; set; } = [];
     /// <summary>The visit numbers this line bills on a branch main shift, so the customer can match visits to the invoice.</summary>
     public List<int> VisitNumbers { get; set; } = [];
+    /// <summary>The key pickup or handover this line bills, so it is billed once while the invoice is issued or paid.</summary>
+    public Guid? KeyRequestId { get; set; }
 }

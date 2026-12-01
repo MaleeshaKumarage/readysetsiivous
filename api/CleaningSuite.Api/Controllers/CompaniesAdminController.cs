@@ -99,6 +99,14 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("{id:guid}/key-request-fee")]
+    public async Task<IActionResult> SetKeyRequestFee(Guid id, [FromBody] CompanyKeyRequestFeeBody body, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new SetCompanyKeyRequestFeeCommand(id, body.FeeNet), ct);
+        await EvictCompanyCachesAsync();
+        return Ok(result);
+    }
+
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -192,3 +200,5 @@ public class CompaniesAdminController : ControllerBase
 }
 
 public record RemoveCompanyRequest(bool Branches, bool Shifts, bool Invoices, bool ConfirmPaidInvoices);
+
+public record CompanyKeyRequestFeeBody(decimal? FeeNet);

@@ -520,6 +520,8 @@ export async function downloadInvoicePdf(id: string): Promise<void> {
 
 // ---------- Companies and Branches ----------
 export interface Company {
+  /** This company's key pickup or handover fee, excl. VAT. Null: the default fee applies. */
+  keyRequestFeeNet?: number | null;
   isPartnerEnabled?: boolean;
   isQualityCycleEnabled?: boolean;
   qualityCycleTemplateId?: string | null;
@@ -865,6 +867,9 @@ export type CompanyRemovalRequest = { branches: boolean; shifts: boolean; invoic
 export type CompanyRemovalResult = { shiftsRemoved: number; placesRemoved: number; invoicesRemoved: number; companyRemoved: boolean };
 
 export const adminCompanies = {
+  /** Sets the company's own key request fee, excl. VAT; null clears it so the default applies. */
+  setKeyRequestFee: (id: string, feeNet: number | null): Promise<AdminSendResult> =>
+    adminSendResult(`/api/v1/admin/companies/${id}/key-request-fee`, 'PUT', { feeNet }),
   list: (search = '', skip = 0, take = 100, status: 'all' | 'active' | 'inactive' = 'all') =>
     adminGet<{ items: Company[]; total: number }>(
       `/api/v1/admin/companies?search=${encodeURIComponent(search)}&skip=${skip}&take=${take}&status=${status}`,

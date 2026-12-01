@@ -34,10 +34,10 @@ export function KeyRequestFee() {
   return (
     <Paper component="form" aria-label="Key request fee" onSubmit={save} withBorder radius="lg" p="md" mb="md">
       <Group align="flex-end" wrap="wrap" gap="sm">
-        <NumberInput label="Partner key request fee, excl. VAT (€)" min={0} max={10000} step={0.01} decimalScale={2} fixedDecimalScale value={fee} onChange={setFee} disabled={!loaded} w={260} />
+        <NumberInput label="Default key request fee, excl. VAT (€)" min={0} max={10000} step={0.01} decimalScale={2} fixedDecimalScale value={fee} onChange={setFee} disabled={!loaded} w={260} />
         <Button type="submit" variant="default" disabled={!loaded} loading={busy}>Save fee</Button>
       </Group>
-      <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover a partner requests. New requests use the new fee.</Text>
+      <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the company has its own key fee. New requests use the new fee.</Text>
       {loadFailed && <Group gap="xs" mt="xs"><Text component="span" size="sm" role="alert">The key request fee could not be loaded.</Text><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
     </Paper>
   );

@@ -447,3 +447,24 @@ test('customer workspace has no horizontal overflow at phone width', async ({ pa
   await expect(page.getByRole('tab', { name: 'Invoices' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to customers' })).toBeVisible();
 });
+
+test('a company key fee is saved, and clearing it returns to the default fee', async ({ page }) => {
+  await setupAdminMocks(page, { authenticated: true });
+  await mockWorkspace(page, { customers: { [CUSTOMER]: company(CUSTOMER, 'Acme Oy', { keyRequestFeeNet: 12.5 }) } });
+  const saved: unknown[] = [];
+  await page.route(`**/api/v1/admin/companies/${CUSTOMER}/key-request-fee`, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    saved.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, headers, json: company(CUSTOMER, 'Acme Oy') });
+  });
+  await page.goto(ws(CUSTOMER));
+  const fee = page.getByRole('form', { name: 'Key handling fee' });
+  await expect(fee.getByLabel('Key handling fee, excl. VAT (€)')).toHaveValue('12.5');
+  await fee.getByLabel('Key handling fee, excl. VAT (€)').fill('10');
+  await fee.getByRole('button', { name: 'Save key fee' }).click();
+  await expect(page.getByText('Key fee saved: €10.00 excl. VAT. New key requests use it.')).toBeVisible();
+  await fee.getByLabel('Key handling fee, excl. VAT (€)').fill('');
+  await fee.getByRole('button', { name: 'Save key fee' }).click();
+  await expect(page.getByText('This company now uses the default key fee.')).toBeVisible();
+  expect(saved).toEqual([{ feeNet: 10 }, { feeNet: null }]);
+});

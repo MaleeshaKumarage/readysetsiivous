@@ -8,4 +8,7 @@ public sealed class PartnerInvoiceSource(IPartnerStore store) : IPartnerInvoiceS
 {
     public async Task<IReadOnlyList<PartnerCleaningRequest>> ListCompanyAsync(Guid companyId, CancellationToken ct) =>
         await store.Session.Query<PartnerCleaningRequest>().Where(r => r.CompanyId == companyId && r.LinkedShiftId != null).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<PartnerKeyRequest>> ListCompletedKeyRequestsAsync(Guid companyId, CancellationToken ct) =>
+        await store.Session.Query<PartnerKeyRequest>().Where(r => r.CompanyId == companyId && r.Status == PartnerKeyRequest.StatusCompleted).ToListAsync(ct);
 }
