@@ -165,6 +165,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Smooth scrolling is set on <html>, which the .public-site rules below never reach. */
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .public-site *,
   .public-site *::before,
   .public-site *::after {
