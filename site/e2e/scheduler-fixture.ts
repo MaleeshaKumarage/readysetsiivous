@@ -107,7 +107,9 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
           { shiftId: 'hietaniemi', shiftName: 'Hietaniemi office', companyName: 'Hietaniemi office Oy', branchName: 'Hietaniemi', startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z`, exceptionId: null,
             cancelled: false, ambiguous: false, needsReview: false, assignees: [person('ville', 'Ville Rantanen')] },
           { shiftId: 'espoo-minna', shiftName: 'Espoo, weekly clean', companyName: 'Virtanen Oy', branchName: 'Espoo', startUtc: `${DAY}T05:30:00Z`, endUtc: `${DAY}T07:30:00Z`, exceptionId: null,
-            cancelled: false, ambiguous: false, needsReview: true, assignees: [person('minna', 'Minna Salo', { review: { kind: 'missing-completion', label: 'No start or end recorded' } })] },
+            cancelled: false, ambiguous: false, needsReview: true, assignees: [person('minna', 'Minna Salo', { review: { kind: 'missing-completion', label: 'No start or end recorded' },
+              // Today's visit whose scheduled end has passed: the server lets work times be recorded.
+              canRecord: true })] },
           { shiftId: 'showroom', shiftName: 'Helsinki showroom', companyName: 'Virtanen Oy', branchName: 'Helsinki showroom', startUtc: `${DAY}T13:00:00Z`, endUtc: `${DAY}T14:00:00Z`, exceptionId: 'cancelled-1',
             cancelled: true, ambiguous: false, needsReview: false, assignees: [person('minna', 'Minna Salo')] },
         ] : [];

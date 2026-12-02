@@ -39,7 +39,8 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
     {
         if (!await Allowed(ct)) return CalendarForbidden();
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
-        var today = TenantTimeZone.LocalDate(DateTime.UtcNow, zone);
+        var nowUtc = DateTime.UtcNow;
+        var today = TenantTimeZone.LocalDate(nowUtc, zone);
         var day = today;
         if (date is not null && !DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day))
             return BadRequest(new { detail = "Choose a date in YYYY-MM-DD format." });
@@ -66,6 +67,9 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
                     var form = RecordedWork.Representative(recorded.Where(f => f.EmployeeId == id));
                     // Same boundary as correction: every review flag has an available action; today/future never flag.
                     var correctable = day < today && !visit.IsCancelled && !ambiguous && person?.IsActive == true && Employee.IsWorkRole(person.Role);
+                    // Work times can also be recorded for a visit today once its scheduled end has passed; it is never flagged for review.
+                    var recordable = correctable || (day == today && occurrence.EndUtc <= nowUtc && !visit.IsCancelled && !ambiguous
+                        && person?.IsActive == true && Employee.IsWorkRole(person.Role));
                     var lastCorrection = form?.WorkTimeCorrections is { Count: > 0 } corrections ? corrections[^1] : null;
                     var corrected = lastCorrection is not null && lastCorrection.StartUtc == form!.StartedAtUtc && lastCorrection.EndUtc == form.EndedAtUtc;
                     var flag = CompletionReview.Evaluate(correctable, occurrence.StartUtc, occurrence.EndUtc, form?.IsSubmitted == true,
@@ -74,7 +78,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
                         actualStartUtc = form?.StartedAtUtc, actualEndUtc = form?.EndedAtUtc,
                         hours = RecordedWork.Duration(form) is { } duration ? (double?)duration.TotalHours : null,
                         status = form?.IsSubmitted == true ? "Recorded" : form?.StartedAtUtc is not null ? "Started" : "Not started",
-                        version = form?.Version, canRecord = correctable,
+                        version = form?.Version, canRecord = recordable,
                         review = flag is null ? (object?)null : new { kind = flag.Kind, label = flag.Label } };
                 }).ToArray();
                 result.Add(new { shiftId = shift.Id, shiftName = shift.Name, companyName = companyNames[shift.CompanyId], branchName = branchNames[shift.BranchId],
@@ -112,7 +116,8 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         var scheduled = DateTime.SpecifyKind(body.OccurrenceStartUtc, DateTimeKind.Utc);
         if (scheduled.Year < 1900 || scheduled.Year > 9998) return BadRequest(new { detail = "Choose a supported visit date." });
         var day = TenantTimeZone.LocalDate(scheduled, zone);
-        if (day >= TenantTimeZone.LocalDate(now, zone)) return BadRequest(new { detail = "Only past dates can be recorded." });
+        var today = TenantTimeZone.LocalDate(now, zone);
+        if (day > today) return BadRequest(new { detail = "Only past visits can be recorded." });
         if (string.IsNullOrWhiteSpace(body.Reason) || body.Reason.Length > 2000) return BadRequest(new { detail = "Enter a reason (up to 2000 characters)." });
         DateTime actualStart, actualEnd;
         try { actualStart = ParseLocal(body.ActualStartLocal, zone); actualEnd = ParseLocal(body.ActualEndLocal, zone); }
@@ -127,6 +132,8 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         if (matching.Count != 1 || matching[0].Occurrence.ExceptionId != body.ExceptionId || matching[0].IsCancelled)
             return Conflict(new { detail = "This visit changed or has an ambiguous work-record identity. Reload the calendar." });
         var visit = matching[0];
+        if (day == today && visit.Occurrence.EndUtc > now)
+            return BadRequest(new { detail = "Work times for today can be recorded once the visit's scheduled end has passed." });
         var form = await forms.GetFormByShiftOccurrenceAsync(shift.Id, employee.Id, scheduled, ct);
         if (form?.ShiftDeletedUtc is not null || (!visit.EmployeeIds.Contains(employee.Id) && form is null))
             return Conflict(new { detail = "This visit was removed or no longer includes this employee. Reload the calendar before saving." });
