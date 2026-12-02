@@ -650,7 +650,7 @@ export default function SchedulerPage() {
       : !access ? deniedText || 'Shift calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.'
       : selected.kind === 'cancelled' ? 'Cancelled visits have no work times or photos.'
       : selected.calVisit?.ambiguous ? 'Overlapping visits need review before work times can be recorded.'
-      : !canRecord ? 'Start and end times and photos can be added once the visit day has passed, if the assignee did not record them.'
+      : !canRecord ? 'Start and end times and photos can be added once the visit\'s scheduled end has passed, if the assignee did not record them.'
       : !canPhoto ? 'Photos can be added once start and end times are recorded.' : '';
     const lockText = selected.kind === 'offered'
       ? `Waiting for ${nameOf(assignee)} to accept.${canDrag ? ' Drag it to another employee to offer it to them instead.' : ''}`
