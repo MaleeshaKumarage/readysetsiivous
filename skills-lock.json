@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "ui-styling": {
+      "commit": "1edeab8d34078fe4d785c80889de447ed1c9fa86",
+      "computedHash": "3f83a2e04d71198be3095a47555d35822e43b6e2015e95b5a4cd2bd8177ae2e0",
+      "skillPath": ".claude/skills/ui-styling/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
