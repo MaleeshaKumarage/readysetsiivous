@@ -58,6 +58,29 @@ class DownloadTests(unittest.TestCase):
             self.download()
         self.assertFalse(self.output.exists())
 
+    def test_retry_recovers_from_a_lagging_artifact_and_keeps_every_check(self):
+        calls, waits = [], []
+        real = artifact.download
+        def flaky(*args, **kwargs):
+            calls.append(1)
+            if len(calls) < 3:
+                raise ValueError('artifact identity')
+            return real(*args, **kwargs)
+        with patch.object(artifact, 'download', flaky):
+            artifact.download_with_retry('owner/repo', 12, self.transport.digest, 'a'*40, 'proposal', self.output,
+                                         self.env, self.transport, sleep=waits.append)
+        self.assertEqual(3, len(calls))
+        self.assertEqual([3, 6], waits)
+        self.assertEqual(b'{"schema":1}', self.output.read_bytes())
+
+    def test_retry_still_rejects_a_bad_artifact_after_the_last_attempt(self):
+        waits = []
+        with self.assertRaises(ValueError):
+            artifact.download_with_retry('owner/repo', 12, 'sha256:' + '0'*64, 'a'*40, 'proposal', self.output,
+                                         self.env, self.transport, sleep=waits.append)
+        self.assertEqual([3, 6, 9, 12], waits)
+        self.assertFalse(self.output.exists())
+
     def test_success_and_no_auth_to_storage(self):
         self.download(self.transport.digest.removeprefix('sha256:'))
         self.assertEqual(self.output.read_bytes(), b'{"schema":1}')
