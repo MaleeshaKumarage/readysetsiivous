@@ -790,13 +790,13 @@ export const adminShifts = {
     if (params.scheduleType) query.set('scheduleType', params.scheduleType);
     return adminGet<ShiftPageResult>(`/api/v1/admin/shifts/page?${query.toString()}`, false);
   },
-  list: (companyId?: string, branchId?: string, includeInactive = false) => {
+  list: (companyId?: string, branchId?: string, includeInactive = false, useCache = true) => {
     const query = new URLSearchParams();
     if (companyId) query.set('companyId', companyId);
     if (branchId) query.set('branchId', branchId);
     if (includeInactive) query.set('includeInactive', 'true');
     const suffix = query.toString();
-    return adminGetList<Shift>(`/api/v1/admin/shifts${suffix ? `?${suffix}` : ''}`);
+    return adminGetList<Shift>(`/api/v1/admin/shifts${suffix ? `?${suffix}` : ''}`, useCache);
   },
   listForCustomer: (companyId: string) => adminGetList<Shift>(`/api/v1/admin/shifts?companyId=${encodeURIComponent(companyId)}&includeInactive=true`, false),
   // `fresh` bypasses the response cache, for a shift the admin is about to act on.

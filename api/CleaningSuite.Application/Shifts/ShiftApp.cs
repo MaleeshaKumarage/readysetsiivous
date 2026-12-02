@@ -277,6 +277,19 @@ public class ShiftHandlers
                 request.ValidFrom,
                 request.ValidUntil,
                 request.QualityCycleTemplateId);
+            if (request.Schedule.Type == ShiftScheduleType.OnCallFlexible)
+            {
+                // A property has one on-call work order and all its visits sit on it, so it is the property's main shift.
+                // shortcut: two admins creating it in the same instant both pass this check and the later save wins; rare, both are empty.
+                var mainId = Shift.BranchMainId(branch.Id);
+                if (await _repository.GetAsync(mainId, ct) is { } existing)
+                    throw new ShiftConflictException(existing.IsActive
+                        ? "This property already has a work order. Add visits to it instead."
+                        : "This property's work order is deactivated. Reactivate it instead of creating a new one.");
+                if (request.PricingMode is not null)
+                    throw new ShiftConflictException("An on-call work order bills each visit at the property price. Choose the property price, or change the property price.");
+                shift.Id = mainId; shift.IsBranchMain = true;
+            }
             shift.EnsureQualityCycleHistory();
             shift.SetContractPrice(request.PricingMode, request.RateNet, request.VatRatePercent);
             await _repository.SaveAsync(shift, ct);

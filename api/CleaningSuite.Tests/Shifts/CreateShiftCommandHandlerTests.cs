@@ -393,4 +393,64 @@ public class CreateShiftCommandHandlerTests
         assignRes.ShouldHaveValidationErrorFor(x => x.ShiftId);
         assignRes.ShouldHaveValidationErrorFor(x => x.EmployeeId);
     }
+
+    private ShiftHandlers.CreateShiftCommandHandler OnCallSetup(Guid companyId, Guid branchId)
+    {
+        _companyRepoMock.Setup(r => r.GetAsync(companyId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Company.Create("1234567-8", "Company", null, null, null));
+        _branchRepoMock.Setup(r => r.GetAsync(branchId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Branch { Id = branchId, CompanyId = companyId, Name = "Flat", SizeM2 = 61 });
+        return new ShiftHandlers.CreateShiftCommandHandler(_shiftRepoMock.Object, _companyRepoMock.Object, _branchRepoMock.Object);
+    }
+
+    [Fact]
+    public async Task An_on_call_work_order_becomes_the_property_main_shift()
+    {
+        var companyId = Guid.NewGuid(); var branchId = Guid.NewGuid();
+        var handler = OnCallSetup(companyId, branchId);
+        Shift? saved = null;
+        _shiftRepoMock.Setup(r => r.SaveAsync(It.IsAny<Shift>(), It.IsAny<CancellationToken>())).Callback<Shift, CancellationToken>((s, _) => saved = s);
+
+        var result = await handler.Handle(new CreateShiftCommand(companyId, branchId, "x", new ShiftSchedule { Type = ShiftScheduleType.OnCallFlexible }), CancellationToken.None);
+
+        Assert.True(result.IsBranchMain);
+        Assert.Equal(Shift.BranchMainId(branchId), saved!.Id);
+        Assert.True(saved.IsBranchMain);
+    }
+
+    [Theory]
+    [InlineData(true, "already has a work order")]
+    [InlineData(false, "deactivated")]
+    public async Task A_second_on_call_work_order_for_a_property_is_refused(bool active, string message)
+    {
+        var companyId = Guid.NewGuid(); var branchId = Guid.NewGuid();
+        var handler = OnCallSetup(companyId, branchId);
+        var main = Shift.Create(companyId, branchId, "Main", new ShiftSchedule { Type = ShiftScheduleType.OnCallFlexible }, null, DateTime.UtcNow.Date, null);
+        main.Id = Shift.BranchMainId(branchId); main.IsBranchMain = true;
+        if (!active) main.Deactivate();
+        _shiftRepoMock.Setup(r => r.GetAsync(main.Id, It.IsAny<CancellationToken>())).ReturnsAsync(main);
+
+        var failure = await Assert.ThrowsAsync<ShiftConflictException>(() => handler.Handle(
+            new CreateShiftCommand(companyId, branchId, "x", new ShiftSchedule { Type = ShiftScheduleType.OnCallFlexible }), CancellationToken.None));
+
+        Assert.Contains(message, failure.Message);
+        _shiftRepoMock.Verify(r => r.SaveAsync(It.IsAny<Shift>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task An_on_call_work_order_refuses_its_own_price()
+    {
+        var companyId = Guid.NewGuid(); var branchId = Guid.NewGuid();
+        var command = new CreateShiftCommand(companyId, branchId, "x", new ShiftSchedule { Type = ShiftScheduleType.OnCallFlexible }) { PricingMode = ShiftPricingMode.PerVisit, RateNet = 50, VatRatePercent = 25.5m };
+        var failure = await Assert.ThrowsAsync<ShiftConflictException>(() => OnCallSetup(companyId, branchId).Handle(command, CancellationToken.None));
+        Assert.Contains("property price", failure.Message);
+    }
+
+    [Fact]
+    public async Task A_recurring_work_order_stays_an_ordinary_shift()
+    {
+        var companyId = Guid.NewGuid(); var branchId = Guid.NewGuid();
+        var result = await OnCallSetup(companyId, branchId).Handle(new CreateShiftCommand(companyId, branchId, "x", _validSchedule), CancellationToken.None);
+        Assert.False(result.IsBranchMain);
+    }
 }

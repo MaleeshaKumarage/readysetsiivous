@@ -179,6 +179,18 @@ test('Add photos needs a note per photo and a reason, then saves them to the vis
   expect(saved.photos[0].note).toBe('Kitchen after cleaning');
 });
 
+test('+ Visit lists a work order created after the scheduler was opened', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New visit' });
+  await expect(dialog.getByLabel('Work order').locator('option')).toHaveText(['Choose a work order', 'Kallio, Lindqvist flat', 'Helsinki showroom']);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  // Created meanwhile on the Work orders page, without reloading the scheduler.
+  state.newWorkOrders.push({ id: 'niemenkatu', companyId: 'virtanen', branchId: 'niemenkatu-branch', name: 'Niemenkatu 7 A 28', isActive: true, isBranchMain: true, schedule: {} });
+  await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
+  await expect(dialog.getByLabel('Work order').locator('option')).toHaveText(['Choose a work order', 'Kallio, Lindqvist flat', 'Helsinki showroom', 'Niemenkatu 7 A 28']);
+});
+
 test('+ Visit schedules a work order visit for that assignee and day', async ({ page }) => {
   const state = await setupScheduler(page);
   await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
@@ -356,7 +368,7 @@ test('the page refreshes on its own when the window regains focus', async ({ pag
   await expect.poll(() => state.calendarCalls.length).toBeGreaterThan(calendarBefore);
 });
 
-test('the work order list is read once and only lists active work orders', async ({ page }) => {
+test('the work order list is read fresh on each + Visit and only lists active work orders', async ({ page }) => {
   await setupScheduler(page);
   const reads: string[] = [];
   page.on('request', request => { if (/\/api\/v1\/admin\/shifts$/.test(new URL(request.url()).pathname) && request.method() === 'GET') reads.push(request.url()); });
@@ -365,7 +377,8 @@ test('the work order list is read once and only lists active work orders', async
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Add visit for Minna Salo' }).click();
   await expect(page.getByRole('dialog', { name: 'New visit' }).getByText('Minna Salo, Tue 15 Jan')).toBeVisible();
-  expect(reads).toHaveLength(1);
+  // Each opening reads the list again, so a work order created meanwhile is offered.
+  await expect.poll(() => reads.length).toBe(2);
 });
 
 test('overlapping visits shrink to share their column; the column keeps the same width as the others', async ({ page }) => {

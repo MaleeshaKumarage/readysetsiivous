@@ -478,7 +478,8 @@ export default function SchedulerPage() {
   const openNewVisit = (column: Column) => {
     setNewVisit({ employeeId: column.employeeId, day: column.day }); setNewBranch(''); setNewStart('08:00'); setNewLength(60); setNewError('');
     setNewType('cleaning'); setNewCleaning('Normal'); setNewKeyKind('Pickup'); setNewNotes(''); newRequestId.current = crypto.randomUUID();
-    if (!workOrders) adminShifts.list().then(rows => setWorkOrders((rows ?? []).filter(shift => shift.isActive && shift.isBranchMain)));
+    // Reloaded on every open, so a work order created meanwhile on the Work orders page is listed.
+    adminShifts.list(undefined, undefined, false, false).then(rows => setWorkOrders((rows ?? []).filter(shift => shift.isActive && shift.isBranchMain)));
   };
   const newEnd = (() => { const [h, m] = newStart.split(':').map(Number); return Math.min(24 * 60 - 1, h * 60 + m + newLength); })();
   const saveNewVisit = async () => {

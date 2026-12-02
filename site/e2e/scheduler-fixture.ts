@@ -14,12 +14,12 @@ const visit = (fields: Record<string, unknown>) => ({ status: null, originalStar
 export type SchedulerState = {
   calendarCalls: string[]; scheduleCalls: string[]; saved: { method: string; path: string; body: any }[];
   workSaved: boolean; failWork: number; failVisit: boolean; failOffer: boolean;
-  keyRequests: Record<string, unknown>[]; failKeys: boolean;
+  keyRequests: Record<string, unknown>[]; failKeys: boolean; newWorkOrders: Record<string, unknown>[];
 };
 
 export async function setupScheduler(page: Page, options: { calendar?: boolean; query?: string; thirdOverlap?: boolean; offered?: boolean } = {}) {
   await setupAdminMocks(page);
-  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false };
+  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false, newWorkOrders: [] };
   const calendar = options.calendar ?? true;
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], canUseShiftCalendar: calendar, employee: null } }));
   await page.route(/\/api\/v1\/admin\//, route => {
@@ -118,6 +118,7 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       { id: 'helsinki', companyId: 'virtanen', branchId: 'helsinki-branch', name: 'Helsinki showroom', isActive: true, isBranchMain: true, schedule: {} },
       { id: 'old', companyId: 'virtanen', branchId: 'old-branch', name: 'Closed office', isActive: false, isBranchMain: true, schedule: {} },
       { id: 'weekly', companyId: 'virtanen', branchId: 'weekly-branch', name: 'Weekly contract', isActive: true, isBranchMain: false, schedule: {} },
+      ...state.newWorkOrders,
     ] });
     if (path.endsWith('/employees')) return route.fulfill({ headers, json: [
       { id: 'anna', firstName: 'Anna', lastName: 'Korhonen', role: 'employee', isActive: true, defaultHours: hours('08:00', '16:00') },
