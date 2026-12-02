@@ -103,6 +103,9 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
         var partnerRequests = partnerSource is null ? [] : await partnerSource.ListCompanyAsync(request.CompanyId, ct);
         var existing = await invoices.ListAsync(null, null, ct);
         var monthEvidence = new Dictionary<Guid, IReadOnlyList<QualityCycleForm>>();
+        // Every completed form of a month-selected shift: a visit with several employees is complete only when all of
+        // them have finished, even if some finished in an earlier month; it is billed in the month of the last finish.
+        var shiftEvidence = new Dictionary<Guid, IReadOnlyList<QualityCycleForm>>();
         if (request.PartnerMonth)
         {
             if (partnerSource is null) Invalid("Partner invoice selection is unavailable right now. Reload the page and try again.");
@@ -123,7 +126,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
                 // Only forms completed inside the invoice month can select visits; earlier completions never seed the window.
                 var inMonth = evidence.Where(f => f.IsSubmitted && !f.ShiftDeletedUtc.HasValue
                     && (f.EndedAtUtc ?? f.SubmittedUtc) is DateTime ended && ended >= from && ended < to).ToArray();
-                if (inMonth.Any(f => anchor is null || f.ShiftOccurrenceUtc == anchor.Value)) monthEvidence[shift.Id] = inMonth;
+                if (inMonth.Any(f => anchor is null || f.ShiftOccurrenceUtc == anchor.Value)) { monthEvidence[shift.Id] = inMonth; shiftEvidence[shift.Id] = evidence; }
             }
             ids = monthEvidence.Keys.Order().ToArray();
         }
@@ -162,7 +165,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             var visitTo = request.PartnerMonth ? (completedStarts.Length > 0 ? completedStarts.Max().AddSeconds(1) : visitFrom.AddSeconds(1)) : to;
             var resolved = await QualityCycleOccurrences.ResolvedInWindowAsync(shifts, schedule, visitFrom, visitTo, zone, ct, true);
             if (resolved.Count > 10000) Invalid("Too many scheduled visits in this period. Select a shorter range.");
-            var submitted = request.PartnerMonth ? monthEvidence[shift.Id] : await forms.ListFormsAsync(shift.Id, from, to, ct);
+            var submitted = request.PartnerMonth ? shiftEvidence[shift.Id] : await forms.ListFormsAsync(shift.Id, from, to, ct);
             var completionTimes = new Dictionary<DateTime, DateTime>();
             // Each visit's cleaning type, from its occurrence exception. Visits without one are Normal.
             var cleaningByStart = exceptions.Where(x => x.CleaningType is not null)

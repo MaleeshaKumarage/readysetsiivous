@@ -32,7 +32,7 @@ const partnerVisit = { startUtc: '2026-11-10T10:00:00.000Z', endUtc: '2026-11-14
 async function setup(page: Page, options: { addFailures?: number; cleanerConflict?: boolean; sameNameCleaners?: boolean } = {}) {
   await setupAdminMocks(page);
   await page.clock.install({ time: new Date('2026-11-03T10:00:00Z') });
-  const state = { adds: [] as any[], cleanerWrites: [] as any[], cleaningTypeWrites: [] as any[], defaultWrites: [] as any[], extraWrites: 0,
+  const state = { adds: [] as any[], cleanerWrites: [] as any[], assigneeWrites: [] as any[], cleaningTypeWrites: [] as any[], defaultWrites: [] as any[], extraWrites: 0,
     occurrences: [adminVisit, partnerVisit] as any[], addFailures: options.addFailures ?? 0, defaultEmployeeId: null as string | null };
   const shifts = () => [
     { id: 'main', name: MAIN, companyId: 'company', branchId: 'branch', isActive: true, isBranchMain: true, defaultEmployeeId: state.defaultEmployeeId, schedule: { type: 4 } },
@@ -64,6 +64,13 @@ async function setup(page: Page, options: { addFailures?: number; cleanerConflic
       state.occurrences = state.occurrences.map(item => item.exceptionId === 'visit-1' ? { ...item, offeredEmployeeId: body.employeeId, offerRevision: body.offerRevision + 2 } : item);
       return route.fulfill({ status: 200, headers, json: { id: 'visit-1', shiftId: 'main', number: 1, status: 'Offered', offeredEmployeeId: body.employeeId, offerRevision: body.offerRevision + 2 } });
     }
+    if (path.endsWith('/shifts/main/visit-assignees')) {
+      const body = request.postDataJSON(); state.assigneeWrites.push(body);
+      state.occurrences = state.occurrences.map(item => item.exceptionId !== body.extraExceptionId ? item : {
+        ...item, assignmentMode: body.mode === 0 ? null : body.mode, overrideEmployeeIds: body.employeeIds,
+        assigneeIds: [...(item.employeeId ? [item.employeeId] : []), ...body.employeeIds], assignmentVersion: 'a1' });
+      return route.fulfill({ status: 200, headers, json: { employeeIds: body.employeeIds, message: 'Assignment updated for this visit only.', preview: false } });
+    }
     const cleaningType = /\/visits\/([^/]+)\/cleaning-type$/.exec(path);
     if (cleaningType) {
       const body = request.postDataJSON(); state.cleaningTypeWrites.push({ visitId: cleaningType[1], ...body });
@@ -85,6 +92,9 @@ async function setup(page: Page, options: { addFailures?: number; cleanerConflic
   await expect(page.getByRole('button', { name: `Actions for ${MAIN}`, exact: true })).toBeVisible();
   return state;
 }
+
+/** The employees picked in a visit's Employee dropdown, in order. */
+const pickedEmployees = (editor: Locator) => editor.locator('.mantine-Pill-label');
 
 async function chooseProperty(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
@@ -237,11 +247,16 @@ test('admin sets the default employee and changes the employee of one visit', as
   await menuAction(page, list, '#1 ·', 'Assign employees');
   const editor = page.getByRole('dialog', { name: 'Change employee', exact: true });
   await expect(editor).toContainText('#1 · Tue 10 Nov · Admin panel');
-  await expect(editor.getByRole('textbox', { name: 'Employee', exact: true })).toHaveValue('Test Employee');
+  await expect(pickedEmployees(editor)).toHaveText(['Test Employee']);
+  // Replacing the employee: remove the current one, then pick the new one.
   await editor.getByRole('textbox', { name: 'Employee', exact: true }).click();
+  await page.keyboard.press('Backspace');
   await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(pickedEmployees(editor)).toHaveText(['Second Employee']);
   await editor.getByRole('button', { name: 'Save employee', exact: true }).click();
   await expect(editor).toHaveCount(0);
+  expect(state.assigneeWrites).toEqual([]);
   // The version the screen was showing is sent, so a stale screen cannot overwrite a newer choice.
   expect(state.cleanerWrites).toEqual([{ path: '/api/v1/admin/branch-visits/shifts/main/visits/visit-1/employee', employeeId: 'second', offerRevision: 1 }]);
   await expect(byKey(list, '#1 ·')).toContainText('Offer sent to Second Employee');
@@ -254,13 +269,47 @@ test('an employee change refused by the server shows why and leaves the visit as
   await menuAction(page, list, '#1 ·', 'Assign employees');
   const editor = page.getByRole('dialog', { name: 'Change employee', exact: true });
   await editor.getByRole('textbox', { name: 'Employee', exact: true }).click();
+  await page.keyboard.press('Backspace');
   await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
+  await page.keyboard.press('Escape');
   await editor.getByRole('button', { name: 'Save employee', exact: true }).click();
   await expect(editor.getByRole('alert')).toHaveText('Work has started on this visit, so its employee cannot be changed.');
   await expect(editor).toBeVisible();
   expect(state.cleanerWrites).toHaveLength(1);
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(byKey(list, '#1 ·')).toContainText('Offer sent to Test Employee');
+});
+
+test('admin picks two employees for one visit from the same Employee dropdown', async ({ page }) => {
+  const state = await setup(page);
+  await shiftAction(page, MAIN, 'Visits');
+  const list = page.getByRole('dialog', { name: /^Visits/ });
+  await menuAction(page, list, '#1 ·', 'Assign employees');
+  const editor = page.getByRole('dialog', { name: 'Change employee', exact: true });
+  await editor.getByRole('textbox', { name: 'Employee', exact: true }).click();
+  await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(pickedEmployees(editor)).toHaveText(['Test Employee', 'Second Employee']);
+  await editor.getByRole('button', { name: 'Save employee', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  // The first employee keeps the offer; the second is added to this visit only, as an extra employee.
+  expect(state.cleanerWrites).toEqual([]);
+  expect(state.assigneeWrites).toEqual([expect.objectContaining({ extraExceptionId: 'visit-1', originalStartUtc: null, mode: 2, employeeIds: ['second'], fromThisDate: false, preview: false })]);
+  await expect(byKey(list, '#1 ·')).toContainText('Second Employee, Offer sent to Test Employee');
+
+  // Opening it again shows both employees; removing the second takes the visit back to one employee.
+  await menuAction(page, list, '#1 ·', 'Assign employees');
+  await expect(pickedEmployees(editor)).toHaveText(['Test Employee', 'Second Employee']);
+  await editor.getByRole('textbox', { name: 'Employee', exact: true }).click();
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Escape');
+  await expect(pickedEmployees(editor)).toHaveText(['Test Employee']);
+  await editor.getByRole('button', { name: 'Save employee', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  expect(state.assigneeWrites[1]).toEqual(expect.objectContaining({ extraExceptionId: 'visit-1', mode: 0, employeeIds: [] }));
+  expect(state.cleanerWrites).toEqual([]);
+  await expect(byKey(list, '#1 ·')).toContainText('Offer sent to Test Employee');
+  await expect(byKey(list, '#1 ·')).not.toContainText('Second Employee');
 });
 
 test('a main shift assigns a default employee from its row; other shifts keep whole-shift assignment', async ({ page }) => {
