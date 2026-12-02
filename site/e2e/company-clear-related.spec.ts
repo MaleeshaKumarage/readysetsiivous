@@ -95,7 +95,7 @@ test('when the clear is refused for paid invoices nothing changes and the reason
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
   await dialog.getByRole('button', { name: CLEAR_BUTTON }).click();
-  await expect(dialog.getByRole('alert').filter({ hasText: HISTORY_REASON })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: HISTORY_REASON })).toBeVisible();
   await expect(dialog).toBeVisible();
   expect(deactivateCalls).toBe(1);
 });

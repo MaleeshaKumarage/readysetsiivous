@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button, Group, Loader, MultiSelect, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { leadCollaborationApi as api, type Delivery, type FollowUp, type FollowUpInput, type LeadAdmin, type Page, type VoiceNote } from '@/lib/leadCollaborationApi';
 import { VoiceRecorder } from './VoiceRecorder';
+import { useErrorToast } from '@/lib/useErrorToast';
 function Pages({ value, total, set, label }: { value: number; total: number; set: (value: number) => void; label: string }) { return <Group><Button size="xs" variant="default" aria-label={`Previous ${label}`} disabled={!value} onClick={() => set(Math.max(0, value - 25))}>Previous</Button><Text size="sm">{total ? `${value + 1}–${Math.min(value + 25, total)} of ${total}` : '0 records'}</Text><Button size="xs" variant="default" aria-label={`Next ${label}`} disabled={value + 25 >= total} onClick={() => set(value + 25)}>Next</Button></Group>; }
 function VoicePlayback({ leadId, note }: { leadId: string; note: VoiceNote }) {
   const [url, setUrl] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
@@ -16,9 +17,11 @@ export function LeadCollaborationPanel({ leadId, active, admin, converted, onDir
   const [follows, setFollows] = useState<Page<FollowUp>>({ items: [], total: 0 }); const [history, setHistory] = useState<Page<Delivery>>({ items: [], total: 0 });
   const [voiceSkip, setVoiceSkip] = useState(0); const [followSkip, setFollowSkip] = useState(0); const [historySkip, setHistorySkip] = useState(0);
   const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
+  useErrorToast(error);
   const [recordDirty, setRecordDirty] = useState(false); const [recordBusy, setRecordBusy] = useState(false);
   const [form, setForm] = useState<FollowUpInput | null>(null); const [editing, setEditing] = useState<FollowUp | undefined>(); const [admins, setAdmins] = useState<LeadAdmin[]>([]);
   const [recipientError, setRecipientError] = useState(''); const [recipientLoading, setRecipientLoading] = useState(false); const generation = useRef(0);
+  useErrorToast(recipientError);
   useEffect(() => { onDirtyChange(recordDirty || !!form); return () => onDirtyChange(false); }, [recordDirty, form, onDirtyChange]);
   useEffect(() => { onBusyChange(busy || recordBusy); return () => onBusyChange(false); }, [busy, recordBusy, onBusyChange]);
   const load = useCallback(async () => { const attempt = ++generation.current; setLoading(true); setError(''); try {
@@ -37,7 +40,7 @@ export function LeadCollaborationPanel({ leadId, active, admin, converted, onDir
   };
   const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); setMessage(''); try { await action(); await load(); } catch (failure) { setError((failure as Error).message); } finally { setBusy(false); } };
   return <Stack gap="md"><Title order={3}>Voice notes</Title>
-    {error && <Text role="alert" c="red">{error}</Text>}{message && <Text role="status" c="teal">{message}</Text>}
+    {message && <Text role="status" c="teal">{message}</Text>}
     <Group><Button variant="default" disabled={busy || loading} onClick={() => void load()}>Refresh notes and follow-ups</Button>{loading && <Loader size="sm" />}</Group>
     <VoiceRecorder leadId={leadId} disabled={!active || busy} onSaved={() => { setMessage('Voice note saved.'); void load(); }} onDirtyChange={setRecordDirty} onBusyChange={setRecordBusy} />
     {!loading && !voices.total && <Text>No voice notes yet.</Text>}
@@ -50,7 +53,7 @@ export function LeadCollaborationPanel({ leadId, active, admin, converted, onDir
       <TextInput type="date" label="First reminder date" required value={form.firstDate} disabled={busy} onChange={e => setForm({ ...form, firstDate: e.target.value })} /><Text size="sm">At 06:00 {zone}. Choosing today after 06:00 makes the reminder due now.</Text>
       <Select label="Repeat follow-up" value={form.recurrence} data={['Once', 'Daily', 'Weekly', 'Monthly']} disabled={busy} onChange={value => setForm({ ...form, recurrence: value || 'Once' })} />
       {form.recurrence !== 'Once' && <><NumberInput label="Repeat every" min={1} max={365} value={form.interval} disabled={busy} onChange={value => setForm({ ...form, interval: typeof value === 'number' ? value : 1 })} /><TextInput type="date" label="Last reminder date (optional)" value={form.endDate || ''} disabled={busy} onChange={e => setForm({ ...form, endDate: e.target.value || null })} /></>}
-      {recipientError && <Text role="alert" c="red">{recipientError}</Text>}<MultiSelect label="Notify tenant admins" required searchable data={admins.map(person => ({ value: person.id, label: `${person.name} (${person.email})` }))} value={form.recipientIds} disabled={busy || recipientLoading || !!recipientError} onChange={value => setForm({ ...form, recipientIds: value })} />
+      <MultiSelect label="Notify tenant admins" required searchable data={admins.map(person => ({ value: person.id, label: `${person.name} (${person.email})` }))} value={form.recipientIds} disabled={busy || recipientLoading || !!recipientError} onChange={value => setForm({ ...form, recipientIds: value })} />
       <Button variant="default" loading={recipientLoading} disabled={busy} onClick={() => void recipients()}>Reload admin recipients</Button>
       <Group><Button loading={busy} disabled={!active || !!recipientError || recipientLoading} onClick={() => void run(async () => { if (!form.reason.trim() || !form.firstDate || !form.recipientIds.length) throw new Error('Enter a reason, date and at least one tenant admin.'); await api.saveFollowUp(leadId, form, editing); setForm(null); setEditing(undefined); setMessage('Follow-up saved.'); })}>Save follow-up</Button><Button variant="default" disabled={busy} onClick={() => { if (window.confirm('Discard this unsaved follow-up?')) setForm(null); }}>Discard follow-up</Button></Group>
     </Stack></Paper>}

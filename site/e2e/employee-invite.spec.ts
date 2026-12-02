@@ -15,7 +15,7 @@ test('admin invite sends setup email and exposes failure then retry', async ({ p
   });
   await page.goto('/admin/employees/');
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toContainText('Configure SMTP');
+  await expect(page.locator('.mantine-Notification-root').last()).toContainText('Configure SMTP');
   await page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Account setup email sent to employee@example.invalid');
   await expect(page.locator('p[role="alert"]')).toHaveCount(0);
@@ -75,8 +75,8 @@ test('deactivation failure is visible instead of silently disappearing', async (
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true }] }));
   await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 502, headers, json: { title: 'Login synchronization failed' } }));
   await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toContainText('Login synchronization failed');
-  await expect(page.locator('p[role="alert"]')).toContainText('Reload to check whether the change was saved');
+  await expect(page.locator('.mantine-Notification-root').last()).toContainText('Login synchronization failed');
+  await expect(page.locator('.mantine-Notification-root').last()).toContainText('Reload to check whether the change was saved');
 });
 
 test('A01 account preference persists, rejects pending offers and retries without optimistic saving', async ({ page }) => {
@@ -146,6 +146,6 @@ test('deactivating an employee who still has active shifts is refused with the r
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true, phone: '', defaultHours: {}, skills: [], serviceAreas: [] }] }));
   await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 409, headers, json: { title: 'Shift conflict', detail: REASON } }));
   await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toHaveText(REASON);
+  await expect(page.locator('.mantine-Notification-root').last()).toContainText(REASON);
   await expect(page.getByText('could not be confirmed')).toHaveCount(0);
 });

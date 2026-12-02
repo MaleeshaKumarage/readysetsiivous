@@ -6,6 +6,7 @@ import { AgCharts } from 'ag-charts-react';
 import '@/lib/agCharts';
 import type { AgChartOptions } from 'ag-charts-community';
 import { authorizedFetch } from '@/lib/adminApi';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 type CompanyHours = { companyId: string; customerName: string; scheduledHours: number };
 type Person = { employeeId: string; name: string; scheduledHours: number; companies: CompanyHours[] };
@@ -63,6 +64,7 @@ export function CleanerWeekDonuts() {
   const [week, setWeek] = useState<Week | null>(null);
   const [requested, setRequested] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  useErrorToast(failed ? 'Weekly hours could not be loaded. Refresh to try again.' : '');
 
   useEffect(() => {
     let current = true;
@@ -79,7 +81,7 @@ export function CleanerWeekDonuts() {
     return () => { current = false; };
   }, [requested]);
 
-  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Text role="alert" c="red">Weekly hours could not be loaded. Refresh to try again.</Text></Paper>;
+  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Weekly hours are not available right now.</Text></Paper>;
   if (!week) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading weekly hours…</Text></Paper>;
 
   return <Paper withBorder p="md" radius="md" className="office-card">

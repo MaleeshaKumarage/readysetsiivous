@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Combobox, Group, InputBase, Loader, ScrollArea, Text, useCombobox } from '@mantine/core';
 import { adminCompanies, type Company } from '@/lib/adminApi';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 const PAGE_SIZE = 50;
 const label = (company: Company) => `${company.name}${company.isActive === false ? ' (inactive)' : ''}`;
@@ -23,8 +24,10 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useErrorToast(error);
   const [selected, setSelected] = useState<Company | null>(null);
   const [selectionError, setSelectionError] = useState('');
+  useErrorToast(selectionError);
   const [selectionAttempt, setSelectionAttempt] = useState(0);
   const generation = useRef(0);
   const companies = useRef(new Map<string, Company>());
@@ -107,7 +110,6 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
           </ScrollArea.Autosize>
         </Combobox.Options>
         <Combobox.Footer>
-          {error && <Text role="alert" size="sm" c="red">{error}</Text>}
           <Group justify="space-between" gap="xs">
             <Text size="xs" c="dimmed" role="status">{loading ? 'Loading companies…' : `${shown.length} of ${total} companies`}</Text>
             {loading && <Loader size="xs" />}
@@ -117,6 +119,6 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
         </Combobox.Footer>
       </Combobox.Dropdown>
     </Combobox>
-    {selectionError && <Group gap="xs"><Text role="alert" size="sm" c="red">{selectionError}</Text><Button size="xs" variant="subtle" onClick={() => setSelectionAttempt(attempt => attempt + 1)}>Retry selected company</Button></Group>}
+    {selectionError && <Group gap="xs"><Button size="xs" variant="subtle" onClick={() => setSelectionAttempt(attempt => attempt + 1)}>Retry selected company</Button></Group>}
   </div>;
 }

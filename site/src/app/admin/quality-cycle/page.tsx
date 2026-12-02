@@ -32,6 +32,7 @@ import { adminQualityCycle, QualityCycleTemplate } from '@/lib/qualityCycleApi';
 import ReportWorkspace from './ReportWorkspace';
 import { isAdmin } from '@/lib/auth';
 import { LifecycleTabs, type LifecycleStatus, inLifecycle } from '@/components/LifecycleTabs';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 export default function AdminQualityCyclePage() {
   const [activeTab, setActiveTab] = useState<'templates' | 'submissions'>('templates');
@@ -49,6 +50,7 @@ export default function AdminQualityCyclePage() {
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [activityBusy, setActivityBusy] = useState<string | null>(null);
   const [activityError, setActivityError] = useState('');
+  useErrorToast(activityError);
 
   const allowed = isAdmin();
 
@@ -200,7 +202,6 @@ export default function AdminQualityCyclePage() {
                 <Text fw={600} size="lg">
                   Existing Templates
                 </Text>
-                {activityError && <Text c="red" role="alert">{activityError}</Text>}
                 <LifecycleTabs value={templateStatus} onChange={setTemplateStatus} label="Checklist template activity"
                   activeCount={loadingTemplates ? undefined : templates.filter(template => template.isActive).length}
                   inactiveCount={loadingTemplates ? undefined : templates.filter(template => !template.isActive).length}>

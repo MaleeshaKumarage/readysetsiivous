@@ -703,7 +703,7 @@ test('a failed recipient lookup says the report was not shared and the address c
   await page.getByRole('button', { name: 'Share all selected shifts' }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByText('Report not shared').first()).toBeVisible();
-  await expect(dialog.getByText('Recipient list unavailable. Type the email address instead, or try again shortly.').first()).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Recipient list unavailable. Type the email address instead, or try again shortly.' }).first()).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Recipient source' }).click();
   await page.getByRole('option', { name: 'Other email address', exact: true }).click();
   await dialog.getByLabel('Recipient email').fill('typed@example.test');

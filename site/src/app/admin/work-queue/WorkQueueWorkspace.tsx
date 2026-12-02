@@ -9,6 +9,7 @@ import { showError, showSuccess } from '@/lib/toast';
 import { SOURCES, SOURCE_CHIP, SOURCE_LABEL, TYPES, TYPE_LABEL, buildRows, type Kind, type Row, type Source, type Sources } from './model';
 import { WorkQueueDrawer } from './WorkQueueDrawer';
 import './work-queue.css';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 const PAGE_SIZE = 25;
 const DEFAULT_ZONE = 'Europe/Helsinki';
@@ -40,6 +41,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
   const [data, setData] = useState<Sources | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  useErrorToast(loadError);
   const [source, setSource] = useState<SourceFilter>('all');
   const [type, setType] = useState<TypeFilter>('all');
   const [query, setQuery] = useState('');
@@ -172,7 +174,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
       </div>
 
       {loading && !data ? <Loader aria-label="Loading the work queue" /> : loadError ? (
-        <div className="row"><p role="alert" className="problem">{loadError}</p><button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button></div>
+        <div className="row"><button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button></div>
       ) : <>
         <strong role="status">{list.length === 0 ? 'Nothing is waiting.' : `${list.length} ${list.length === 1 ? 'item is' : 'items are'} waiting${overdue ? `, ${overdue} overdue.` : '.'}`}</strong>
         {pageRows.length === 0 && <p className="note">{q ? `Nothing waiting matches “${query.trim()}”.` : (wq.bookings ? 'New visits, bookings and partner requests appear here when they need the office.' : 'New visits and partner requests appear here when they need you.')}</p>}

@@ -13,6 +13,7 @@ import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/L
 import { QuoteRequestedBadge, useQuoteRequests } from '@/components/QuoteRequests';
 import { BranchPriceHistory } from '@/components/admin/BranchPriceHistory';
 import { adminQualityCycle, type QualityCycleTemplate } from '@/lib/qualityCycleApi';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -22,6 +23,7 @@ export default function CompaniesAdminPage() {
   const [status, setStatus] = useState<LifecycleStatus>('active');
   const [branchStatus, setBranchStatus] = useState<LifecycleStatus>('active');
   const [actionError, setActionError] = useState('');
+  useErrorToast(actionError);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   // Offered when a deactivate or delete is refused because of the company's shifts or places.
   const [relatedPrompt, setRelatedPrompt] = useState<{ company: Company; action: 'deactivate'; reason: string } | null>(null);
@@ -29,11 +31,14 @@ export default function CompaniesAdminPage() {
   const [relatedDeleteAgreements, setRelatedDeleteAgreements] = useState(false);
   const [relatedBusy, setRelatedBusy] = useState(false);
   const [relatedError, setRelatedError] = useState('');
+  useErrorToast(relatedError);
   const [listError, setListError] = useState('');
+  useErrorToast(listError);
   const loadGeneration = useRef(0);
   const branchGeneration = useRef(0);
   const [branchLoading, setBranchLoading] = useState<string | null>(null);
   const [branchLoadError, setBranchLoadError] = useState('');
+  useErrorToast(branchLoadError);
   const visibleCompanies = companies.filter(company => inLifecycle(company, status));
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
@@ -64,6 +69,7 @@ export default function CompaniesAdminPage() {
   const [branchForm, setBranchForm] = useState({ name: '', street: '', postalCode: '', city: '', country: '', contactPhone: '', contactEmail: '', roomCount: '' as number | string, bedCount: '' as number | string, sizeM2: '' as number | string, priceNet: '' as number | string, vatRatePercent: 25.5 as number | string, estimatedDurationMinutes: '' as number | string, priceEffectiveFrom: '', priceMode: 'PerOccurrence' });
   const [branchSaving, setBranchSaving] = useState(false);
   const [branchError, setBranchError] = useState('');
+  useErrorToast(branchError);
 
   type ListState = { status: LifecycleStatus; page: number; pageSize: number; query: string };
   const load = async (next: ListState) => {
@@ -355,7 +361,6 @@ export default function CompaniesAdminPage() {
         <Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>
       </Group>
 
-      {actionError && <Text c="red" role="alert" mb="sm">{actionError}</Text>}
       <form role="search" onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }} style={{ marginBottom: 12 }}>
         <TextInput label="Search companies" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />
       </form>
@@ -365,7 +370,7 @@ export default function CompaniesAdminPage() {
       {loading ? (
         <Loader />
       ) : listError ? (
-        <Stack><Text role="alert" c="red">{listError}</Text><Button variant="light" onClick={() => void reload()}>Refresh companies</Button></Stack>
+        <Button variant="light" onClick={() => void reload()}>Refresh companies</Button>
       ) : tableRows.length === 0 ? (
         <Text c="dimmed">{counts !== null && counts.all === 0 && !query ? 'No companies yet. Add one to get started.' : query ? 'No companies match this search.' : `No ${status} companies.`}</Text>
       ) : (
@@ -413,7 +418,7 @@ export default function CompaniesAdminPage() {
                             activeCount={branchLoading === c.id || branchLoadError ? undefined : currentBranches.filter(b => b.isActive).length}
                             inactiveCount={branchLoading === c.id || branchLoadError ? undefined : currentBranches.filter(b => !b.isActive).length}>
                           {branchLoading === c.id ? <Loader size="sm" /> : branchLoadError ? (
-                            <Stack><Text role="alert" c="red">{branchLoadError}</Text><Button variant="light" onClick={() => void loadBranches(c.id)}>Refresh branches</Button></Stack>
+                            <Button variant="light" onClick={() => void loadBranches(c.id)}>Refresh branches</Button>
                           ) : visibleBranches.length === 0 ? (
                             <Text size="sm" c="dimmed">{currentBranches.length === 0 ? 'No branches yet.' : `No ${branchStatus} branches.`}</Text>
                           ) : (
@@ -480,7 +485,6 @@ export default function CompaniesAdminPage() {
             <Text>{relatedPrompt.reason}</Text>
             <Text size="sm" c="dimmed">This deletes the company&apos;s branches and shifts, unassigns every employee from them, removes its partner requests and voids its open invoices. Checklist submissions are kept as separate records. Paid invoices stop the clear: issue a credit note first. Nothing is changed if the clear is refused.</Text>
             <Checkbox label="Also delete this company&apos;s signed agreements" description="Off keeps the signed agreements on record." checked={relatedDeleteAgreements} onChange={event => setRelatedDeleteAgreements(event.currentTarget.checked)} disabled={relatedBusy} />
-            {relatedError && <Text c="red" role="alert">{relatedError}</Text>}
             <Button color="red" loading={relatedBusy} onClick={() => void clearRelatedAndContinue()}>Delete related shifts, unassign employees and clear all places</Button>
             <Button variant="default" disabled={relatedBusy} onClick={closeRelatedPrompt}>Skip deletion</Button>
           </Stack>
@@ -528,7 +532,6 @@ export default function CompaniesAdminPage() {
       <Modal opened={branchModal} onClose={() => { setBranchModal(false); setEditingBranch(null); }} title={editingBranch ? 'Edit branch' : 'Add branch'} radius="md">
         <Stack gap="sm">
           <TextInput label="Name" required value={branchForm.name} onChange={setB('name')} />
-          {branchError && <Text c="red" role="alert">{branchError}</Text>}
           <TextInput label="Street" value={branchForm.street} onChange={setB('street')} />
           <TextInput label="Postal code" value={branchForm.postalCode} onChange={setB('postalCode')} />
           <TextInput label="City" value={branchForm.city} onChange={setB('city')} />

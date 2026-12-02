@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Group, Modal, MultiSelect, NumberInput, Paper, SegmentedControl, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { adminShifts, type Shift } from '@/lib/adminApi';
 import { adminQualityCycle, reportLandingUrl, reportShareUrl, type MonthlyReport, type ReportSelection, type ReportShare } from '@/lib/qualityCycleApi';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 const failure = (error: unknown) => error instanceof Error ? error.message : 'Report request failed. Please retry.';
 const dateLabel = (value: string) => value.split('-').reverse().join('/');
@@ -20,6 +21,7 @@ export default function ReportWorkspace() {
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [loadedSelection, setLoadedSelection] = useState<ReportSelection | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  useErrorToast(error);
   const [shares, setShares] = useState<ReportShare[]>([]);
   const [shareSelection, setShareSelection] = useState<ReportSelection | null>(null);
   const [recipients, setRecipients] = useState<{ label: string; email: string }[]>([]);
@@ -99,7 +101,6 @@ export default function ReportWorkspace() {
         <Button onClick={load} loading={busy} disabled={!valid || sending}>Load report</Button>
         <Select label="Report language" allowDeselect={false} value={language} onChange={value => setLanguage(value as typeof language)} data={[{ value: 'en', label: 'English' }, { value: 'fi', label: 'Finnish' }, { value: 'sv', label: 'Swedish' }]} disabled={busy || sending} />
       </Group>
-      {error && <Text c="red" role="alert">{error}</Text>}
     </Stack></Paper>
     {report && <Paper withBorder p="md"><Stack>
       <Text size="sm">{report.periods?.map(p => `${dateLabel(p.from)} – ${dateLabel(p.to)}`).join('; ')} · {report.timeZoneId}</Text>
@@ -140,7 +141,6 @@ export default function ReportWorkspace() {
         <Select label="Recipient source" allowDeselect={false} value={recipientChoice} disabled={sending} data={[...recipients.map(r => ({ value: r.email, label: `${r.label} — ${r.email}` })), { value: 'other', label: 'Other email address' }]} onChange={value => { setRecipientChoice(value ?? 'other'); setEmail(value === 'other' ? '' : value ?? ''); }} />
         <TextInput label="Recipient email" type="email" required maxLength={254} value={email} readOnly={recipientChoice !== 'other'} disabled={sending} onChange={e => setEmail(e.target.value)} />
         <Select label="PDF and email language" value={shareSelection?.language ?? 'en'} allowDeselect={false} disabled={sending} data={[{ value: 'en', label: 'English' }, { value: 'fi', label: 'Finnish' }, { value: 'sv', label: 'Swedish' }]} onChange={value => setShareSelection(current => current ? { ...current, language: value as ReportSelection['language'] } : null)} />
-        {shareError && <Text role="alert" c="red">{shareError}</Text>}
         <Button type="submit" loading={sending}>Send report</Button>
       </Stack></form>
     </Modal>

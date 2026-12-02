@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, FileDown, TriangleAlert } from 'lucide-react
 import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
 import './finance.css';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 // The office's finance ledger: what each location earns at its agreed price, what each cleaner is paid for the
 // scheduled hours of the visits they completed, and what is left. Views are kept in the URL, so links and Back work:
@@ -57,8 +58,10 @@ export default function FinancePage() {
   const [ledger, setLedger] = useState<FinanceLedger | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  useErrorToast(failed ? 'The ledger could not be loaded.' : '');
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
+  useErrorToast(exportFailed ? 'The PDF could not be made. Try again.' : '');
 
   useEffect(() => {
     let live = true;
@@ -151,12 +154,11 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        {exportFailed && <Text role="alert" size="sm" c="red.9">The PDF could not be made. Try again.</Text>}
         <Text size="xs" c="dimmed">Completed shifts only · income at the agreed location price · pay = scheduled hours × the profile pay rate · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
-        <Group><Text role="alert" c="red">The ledger could not be loaded.</Text><Button variant="light" onClick={() => void load()}>Retry</Button></Group>
+        <Group><Button variant="light" onClick={() => void load()}>Retry</Button></Group>
       ) : ledger && scope ? (
         <>
           <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
