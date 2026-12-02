@@ -37,6 +37,12 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 /** The Show visits filter of a work order's visits panel. */
 type VisitFilter = 'all' | 'scheduled' | 'ongoing' | 'completed' | 'cancelled' | 'noclean';
 const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'No cleaner']];
+/** The employees a main shift visit's employee picker starts with: its own or offered employee, then any extra employees. */
+const visitEmployeePicks = (v: ShiftOccurrence): string[] => {
+  const primary = v.employeeId ?? v.offeredEmployeeId ?? null;
+  const extras = v.assignmentMode === 2 ? v.overrideEmployeeIds ?? [] : [];
+  return [...new Set([...(primary ? [primary] : []), ...extras])];
+};
 const visitStatusOf = (v: ShiftOccurrence): 'scheduled' | 'ongoing' | 'completed' | 'cancelled' =>
   v.isCancelledManualVisit ? 'cancelled' : v.workStatus === 'completed' ? 'completed' : v.workStatus === 'in-progress' ? 'ongoing' : 'scheduled';
 const visitMatchesFilter = (v: ShiftOccurrence, filter: VisitFilter) =>
@@ -287,7 +293,8 @@ export default function ShiftsAdminPage() {
   const [visitDialog, setVisitDialog] = useState<{ preset: { companyId: string; branchId: string; propertyName: string } | null } | null>(null);
   const [cleanerVisit, setCleanerVisit] = useState<ShiftOccurrence | null>(null);
   const [cleanerMode, setCleanerMode] = useState<'employee' | 'type'>('type');
-  const [cleanerChoice, setCleanerChoice] = useState<string | null>(null);
+  // Employees picked for a main shift visit: the first gets the offer, the others are added as extra employees.
+  const [cleanerChoice, setCleanerChoice] = useState<string[]>([]);
   const [cleaningTypeChoice, setCleaningTypeChoice] = useState<string | null>(null), [cleaningTypeSaving, setCleaningTypeSaving] = useState(false), [cleaningTypeError, setCleaningTypeError] = useState('');
   const [cleanerSaving, setCleanerSaving] = useState(false);
   const [cleanerError, setCleanerError] = useState('');
@@ -730,9 +737,27 @@ export default function ShiftsAdminPage() {
   const saveCleaner = async () => {
     if (!occurrenceShift || !cleanerVisit?.exceptionId || cleanerSaving) return;
     setCleanerSaving(true); setCleanerError('');
-    const result = await adminBranchVisits.setEmployee(occurrenceShift.id, cleanerVisit.exceptionId, cleanerChoice, cleanerVisit.offerRevision ?? 0);
+    const [primary = null, ...extras] = cleanerChoice;
+    const currentPrimary = cleanerVisit.employeeId ?? cleanerVisit.offeredEmployeeId ?? null;
+    const currentExtras = cleanerVisit.assignmentMode === 2 ? cleanerVisit.overrideEmployeeIds ?? [] : [];
+    const sameExtras = extras.length === currentExtras.length && extras.every(id => currentExtras.includes(id));
+    // Extra employees first: an overlap there stops the save before the offer changes.
+    if (!sameExtras && (extras.length > 0 || cleanerVisit.assignmentMode != null)) {
+      try {
+        await adminShifts.setVisitAssignees(occurrenceShift.id, {
+          originalStartUtc: null, extraExceptionId: cleanerVisit.exceptionId,
+          mode: extras.length ? 2 : 0, employeeIds: extras, reason: extras.length ? 'Extra employees picked on the visit' : 'Extra employees removed from the visit',
+          rosterVersion: cleanerVisit.rosterVersion ?? '', assignmentVersion: cleanerVisit.assignmentVersion ?? null, fromThisDate: false, preview: false,
+        });
+      } catch (failure) {
+        setCleanerSaving(false); setCleanerError(errorMessage(failure, 'Could not save the employees. Reload the visits and retry.')); return;
+      }
+    }
+    if (primary !== currentPrimary) {
+      const result = await adminBranchVisits.setEmployee(occurrenceShift.id, cleanerVisit.exceptionId, primary, cleanerVisit.offerRevision ?? 0);
+      if (!result.ok) { setCleanerSaving(false); setCleanerError(result.message); await loadOccurrences(); return; }
+    }
     setCleanerSaving(false);
-    if (!result.ok) { setCleanerError(result.message); return; }
     setCleanerVisit(null);
     await loadOccurrences();
   };
@@ -970,7 +995,7 @@ export default function ShiftsAdminPage() {
                       {shownVisits.map((item) => (
                         <tr key={item.exceptionId ?? item.startUtc} className="border-t border-accent-100 align-top">
                           <td className="px-3 py-2"><span className="block font-semibold">{new Date(item.startUtc).toLocaleDateString(undefined, { timeZone: timeZoneId, day: 'numeric', month: 'short' })}</span><span className="block text-gray-600">{new Date(item.startUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })} to {new Date(item.endUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })}</span>{highlightUtc && Date.parse(item.startUtc) === Date.parse(highlightUtc) && <span className="block text-xs font-semibold text-orange-700">Overlapping visit</span>}</td>
-                          <td className="px-3 py-2"><span className="block">{(item.assigneeIds ?? []).map(employeeName).join(', ') || (item.offeredEmployeeId ? `Offer sent to ${employeeName(item.offeredEmployeeId)}` : 'Not assigned')}</span><span className="block text-xs text-gray-500">{item.visitNumber ? (item.isPartnerBooking ? 'Partner booking' : item.offeredEmployeeId ? 'Waiting for the employee to accept' : (item.assigneeIds ?? []).length ? 'Accepted' : 'No employee yet') : item.assignmentSource ?? 'Recurring'}</span>{item.isPartnerBooking && <span className="block text-xs text-gray-500">Managed under Partner requests</span>}{item.visitNumber && item.offeredEmployeeId && Date.parse(item.endUtc) < Date.now() && <span data-testid="past-offer-note" className="block text-xs text-orange-700">This visit has already ended. The employee can still accept the offer. To change the employee, delete this visit and add it again.</span>}</td>
+                          <td className="px-3 py-2"><span className="block">{[...(item.assigneeIds ?? []).map(employeeName), ...(item.offeredEmployeeId ? [`Offer sent to ${employeeName(item.offeredEmployeeId)}`] : [])].join(', ') || 'Not assigned'}</span><span className="block text-xs text-gray-500">{item.visitNumber ? (item.isPartnerBooking ? 'Partner booking' : item.offeredEmployeeId ? 'Waiting for the employee to accept' : (item.assigneeIds ?? []).length ? 'Accepted' : 'No employee yet') : item.assignmentSource ?? 'Recurring'}</span>{item.isPartnerBooking && <span className="block text-xs text-gray-500">Managed under Partner requests</span>}{item.visitNumber && item.offeredEmployeeId && Date.parse(item.endUtc) < Date.now() && <span data-testid="past-offer-note" className="block text-xs text-orange-700">This visit has already ended. The employee can still accept the offer. To change the employee, delete this visit and add it again.</span>}</td>
                           <td className="px-3 py-2 text-sm text-gray-600">{item.visitCleaningType ?? 'Normal'}</td>
                           <td className="px-3 py-2">
                             <Menu shadow="md" width={230} position="bottom-end" withinPortal>
@@ -978,7 +1003,7 @@ export default function ShiftsAdminPage() {
                                 <ActionIcon variant="light" size="md" aria-label={`Actions for visit ${item.visitNumber ?? ''}`}><MoreHorizontal size={16} /></ActionIcon>
                               </Menu.Target>
                               <Menu.Dropdown>
-                                <Menu.Item disabled={item.canAssign === false || visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'cancelled' || item.isPartnerBooking} onClick={() => { if (drawerShift.isBranchMain) { setCleanerMode('employee'); setCleanerVisit(item); setCleanerChoice(item.assigneeIds?.[0] ?? item.offeredEmployeeId ?? null); setCleanerError(''); setCleaningTypeChoice(null); setCleaningTypeError(''); } else setAssigningVisit(item); }}>Assign employees</Menu.Item>
+                                <Menu.Item disabled={item.canAssign === false || visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'cancelled' || item.isPartnerBooking} onClick={() => { if (drawerShift.isBranchMain) { setCleanerMode('employee'); setCleanerVisit(item); setCleanerChoice(visitEmployeePicks(item)); setCleanerError(''); setCleaningTypeChoice(null); setCleaningTypeError(''); } else setAssigningVisit(item); }}>Assign employees</Menu.Item>
                                 <Menu.Item disabled={visitStatusOf(item) !== 'scheduled'} onClick={() => openOccurrenceEditor(item, '1', drawerShift)}>Change time</Menu.Item>
                                 <Menu.Item onClick={() => { setCleanerMode('type'); setCleanerVisit(item); setCleaningTypeChoice(null); setCleaningTypeError(''); }}>Change cleaning type</Menu.Item>
                                 {drawerShift.pricingMode !== 0 && (drawerShift.pricingMode === 1 || drawerShift.schedule.type === 4 || drawerShift.schedule.type === 6) && <Menu.Item onClick={() => { setPricingShift(drawerShift); setPricingOccurrence(item); }}>Visit price</Menu.Item>}
@@ -1081,8 +1106,8 @@ export default function ShiftsAdminPage() {
         <Stack>
           <Text size="sm">{cleanerVisit && visitLabel(cleanerVisit, timeZoneId)}</Text>
           {cleanerMode === 'employee' && !cleanerVisit?.isPartnerBooking && <>
-          <Select label="Employee" placeholder="Unassigned" clearable searchable value={cleanerChoice} onChange={setCleanerChoice}
-            description="The employee gets an offer and holds the visit once accepted. An employee who already holds it is released."
+          <MultiSelect label="Employee" placeholder={cleanerChoice.length ? undefined : 'Unassigned'} clearable searchable value={cleanerChoice} onChange={setCleanerChoice}
+            description="Pick one or more employees. The first gets an offer and holds the visit once accepted; the others are added to the visit straight away. An employee who already holds it is released."
             data={employees.filter(e => e.isActive && e.role !== 'partner').map(e => ({ value: e.id, label: employeeLabel(e, employees) }))} />
           {cleanerError && <Text role="alert" c="red">{cleanerError}</Text>}
           <Group justify="flex-end"><Button variant="default" disabled={cleanerSaving} onClick={() => setCleanerVisit(null)}>Cancel</Button><Button loading={cleanerSaving} onClick={saveCleaner}>Save employee</Button></Group>

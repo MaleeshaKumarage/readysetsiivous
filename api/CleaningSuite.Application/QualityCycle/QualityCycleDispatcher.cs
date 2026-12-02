@@ -82,10 +82,12 @@ public class QualityCycleDispatcher : IQualityCycleDispatcher
             var change = overrides.FirstOrDefault(x => x.Id == ShiftOccurrenceAssignment.Identity(shift.Id, original,
                 occurrence.Status == ShiftOccurrenceExceptionStatus.Extra ? occurrence.ExceptionId : null));
             var regular = recurring.Where(a => a.CoversVisit(occurrence.StartUtc, occurrence.EndUtc, shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : null)).Select(a => a.EmployeeId);
+            // Same rule as ShiftVisitRoster: an extra visit's own employee stays under an "add extra employees" override.
+            var baseline = occurrence.Status == ShiftOccurrenceExceptionStatus.Extra && occurrence.EmployeeId.HasValue ? new[] { occurrence.EmployeeId.Value } : regular;
             var employeeIds = (change is not null ? change.Mode switch {
                 OccurrenceAssignmentMode.Replace => change.EmployeeIds,
-                OccurrenceAssignmentMode.Add => regular.Concat(change.EmployeeIds),
-                _ => regular
+                OccurrenceAssignmentMode.Add => baseline.Concat(change.EmployeeIds),
+                _ => baseline
             } : occurrence.EmployeeId.HasValue ? new[] { occurrence.EmployeeId.Value } : regular).Distinct();
             foreach (var employeeId in employeeIds)
             {

@@ -105,7 +105,7 @@ public sealed class SetVisitAssigneesHandler(IShiftRepository shifts, IEmployeeR
             change = visit.Assignment ?? ShiftOccurrenceAssignment.Create(shift.Id, visit.OriginalStartUtc,
                 visit.ExtraExceptionId, request.Mode, selected, request.Reason);
             change.Update(request.Mode, selected, request.Reason);
-            var regular = history.Where(x => x.CoversVisit(visit.Occurrence.StartUtc, visit.Occurrence.EndUtc, shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : null)).Select(x => x.EmployeeId);
+            var regular = ShiftVisitRoster.BaselineOf(visit.Occurrence, history.Where(x => x.CoversVisit(visit.Occurrence.StartUtc, visit.Occurrence.EndUtc, shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : null)).Select(x => x.EmployeeId));
             var ids = request.Mode switch { OccurrenceAssignmentMode.Replace => selected,
                 OccurrenceAssignmentMode.Add => regular.Concat(selected).Distinct().Order().ToArray(),
                 _ => regular.Distinct().Order().ToArray() };

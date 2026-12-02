@@ -32,13 +32,15 @@ public static class ShiftVisitRoster
                 DateTime? original = extra.HasValue ? null : visit.OriginalStartUtc ?? visit.StartUtc;
                 changes.TryGetValue(ShiftOccurrenceAssignment.Identity(shiftId, original, extra), out var change);
                 var regular = periods.Where(x => x.CoversVisit(visit.StartUtc, visit.EndUtc, legacyStartUtc)).Select(x => x.EmployeeId);
+                // An extra visit's own employee (a main shift visit's accepted employee) stands in for the recurring roster.
+                var baseline = BaselineOf(visit, regular);
                 IEnumerable<Guid> selected; string source;
                 if (change is not null)
                 {
                     selected = change.Mode switch {
                         OccurrenceAssignmentMode.Replace => change.EmployeeIds,
-                        OccurrenceAssignmentMode.Add => regular.Concat(change.EmployeeIds),
-                        _ => regular
+                        OccurrenceAssignmentMode.Add => baseline.Concat(change.EmployeeIds),
+                        _ => baseline
                     };
                     source = change.Mode switch { OccurrenceAssignmentMode.Replace => "Replacement", OccurrenceAssignmentMode.Add => "Extra employees", _ => "Recurring" };
                 }
@@ -54,4 +56,11 @@ public static class ShiftVisitRoster
                         ScheduleReason = scheduleChanges.FirstOrDefault(x => x.Id == visit.ExceptionId)?.Reason, ShiftId = shiftId };
             }).ToList();
     }
+
+    /// <summary>
+    /// What "add extra employees" and "restore" build on: an extra visit's own employee (a main shift visit's
+    /// accepted employee) if set, else the recurring roster. A changed scheduled visit keeps the recurring roster.
+    /// </summary>
+    public static IEnumerable<Guid> BaselineOf(ResolvedShiftOccurrence visit, IEnumerable<Guid> regular) =>
+        visit.Status == ShiftOccurrenceExceptionStatus.Extra && visit.EmployeeId.HasValue ? new[] { visit.EmployeeId.Value } : regular;
 }
