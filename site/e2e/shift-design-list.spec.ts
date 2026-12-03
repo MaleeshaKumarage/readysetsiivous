@@ -28,10 +28,11 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
 
   const table = page.getByRole('region', { name: 'Work orders table' }).getByRole('table');
   const headerRow = table.getByRole('row').first();
-  await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', '', 'Visits', 'Actions']);
+  await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
 
   const progress = page.getByRole('img', { name: '2 of 4 visits completed, 1 ongoing, 1 scheduled, 1 cancelled' });
   await expect(progress).toBeVisible();
+  await expect(progress).toContainText('2/4');
   await progress.hover();
   await expect(page.getByText('2 of 4 completed')).toBeVisible();
 
