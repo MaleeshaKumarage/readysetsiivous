@@ -109,3 +109,47 @@ test('Escape closes the drawer and returns focus to the bell', async ({ page }) 
   await expect(page.getByRole('dialog', { name: 'Notifications', exact: true })).toHaveCount(0);
   await expect(bell).toBeFocused();
 });
+
+// Employees have their own saved notifications: shift changes and offers appear in the bell on My Shifts.
+const employeeItems = [
+  { id: 'e1', kind: 'ShiftAssigned', title: 'Assigned to a shift', body: 'You have been given a shift. Open My shifts for details. Riverside clean, 20 Nov 10:00.', link: '/me/shifts/', createdUtc: '2026-11-12T09:00:00Z', read: false },
+  { id: 'e2', kind: 'VisitOffer', title: 'Visit offer', body: 'A visit is offered to you. Open your account to accept or decline it.', link: '/account/', createdUtc: '2026-11-11T09:00:00Z', read: true },
+];
+
+async function setupEmployee(page: Page) {
+  await setupAdminMocks(page);
+  await page.addInitScript(() => { (window as any).__MOCK_ROLES__ = ['employee']; });
+  await page.route(/\/api\/v1\/me$/, route => route.fulfill({
+    headers,
+    json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['employee'] })], employee: { id: 'employee-a', firstName: 'Test', lastName: 'Staff', role: 'employee', isActive: true } },
+  }));
+  await page.route(/\/api\/v1\/me\/shifts\/calendar(\?.*)?$/, route => route.fulfill({ headers, json: { occurrences: [], timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-11-01', toLocalDate: '2026-11-22' } }));
+  await page.route(/\/api\/v1\/me\/shifts(\?.*)?$/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/me\/work-preferences$/, route => route.fulfill({ headers, json: { autoAcceptWork: false } }));
+  const state = await mockInbox(page);
+  state.items = [...employeeItems];
+  return state;
+}
+
+test('an employee sees their own unread and read notifications from the bell on My Shifts', async ({ page }) => {
+  await setupEmployee(page);
+  await page.goto('/me/shifts/');
+
+  await expect(page.getByRole('alert').filter({ hasText: 'New notification' })).toContainText('Assigned to a shift');
+  await page.getByRole('button', { name: 'Notifications, 1 unread', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Notifications', exact: true });
+  await expect(drawer.getByRole('list', { name: 'Unread (1)' }).getByRole('link', { name: /Assigned to a shift/ })).toHaveAttribute('href', '/me/shifts/');
+  await expect(drawer.getByRole('list', { name: 'Read (1)' }).getByRole('link', { name: /Visit offer/ })).toHaveAttribute('href', '/account/');
+  await expect(drawer.getByText('Riverside clean, 20 Nov 10:00.')).toBeVisible();
+});
+
+test('an employee opening a notification marks it read', async ({ page }) => {
+  const state = await setupEmployee(page);
+  await page.goto('/me/shifts/');
+
+  await page.getByRole('button', { name: 'Notifications, 1 unread', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Notifications', exact: true }).getByRole('link', { name: /Assigned to a shift/ }).click();
+  await expect.poll(() => state.read.has('e1')).toBe(true);
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
+});
