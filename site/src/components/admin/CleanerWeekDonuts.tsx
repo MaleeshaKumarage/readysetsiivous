@@ -64,7 +64,8 @@ export function CleanerWeekDonuts() {
   const [week, setWeek] = useState<Week | null>(null);
   const [requested, setRequested] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  useErrorToast(failed ? 'Weekly hours could not be loaded. Refresh to try again.' : '');
+  const [attempt, setAttempt] = useState(0);
+  useErrorToast(failed ? 'Weekly hours could not be loaded.' : '');
 
   useEffect(() => {
     let current = true;
@@ -79,9 +80,9 @@ export function CleanerWeekDonuts() {
       })
       .catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [requested]);
+  }, [requested, attempt]);
 
-  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Weekly hours are not available right now.</Text></Paper>;
+  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Weekly hours are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry weekly hours</Button></Group></Paper>;
   if (!week) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading weekly hours…</Text></Paper>;
 
   return <Paper withBorder p="md" radius="md" className="office-card">
