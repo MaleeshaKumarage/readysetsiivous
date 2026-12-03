@@ -143,7 +143,11 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await page.setViewportSize({ width: 375, height: 1000 });
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], employee: { role: 'admin', isActive: true } } }));
-  await page.route('**/api/v1/admin/**', route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: new URL(route.request().url()).pathname.endsWith('/issuer') ? null : [] }));
+  // The company list is paged; answering it with a bare array would raise an error toast over the invoice form.
+  await page.route('**/api/v1/admin/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/issuer') ? null : path.endsWith('/companies') ? { items: [], total: 0 } : [] });
+  });
   await page.goto('/admin/invoices/');
   await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
