@@ -92,3 +92,5 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 .admin-sidebar .mantine-NavLink-root[data-active] .mantine-NavLink-label { color: var(--brand-navy); font-weight: 700; }
 .admin-sidebar .mantine-NavLink-root:hover { background: var(--brand-cream); }
 .admin-sidebar .mantine-NavLink-root:focus-visible, .admin-header button:focus-visible { outline: 3px solid var(--brand-gold-text); outline-offset: 2px; }
+/* The phone menu button is a 44px touch target; the three lines stay centred. */
+.admin-header .admin-burger { width: 44px; height: 44px; }

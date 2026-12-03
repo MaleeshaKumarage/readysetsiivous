@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
 const language = {
-  full: 'Install App', name: 'Install ReadySetSiivous app on your device', tooltip: 'Install ReadySetSiivous as App',
+  full: 'Install App', name: 'Install App: ReadySetSiivous on this device', tooltip: 'Install ReadySetSiivous as App',
   close: 'Close iOS installation instructions', title: 'Install Admin App on iOS',
   introduction: 'To install ReadySetSiivous Admin on your iPhone or iPad:',
   steps: ["1. Tap the Share button in Safari's navigation bar.", '2. Scroll down and tap Add to Home Screen.', '3. Tap Add in the top right corner.'],

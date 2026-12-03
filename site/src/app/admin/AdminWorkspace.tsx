@@ -163,7 +163,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Group justify="center" h="100vh" p="md">
           <Paper p="xl" radius="md" w="100%" maw={380} withBorder>
             <Stack align="center">
-              <LayoutDashboard size={40} />
+              <Image src="/brand/readyset-logomark.png" alt="ReadySetSiivous" width={56} height={56} />
               <Text fw={600} size="lg">Admin</Text>
               <Text c="dimmed" size="sm" ta="center">
                 Sign in with your ReadySetSiivous admin account.
@@ -209,7 +209,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <AppShell.Header className="admin-header">
           <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
             <Group gap="xs" wrap="nowrap" className="admin-context" style={{ minWidth: 0, flexShrink: 1 }}>
-              <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" aria-expanded={opened} aria-controls="admin-navigation" />
+              <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" className="admin-burger" aria-label="Toggle navigation" aria-expanded={opened} aria-controls="admin-navigation" />
               <div style={{ minWidth: 0 }}><Text size="xs" c="dimmed" className="admin-eyebrow" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tenant administration</Text><Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{NAV_GROUPS.flatMap(group => group.items).filter(item => item.href ? pathname.startsWith(base + item.href) : pathname === '/admin' || pathname === '/admin/').sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Workspace'}</Text></div>
             </Group>
             <Group gap={4} wrap="wrap" justify="flex-end" className="admin-actions" style={{ minWidth: 0 }}>

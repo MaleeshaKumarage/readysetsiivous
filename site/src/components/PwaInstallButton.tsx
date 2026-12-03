@@ -163,12 +163,9 @@ export function PwaInstallButton({
       ? 'Installera ReadySetSiivous som app'
       : 'Install ReadySetSiivous as App';
 
-  const ariaLabel =
-    lang === 'fi'
-      ? 'Asenna ReadySetSiivous-sovellus laitteellesi'
-      : lang === 'sv'
-      ? 'Installera ReadySetSiivous-appen på din enhet'
-      : 'Install ReadySetSiivous app on your device';
+  // The spoken name starts with the visible label, so voice-control users can say what they see (WCAG 2.5.3).
+  const ariaLabel = `${compact ? copy.install : copy.installApp}: ${
+    lang === 'fi' ? 'ReadySetSiivous tälle laitteelle' : lang === 'sv' ? 'ReadySetSiivous på den här enheten' : 'ReadySetSiivous on this device'}`;
 
   return (
     <>
