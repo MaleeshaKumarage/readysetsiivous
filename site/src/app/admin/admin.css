@@ -92,3 +92,18 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 .admin-sidebar .mantine-NavLink-root[data-active] .mantine-NavLink-label { color: var(--brand-navy); font-weight: 700; }
 .admin-sidebar .mantine-NavLink-root:hover { background: var(--brand-cream); }
 .admin-sidebar .mantine-NavLink-root:focus-visible, .admin-header button:focus-visible { outline: 3px solid var(--brand-gold-text); outline-offset: 2px; }
+
+/* Phone: a table marked .admin-card-table restacks each row as a card. Every cell names its column through data-label,
+   so the page never scrolls sideways and the row's actions stay on screen. The same elements serve both layouts.
+   The label is visual only (empty alt text), so a cell's spoken name is still just its value. */
+@media (max-width: 47.99em) {
+  .admin-card-table { --table-min-width: 0 !important; }
+  .admin-card-table .mantine-Table-table { min-width: 0 !important; }
+  .admin-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .admin-card-table tbody tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--brand-border); }
+  html[data-admin-theme='light'] .admin-card-table tbody td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+  .admin-card-table tbody td[data-label]::before { content: attr(data-label); content: attr(data-label) / ""; flex: none; font-size: 12px; font-weight: 600; color: var(--mantine-color-dimmed); text-align: left; }
+  html[data-admin-theme='light'] .admin-card-table tbody td.admin-card-title { display: block; padding-bottom: 8px; font-size: 16px; text-align: left; }
+  html[data-admin-theme='light'] .admin-card-table tbody td.admin-card-actions { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px; text-align: left; }
+  html[data-admin-theme='light'] .admin-card-table tbody td[colspan] { display: block; text-align: left; }
+}
