@@ -4,7 +4,7 @@ import { buildScaleData, installScaleRoutes } from './admin-scale-data';
 
 // Office portal shell: branded sign-in, a 44px phone menu button, navy active tabs, an install button whose spoken name
 // starts with its visible text, and a top-level Inventory heading.
-// Runs on chromium-desktop and mobile-touch.
+// Runs on chromium-desktop and every phone project.
 
 test('the sign-in card shows the brand logo', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: false });
@@ -24,14 +24,14 @@ test('the shell uses brand tabs, a full-size menu button and a named install but
   expect(await active.evaluate(el => getComputedStyle(el).borderBottomColor)).toBe('rgb(20, 33, 77)');
   expect(await active.evaluate(el => getComputedStyle(el).color)).toBe('rgb(20, 33, 77)');
 
-  if (testInfo.project.name === 'mobile-touch') {
+  if (testInfo.project.name !== 'chromium-desktop') {
     const burger = page.getByRole('button', { name: 'Toggle navigation' });
     const box = (await burger.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     await burger.click();
   }
-  const sidebar = testInfo.project.name === 'mobile-touch'
+  const sidebar = testInfo.project.name !== 'chromium-desktop'
     ? page.getByRole('dialog', { name: 'Administration' })
     : page.getByRole('navigation', { name: 'Administration' });
   await expect(sidebar.getByRole('link', { name: 'Companies' })).toBeVisible();
