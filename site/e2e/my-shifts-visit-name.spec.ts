@@ -55,3 +55,18 @@ test('a visit on an ordinary shift shows no visit name', async ({ page }) => {
   await expect(card.getByRole('heading', { name: 'Morning clean', exact: true })).toBeVisible();
   await expect(card.getByTestId('visit-name')).toHaveCount(0);
 });
+
+// A deep clean takes more work, so the employee sees it on the visit before starting.
+test('a deep cleaning visit is marked as deep, and a normal one is not', async ({ page }) => {
+  await setupEmployee(page, [{ ...adminVisit, cleaningType: 'Deep' }, { ...partnerRange, cleaningType: 'Normal' }]);
+  await page.goto('/me/shifts/');
+  await page.getByRole('tab', { name: 'Future', exact: true }).click();
+  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 shift/ }).click();
+  const deep = page.getByRole('group', { name: new RegExp(`${adminVisit.startUtc}`) });
+  await expect(deep.getByTestId('cleaning-type')).toHaveText('Deep cleaning');
+
+  await page.getByRole('button', { name: /21\/11\/2026 Saturday.*1 shift/ }).click();
+  const normal = page.getByRole('group', { name: new RegExp(`${partnerRange.startUtc}`) });
+  await expect(normal.getByTestId('visit-name')).toBeVisible();
+  await expect(normal.getByTestId('cleaning-type')).toHaveCount(0);
+});
