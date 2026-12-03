@@ -177,6 +177,8 @@ async function setupPopulatedWorkspace(page: Page) {
     agreements: [{ id: 'signed', title: 'Signed history', code: 'signed', status: 'Completed', isActive: true, signerCount: 1, signedCount: 1 }],
     'agreements/legacy-repairs': { agreements: [], companies: [] },
     shifts: [],
+    // The Work orders page reads the paged list; an unanswered read would raise an error toast over the phone menu.
+    'shifts/page': { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } },
     'quality-cycle/templates': [{ id: 'template-a', title: 'Activities checklist', companyId: 'company', branchId: 'branch', isActive: true, items: ['Corridor', 'Gym'] }],
     'invoices/issuer': issuer,
     // The Services page reads the key request fee; an unanswered read would raise an error toast over the phone menu.
