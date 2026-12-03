@@ -71,6 +71,20 @@ public class Branch : BaseDocument
     public decimal? CurrentVatRatePercent => CurrentPrice?.VatRatePercent;
     public int? CurrentEstimatedDurationMinutes => CurrentPrice?.DurationMinutes;
 
+    /// <summary>
+    /// The price of one partner cleaning, excl. VAT: the visit price, or the hourly rate times the estimated hours.
+    /// Null for a monthly fee, which covers the scheduled visits and has no price for an extra cleaning.
+    /// </summary>
+    public static decimal? CleaningPriceNet(BranchPriceVersion? price) => price switch
+    {
+        null => null,
+        { Mode: "Hourly" } => decimal.Round(price.PriceNet * price.DurationMinutes / 60m, 2, MidpointRounding.AwayFromZero),
+        { Mode: "Monthly" } => null,
+        _ => price.PriceNet,
+    };
+    public decimal? CurrentCleaningPriceNet => CleaningPriceNet(CurrentPrice);
+    public string? CurrentPricingMode => CurrentPrice?.Mode;
+
     public bool HasPendingQuote => QuoteRequestedUtc.HasValue && !PricingReady;
     public bool PricingReady => CurrentPrice is { PriceNet: > 0, VatRatePercent: >= 0 and <= 100, DurationMinutes: > 0 and <= 1440 };
 

@@ -549,6 +549,9 @@ export interface Branch {
   quoteRejectionReason?: string | null;
   // Dated price history; the current price is the version in force today.
   priceVersions?: { effectiveFrom: string; mode: string; priceNet: number; vatRatePercent: number; durationMinutes: number }[] | null;
+  // What one partner cleaning costs: the visit price, or the hourly rate for the estimated hours. Null for a monthly fee.
+  cleaningPriceNet?: number | null;
+  pricingMode?: 'PerOccurrence' | 'Hourly' | 'Monthly' | null;
   id: string;
   companyId: string;
   name: string;
