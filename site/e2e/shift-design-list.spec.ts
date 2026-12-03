@@ -12,15 +12,22 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   await setupAdminMocks(page);
   const now = new Date();
   const day = (d: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), d)).toISOString().slice(0, 10);
-  await page.route(/\/api\/v1\/admin\/shifts\/design-list\/occurrences/, route => route.fulfill({ headers, json: [
+  const ranges: number[] = [];
+  await page.route(/\/api\/v1\/admin\/shifts\/design-list\/occurrences/, route => {
+    // Like the API, refuse a range longer than one year.
+    const url = new URL(route.request().url()), days = (Date.parse(url.searchParams.get('to')!) - Date.parse(url.searchParams.get('from')!)) / 86_400_000;
+    ranges.push(days);
+    if (days > 366) return route.fulfill({ status: 400, headers, json: { detail: 'Choose a date range of up to one year.' } });
+    return route.fulfill({ headers, json: [
     { startUtc: `${day(3)}T08:00:00Z`, endUtc: `${day(3)}T10:00:00Z`, status: 1, visitNumber: 1, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'completed', isCancelledManualVisit: false },
     { startUtc: `${day(4)}T08:00:00Z`, endUtc: `${day(4)}T10:00:00Z`, status: 1, visitNumber: 2, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'completed', isCancelledManualVisit: false },
     { startUtc: `${day(5)}T08:00:00Z`, endUtc: `${day(5)}T10:00:00Z`, status: 1, visitNumber: 3, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'in-progress', isCancelledManualVisit: false },
     { startUtc: `${day(6)}T08:00:00Z`, endUtc: `${day(6)}T10:00:00Z`, status: 1, visitNumber: 4, visitCleaningType: 'Normal', assigneeIds: [], workStatus: 'scheduled', isCancelledManualVisit: false },
     { startUtc: `${day(7)}T08:00:00Z`, endUtc: `${day(7)}T10:00:00Z`, status: 4, visitNumber: 5, visitCleaningType: 'Normal', assigneeIds: [], workStatus: null, isCancelledManualVisit: true },
-  ] }));
+  ] });
+  });
   await page.route(/\/api\/v1\/admin\/shifts\/page/, route => route.fulfill({ headers, json: { items: [
-    { id: 'design-list', companyId: COMPANY, branchId: BRANCH, name: 'Cleaning - Lakeside 4, 00100 Helsinki', isActive: true, schedule: { type: 0, dailyStart: '08:00', dailyEnd: '10:00', validFrom: day(1) }, isBranchMain: true, qualityCycleTemplateId: null },
+    { id: 'design-list', companyId: COMPANY, branchId: BRANCH, name: 'Cleaning - Lakeside 4, 00100 Helsinki', isActive: true, validFrom: day(1), schedule: { type: 0, dailyStart: '08:00', dailyEnd: '10:00', validFrom: day(1) }, isBranchMain: true, qualityCycleTemplateId: null },
   ], total: 1, counts: { active: 1, completed: 0, inactive: 0 } } }));
   await page.route(/\/api\/v1\/admin\/shifts\/assignee-names/, route => route.fulfill({ headers, json: { 'design-list': [] } }));
   await page.route(/\/api\/v1\/admin\/shifts\/assignment-counts/, route => route.fulfill({ headers, json: { 'design-list': 0 } }));
@@ -30,8 +37,11 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   const headerRow = table.getByRole('row').first();
   await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', '', 'Visits', 'Actions']);
 
-  const progress = page.getByRole('img', { name: '2 of 4 visits completed, 1 ongoing, 1 scheduled, 1 cancelled' });
+  // The work order has no end date, so the ring counts the year from its start (B21: an unlimited range was refused).
+  const window = `${day(1)} and ${new Date(Date.parse(day(1)) + 364 * 86_400_000).toISOString().slice(0, 10)}`;
+  const progress = page.getByRole('img', { name: `2 of 4 visits completed between ${window}, 1 ongoing, 1 scheduled, 1 cancelled` });
   await expect(progress).toBeVisible();
+  expect(Math.max(...ranges)).toBeLessThanOrEqual(366);
   await progress.hover();
   await expect(page.getByText('2 of 4 completed')).toBeVisible();
 

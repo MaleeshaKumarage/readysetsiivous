@@ -57,29 +57,30 @@ Severity:
 | B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Fixed here: completion is refused before the request day, and the button is disabled with the day it opens |
 | B18 | Low | Invoicing | A monthly-priced property's main work order adds a stray "€800.00 × 0/0 completed visits" line at €0. | Fixed here |
 | B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. | Fixed here |
-| B2 | Low | Companies | Hydration warning: a `<div>` inside a `<p>`. | Retest |
+| B21 | Medium | Work orders | Found while retesting. The visit-progress ring asked for every visit from 2000 to 2100 for a work order with no end date. The API allows at most one year per request, so the ring never loaded for open-ended or multi-year work orders. | Fixed here: such work orders count the year around today, and the ring shows those dates |
+| B2 | Low | Companies | Hydration warning: a `<div>` inside a `<p>`. | Not reproduced on main: no hydration warning on Companies or any other office page |
 | B9 | Low | Dev setup | `api/deploy/keycloak-realm.json` has no `partner` role, so partner logins on a fresh dev realm fail. | Fixed here |
 
 ## UX issues
 
 | ID | Area | Finding | Status on main |
 |----|------|---------|----------------|
-| U1 | Companies | When partner access is on, a quality cycle template is required, but nothing hints at that. | Retest |
+| U1 | Companies | When partner access is on, a quality cycle template is required, but nothing hints at that. | Fixed on main: the template is only required once Quality cycle is ticked, and that field is marked required |
 | U2 | Branches, partner | Prices show no unit (/hour, /month, /visit). | Retest |
-| U3 | Companies | Deactivate is a filled red button next to Open and Edit. | Retest |
-| U4 | Navigation | At 950 px height the sidebar's People section is hidden behind the sticky footer. | Retest |
-| U5 | Agreements | The PDF field is required but has no asterisk. | Retest |
-| U6 | Agreements | Signer name and email inputs have placeholders only, no labels. | Retest |
-| U7 | Signing | The `/fi/sign` page is in English. | Retest |
+| U3 | Companies | Deactivate is a filled red button next to Open and Edit. | Fixed on main: Deactivate is a light button |
+| U4 | Navigation | At 950 px height the sidebar's People section is hidden behind the sticky footer. | Fixed on main: People is visible at 950 px, and the sidebar scrolls above the footer |
+| U5 | Agreements | The PDF field is required but has no asterisk. | Fixed here |
+| U6 | Agreements | Signer name and email inputs have placeholders only, no labels. | Fixed here |
+| U7 | Signing | The `/fi/sign` page is in English. | Fixed here: Finnish and Swedish, including the signature pad |
 | U8 | Employees | The invite error shows an empty "()" and Keycloak jargon, with no next step. | Retest |
-| U9 | Work orders | "Add shift" stays disabled with no message when scheduling settings fail to load. | Retest |
+| U9 | Work orders | "Add shift" stays disabled with no message when scheduling settings fail to load. | Fixed on main: the page says the scheduling time zone could not be loaded |
 | U10 | Invoices | An error leaks the type name "tenantprofile" and says refreshing will help, which it won't. | Retest |
 | U11 | Work orders | After creating an on-call work order, a second "Change visit" modal opens on top. It requires a reason and has no cleaning type. | Retest |
-| U12 | Work orders | The list never shows the branch name, only the generated address name. | Retest |
+| U12 | Work orders | The list never shows the branch name, only the generated address name. | Fixed here: rows name the property, and search finds it by name |
 | U13 | Work orders | On-call requires a start date. | Retest |
 | U14 | Work orders | The Today figures do not refresh after a change. | Retest |
-| U15 | Work orders | An on-call row shows "0 assigned" even when its visits are assigned. | Retest |
-| U16 | Work orders | Generated names such as "…\|200m2\|6H\|0V" are cryptic, and two work orders can have the same name. | Retest |
+| U15 | Work orders | An on-call row shows "0 assigned" even when its visits are assigned. | Fixed on main: the list no longer shows an assigned count |
+| U16 | Work orders | Generated names such as "…\|200m2\|6H\|0V" are cryptic, and two work orders can have the same name. | Fixed on main: rows show the address and schedule chips instead of the generated name |
 | U17 | Visits | Cancel opens a form titled "Change visit" with time and employee fields. | Fixed here |
 | U18 | Visits | Restore discards the change at once, with no confirmation. | Retest |
 | U19 | Visits | A cancelled visit still shows an Assign button. | Retest |

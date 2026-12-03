@@ -26,6 +26,7 @@ import { employeeLabel } from '@/lib/employeeLabel';
 import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
 import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { visitProgressWindow, type VisitProgressWindow } from '@/lib/visitProgressWindow';
 
 // The price version in force today (or the earliest when all start later): the default billing price for a new shift.
 const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
@@ -328,20 +329,21 @@ export default function ShiftsAdminPage() {
     .then(counts => { setAssignmentCounts(counts); setCountError(''); })
     .catch(() => { setAssignmentCounts(null); });
   // Visit progress for the list: one occurrence request per visible work order, for the current month.
-  type VisitProgress = { total: number; completed: number; ongoing: number; scheduled: number; cancelled: number };
+  type VisitProgress = { total: number; completed: number; ongoing: number; scheduled: number; cancelled: number; window: VisitProgressWindow };
   const [progressById, setProgressById] = useState<Record<string, VisitProgress>>({});
   const progressSeq = useRef(0);
   const loadProgress = (items: Shift[]) => {
     const seq = ++progressSeq.current;
-    // The ring counts every visit of the work order, from its start date to its end date (open-ended when there is none).
-    void Promise.all(items.map(s => adminShifts.occurrences(s.id, `${(s.validFrom ?? '2000-01-01').slice(0, 10)}T00:00:00Z`, `${(s.validUntil ?? '2100-12-31').slice(0, 10)}T23:59:59Z`).then(list => {
+    // The ring counts every visit of a work order up to a year long; a longer or open-ended one over the year around today.
+    const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    void Promise.all(items.map(s => { const window = visitProgressWindow(s.validFrom, s.validUntil, today); return adminShifts.occurrences(s.id, `${window.from}T00:00:00Z`, `${window.to}T23:59:59Z`).then(list => {
       const visits = list ?? [];
       const live = visits.filter(v => !v.isCancelledManualVisit);
       const cancelled = visits.length - live.length;
       const completed = live.filter(v => v.workStatus === 'completed').length;
       const ongoing = live.filter(v => v.workStatus === 'in-progress').length;
-      return [s.id, { total: live.length, completed, ongoing, scheduled: live.length - completed - ongoing, cancelled }] as const;
-    }).catch(() => [s.id, null] as const))).then(pairs => {
+      return [s.id, { total: live.length, completed, ongoing, scheduled: live.length - completed - ongoing, cancelled, window }] as const;
+    }).catch(() => [s.id, null] as const); })).then(pairs => {
       if (seq !== progressSeq.current) return;
       setProgressById(Object.fromEntries(pairs.filter((p): p is readonly [string, VisitProgress] => p[1] !== null)));
     });
@@ -819,7 +821,7 @@ export default function ShiftsAdminPage() {
     const q = propertySearch.trim().toLowerCase();
     if (!q) return true;
     const branch = propertyById[s.branchId];
-    return [s.name, branch?.street, branch?.city].some(v => (v ?? '').toLowerCase().includes(q));
+    return [s.name, branch?.name, branch?.street, branch?.city].some(v => (v ?? '').toLowerCase().includes(q));
   });
   const shownVisits = occurrences.filter(v => visitMatchesFilter(v, expandedFilter));
   return (
@@ -873,6 +875,8 @@ export default function ShiftsAdminPage() {
                           <Stack gap={4}>
                             <strong className="text-accent-950">{address || s.name}</strong>
                             {address && <span className="sr-only">{s.name}</span>}
+                            {/* Several properties can share an address (offices in one building), so the property name tells them apart. */}
+                            {address && branch?.name && branch.name.trim() !== address && <Text size="sm" fw={600} data-testid="work-order-property-name">{branch.name}</Text>}
                             {size && <Text size="sm" c="dimmed">{size}</Text>}
                             {company && <Text size="sm" c="dimmed">{company}</Text>}
                             <Group gap={6}>
@@ -905,7 +909,8 @@ export default function ShiftsAdminPage() {
                         if (!pr) return <Text size="sm" c="dimmed">—</Text>;
                         const doneDeg = pr.total ? Math.round(pr.completed / pr.total * 360) : 0;
                         const ongoingDeg = pr.total ? Math.round((pr.completed + pr.ongoing) / pr.total * 360) : 0;
-                        const label = `${pr.completed} of ${pr.total} visits completed, ${pr.ongoing} ongoing, ${pr.scheduled} scheduled${pr.cancelled ? `, ${pr.cancelled} cancelled` : ''}`;
+                        const between = pr.window.partial ? ` between ${pr.window.from} and ${pr.window.to}` : '';
+                        const label = `${pr.completed} of ${pr.total} visits completed${between}, ${pr.ongoing} ongoing, ${pr.scheduled} scheduled${pr.cancelled ? `, ${pr.cancelled} cancelled` : ''}`;
                         return (
                           <Group gap="xs" wrap="nowrap" className="group relative" tabIndex={0} role="img" aria-label={label}>
                             <div style={{ width: 44, height: 44, borderRadius: 999, background: pr.total ? `conic-gradient(var(--brand-navy) 0 ${doneDeg}deg, #c9a340 ${doneDeg}deg ${ongoingDeg}deg, #c6cee3 ${ongoingDeg}deg 360deg)` : '#e4e8f2', position: 'relative', flex: '0 0 44px' }}>
@@ -914,6 +919,7 @@ export default function ShiftsAdminPage() {
                             <div className="hidden group-hover:block group-focus:block absolute bottom-full left-0 z-10 mb-2 rounded-lg bg-accent-950 px-3 py-2 text-sm text-white shadow-lg whitespace-nowrap">
                               <strong>{pr.completed} of {pr.total} completed</strong>
                               <div>{pr.ongoing} ongoing · {pr.scheduled} scheduled{pr.cancelled ? ` · ${pr.cancelled} cancelled` : ''}</div>
+                              {pr.window.partial && <div>{pr.window.from} – {pr.window.to}</div>}
                             </div>
                           </Group>
                         );
