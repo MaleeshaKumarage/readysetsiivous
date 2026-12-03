@@ -12,7 +12,7 @@ test('admin reaches Inventory from the Stock navigation and the page renders', a
   await page.goto('/admin/');
 
   // On phones the navigation is behind the menu button; on desktop the sidebar is always shown.
-  if (test.info().project.name === 'mobile-touch') await page.getByRole('button', { name: 'Toggle navigation' }).click();
+  if (test.info().project.name !== 'chromium-desktop') await page.getByRole('button', { name: 'Toggle navigation' }).click();
   const link = page.getByRole('link', { name: 'Inventory', exact: true }).first();
   await expect(link).toBeVisible();
   await link.click();
