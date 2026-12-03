@@ -277,3 +277,21 @@ test('a refused void shows the reason as a toast and the invoice stays issued', 
   await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeEnabled();
   expect(voids).toBe(1);
 });
+
+// The server accepts payment terms of 0 to 120 days, so the form keeps the value in that range before saving.
+test('payment terms above 120 days are brought back to 120 before saving', async ({ page }) => {
+  await setup(page); let saved: any = { ...issuer, companyAddress: { ...issuer.companyAddress }, isSampleData: false }; const writes: any[] = [];
+  await page.route(/\/api\/v1\/admin\/invoices\/issuer$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
+    if (route.request().method() === 'PUT') { saved = route.request().postDataJSON(); writes.push(saved); }
+    return route.fulfill({ headers, json: saved });
+  });
+  await page.goto('/admin/invoices/'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Company and payment details' }).click();
+  const terms = page.getByRole('textbox', { name: 'Payment terms (days)', exact: true });
+  await expect(page.getByRole('dialog', { name: 'Invoice issuer' }).getByText('0 to 120 days')).toBeVisible();
+  await terms.fill('200'); await terms.blur();
+  await expect(terms).toHaveValue('120');
+  await page.getByRole('button', { name: 'Save company details' }).click();
+  await expect(page.getByRole('status')).toHaveText('Company and payment details saved.');
+  expect(writes[0].paymentTermsDays).toBe(120);
+});
