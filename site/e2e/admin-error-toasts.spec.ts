@@ -105,3 +105,31 @@ test('a repeated identical failure replaces its toast instead of stacking a copy
   await expect(toast).toHaveCount(1);
 });
 
+
+test('a failed employee list hides the tab counts instead of showing zero', async ({ page }) => {
+  await setupAdminMocks(page);
+  await page.route('**/api/v1/admin/employees**', route => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 200, headers }) : route.fulfill({ status: 500, headers, json: { message: 'Server error' } }));
+  await page.goto('/admin/employees/');
+  await expect(page.getByRole('button', { name: 'Retry loading employees' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('tab', { name: 'Active', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /\(0\)/ })).toHaveCount(0);
+});
+
+test('a failed bookings list keeps a neutral line and Retry loads the list', async ({ page }) => {
+  await setupAdminMocks(page);
+  await page.route('**/api/v1/admin/employees**', route => route.fulfill({ status: 200, headers, json: [] }));
+  let recovered = false;
+  await page.route(/\/api\/v1\/admin\/bookings(\?.*)?$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    if (!recovered) return route.fulfill({ status: 500, headers, json: { message: 'Server error' } });
+    return route.fulfill({ status: 200, headers, json: [] });
+  });
+  await page.goto('/admin/bookings/');
+  const retry = page.getByRole('button', { name: 'Retry loading bookings' });
+  await expect(retry).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Bookings are not available right now.')).toBeVisible();
+  recovered = true;
+  await retry.click();
+  await expect(page.getByText('No bookings.')).toBeVisible();
+  await expect(retry).toHaveCount(0);
+});
