@@ -143,22 +143,23 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await page.setViewportSize({ width: 375, height: 1000 });
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], employee: { role: 'admin', isActive: true } } }));
-  // The company list is paged; answering it with a bare array would raise an error toast over the invoice form.
+  // The company list is paged and the issuer is an object; answering either with an empty value would raise an error
+  // toast that can sit over New invoice on a phone.
+  const issuer = { companyName: 'Supplier', businessId: '123', companyAddress: { street: 'Street', postalCode: '00100', city: 'Helsinki', country: 'FI' }, email: 'supplier@example.test', phone: '', bankAccountIBAN: 'FI123', bankBic: 'BIC', paymentTermsDays: 14, defaultVatRatePercent: 25.5 };
   await page.route('**/api/v1/admin/**', route => {
     const path = new URL(route.request().url()).pathname;
-    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/issuer') ? null : path.endsWith('/companies') ? { items: [], total: 0 } : [] });
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/issuer') ? issuer : path.endsWith('/companies') ? { items: [], total: 0 } : [] });
   });
   await page.goto('/admin/invoices/');
   await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   const fields = page.getByRole('textbox', { name: 'Billing street address', exact: true });
-  // New invoice is server-rendered, so a click before hydration does nothing; click again until the dialog opens.
-  await expect(async () => {
-    if (!await fields.isVisible()) await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-    await expect(fields).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
-  expect((await fields.boundingBox())!.width).toBeGreaterThan(160);
+  await expect(fields).toBeVisible(); expect((await fields.boundingBox())!.width).toBeGreaterThan(160);
+  // The invoice data loaded cleanly: no load-failure toast covers the form or the buttons.
+  await expect(page.getByRole('button', { name: 'Retry loading invoice data' })).toHaveCount(0);
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 244, 237)');
   await expect.poll(() => page.getByText('No invoices yet.', { exact: true }).evaluate(element => getComputedStyle(element).color)).toBe('rgb(90, 99, 131)');
   await page.screenshot({ path: testInfo.outputPath('invoices-own-shifts-375.png'), fullPage: true });
