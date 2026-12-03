@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+import { setupAdminMocks } from './admin-helpers';
+import { buildScaleData, installScaleRoutes } from './admin-scale-data';
+
+// Companies: Deactivate is a quiet outline button rather than the loudest control in the row, and on a phone each
+// row is a card whose actions stay on screen with no sideways scrolling. Runs on chromium-desktop and every phone project.
+
+test('each company row keeps its actions on screen and Deactivate is not the loudest control', async ({ page }, testInfo) => {
+  await setupAdminMocks(page);
+  await installScaleRoutes(page, buildScaleData());
+  await page.goto('/admin/companies/');
+  const region = page.getByRole('region', { name: 'Companies table' });
+  await expect(region.getByText('Company 02 Ltd')).toBeVisible({ timeout: 15000 });
+
+  const row = region.getByRole('row').filter({ hasText: 'Company 02 Ltd' });
+  const deactivate = row.getByRole('button', { name: 'Deactivate' });
+  await expect(deactivate).toHaveAttribute('data-variant', 'default');
+  const viewport = page.viewportSize()!;
+  for (const action of [row.getByRole('link', { name: 'Open Company 02 Ltd' }), row.getByRole('button', { name: 'Edit' }), deactivate]) {
+    await action.scrollIntoViewIfNeeded();
+    const box = (await action.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByText('Scroll sideways to see all columns.')).toHaveCount(0);
+
+  const businessId = row.getByText('1000001-1', { exact: true });
+  // One line of text, not split at the dash.
+  expect(await businessId.evaluate(el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size; })).toBe(1);
+
+  if (testInfo.project.name !== 'chromium-desktop') {
+    // The column name travels with each value, so a card still says what each value is.
+    const label = await businessId.evaluate(el => getComputedStyle(el, '::before').content);
+    expect(label).toContain('"Business ID"');
+    // The label is visual only: the cell is still announced by its value alone.
+    await expect(region.getByRole('cell', { name: '1000001-1', exact: true })).toBeVisible();
+    // The header row stays for screen readers but takes no space on screen.
+    expect(await region.locator('thead').evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  } else {
+    await expect(region.getByRole('columnheader', { name: 'Business ID' })).toBeVisible();
+  }
+});

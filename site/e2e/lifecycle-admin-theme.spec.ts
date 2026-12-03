@@ -221,6 +221,9 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
   }
 });
 
+// These tables restack each row as a card on a phone (.admin-card-table), so they have no sideways scroller.
+const CARD_SECTIONS = new Set(['companies']);
+
 for (const [section, record, actionName] of [
   ['companies', 'Fixture company Oy', 'Edit'], ['employees', 'Active Employee', 'Edit'],
   ['agreements', 'Signed history', 'Signers'], ['services', 'Service 0', 'Edit'], ['invoices', 'INV-1', 'PDF'],
@@ -231,6 +234,12 @@ for (const [section, record, actionName] of [
   await expect(row).toBeVisible();
   await expectGridLaidOut(page, testInfo, `${section}-375px`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (CARD_SECTIONS.has(section)) {
+    const action = row.getByRole('button', { name: actionName, exact: true });
+    await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
+    await action.click({ trial: true });
+    return;
+  }
   // The nearest scrollable ancestor of the row is the table's horizontal scroller (Mantine or AG Grid).
   const scrollable = await row.evaluate(el => {
     let p: HTMLElement | null = el.parentElement;
