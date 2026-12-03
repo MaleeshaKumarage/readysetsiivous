@@ -126,6 +126,8 @@ for (const profile of [null, { id: 'employee-a', firstName: 'Test', lastName: 'S
 
 test('A01 account retries failed preference loading for verified manager and admin profiles', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
+  // The profile page also loads notification settings; mock them so an unmocked call cannot add a second alert.
+  await page.route(/\/api\/v1\/me\/notification-preferences(\/[^/]+)?$/, route => route.fulfill({ headers, json: { events: [] } }));
   let role = 'manager', failed = true;
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'tenant-a', employee: { id: 'staff', firstName: 'Test', lastName: 'Staff', role, isActive: true } } }));
   await page.route(/\/api\/v1\/me\/work-preferences$/, route => {
