@@ -214,7 +214,9 @@ export default function EmployeesAdminPage() {
       <LifecycleTabs value={lifecycle} onChange={value => { setLifecycle(value); setEmployeePage(1); }} label="Employee activity"
         activeCount={loading ? undefined : employees.filter(employee => employee.isActive).length}
         inactiveCount={loading ? undefined : employees.filter(employee => !employee.isActive).length}>
-      {loading ? <Loader /> : employees.length === 0 && listError ? null : employees.length === 0 ? (
+      {loading ? <Loader /> : employees.length === 0 && listError ? (
+        <Stack align="flex-start" gap="sm"><Text c="dimmed">Employees are not available right now.</Text><Button variant="light" onClick={() => void load()}>Retry loading employees</Button></Stack>
+      ) : employees.length === 0 ? (
         <Text c="dimmed">No employees yet.</Text>
       ) : visibleEmployees.length === 0 ? (
         <Text c="dimmed">No {lifecycle} employees. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>

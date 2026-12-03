@@ -5,6 +5,8 @@ import path from 'node:path';
 import { setupAdminMocks } from './admin-helpers';
 import { chooseEmployeeSection } from './employee-section';
 
+test.beforeEach(({}, testInfo) => { test.skip(testInfo.project.name === 'mobile-iphone-17-pro-max', 'The iPhone profile runs on Chromium, which cannot show iOS push or install behaviour.'); });
+
 async function setup(page: Page, mode = 'normal', path = '/account/profile/') {
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/me$/, r => r.fulfill({ json: { realm: 'readysetsiivous', employee: { id: 'e', firstName: 'Test', lastName: 'Staff', role: 'employee', isActive: true } } }));

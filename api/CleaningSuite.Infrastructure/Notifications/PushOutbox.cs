@@ -61,7 +61,28 @@ public sealed class PushOutbox : IPushOutbox
     {
         // Switched off in the person's notification settings: nothing is queued.
         if (NotificationPreferenceService.AppTurnedOff(await session.LoadAsync<NotificationPreference>(NotificationPreference.IdFor(intent.EmployeeId), ct), intent.Kind)) return;
+        await KeepInInboxAsync(session, intent, ct);
         await StageUnchecked(session, intent, ct);
+    }
+
+    // The in-app inbox keeps the event even when push is off or not yet enabled on a device.
+    private static async Task KeepInInboxAsync(IDocumentSession session, PushIntent intent, CancellationToken ct)
+    {
+        if (!WorkAlertCopy.Knows(intent.Kind)) return;
+        var id = PushValidation.Id($"inbox:{intent.EventKey}");
+        if (await session.LoadAsync<StaffInboxItem>(id, ct) is not null) return;
+        var copy = WorkAlertCopy.For(intent.Kind);
+        var link = copy.Link;
+        if (intent.AdminAudience && await session.LoadAsync<Employee>(intent.EmployeeId, ct) is { } admin) link = LinkFor(admin, link);
+        if (intent.ShiftId is { } shiftId && NotificationEvents.IsScheduleKind(intent.Kind))
+        {
+            // Like push, a newer change to the same shift replaces an older one the person has not opened yet.
+            var older = await session.Query<StaffInboxItem>().Where(i => i.EmployeeId == intent.EmployeeId && i.ShiftId == shiftId && i.ReadUtc == null
+                && (i.Kind == "ShiftAssigned" || i.Kind == "ShiftRemoved" || i.Kind == "ShiftUpdated" || i.Kind == "ScheduleChanged")).ToListAsync(ct);
+            foreach (var previous in older) session.Delete(previous);
+        }
+        session.Store(new StaffInboxItem { Id = id, EmployeeId = intent.EmployeeId, ShiftId = intent.ShiftId, Kind = NotificationEvents.Normalize(intent.Kind), Title = copy.Title,
+            Body = string.IsNullOrWhiteSpace(intent.Detail) ? copy.Body : $"{copy.Body} {intent.Detail}", Link = link, CreatedUtc = intent.OccurredUtc, UpdatedUtc = intent.OccurredUtc });
     }
 
     private async Task StageUnchecked(IDocumentSession session, PushIntent intent, CancellationToken ct)
