@@ -3,7 +3,7 @@ import { setupAdminMocks } from './admin-helpers';
 import { buildScaleData, installScaleRoutes } from './admin-scale-data';
 
 // Issued invoices: each date stays on one line, status is a label, Void sits in line with the other actions, and on a
-// phone each invoice is a card with nothing to scroll sideways. Runs on chromium-desktop and mobile-touch.
+// phone each invoice is a card with nothing to scroll sideways. Runs on chromium-desktop and every phone project.
 
 test('an issued invoice row reads cleanly and keeps its actions in one line', async ({ page }) => {
   await setupAdminMocks(page);
