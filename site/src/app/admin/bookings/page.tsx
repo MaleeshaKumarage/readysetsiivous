@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Title, Button, Table, Modal, Group, Stack, Text, Loader, Badge, Select, SegmentedControl, TextInput } from '@mantine/core';
 import { isAdmin } from '@/lib/auth';
 import { adminBookings, adminEmployees, type Booking } from '@/lib/adminApi';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -39,21 +40,26 @@ export default function BookingsAdminPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  useErrorToast(loadError);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [busy, setBusy] = useState<BookingAction | null>(null);
   const [actionError, setActionError] = useState('');
+  useErrorToast(actionError);
   const [message, setMessage] = useState('');
   const [employees, setEmployees] = useState<{ id: string; name: string; isActive: boolean }[]>([]);
   const [historyError, setHistoryError] = useState(false);
+  useErrorToast(historyError ? 'History could not be loaded.' : '');
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
   const [assignBusy, setAssignBusy] = useState(false);
   const [employeesError, setEmployeesError] = useState('');
+  useErrorToast(employeesError);
   const [view, setView] = useState<'bookings' | 'day'>('bookings');
   const [dayDate, setDayDate] = useState('');
   const [dayEmployeeId, setDayEmployeeId] = useState<string | null>(null);
   const [dayRows, setDayRows] = useState<Booking[]>([]);
   const [dayLoading, setDayLoading] = useState(false);
   const [dayError, setDayError] = useState('');
+  useErrorToast(dayError);
   const dayRequestSeq = useRef(0);
 
   // Only the most recent request may update state, so a slow earlier response cannot overwrite a newer filter's rows.
@@ -188,16 +194,13 @@ export default function BookingsAdminPage() {
       {message && <Text role="status" c="green" mb="sm">{message}</Text>}
       {view === 'day' ? (
         <>
-          {employeesError && <Text role="alert" c="red" mb="sm">{employeesError}</Text>}
           <Group align="flex-end" mb="md" wrap="wrap">
             <TextInput type="date" label="Day" value={dayDate} onChange={e => changeDaySelection(e.currentTarget.value, dayEmployeeId)} w={200} />
             <Select label="Employee" searchable disabled={Boolean(employeesError)} placeholder="Choose employee" data={employees.map(e => ({ value: e.id, label: e.name }))} value={dayEmployeeId} onChange={value => changeDaySelection(dayDate, value)} w={240} />
           </Group>
           {!dayDate || !dayEmployeeId ? (
             <Text c="dimmed">Choose a day and an employee to see their bookings.</Text>
-          ) : dayLoading ? <Loader /> : dayError ? (
-            <Text role="alert" c="red">{dayError}</Text>
-          ) : dayRows.length === 0 ? (
+          ) : dayLoading ? <Loader /> : dayError ? null : dayRows.length === 0 ? (
             <Text c="dimmed">No bookings for this employee on {dayDate}.</Text>
           ) : (
             <Table.ScrollContainer minWidth={500}>
@@ -223,7 +226,6 @@ export default function BookingsAdminPage() {
       ) : null}
 
       {view === 'bookings' && (<>
-      {loadError && <Text role="alert" c="red" mb="sm">{loadError}</Text>}
 
       {loading ? <Loader /> : loadError ? null : bookings.length === 0 ? (
         <Text c="dimmed">No bookings{statusFilter ? ` with status ${statusFilter}` : ''}.</Text>
@@ -267,8 +269,6 @@ export default function BookingsAdminPage() {
                 ))}
               </Stack>
             )}
-            {historyError && <Text role="alert" size="xs" c="red">History could not be loaded.</Text>}
-            {actionError && <Text role="alert" size="sm" c="red">{actionError}</Text>}
             {availableActions(selected.status).length === 0 && !canAssign(selected.status) ? (
               <Text size="sm" c="dimmed">This booking is {selected.status.toLowerCase()}. No further changes are available.</Text>
             ) : isAdmin() && availableActions(selected.status).length > 0 && (
@@ -282,7 +282,6 @@ export default function BookingsAdminPage() {
             )}
             {isAdmin() && canAssign(selected.status) && (
               <Stack gap="xs">
-                {employeesError && <Text role="alert" size="sm" c="red">{employeesError}</Text>}
                 <Group gap="xs" wrap="wrap" align="flex-end">
                 <Select aria-label="Assign to" placeholder="Choose employee" searchable data={employees.filter(e => e.isActive).map(e => ({ value: e.id, label: e.name }))} value={assigneeId} onChange={setAssigneeId} w={240} />
                 <Button variant="light" loading={assignBusy} disabled={!assigneeId || assignBusy} onClick={assign}>Assign</Button>

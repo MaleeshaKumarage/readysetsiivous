@@ -9,6 +9,7 @@ import { AgreementEmailCopyButton } from '@/components/AgreementEmailCopyButton'
 import { agreementEmail } from '@/lib/agreementEmail';
 import { CompanyPicker } from '@/components/admin/CompanyPicker';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -34,6 +35,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const forEmployees = party === 'employee';
   const [employees, setEmployees] = useState<Employee[] | null>(forEmployees ? null : []);
   const [listFailed, setListFailed] = useState(false);
+  useErrorToast(listFailed ? 'Agreements could not be loaded.' : '');
   const [items, setItems] = useState<AgreementListItem[] | null>(null);
   const [lifecycle, setLifecycle] = useState<LifecycleStatus>('active');
   const visibleItems = items?.filter(item => inLifecycle(item, lifecycle)) ?? [];
@@ -62,6 +64,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const [repairSelections, setRepairSelections] = useState<Record<string, string | null>>({});
   const [repairBusy, setRepairBusy] = useState<string | null>(null);
   const [repairError, setRepairError] = useState('');
+  useErrorToast(repairError);
 
   // Badge colours are the dark shades so white text keeps a 4.5:1 contrast.
   // A failed list read comes back as null: keep the rows already on screen and report false.
@@ -316,12 +319,10 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
         <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>{forEmployees ? 'New employee agreement' : 'New agreement'}</Button>
       </Group>
 
-      {lifecycleError && <Text role="alert" c="red">{lifecycleError}</Text>}
-      {embedded && listFailed && <Group gap="sm"><Text role="alert" c="red">Agreements could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
+      {embedded && listFailed && <Group gap="sm"><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
       {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
-          {repairError && <Text role="alert" c="red">{repairError}</Text>}
           <Table.ScrollContainer minWidth={520}><Table withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
@@ -334,7 +335,6 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       {!forEmployees && !embedded && (repairLoading || repairError || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct company. Signed agreements are excluded.</Text></div>
-          {repairError && <Text role="alert" c="red">{repairError}</Text>}
           {repairLoading && <Loader size="sm" />}
           {!repairLoading && repairPreview?.agreements.length === 0 && <Text size="sm" c="dimmed">No eligible legacy agreements need repair.</Text>}
           {!repairLoading && repairPreview && repairPreview.agreements.length > 0 && <>

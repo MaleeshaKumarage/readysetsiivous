@@ -44,7 +44,7 @@ test('branch parent failure is visible and retains values', async ({ page }) => 
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/^Name/).fill('Corridor');
   await dialog.getByRole('button', { name: 'Add branch', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Company not found.');
+  await expect(page.locator('.mantine-Notification-root').last()).toContainText('Company not found.');
   await expect(dialog.getByLabel(/^Name/)).toHaveValue('Corridor');
   await expect(dialog.getByRole('button', { name: 'Add branch', exact: true })).toBeEnabled();
 });

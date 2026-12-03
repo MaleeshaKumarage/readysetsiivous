@@ -8,6 +8,7 @@ import { calendarDuration, calendarLocalInput, calendarRequest, CalendarAccessEr
 import { readShiftPhotos, photoNoteMessage, type ShiftPhoto } from '@/lib/shiftPhotos';
 import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
 import './scheduler.css';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 // The Scheduler joins the employee schedule (who works when, drag to move or reassign) and the
 // shift calendar (actual work times, review flags, photos). Its layout follows docs/design/office-portal/Scheduler.dc.html.
@@ -124,8 +125,11 @@ export default function SchedulerPage() {
   const [calendarError, setCalendarError] = useState('');
   const [timeZone, setTimeZone] = useState<string | undefined>(undefined);
   const [zoneError, setZoneError] = useState(false);
+  useErrorToast(zoneError ? 'Could not load the workplace time zone, so visit times cannot be shown correctly. Reload the page to try again.' : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useErrorToast(calendarError && !error ? calendarError : '');
+  useErrorToast(error);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [showFullDay, setShowFullDay] = useState(false);
@@ -154,6 +158,7 @@ export default function SchedulerPage() {
   const newRequestId = useRef('');
   const [keyRequests, setKeyRequests] = useState<KeyRequest[]>([]);
   const [keysFailed, setKeysFailed] = useState(false);
+  useErrorToast(keysFailed && !error ? 'Key requests could not be loaded, so they are not shown.' : '');
   const [offerTo, setOfferTo] = useState('');
   const [workFor, setWorkFor] = useState<Block | null>(null);
   const [workStart, setWorkStart] = useState(''); const [workEnd, setWorkEnd] = useState(''); const [workReason, setWorkReason] = useState('');
@@ -334,7 +339,7 @@ export default function SchedulerPage() {
   if (zoneError) return (
     <div className="scheduler">
       <h1>Scheduler</h1>
-      <div role="alert" className="msg error"><span>Could not load the workplace time zone, so visit times cannot be shown correctly. Reload the page to try again.</span>
+      <div className="msg error">
         <button type="button" className="btn btn-ghost" onClick={() => window.location.reload()}>Reload</button></div>
     </div>
   );
@@ -738,9 +743,9 @@ export default function SchedulerPage() {
         </span>
       </div>}
       {loading && !schedule && <Loader aria-label="Loading schedule" />}
-      {keysFailed && !error && <div role="alert" className="msg error"><span>Key requests could not be loaded, so they are not shown.</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
-      {calendarError && !error && <div role="alert" className="msg error"><span>{calendarError}</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
-      {error && <div role="alert" className="msg error"><span>{error}</span><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
+      {keysFailed && !error && <div className="msg error"><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
+      {calendarError && !error && <div className="msg error"><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
+      {error && <div className="msg error"><button type="button" className="btn btn-ghost" onClick={() => setReloadKey(key => key + 1)}>Retry</button></div>}
       {!error && schedule && staff.length === 0 && <p style={{ margin: 0 }}>No active employees yet. Add employees, then their visits appear here.</p>}
       {!error && schedule && weekendVisits > 0 && <p className="msg" style={{ margin: 0 }}>{plural(weekendVisits, 'weekend visit', 'weekend visits')} — tick Show weekends to see {weekendVisits === 1 ? 'it' : 'them'}.</p>}
       {noVisits && <p style={{ margin: 0 }}>{view === 'week' ? 'No visits this week.' : 'No visits on this day.'}</p>}

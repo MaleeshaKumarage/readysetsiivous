@@ -9,6 +9,7 @@ import { adminServices } from '@/lib/adminApi';
 import { setServiceActivity } from '@/lib/serviceLifecycleApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { KeyRequestFee } from '@/components/admin/KeyRequestFee';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -27,6 +28,7 @@ export default function ServicesAdminPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [activityError, setActivityError] = useState('');
+  useErrorToast(activityError);
   const [activityBusy, setActivityBusy] = useState<string | null>(null);
 
   const load = () => adminServices.list(true).then((r) => { if (r) setServices(r as ServiceRowLocal[]); setLoading(false); });
@@ -114,7 +116,6 @@ export default function ServicesAdminPage() {
         <Button leftSection={<Plus size={16} />} onClick={openAdd}>Add service</Button>
       </Group>
 
-      {activityError && <Text role="alert" c="red" mb="sm">{activityError}</Text>}
 
       <KeyRequestFee />
 

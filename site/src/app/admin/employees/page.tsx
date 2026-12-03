@@ -8,6 +8,7 @@ import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { adminEmployees, adminCompanies, authorizedFetch, invalidateAdminCache, type Company, type Employee } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -54,6 +55,7 @@ export default function EmployeesAdminPage() {
   const [inviteBusy, setInviteBusy] = useState<string | null>(null);
   const [inviteMessage, setInviteMessage] = useState('');
   const [inviteFailure, setInviteFailure] = useState('');
+  useErrorToast(inviteFailure);
   const [calendarBusy, setCalendarBusy] = useState<string | null>(null);
   const changeCalendarAccess = async (employee: Employee) => {
     setCalendarBusy(employee.id); setInviteFailure('');
@@ -72,6 +74,7 @@ export default function EmployeesAdminPage() {
   };
 
   const [listError, setListError] = useState('');
+  useErrorToast(listError);
   // A failed refresh keeps the rows already on screen and shows the error above them.
   const load = () => adminEmployees.list(true).then((r) => {
     if (r) { setEmployees(r); setListError(''); }
@@ -207,12 +210,10 @@ export default function EmployeesAdminPage() {
       </Group>
 
       {inviteMessage && <Text role="status" c="green" mb="sm">{inviteMessage}</Text>}
-      {inviteFailure && <Text role="alert" c="red" mb="sm">{inviteFailure}</Text>}
       {retryEmployee && !(lifecycle === 'active' && employees.some(employee => employee.id === retryEmployee.id && employee.isActive && employee.identitySyncPending)) && <Button mb="sm" loading={restoring === retryEmployee.id} disabled={!!restoring} onClick={() => reactivate(retryEmployee)}>Retry reactivation</Button>}
       <LifecycleTabs value={lifecycle} onChange={value => { setLifecycle(value); setEmployeePage(1); }} label="Employee activity"
         activeCount={loading ? undefined : employees.filter(employee => employee.isActive).length}
         inactiveCount={loading ? undefined : employees.filter(employee => !employee.isActive).length}>
-      {listError && <Text role="alert" c="red" mb="sm">{listError}</Text>}
       {loading ? <Loader /> : employees.length === 0 && listError ? null : employees.length === 0 ? (
         <Text c="dimmed">No employees yet.</Text>
       ) : visibleEmployees.length === 0 ? (

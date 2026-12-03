@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Group, NumberInput, Paper, Text } from '@mantine/core';
 import { staffPartnerApi } from '@/lib/partnerApi';
 import { showError, showSuccess } from '@/lib/toast';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 /** The fee charged for each partner key pickup or handover. It moved here from Partner operations. */
 export function KeyRequestFee() {
@@ -11,6 +12,7 @@ export function KeyRequestFee() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  useErrorToast(loadFailed ? 'The key request fee could not be loaded.' : '');
   // A failed read is shown in the box with a retry, not as a toast: nothing the user did failed, and a toast
   // would sit over the page (on a phone, over the navigation) until it timed out.
   const load = () => {
@@ -38,7 +40,7 @@ export function KeyRequestFee() {
         <Button type="submit" variant="default" disabled={!loaded} loading={busy}>Save fee</Button>
       </Group>
       <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the company has its own key fee. New requests use the new fee.</Text>
-      {loadFailed && <Group gap="xs" mt="xs"><Text component="span" size="sm" role="alert">The key request fee could not be loaded.</Text><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
+      {loadFailed && <Group gap="xs" mt="xs"><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
     </Paper>
   );
 }

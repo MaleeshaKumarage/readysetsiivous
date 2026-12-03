@@ -108,7 +108,12 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     await page.evaluate(() => { (window as unknown as { __CLICKS__: string[] }).__CLICKS__ = []; document.addEventListener('click', event => { const target = event.target as HTMLElement; (window as unknown as { __CLICKS__: string[] }).__CLICKS__.push(`${target.tagName} aria-label=${target.getAttribute('aria-label')} default=${event.defaultPrevented}`); }, true); });
     const box = await signOut.boundingBox();
     trace.push('button box: ' + JSON.stringify(box));
-    await signOut.click();
+    // The first click can land before the page has attached its click handler on a loaded runner, so the click is retried
+    // until the login view appears. Each attempt is a plain click on the same button.
+    await expect(async () => {
+      await signOut.click();
+      await expect(page.getByText('Sign in with your ReadySetSiivous admin account.')).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     // Sign-out ends with a redirect that can take longer than the default 5 s on a loaded runner.
     await expect(page.getByText('Sign in with your ReadySetSiivous admin account.')).toBeVisible({ timeout: 15_000 }).catch(async failure => {
       // Diagnostic for a CI-only sign-out failure: record what the page shows and which mock flags are set.

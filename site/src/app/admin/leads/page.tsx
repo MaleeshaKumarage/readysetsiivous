@@ -6,15 +6,17 @@ import { LeadBranchesEditor } from '@/components/leads/LeadBranchesEditor';
 import { LeadCollaborationPanel } from '@/components/leads/LeadCollaborationPanel';
 import { Badge, Button, Group, Loader, Modal, Paper, Select, Stack, Table, Tabs, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { emptyLead, leadsApi, leadBranches, type LeadDetail, type LeadFields, type LeadRow } from '@/lib/leadsApi';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 function LeadPhoto({ leadId, imageId, disabled, remove }: { leadId: string; imageId: string; disabled: boolean; remove?: () => void }) {
   const [url, setUrl] = useState(''); const [error, setError] = useState(''); const [retry, setRetry] = useState(0);
+  useErrorToast(error);
   useEffect(() => { let active = true; let objectUrl = ''; setError(''); setUrl('');
     leadsApi.image(leadId, imageId).then(blob => { if (active) { objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); } }).catch(() => { if (active) setError('Image could not be loaded.'); });
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [leadId, imageId, retry]);
   return <Paper withBorder p="xs" w={190}><Stack gap="xs">
-    {url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open lead image"><img src={url} alt="Lead image" style={{ width: '100%', height: 130, objectFit: 'contain' }} /></a> : error ? <><Text role="alert" size="sm">{error}</Text><Button size="xs" onClick={() => setRetry(x => x + 1)}>Retry image</Button></> : <Loader size="sm" />}
+    {url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open lead image"><img src={url} alt="Lead image" style={{ width: '100%', height: 130, objectFit: 'contain' }} /></a> : error ? <><Button size="xs" onClick={() => setRetry(x => x + 1)}>Retry image</Button></> : <Loader size="sm" />}
     {remove && <Button size="xs" color="red" variant="light" disabled={disabled} onClick={remove}>Remove image</Button>}
   </Stack></Paper>;
 }
@@ -26,6 +28,7 @@ export default function LeadsPage() {
   const [collaborationDirty, setCollaborationDirty] = useState(false); const [collaborationBusy, setCollaborationBusy] = useState(false);
   const [rows, setRows] = useState<LeadRow[]>([]); const [total, setTotal] = useState(0); const [search, setSearch] = useState(''); const [filter, setFilter] = useState('Active'); const [skip, setSkip] = useState(0);
   const [loading, setLoading] = useState(true); const [listError, setListError] = useState(''); const [refresh, setRefresh] = useState(0); const generation = useRef(0); const detailGeneration = useRef(0);
+  useErrorToast(listError);
   const [opened, setOpened] = useState(false); const [detail, setDetail] = useState<LeadDetail | null>(null); const [form, setForm] = useState<LeadFields>({ ...emptyLead });
   const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [detailLoading, setDetailLoading] = useState(false);
   const formTop = useRef<HTMLDivElement>(null);
@@ -44,7 +47,7 @@ export default function LeadsPage() {
   const openNew = () => { setImageTab('view'); setEditingId(null); detailGeneration.current++; setDetail(null); setForm({ ...emptyLead, emails: [] }); setError(''); setMessage(''); setOpened(true); };
   const openDetail = async (id: string) => { setImageTab('view'); setEditingId(id); const version = ++detailGeneration.current; setOpened(true); setDetailLoading(true); setError(''); setMessage(''); setDetail(null);
     try { const result = await leadsApi.get(id); if (version === detailGeneration.current) { setDetail(result); setForm(result.lead.fields); } }
-    catch (failure) { if (version === detailGeneration.current) setError(errorText(failure)); }
+    catch (failure) { if (version === detailGeneration.current) { const message = errorText(failure); setError(message); showError(message, 'Lead not loaded'); } }
     finally { if (version === detailGeneration.current) setDetailLoading(false); }
   };
   const openedFromLink = useRef(false);
@@ -66,12 +69,12 @@ export default function LeadsPage() {
   return <Stack>
     <Group justify="space-between"><Title order={2} component="h1">Leads</Title><Button onClick={openNew}>New lead</Button></Group>
     <Group align="end"><TextInput className="admin-filter-field" label="Search leads" placeholder="Company, business ID or email" maxLength={200} value={search} onChange={event => { setSearch(event.target.value); setSkip(0); }} /><Select className="admin-filter-field" label="Lead filter" value={filter} onChange={value => { setFilter(value || 'Active'); setSkip(0); }} data={['Active', 'Inactive', 'Converted', ...statuses]} /></Group>
-    {listError ? <><Text role="alert" c="red">{listError}</Text><Button onClick={reload}>Retry loading leads</Button></> : loading ? <Loader /> : <>
+    {listError ? <><Button onClick={reload}>Retry loading leads</Button></> : loading ? <Loader /> : <>
       {rows.length === 0 ? <Text>No leads in this view.</Text> : <Table.ScrollContainer minWidth={680}><Table striped withTableBorder><Table.Thead><Table.Tr>{['Company', 'Branch', 'Contact', 'Status', 'Images', 'Actions'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{rows.map(row => <Table.Tr key={row.id}><Table.Td>{row.fields.name}<Text size="xs">{row.fields.businessId}</Text></Table.Td><Table.Td>{leadBranches(row.fields, row.id).map(b => b.name || 'Unnamed branch').join(', ') || 'No branches'}</Table.Td><Table.Td>{row.fields.primaryEmail || row.fields.contactPhone || '—'}{row.fields.emails.length > 1 && <Text size="xs">{row.fields.emails.length} email addresses</Text>}</Table.Td><Table.Td><Badge>{row.status}</Badge></Table.Td><Table.Td>{row.imageCount}/3</Table.Td><Table.Td><Button size="xs" onClick={() => void openDetail(row.id)}>View lead</Button></Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer>}
       <Group><Button disabled={skip === 0} onClick={() => setSkip(x => Math.max(0, x - 25))}>Previous</Button><Text>{total ? `${skip + 1}–${Math.min(skip + 25, total)} of ${total}` : '0 leads'}</Text><Button disabled={skip + 25 >= total} onClick={() => setSkip(x => x + 25)}>Next</Button></Group>
     </>}
     <Modal opened={opened} onClose={close} closeButtonProps={{ 'aria-label': 'Close lead' }} title={detail ? detail.lead.fields.name : 'New lead'} size="xl" closeOnClickOutside={false} withCloseButton={!busy && !detailLoading && !collaborationBusy}>
-      {detailLoading ? <Loader /> : editingId && !detail ? <Stack><Text role="alert" c="red">{error || 'Lead could not be loaded.'}</Text><Button onClick={() => void openDetail(editingId)}>Retry loading lead</Button></Stack> : <Stack>
+      {detailLoading ? <Loader /> : editingId && !detail ? <Stack><Button onClick={() => void openDetail(editingId)}>Retry loading lead</Button></Stack> : <Stack>
         <div ref={formTop} />{error && <Text role="alert" c="red">{error}</Text>}{message && <Text role="status" c="teal">{message}</Text>}
         {converted && <Paper withBorder p="sm"><Text>This lead was converted to a customer and is retained as a read-only record.</Text>{detail?.customerAvailable ? <Button component={Link} href={`/admin/companies/?company=${detail.lead.companyId}`} mt="xs">Open customer</Button> : <Text>The converted customer or branch is no longer available.</Text>}</Paper>}
         <Title order={3}>Company details</Title>

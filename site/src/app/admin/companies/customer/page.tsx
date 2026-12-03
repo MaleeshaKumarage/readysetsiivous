@@ -8,6 +8,7 @@ import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace'
 import { adminInvoices, adminShifts, authorizedFetch, type CompanyDetail, type Invoice, type Shift } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { CompanyKeyFee } from '@/components/admin/CompanyKeyFee';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 // Expenses and reports are not shown: E01 is not implemented and report shares store the company only inside report JSON.
 const SECTIONS = ['overview', 'properties', 'agreements', 'work', 'invoices'] as const;
@@ -115,6 +116,10 @@ export default function CustomerWorkspacePage() {
     setRoute({ ...route, section });
   };
 
+  useErrorToast(detail.status === 'error' ? 'Customer could not be loaded.' : '');
+  useErrorToast(shifts?.status === 'error' ? 'Shifts could not be loaded.' : '');
+  useErrorToast(invoices?.status === 'error' ? 'Invoices could not be loaded.' : '');
+
   if (!route) return <Loader />;
   const backHref = listHref(route.back);
 
@@ -133,7 +138,6 @@ export default function CustomerWorkspacePage() {
       )}
       {detail.status === 'error' && (
         <Stack>
-          <Text role="alert" c="red">Customer could not be loaded.</Text>
           <Button variant="light" onClick={() => void loadDetail(route.id)}>Retry customer</Button>
         </Stack>
       )}
@@ -198,7 +202,7 @@ export default function CustomerWorkspacePage() {
                     activeCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'active')).length : undefined}
                     inactiveCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'inactive')).length : undefined}>
                     {!shifts || shifts.status === 'loading' ? <Loader size="sm" /> : shifts.status === 'error' ? (
-                      <Stack><Text role="alert" c="red">Shifts could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry shifts</Button></Stack>
+                      <Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry shifts</Button>
                     ) : (() => {
                       const visible = shifts.items.filter(shift => inLifecycle(shift, workStatus));
                       if (visible.length === 0) return <Text size="sm" c="dimmed">{shifts.items.length === 0 ? 'No shifts for this customer yet.' : `No ${workStatus} shifts.`}</Text>;
@@ -232,7 +236,7 @@ export default function CustomerWorkspacePage() {
                     <Button size="xs" variant="light" component={Link} href="/admin/invoices/">Open invoices</Button>
                   </Group>
                   {!invoices || invoices.status === 'loading' ? <Loader size="sm" /> : invoices.status === 'error' ? (
-                    <Stack><Text role="alert" c="red">Invoices could not be loaded.</Text><Button variant="light" size="xs" onClick={() => void loadInvoices(company.id)}>Retry invoices</Button></Stack>
+                    <Button variant="light" size="xs" onClick={() => void loadInvoices(company.id)}>Retry invoices</Button>
                   ) : invoices.items.length === 0 ? <Text size="sm" c="dimmed">No invoices for this customer yet.</Text> : (
                     <Table.ScrollContainer minWidth={520}>
                       <Table striped withTableBorder>

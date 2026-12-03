@@ -5,6 +5,7 @@ import { Button, Group, Paper, Select, Stack, Text } from '@mantine/core';
 import { authorizedFetch } from '@/lib/adminApi';
 import { LineChart, type LineSeries } from '@/components/admin/LineChart';
 import { CleanerWeekDonuts } from '@/components/admin/CleanerWeekDonuts';
+import { useErrorToast } from '@/lib/useErrorToast';
 
 type CompanyDay = { companyId: string; customerName: string; scheduledVisits: number; scheduledHours: number };
 type Day = { date: string; scheduledVisits: number; scheduledHours: number; actualHours: number; companies: CompanyDay[] };
@@ -40,6 +41,7 @@ export function DashboardCharts() {
   const [month, setMonth] = useState(currentMonth);
   const [data, setData] = useState<Month | null>(null);
   const [failed, setFailed] = useState(false);
+  useErrorToast(failed ? 'Charts could not be loaded. Refresh to try again.' : '');
   const [sort, setSort] = useState<SortKey>('visits');
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function DashboardCharts() {
   </Group>;
 
   if (failed) return <Stack gap="md">
-    <Paper withBorder p="md" radius="md" className="office-card"><Text role="alert" c="red">Charts could not be loaded. Refresh to try again.</Text></Paper>
+    <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Charts are not available right now.</Text></Paper>
     <CleanerWeekDonuts />
   </Stack>;
   if (!data) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading charts…</Text></Paper>;

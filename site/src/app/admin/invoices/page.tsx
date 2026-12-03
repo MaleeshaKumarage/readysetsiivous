@@ -68,7 +68,7 @@ export default function InvoicesPage() {
     let active = true; setLoadFailed(false); setError('');
     Promise.all([adminCompanies.listAll(), adminShifts.list(undefined, undefined, true), invoiceBillingApi.issuer(), invoiceBillingApi.list()])
       .then(([companyList, shiftList, value, records]) => { if (!active) return; if (!companyList || !shiftList) throw new Error('Could not load companies or shifts. Refresh to retry.'); setCompanies(companyList); setShifts(shiftList); setIssuer(value); setSavedIssuer(value); setSavedVat(value.defaultVatRatePercent); setInvoices(records); })
-      .catch(failure => { if (active) { setError(failure.message); setLoadFailed(true); } });
+      .catch(failure => { if (active) { setError(failure.message); setLoadFailed(true); showError(failure.message, 'Invoices not loaded'); } });
     return () => { active = false; version.current++; };
   }, [loadAttempt]);
   const run = async (action: () => Promise<void>, failureTitle = 'Invoice action not completed') => {
@@ -140,7 +140,7 @@ export default function InvoicesPage() {
     setInvoices(current => [result, ...current.filter(value => value.id !== result.id)]);
     setStatus(`Invoice ${result.invoiceNumber} issued.`);
     // A failed history refresh must not invite a new issue after a confirmed write.
-    try { await loadInvoices(); } catch { setError('Invoice issued, but history could not refresh. Reload the page to see the latest list.'); }
+    try { await loadInvoices(); } catch { const message = 'Invoice issued, but history could not refresh. Reload the page to see the latest list.'; setError(message); showError(message, 'Invoice list not refreshed'); }
   });
   const patchAddress = (key: keyof BillingAddress, value: string) => { invalidate(); setAddress(current => ({ ...current, [key]: value })); };
   const patchIssuer = <K extends keyof InvoiceIssuer>(key: K, value: InvoiceIssuer[K]) => { invalidate(); setIssuer(current => current && ({ ...current, [key]: value })); };
@@ -153,7 +153,7 @@ export default function InvoicesPage() {
   const closePreview = () => { if (!previewLocked) invalidate(); };
   return <Stack>
     <Group justify="space-between"><Title order={1}>Invoices</Title><Group gap="xs"><Button disabled={busy || issuing || uncertain} onClick={() => setCreateOpen(true)}>New invoice</Button><Button variant="default" onClick={() => (showIssuer ? closeIssuer() : setShowIssuer(true))}>Company and payment details</Button></Group></Group>
-    {error && !dialogOpen && <Text role="alert" c="red">{error}</Text>}{loadFailed && <Button variant="light" onClick={() => setLoadAttempt(current => current + 1)}>Retry loading invoice data</Button>}{status && !dialogOpen && <Text role="status" c="green">{status}</Text>}
+{loadFailed && <Button variant="light" onClick={() => setLoadAttempt(current => current + 1)}>Retry loading invoice data</Button>}{status && !dialogOpen && <Text role="status" c="green">{status}</Text>}
     {uncertain && !dialogOpen && <Text role="alert" c="orange">The issue result could not be confirmed. Open the invoice preview and retry issuing to retrieve the same invoice safely before editing or starting another invoice.</Text>}
     <Stack>
     <Modal opened={showIssuer && Boolean(issuer)} onClose={() => { if (!busy) closeIssuer(); }} closeButtonProps={{ disabled: busy }} closeOnClickOutside={!busy} closeOnEscape={!busy} title="Invoice issuer" size="lg" radius="md">{issuer && <Stack>{error && <Text role="alert" c="red">{error}</Text>}<Text size="sm">These details are saved in each issued invoice. Later edits do not change existing invoices.</Text>

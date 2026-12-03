@@ -25,6 +25,7 @@ import { autoShiftName } from '@/lib/shiftName';
 import { employeeLabel } from '@/lib/employeeLabel';
 import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
 import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
+import { useErrorToast } from '../../../lib/useErrorToast';
 
 // The price version in force today (or the earliest when all start later): the default billing price for a new shift.
 const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
@@ -215,6 +216,7 @@ export default function ShiftsAdminPage() {
   const [loading, setLoading] = useState(true);
   const [lifecycle, setLifecycle] = useState<LifecycleStatus>('active');
   const [listError, setListError] = useState('');
+  useErrorToast(listError);
   const [shiftNotice, setShiftNotice] = useState('');
   const [timeZoneId, setTimeZoneId] = useState('Europe/Helsinki');
   const [schedulingReady, setSchedulingReady] = useState(false);
@@ -255,6 +257,7 @@ export default function ShiftsAdminPage() {
   const [templateShift, setTemplateShift] = useState<Shift | null>(null);
   const [assignedTemplate, setAssignedTemplate] = useState<string | null>(null);
   const [templateError, setTemplateError] = useState('');
+  useErrorToast(templateError);
   const [templateSaving, setTemplateSaving] = useState(false);
 
   const [assignOpen, setAssignOpen] = useState<string | null>(null);
@@ -263,6 +266,7 @@ export default function ShiftsAdminPage() {
   const [assignLoading, setAssignLoading] = useState(false);
   const [assignBusy, setAssignBusy] = useState(false);
   const [assignError, setAssignError] = useState('');
+  useErrorToast(assignError);
   const [assignStatus, setAssignStatus] = useState('');
   const assignmentGeneration = useRef(0);
   const assignmentPending = useRef(false);
@@ -271,6 +275,7 @@ export default function ShiftsAdminPage() {
   const [occurrenceLoading, setOccurrenceLoading] = useState(false);
   const occurrenceGeneration = useRef(0);
   const [occurrenceError, setOccurrenceError] = useState('');
+  useErrorToast(occurrenceError);
   const [occurrenceEditError, setOccurrenceEditError] = useState('');
   const [highlightUtc, setHighlightUtc] = useState<string | null>(null);
   const [occurrenceFrom, setOccurrenceFrom] = useState(new Date().toISOString().slice(0, 10));
@@ -296,9 +301,12 @@ export default function ShiftsAdminPage() {
   // Employees picked for a main shift visit: the first gets the offer, the others are added as extra employees.
   const [cleanerChoice, setCleanerChoice] = useState<string[]>([]);
   const [cleaningTypeChoice, setCleaningTypeChoice] = useState<string | null>(null), [cleaningTypeSaving, setCleaningTypeSaving] = useState(false), [cleaningTypeError, setCleaningTypeError] = useState('');
+  useErrorToast(cleaningTypeError);
   const [cleanerSaving, setCleanerSaving] = useState(false);
   const [cleanerError, setCleanerError] = useState('');
+  useErrorToast(cleanerError);
   const [defaultCleanerError, setDefaultCleanerError] = useState('');
+  useErrorToast(defaultCleanerError);
   // Assign employees on a property's main shift sets its default employee (new visits are offered to them).
   const [defaultCleanerFor, setDefaultCleanerFor] = useState<Shift | null>(null);
   const [defaultCleanerPick, setDefaultCleanerPick] = useState<string | null>(null);
@@ -310,6 +318,7 @@ export default function ShiftsAdminPage() {
   // of the two sources: a later bulk reload (after another admin's change) replaces an older roster count.
   const [assignmentCounts, setAssignmentCounts] = useState<Record<string, number> | null>(null);
   const [countError, setCountError] = useState('');
+  useErrorToast(countError);
   const storeRoster = (id: string, roster: ShiftAssignment[]) => {
     setAssignments(m => ({ ...m, [id]: roster }));
     setAssignmentCounts(c => c && { ...c, [id]: roster.filter(a => a.isActive).length });
@@ -822,8 +831,6 @@ export default function ShiftsAdminPage() {
       </Group>
 
       {shiftNotice && <Text role="status" aria-live="polite" mb="md">{shiftNotice}</Text>}
-      {listError && <Text role="alert" c="red" mb="md">{listError}</Text>}
-      {countError && <Text role="alert" c="red" mb="md">{countError}</Text>}
 
       <Group grow align="flex-end" mb="sm">
         <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
@@ -965,7 +972,6 @@ export default function ShiftsAdminPage() {
                 <Select aria-label="Default employee" placeholder="No default employee"
                   clearable searchable value={drawerShift.defaultEmployeeId ?? null} onChange={value => { void saveDefaultCleaner(value); }}
                   data={employees.filter(e => e.isActive && e.role !== 'partner').map(e => ({ value: e.id, label: employeeLabel(e, employees) }))} />
-                {defaultCleanerError && <Text role="alert" c="red">{defaultCleanerError}</Text>}
               </>}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <select aria-label="Month" value={expandedMonth} onChange={(e) => changeExpandedMonth(e.currentTarget.value)}
@@ -978,7 +984,6 @@ export default function ShiftsAdminPage() {
                 </select>
               </div>
               {occurrenceLoading && <p className="text-sm text-gray-500">Loading visits…</p>}
-              {occurrenceError && <p role="alert" className="text-sm text-red-600">{occurrenceError}</p>}
               {!occurrenceLoading && !occurrenceError && shownVisits.length === 0 && <p className="text-sm text-gray-500">No visits match. Pick another month or status, or add a visit.</p>}
               {shownVisits.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-accent-100">
@@ -1034,7 +1039,6 @@ export default function ShiftsAdminPage() {
           <Select label="Default employee" description="New visits are offered to this employee. Visits already added keep their employee." clearable searchable
             placeholder="None: new visits start unassigned" value={defaultCleanerPick} onChange={setDefaultCleanerPick}
             data={employees.filter(e => e.isActive).map(e => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))} />
-          {defaultCleanerError && <Text role="alert" c="red">{defaultCleanerError}</Text>}
           <Group justify="flex-end">
             <Button variant="default" disabled={defaultCleanerSaving} onClick={() => setDefaultCleanerFor(null)}>Cancel</Button>
             <Button loading={defaultCleanerSaving} onClick={async () => {
@@ -1074,7 +1078,6 @@ export default function ShiftsAdminPage() {
             }}>Refresh assignments</Button>
           </Group>
           <Text size="sm" c="dimmed">Overlapping shifts are checked when you assign employees. Any conflict will be shown here.</Text>
-          {assignError && <Text role="alert" aria-label="Assignment error" c="red">{assignError}</Text>}
           {assignStatus && <Text role="status">{assignStatus}</Text>}
           {assignLoading ? <Text>Loading assignments…</Text> : !assignments[assignOpen] ? <Text>Assignments could not be loaded. Use Refresh assignments to retry.</Text> : assignments[assignOpen].filter(a => a.isActive).length === 0 ? (
             <Text size="sm" c="dimmed">No employees assigned.</Text>
@@ -1109,13 +1112,11 @@ export default function ShiftsAdminPage() {
           <MultiSelect label="Employee" placeholder={cleanerChoice.length ? undefined : 'Unassigned'} clearable searchable value={cleanerChoice} onChange={setCleanerChoice}
             description="Pick one or more employees. The first gets an offer and holds the visit once accepted; the others are added to the visit straight away. An employee who already holds it is released."
             data={employees.filter(e => e.isActive && e.role !== 'partner').map(e => ({ value: e.id, label: employeeLabel(e, employees) }))} />
-          {cleanerError && <Text role="alert" c="red">{cleanerError}</Text>}
           <Group justify="flex-end"><Button variant="default" disabled={cleanerSaving} onClick={() => setCleanerVisit(null)}>Cancel</Button><Button loading={cleanerSaving} onClick={saveCleaner}>Save employee</Button></Group>
           </>}
           <Select label="Cleaning type" allowDeselect={false} value={cleaningTypeChoice ?? cleanerVisit?.visitCleaningType ?? 'Normal'} onChange={setCleaningTypeChoice}
             description={cleaningTypeChoice === 'Deep' || (!cleaningTypeChoice && cleanerVisit?.visitCleaningType === 'Deep') ? `Deep cleaning adds €${DEEP_SURCHARGE_EUR} excl. VAT to this visit.` : 'Every visit starts as Normal. You can change it at any time, including after the cleaning is done.'}
             data={[{ value: 'Normal', label: 'Normal' }, { value: 'Deep', label: 'Deep' }]} />
-          {cleaningTypeError && <Text role="alert" c="red">{cleaningTypeError}</Text>}
           <Group justify="flex-end"><Button variant="default" loading={cleaningTypeSaving} onClick={saveCleaningType}>Save cleaning type</Button></Group>
         </Stack>
       </Modal>
@@ -1172,7 +1173,6 @@ export default function ShiftsAdminPage() {
           <Select label="Checklist template" placeholder="None" clearable value={assignedTemplate} onChange={setAssignedTemplate}
             data={templates.filter(t => (!t.companyId || t.companyId === templateShift?.companyId) && (!t.branchId || t.branchId === templateShift?.branchId)).map(t => ({ value: t.id, label: t.title }))} />
           <Text size="sm">Applies to upcoming occurrences and the current occurrence if it has no checklist yet. Started and submitted checklists keep their original items.</Text>
-          {templateError && <Text c="red" role="alert">{templateError}</Text>}
           <Button loading={templateSaving} onClick={async () => {
             if (!templateShift) return;
             setTemplateSaving(true); setTemplateError('');

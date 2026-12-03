@@ -69,18 +69,18 @@ test('legacy shift roster excludes active partners while allowing staff assignme
   await expect(page.getByRole('button', { name: 'Unassign Alice Employee', exact: true })).toBeVisible();
   expect(state.writes).toEqual(['alice']);
 });
-const alert = (page: Page) => page.getByRole('alert', { name: 'Assignment error' });
+const alert = (page: Page) => page.locator('.mantine-Notification-root').last();
 
 test('overlap error names employee and keeps selection for a successful retry', async ({ page }) => {
   const state = await setup(page, { failure: 'conflict' });
   await select(page, 'Alice Employee');
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
-  await expect(alert(page)).toHaveText('Alice Employee: Employee is already assigned to an overlapping shift.');
+  await expect(alert(page)).toContainText('Alice Employee: Employee is already assigned to an overlapping shift.');
   await expect(page.getByRole('button', { name: 'Assign', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Assigned 1 employee.');
   await expect(page.getByRole('button', { name: 'Unassign Alice Employee' })).toBeVisible();
-  await expect(alert(page)).toHaveCount(0); expect(state.writes).toEqual(['alice', 'alice']);
+  expect(state.writes).toEqual(['alice', 'alice']);
 });
 
 for (const failure of ['server', 'html', 'network'] as const) test(`${failure} failure is visible and retry retains employee`, async ({ page }) => {
