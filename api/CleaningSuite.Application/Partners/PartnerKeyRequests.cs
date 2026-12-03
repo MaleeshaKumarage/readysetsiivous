@@ -197,11 +197,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         if (item.Status == PartnerKeyRequest.StatusCompleted) return await Map(item, true, ct);
         EnsureOpen(item);
         if (!item.AssignedEmployeeId.HasValue) throw new ShiftConflictException("Assign an employee before completing this key request.");
-        // Keys are collected or handed over on the requested day, so a request cannot be done before that day starts.
-        var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
-        var today = DateOnly.FromDateTime(TenantTimeZone.LocalDate(clock.GetUtcNow().UtcDateTime, zone));
-        if (item.Date > today)
-            throw new ShiftConflictException(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"This key request is for {item.Date:d MMM yyyy}. Mark it completed on or after that day."));
+        // A request may be completed before its day (the keys were handed over early); the office confirms that in the UI.
         item.Status = PartnerKeyRequest.StatusCompleted;
         item.CompletedUtc = clock.GetUtcNow().UtcDateTime;
         item.Revision++;

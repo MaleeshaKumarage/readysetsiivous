@@ -236,17 +236,14 @@ public class PartnerKeyRequestDatabaseTests
 
     // B12: keys are collected or handed over on the requested day, so staff cannot mark the request done before it.
     [QualityCycleDatabaseFact]
-    public async Task A_key_request_cannot_be_completed_before_its_day()
+    public async Task A_key_request_can_be_completed_before_its_day()
     {
         var f = await Create();
         var created = await Pickup(f, new DateOnly(2026, 12, 1));
         var assigned = await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
 
-        var early = await Assert.ThrowsAsync<ShiftConflictException>(() => f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default));
-        Assert.Contains("1 Dec 2026", early.Message);
-
-        // Early on the day in Helsinki (still 30 Nov in UTC) counts as the day.
-        f.Clock.Now = new DateTimeOffset(2026, 11, 30, 22, 30, 0, TimeSpan.Zero);
+        // The clock is before the request day: the keys were handed over early, and that is allowed.
+        Assert.True(f.Clock.Now < new DateTimeOffset(2026, 11, 30, 22, 0, 0, TimeSpan.Zero));
         var completed = await f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default);
         Assert.Equal("Completed", completed.Status);
     }

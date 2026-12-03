@@ -4,6 +4,12 @@ export function todayLocal(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-// Keys are collected or handed over on the requested day, so a request cannot be marked completed before it.
+// Keys are normally collected or handed over on the requested day. Completing earlier is allowed after a confirmation.
 export function keyRequestNotYetDue(date: string): boolean { return date > todayLocal(); }
-export function keyRequestDueText(date: string): string { return `Can be marked completed from ${date}.`; }
+export function keyRequestDueText(date: string): string { return `This request is for ${date}. Marking it completed now asks you to confirm first.`; }
+
+/** Asks before a key request is marked completed ahead of its day. True when it may go ahead. */
+export function confirmKeyRequestCompletion(date: string): boolean {
+  if (!keyRequestNotYetDue(date)) return true;
+  return window.confirm(`This key request is for ${date}, which is later than today. Mark it completed now?`);
+}

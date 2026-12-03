@@ -270,7 +270,7 @@ test('+ Visit creates a key handling request for the work order, shown on the sc
 });
 
 test('an admin completes a key request and adds its photo from the scheduler', async ({ page }) => {
-  // Keys can only be marked completed on or after their day, so the browser's clock is on that day.
+  // The browser's clock is on the key's day, so completing it needs no early-completion confirmation.
   await page.clock.setFixedTime(new Date(`${DAY}T12:00:00`));
   const state = await setupScheduler(page);
   state.keyRequests.push({ id: 'key-9', revision: 3, companyId: 'c', branchId: 'helsinki-branch', branchName: 'Helsinki showroom', kind: 'Pickup', date: DAY,

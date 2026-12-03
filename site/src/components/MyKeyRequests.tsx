@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
 import { myKeyRequestApi, type KeyRequest } from '@/lib/partnerApi';
-import { keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
+import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 
 // Key pickups and handovers assigned to the signed-in employee. Photos can be added while the request is open
 // and after completion. Load failures and action failures are shown separately, so a successful reload never hides
@@ -46,8 +46,8 @@ export function KeyRequestsSection() {
         <p className="font-medium">{item.branchName} · {item.kind === 'Handover' ? 'Key handover' : 'Key pickup'} · {item.date}</p>
         <p className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${item.status === 'Completed' ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-800'}`}>{item.status === 'Completed' ? 'Completed' : 'To do'}</p>
         {item.notes && <p className="text-sm">{item.notes}</p>}
-        {item.status === 'Requested' && <button className="min-h-11 w-full rounded-full border border-gray-900 px-4 py-2 font-semibold sm:w-auto dark:border-gray-100" type="button" disabled={busy || keyRequestNotYetDue(item.date)}
-          onClick={() => void run(() => myKeyRequestApi.complete(item), 'Key request marked completed.')}>Mark completed</button>}
+        {item.status === 'Requested' && <button className="min-h-11 w-full rounded-full border border-gray-900 px-4 py-2 font-semibold sm:w-auto dark:border-gray-100" type="button" disabled={busy}
+          onClick={() => { if (confirmKeyRequestCompletion(item.date)) void run(() => myKeyRequestApi.complete(item), 'Key request marked completed.'); }}>Mark completed</button>}
         {item.status === 'Requested' && keyRequestNotYetDue(item.date) && <p className="text-sm text-gray-600 dark:text-gray-300">{keyRequestDueText(item.date)}</p>}
         <KeyRequestPhotos heading="Photos" alt="Key request photo" photos={item.photos ?? []} busy={busy}
           uploadLabel={`Add photo for ${item.branchName} ${item.date}`} loadUrl={photoId => myKeyRequestApi.photoUrl(item.id, photoId)}

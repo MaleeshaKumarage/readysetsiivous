@@ -5,7 +5,7 @@ import { adminEmployees } from '@/lib/adminApi';
 import { managerApi } from '@/lib/managerApi';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
 import { staffPartnerApi, type KeyRequest, type KeyRequestList } from '@/lib/partnerApi';
-import { keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
+import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 
 type StaffEmployee = { id: string; name: string };
 
@@ -66,7 +66,7 @@ export function PartnerKeyRequestsStaff({ role }: { role: 'admin' | 'manager' })
       {list.items.map(item => <KeyRequestRow key={item.id} role={role} item={item} employees={employees} choice={choice[item.id] ?? item.assignedEmployeeId ?? ''} onChoice={value => setChoice(previous => ({ ...previous, [item.id]: value }))}
         busy={busy}
         onAssign={employeeId => { if (employeeId) void run(() => staffPartnerApi(role).assignKeyRequest(item, employeeId), 'Employee assigned.'); }}
-        onComplete={() => void run(() => staffPartnerApi(role).completeKeyRequest(item), 'Key request marked completed.')}
+        onComplete={() => { if (confirmKeyRequestCompletion(item.date)) void run(() => staffPartnerApi(role).completeKeyRequest(item), 'Key request marked completed.'); }}
         onPhoto={file => void run(() => staffPartnerApi(role).addKeyRequestPhoto(item, file), 'Photo added.')} />)}
     </ul>}
   </div>;
@@ -92,7 +92,7 @@ function KeyRequestRow({ role, item, employees, choice, onChoice, busy, onAssign
         </select>
       </label>
       <button className="border rounded px-3 py-2" type="button" disabled={busy || !choice || choice === item.assignedEmployeeId} onClick={() => onAssign(choice)}>Assign</button>
-      <button className="border rounded px-3 py-2" type="button" disabled={busy || !item.assignedEmployeeId || keyRequestNotYetDue(item.date)} onClick={onComplete}>Mark completed</button>
+      <button className="border rounded px-3 py-2" type="button" disabled={busy || !item.assignedEmployeeId} onClick={onComplete}>Mark completed</button>
     </div>}
     {open && keyRequestNotYetDue(item.date) && <p className="text-sm">{keyRequestDueText(item.date)}</p>}
     {item.assignedEmployeeId && item.status !== 'Cancelled' && <KeyRequestPhotos heading="Photos" alt="Key request photo" photos={photos} busy={busy} onUpload={onPhoto}

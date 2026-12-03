@@ -54,7 +54,7 @@ Severity:
 | B5 | Medium | Invoice settings | Payment terms accept 0–365 days in the UI, but the server allows 0–120, so a valid-looking value is rejected. | Fixed here |
 | B8 | Medium | Key requests | The key fee is disabled for an admin without an employee profile, with only "An active staff account is required." and no way forward. | Fixed here: the box explains that an employee profile is needed instead of offering Retry; the server rule stays |
 | B11 | Medium | Key requests | A partner can request a key pickup or handover for a past date and is charged the fee. | Fixed here |
-| B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Fixed here: completion is refused before the request day, and the button is disabled with the day it opens |
+| B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Fixed here: completing a request before its day asks for confirmation first (the office chose to allow early completion with a warning) |
 | B18 | Low | Invoicing | A monthly-priced property's main work order adds a stray "€800.00 × 0/0 completed visits" line at €0. | Fixed here |
 | B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. | Fixed here |
 | B21 | Medium | Work orders | Found while retesting. The visit-progress ring asked for every visit from 2000 to 2100 for a work order with no end date. The API allows at most one year per request, so the ring never loaded for open-ended or multi-year work orders. | Fixed here: such work orders count the year around today, and the ring shows those dates |

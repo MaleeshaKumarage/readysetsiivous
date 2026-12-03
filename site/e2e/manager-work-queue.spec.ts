@@ -57,7 +57,7 @@ test('a manager offers a partner request through the manager routes', async ({ p
 });
 
 test('a manager prices a quote and assigns a key request through the manager routes', async ({ page }) => {
-  // Keys can only be marked completed on or after their day, so the browser's clock is on that day.
+  // The browser's clock is on the key's day, so completing it needs no early-completion confirmation.
   await page.clock.setFixedTime(new Date('2030-01-25T12:00:00'));
   const state = await setupWorkQueue(page, { role: 'manager' });
   await openQueue(page);

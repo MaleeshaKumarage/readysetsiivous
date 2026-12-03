@@ -124,8 +124,8 @@ test('an employee with ten photos on a request cannot add an eleventh', async ({
   await expect(page.getByRole('img', { name: /Key request photo/ })).toHaveCount(10);
 });
 
-// B12: keys are collected or handed over on the requested day, so the request cannot be marked completed before it.
-test('a key request for a later day cannot be marked completed yet and says when it can', async ({ page }) => {
+// B12: keys may be handed over early, but completing a request before its day asks for confirmation first.
+test('completing a key request before its day asks first, and declining sends nothing', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-01T12:00:00'));
   const item = { id: 'key-8', revision: 1, companyId: 'c', branchId: 'b', branchName: 'Lake apartment', kind: 'Handover', date: '2026-12-03', notes: null, feeNet: 15, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, completedUtc: null, assignedEmployeeId: 'employee-a', assignedEmployeeName: 'Test Staff', photos: [] };
   let completes = 0;
@@ -143,7 +143,17 @@ test('a key request for a later day cannot be marked completed yet and says when
   await page.goto('/me/shifts/');
   await chooseEmployeeSection(page, 'Keys');
   await expect(page.getByText('Lake apartment · Key handover · 2026-12-03')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mark completed', exact: true })).toBeDisabled();
-  await expect(page.getByText('Can be marked completed from 2026-12-03.')).toBeVisible();
+  const complete = page.getByRole('button', { name: 'Mark completed', exact: true });
+  await expect(complete).toBeEnabled();
+  await expect(page.getByText('This request is for 2026-12-03. Marking it completed now asks you to confirm first.')).toBeVisible();
+  const messages: string[] = [];
+  page.once('dialog', dialog => { messages.push(dialog.message()); void dialog.dismiss(); });
+  await complete.click();
+  await expect.poll(() => messages.length).toBe(1);
+  expect(messages[0]).toBe('This key request is for 2026-12-03, which is later than today. Mark it completed now?');
   expect(completes).toBe(0);
+  page.once('dialog', dialog => { void dialog.accept(); });
+  await complete.click();
+  await expect.poll(() => completes).toBe(1);
+  await expect(page.getByText('Key request marked completed.')).toBeVisible();
 });

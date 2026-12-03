@@ -7,7 +7,7 @@ import { adminBranchVisits, adminEmployees, adminShifts, adminTenant, authorized
 import { calendarDuration, calendarLocalInput, calendarRequest, CalendarAccessError, type AdminShiftCalendar, type CalendarEmployee, type CalendarVisit } from '@/lib/adminShiftCalendarApi';
 import { readShiftPhotos, photoNoteMessage, type ShiftPhoto } from '@/lib/shiftPhotos';
 import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
-import { keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
+import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import './scheduler.css';
 import { useErrorToast } from '@/lib/useErrorToast';
 
@@ -629,7 +629,7 @@ export default function SchedulerPage() {
         <dt style={{ color: 'var(--muted)' }}>Photos</dt><dd style={{ margin: 0 }}>{item.photos?.length ?? 0}</dd>
       </dl>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {item.status === 'Requested' && <button type="button" className="btn btn-primary" disabled={saving || keyRequestNotYetDue(item.date)} onClick={() => { void keyAction(item, 'complete'); }}>Mark completed</button>}
+        {item.status === 'Requested' && <button type="button" className="btn btn-primary" disabled={saving} onClick={() => { if (confirmKeyRequestCompletion(item.date)) void keyAction(item, 'complete'); }}>Mark completed</button>}
         {item.status === 'Requested' && keyRequestNotYetDue(item.date) && <p style={{ margin: 0, color: 'var(--muted)' }}>{keyRequestDueText(item.date)}</p>}
         {item.status !== 'Cancelled' && <label className="btn btn-ghost" style={{ textAlign: 'center', cursor: saving ? 'default' : 'pointer' }}>Add photo
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={saving} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void keyAction(item, 'photo', file); }} /></label>}
