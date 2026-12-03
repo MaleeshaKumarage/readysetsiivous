@@ -169,7 +169,12 @@ test('the Reload button in the time-zone error recovers the schedule once the zo
   await page.route(/\/api\/v1\/admin\/shifts\/overlap-audit/, route => route.fulfill({ headers, json: [] }));
   await page.route(/\/api\/v1\/admin\/employees/, route => route.fulfill({ headers, json: [] }));
   await page.goto('/admin/shifts/scheduler/');
-  await expect(page.getByText(/Could not load the workplace time zone/)).toBeVisible();
+  // The failure is reported as a toast. Read it and dismiss it before reloading, as a person would:
+  // on phones the toast sits just below the header, over the Reload button.
+  const toast = page.getByRole('alert').filter({ hasText: /Could not load the workplace time zone/ });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toHaveCount(0);
   zoneHealthy = true;
   await page.getByRole('button', { name: 'Reload', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Previous', exact: true })).toBeVisible();
