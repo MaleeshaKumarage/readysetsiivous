@@ -109,7 +109,7 @@ test('a failed assignment shows an assignment error, nothing is assigned, and a 
   await page.getByRole('option', { name: 'Alice Employee', exact: true }).click();
   await page.getByRole('textbox', { name: 'Assign employees', exact: true }).press('Escape');
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
-  await expect(page.getByRole('alert', { name: 'Assignment error' })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Could not assign employee' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Unassign Alice Employee', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Unassign Alice Employee', exact: true })).toBeVisible();
