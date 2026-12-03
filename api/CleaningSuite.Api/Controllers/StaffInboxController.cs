@@ -27,12 +27,12 @@ public sealed class StaffInboxController(IStaffInbox inbox) : ControllerBase
         return await inbox.MarkReadAsync(employeeId, id, ct) ? Ok(new { read = true }) : NotFound();
     }
 
-    // Only the signed-in admin or manager sees their own items.
+    // Only the signed-in staff member (employee, manager or admin) sees their own items; partners have no inbox.
     private Guid? Me()
     {
         var employee = HttpContext.Items["Employee"] as Employee;
         var subject = User.FindFirstValue("sub");
-        return employee is { IsActive: true, IdentitySyncPending: false } && (employee.Role is Employee.RoleAdmin or Employee.RoleManager)
+        return employee is { IsActive: true, IdentitySyncPending: false } && Employee.IsWorkRole(employee.Role)
             && !string.IsNullOrEmpty(subject) && employee.KeycloakUserId == subject ? employee.Id : null;
     }
 }
