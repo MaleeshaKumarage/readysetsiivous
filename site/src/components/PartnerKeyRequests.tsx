@@ -19,6 +19,12 @@ function newRequestId(): string {
   });
 }
 
+// Today's date as YYYY-MM-DD in the browser's time zone. Keys cannot be requested for a day that has passed.
+function todayLocal(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 // Partner key pickup and handover requests. Each request keeps the fee it was submitted with.
 export function PartnerKeyRequests({ t, language, branches, money, date }: {
   t: Copy; language: PartnerLanguage; branches: Branch[]; money: (value?: number | null) => string; date: (value: string) => string;
@@ -80,7 +86,7 @@ export function PartnerKeyRequests({ t, language, branches, money, date }: {
           <label><input type="radio" name="key-kind" value="Pickup" checked={kind === 'Pickup'} onChange={() => setKind('Pickup')} /> {t.keyPickup}</label>{' '}
           <label><input type="radio" name="key-kind" value="Handover" checked={kind === 'Handover'} onChange={() => setKind('Handover')} /> {t.keyHandover}</label>
         </fieldset>
-        <Field label={t.keyDate}><Input className="partner-field" name="keyDate" type="date" required value={day} onChange={event => setDay(event.target.value)} /></Field>
+        <Field label={t.keyDate}><Input className="partner-field" name="keyDate" type="date" required min={todayLocal()} value={day} onChange={event => setDay(event.target.value)} /></Field>
         <Field label={t.keyNotes} className="partner-form-wide"><Textarea className="partner-field" maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></Field>
         <p className="partner-price">{t.keyFee} <strong>{list ? money(list.feeNet) : '…'}</strong> {t.exclVat} ({t.vat} {list?.vatRatePercent ?? ''}%)</p>
         <div className="partner-card-actions"><Button type="submit" disabled={busy || !day || !selectedBranch}>{t.submitKeyRequest}</Button></div>

@@ -71,9 +71,13 @@ public class PartnerKeyRequestDatabaseTests
         var uploads = new Mock<IUploadContentValidator>();
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.IsAny<ReadOnlyMemory<byte>>())).Returns(".jpg");
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.Is<ReadOnlyMemory<byte>>(m => m.Length == 0))).Throws(new ValidationException("Photo is not an image."));
-        var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, TimeProvider.System);
+        var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, new FixedClock(Today));
         return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId);
     }
+
+    // The tests' dates are fixed, so the clock is too: "today" is 25 Nov 2026 in Helsinki.
+    private static readonly DateTimeOffset Today = new(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider { public override DateTimeOffset GetUtcNow() => now; }
 
     private static async Task<PartnerKeyRequestDto> Pickup(Fixture f, DateOnly day) =>
         await f.Service.Create(f.Partner.Id, new(Guid.NewGuid(), f.Branch.Id, "Pickup", day), default);
@@ -152,6 +156,18 @@ public class PartnerKeyRequestDatabaseTests
 
         Assert.Equal(40m, list.FeeNet);
         Assert.Equal(15m, list.Items.Single(x => x.Id == created.Id).FeeNet);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task A_partner_cannot_request_keys_for_a_past_day_but_today_is_fine()
+    {
+        var f = await Create();
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Pickup(f, new DateOnly(2026, 11, 24)));
+        Assert.Equal("Date", Assert.Single(ex.Errors).PropertyName);
+        Assert.Empty((await f.Service.List(f.Partner.Id, false, null, default)).Items);
+
+        var today = await Pickup(f, new DateOnly(2026, 11, 25));
+        Assert.Equal("Requested", today.Status);
     }
 
     [QualityCycleDatabaseFact]
