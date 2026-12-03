@@ -36,3 +36,42 @@ test('a failed shifts load on a customer shows a toast and keeps Retry shifts', 
   await expect(page.getByRole('button', { name: 'Retry shifts' })).toBeVisible();
   await expect(page.getByText('Shifts could not be loaded.')).toHaveCount(1);
 });
+
+test('a failed employee list hides the tab counts and recovers with Retry employees', async ({ page }) => {
+  await setupAdminMocks(page);
+  let recovered = false;
+  await page.route('**/api/v1/admin/employees**', route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    if (!recovered) return route.fulfill({ status: 500, headers, json: { message: 'Server error' } });
+    return route.fulfill({ status: 200, headers, json: [{ id: 'e1', email: 'aino@example.test', firstName: 'Aino', lastName: 'Virta', phone: '', role: 'employee', isActive: true, skills: [], serviceAreas: [], certifications: [], defaultHours: {} }] });
+  });
+  await page.goto('/admin/employees/');
+  const retry = page.getByRole('button', { name: 'Retry employees' });
+  await expect(retry).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('tab', { name: 'Active', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /\(0\)/ })).toHaveCount(0);
+  recovered = true;
+  await retry.click();
+  await expect(page.getByRole('tab', { name: 'Active (1)' })).toBeVisible();
+  await expect(page.getByText('Aino Virta').first()).toBeVisible();
+  await expect(retry).toHaveCount(0);
+});
+
+test('a failed bookings list offers Retry bookings instead of an empty page', async ({ page }) => {
+  await setupAdminMocks(page);
+  await page.route('**/api/v1/admin/employees**', route => route.fulfill({ status: 200, headers, json: [] }));
+  let recovered = false;
+  await page.route(/\/api\/v1\/admin\/bookings(\?.*)?$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    if (!recovered) return route.fulfill({ status: 500, headers, json: { message: 'Server error' } });
+    return route.fulfill({ status: 200, headers, json: [] });
+  });
+  await page.goto('/admin/bookings/');
+  const retry = page.getByRole('button', { name: 'Retry bookings' });
+  await expect(retry).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Bookings could not be loaded. Reload and retry.')).toHaveCount(1);
+  recovered = true;
+  await retry.click();
+  await expect(page.getByText('No bookings.')).toBeVisible();
+  await expect(retry).toHaveCount(0);
+});

@@ -212,9 +212,9 @@ export default function EmployeesAdminPage() {
       {inviteMessage && <Text role="status" c="green" mb="sm">{inviteMessage}</Text>}
       {retryEmployee && !(lifecycle === 'active' && employees.some(employee => employee.id === retryEmployee.id && employee.isActive && employee.identitySyncPending)) && <Button mb="sm" loading={restoring === retryEmployee.id} disabled={!!restoring} onClick={() => reactivate(retryEmployee)}>Retry reactivation</Button>}
       <LifecycleTabs value={lifecycle} onChange={value => { setLifecycle(value); setEmployeePage(1); }} label="Employee activity"
-        activeCount={loading ? undefined : employees.filter(employee => employee.isActive).length}
-        inactiveCount={loading ? undefined : employees.filter(employee => !employee.isActive).length}>
-      {loading ? <Loader /> : employees.length === 0 && listError ? null : employees.length === 0 ? (
+        activeCount={loading || (listError && employees.length === 0) ? undefined : employees.filter(employee => employee.isActive).length}
+        inactiveCount={loading || (listError && employees.length === 0) ? undefined : employees.filter(employee => !employee.isActive).length}>
+      {loading ? <Loader /> : employees.length === 0 && listError ? <Button variant="light" onClick={() => { setLoading(true); setListError(''); load(); }}>Retry employees</Button> : employees.length === 0 ? (
         <Text c="dimmed">No employees yet.</Text>
       ) : visibleEmployees.length === 0 ? (
         <Text c="dimmed">No {lifecycle} employees. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
