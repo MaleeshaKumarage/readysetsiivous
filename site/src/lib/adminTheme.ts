@@ -1,4 +1,4 @@
-import { createTheme, Button, ActionIcon, Paper, NavLink, type MantineColorsTuple } from '@mantine/core';
+import { createTheme, Button, ActionIcon, Paper, NavLink, Notification, type MantineColorsTuple } from '@mantine/core';
 
 // The brand guideline colours (BrandDocument) as Mantine palettes. Shade 7 is brand Navy #14214D and shade 5 of
 // `gold` is brand Gold #C9A24A. Every portal that renders Mantine uses this one theme; see app/portal-theme.css.
@@ -17,5 +17,7 @@ export const adminTheme = createTheme({
     ActionIcon: ActionIcon.extend({ styles: { root: { minWidth: 44, minHeight: 44 } } }),
     Paper: Paper.extend({ defaultProps: { radius: 'md' } }),
     NavLink: NavLink.extend({ styles: { root: { minHeight: 44, borderRadius: 8 } } }),
+    // Toast text is the whole message, so it uses body-text contrast (slate 600, 7.6:1 on white) rather than dimmed grey.
+    Notification: Notification.extend({ styles: { description: { color: '#475569' }, closeButton: { minWidth: 44, minHeight: 44 } } }),
   },
 });
