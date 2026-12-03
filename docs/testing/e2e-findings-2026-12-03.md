@@ -66,7 +66,7 @@ Severity:
 | ID | Area | Finding | Status on main |
 |----|------|---------|----------------|
 | U1 | Companies | When partner access is on, a quality cycle template is required, but nothing hints at that. | Fixed on main: the template is only required once Quality cycle is ticked, and that field is marked required |
-| U2 | Branches, partner | Prices show no unit (/hour, /month, /visit). | Retest |
+| U2 | Branches, partner | Prices show no unit (/hour, /month, /visit). | Fixed here: partner cards say per cleaning, per hour or per month; office branch prices and price history show / visit, / hour or / month |
 | U3 | Companies | Deactivate is a filled red button next to Open and Edit. | Fixed on main: Deactivate is a light button |
 | U4 | Navigation | At 950 px height the sidebar's People section is hidden behind the sticky footer. | Fixed on main: People is visible at 950 px, and the sidebar scrolls above the footer |
 | U5 | Agreements | The PDF field is required but has no asterisk. | Fixed here |
@@ -91,7 +91,7 @@ Severity:
 | U24 | Partner | The Arrange dialog says "accepts offers manually" before an employee is chosen. | Fixed on main: the Arrange dialog was removed, and the Work queue says nothing about acceptance until an employee is chosen |
 | U25 | Invoices | The billing address is typed in again on every invoice; it is not saved or prefilled. | Fixed here: choosing a company fills in the address from its latest invoice; a typed address is kept |
 | U26 | Invoices | Field labels show raw key names such as "Billing postalCode". | Fixed here: the address fields read Billing street address, Billing postal code, and so on |
-| U27 | Employee (mobile) | On My Shifts → Future, the day chips sit beside the week heading and are cut off at the right edge. | Retest |
+| U27 | Employee (mobile) | On My Shifts → Future, the day chips sit beside the week heading and are cut off at the right edge. | Fixed here: on a phone the chips sit under the week heading and wrap |
 
 ## Not reproduced
 

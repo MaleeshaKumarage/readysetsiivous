@@ -68,7 +68,8 @@ test('branch price is saved with its effective date and basis, and history shows
   // Reopening shows the saved basis and the price history table under the form.
   await page.getByRole('group', { name: 'Branch Main' }).getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Pricing basis', exact: true })).toHaveValue('Per scheduled hour');
-  await expectPriceHistory(page, 'Main', [['01/06/2020 - Present', 'EUR 120.00'], ['01/01/2020 - 01/06/2020', 'EUR 100.00']]);
+  // U2: each price carries its unit.
+  await expectPriceHistory(page, 'Main', [['01/06/2020 - Present', 'EUR 120.00 / hour'], ['01/01/2020 - 01/06/2020', 'EUR 100.00 / month']]);
 });
 
 test('editing only the name keeps the billing basis and adds no price version', async ({ page }) => {
@@ -85,7 +86,7 @@ test('editing only the name keeps the billing basis and adds no price version', 
   // Single version: one open-ended row, and the stored basis is still Monthly.
   await page.getByRole('group', { name: 'Branch Main renamed' }).getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Pricing basis', exact: true })).toHaveValue('Fixed monthly fee');
-  await expectPriceHistory(page, 'Main renamed', [['01/01/2020 - Present', 'EUR 100.00']]);
+  await expectPriceHistory(page, 'Main renamed', [['01/01/2020 - Present', 'EUR 100.00 / month']]);
 });
 
 test('create shift lets the admin pick an older branch price version', async ({ page }) => {
@@ -190,3 +191,13 @@ test('per-visit price override still works on a branch-linked shift', async ({ p
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([{ occurrenceStartUtc: visit.startUtc, rateNet: 75, reason: 'Extra cleaning requested' }]);
 });
+
+// U2: the branch line on Companies says what the price is charged per.
+for (const [mode, unit] of [['Hourly', '/ hour'], ['Monthly', '/ month'], ['PerOccurrence', '/ visit']] as const) {
+  test(`a ${mode} branch price is shown with its unit`, async ({ page }) => {
+    await setupCompany(page, 'Main', [version('2020-01-01', 35, mode)]);
+    await page.goto('/admin/companies/');
+    await page.getByRole('button', { name: 'Branches', exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Branch Main' }).getByTestId('branch-price')).toHaveText(` · €35.00 ${unit} excl. VAT`);
+  });
+}

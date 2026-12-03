@@ -1,6 +1,7 @@
 import { Stack, Table, Text } from '@mantine/core';
+import { priceUnit } from '@/lib/priceUnit';
 
-export type PriceVersionRow = { effectiveFrom: string; priceNet: number };
+export type PriceVersionRow = { effectiveFrom: string; priceNet: number; mode?: string };
 
 // Dates come from the API as yyyy-mm-dd; the admin reads them as dd/mm/yyyy.
 export function formatPriceDate(iso: string): string {
@@ -20,7 +21,7 @@ export function priceHistoryRows(versions: PriceVersionRow[]) {
       return {
         key: version.effectiveFrom,
         range: `${formatPriceDate(version.effectiveFrom)} - ${next ? formatPriceDate(next.effectiveFrom) : 'Present'}`,
-        price: `EUR ${version.priceNet.toFixed(2)}`,
+        price: `EUR ${version.priceNet.toFixed(2)}${priceUnit(version.mode) ? ` ${priceUnit(version.mode)}` : ''}`,
       };
     })
     .reverse();
