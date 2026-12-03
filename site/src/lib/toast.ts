@@ -2,8 +2,8 @@ import { notifications } from '@mantine/notifications';
 
 // One place for error toasts, so every failed action is shown the same way.
 export function showError(message: string, title = 'Something went wrong') {
-  // Errors stay on screen until the user closes them, so a message is not lost while it is being read.
-  notifications.show({ color: 'red', title, message, autoClose: false, withBorder: true });
+  // Errors stay for ten seconds and can be closed at once: long enough to read, short enough not to cover controls for good.
+  notifications.show({ color: 'red', title, message, autoClose: 10000, withBorder: true });
 }
 
 export function showSuccess(message: string, title = 'Done') {

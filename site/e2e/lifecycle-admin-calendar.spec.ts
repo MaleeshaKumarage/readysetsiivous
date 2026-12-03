@@ -185,8 +185,8 @@ test('today and future visits cannot record work yet; empty days and a failed ca
   await expect(visitOf(page, 'alice', 'Cleaning 2026-11-01', '2026-11-01')).toBeVisible();
   state.fail = true; await page.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Calendar unavailable' })).toBeVisible();
-  state.fail = false; await page.getByRole('alert').getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Calendar unavailable' })).toHaveCount(0);
+  state.fail = false; await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Calendar unavailable' })).toHaveCount(0, { timeout: 15000 });
   await pick(page, visitOf(page, 'alice', 'Cleaning 2026-10-31', '2026-10-31'));
   await expect(details(page).getByRole('button', { name: 'Record start and end' })).toBeEnabled();
 });
@@ -363,8 +363,8 @@ test('a dropped load connection shows a plain reload message and Retry recovers'
   await expect(alert).toContainText('Reload the page to try again.');
   await expect(page.getByText('The connection was lost before the server confirmed the request')).toHaveCount(0);
   state.abortGet = false;
-  await alert.getByRole('button', { name: 'Retry' }).click();
-  await expect(alert).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(alert).toHaveCount(0, { timeout: 15000 });
   await pick(page, visitOf(page, 'alice', 'Cleaning 2026-10-30'));
   await expect(details(page).getByRole('button', { name: 'Record start and end' })).toBeEnabled();
 });

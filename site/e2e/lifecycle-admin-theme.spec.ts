@@ -181,6 +181,9 @@ async function setupPopulatedWorkspace(page: Page) {
     'invoices/issuer': issuer,
     // The Services page reads the key request fee; an unanswered read would raise an error toast over the phone menu.
     'partner/key-requests': { feeNet: 0, vatRatePercent: 25.5, items: [] },
+    // The dashboard charts and weekly hours are empty but well-formed; an unanswered read would raise an error toast over the phone menu.
+    'dashboard/daily': { month: '2026-11', days: [] },
+    'dashboard/employee-hours': { weekStart: '2026-11-02', employees: [] },
     invoices: [{ id: 'invoice', invoiceNumber: 'INV-1', issuer, customer: { name: 'Methehe' }, companyId: 'company', periodFrom: '2026-10-01', periodTo: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-15', status: 'Issued', total: { net: 150, vat: 38.25, gross: 188.25 }, lines: [] }],
   };
   for (const [endpoint, json] of Object.entries(responses)) {
