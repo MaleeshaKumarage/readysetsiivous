@@ -45,7 +45,7 @@ Severity:
 |----|----------|------|---------|----------------|
 | B6 | Critical | Visits | Every add, change or cancel of a visit fails with 409 "Scheduling is being updated" after 5 s. `SchedulingWriteBehavior` takes the tenant advisory lock, and the handler takes it again on a second connection, so it waits on itself until `lock_timeout`. Unit tests call the handlers without the pipeline and miss it. | Fixed on main (#444) |
 | B16 | Critical | Invoicing | `CreateShiftCommandHandler` never assigns its `IShiftBillingRepository`, so a new work order is never linked to the branch price. Invoicing any work order without its own contract price fails with "no price is configured for <date>". | Fixed here |
-| B7 | High | Visits | In the cancel form, picking the already-selected Action option clears it. The form then falls back to "Move / change time" and saves a time change instead of a cancellation, so the visit stays scheduled and billable. | Retest |
+| B7 | High | Visits | In the cancel form, picking the already-selected Action option clears it. The form then falls back to "Move / change time" and saves a time change instead of a cancellation, so the visit stays scheduled and billable. | Fixed here |
 | B10 | High | Partner pricing | A partner request is priced at the branch price as a flat amount whatever the pricing basis. Hourly €35 with a 2 h estimate is charged €35 instead of €70. Monthly €800 is charged €800 for each cleaning. | Confirmed |
 | B14 | High | Partner offers | A flexible offer (no start time) treats the whole request window as busy. Offering a 14–16 Dec window fails if the employee has any other visit in it. | Retest |
 | B19 | High | Key requests | The key request fee (frozen at €12.50 on each request) never reaches an invoice: no invoicing code reads key requests. | Fixed on main (#470) |
@@ -80,10 +80,10 @@ Severity:
 | U14 | Work orders | The Today figures do not refresh after a change. | Retest |
 | U15 | Work orders | An on-call row shows "0 assigned" even when its visits are assigned. | Retest |
 | U16 | Work orders | Generated names such as "…\|200m2\|6H\|0V" are cryptic, and two work orders can have the same name. | Retest |
-| U17 | Visits | Cancel opens a form titled "Change visit" with time and employee fields. | Retest |
+| U17 | Visits | Cancel opens a form titled "Change visit" with time and employee fields. | Fixed here |
 | U18 | Visits | Restore discards the change at once, with no confirmation. | Retest |
 | U19 | Visits | A cancelled visit still shows an Assign button. | Retest |
-| U20 | Visits | Cancel defaults to "Customer cancelled" on recurring visits and "Company cancelled" on extra visits. | Retest |
+| U20 | Visits | Cancel defaults to "Customer cancelled" on recurring visits and "Company cancelled" on extra visits. | Fixed on main |
 | U21 | Visits | An unassigned extra visit is labelled "Recurring". | Retest |
 | U22 | Partner | The "for this visit only" helper text sits under the wrong field. | Retest |
 | U23 | Partner | The Keys form inputs have no labels. | Retest |
