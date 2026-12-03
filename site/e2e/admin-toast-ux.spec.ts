@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// Error toasts can be dismissed by name, never cover the phone header, and a failed dashboard chart offers
+// Error toasts can be dismissed by name, never cover the phone header or a dialog's save buttons, and a failed dashboard chart offers
 // Retry in place instead of repeating the toast's message inline. Runs on chromium-desktop and mobile-touch.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 
