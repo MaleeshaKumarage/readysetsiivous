@@ -40,7 +40,7 @@ async function mockShifts(page: Page, counts: { status: number; json?: unknown }
 test('the work orders list has no Employees column and does not request assignee names', async ({ page }) => {
   const calls = await mockShifts(page, { status: 200, json: { 's-1': 1, 's-2': 1 } });
   await page.goto('/admin/shifts/');
-  await expect(page.getByRole('region', { name: 'Work orders table' }).getByRole('columnheader')).toHaveText(['Property', '', 'Visits', 'Actions']);
+  await expect(page.getByRole('region', { name: 'Work orders table' }).getByRole('columnheader')).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
   await expect(page.getByRole('row').filter({ hasText: 'Morning shift' })).toBeVisible();
   expect(calls.names).toBe(0);
 });
