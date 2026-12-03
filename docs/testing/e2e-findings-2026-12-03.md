@@ -72,9 +72,9 @@ Severity:
 | U5 | Agreements | The PDF field is required but has no asterisk. | Fixed here |
 | U6 | Agreements | Signer name and email inputs have placeholders only, no labels. | Fixed here |
 | U7 | Signing | The `/fi/sign` page is in English. | Fixed here: Finnish and Swedish, including the signature pad |
-| U8 | Employees | The invite error shows an empty "()" and Keycloak jargon, with no next step. | Retest |
+| U8 | Employees | The invite error shows an empty "()" and Keycloak jargon, with no next step. | Fixed here: the office user gets a next step, and the technical reason goes to the server log |
 | U9 | Work orders | "Add shift" stays disabled with no message when scheduling settings fail to load. | Fixed on main: the page says the scheduling time zone could not be loaded |
-| U10 | Invoices | An error leaks the type name "tenantprofile" and says refreshing will help, which it won't. | Retest |
+| U10 | Invoices | An error leaks the type name "tenantprofile" and says refreshing will help, which it won't. | Fixed here: record types are named in words, and missing workspace details say where to enter them |
 | U11 | Work orders | After creating an on-call work order, a second "Change visit" modal opens on top. It requires a reason and has no cleaning type. | Retest |
 | U12 | Work orders | The list never shows the branch name, only the generated address name. | Fixed here: rows name the property, and search finds it by name |
 | U13 | Work orders | On-call requires a start date. | Retest |

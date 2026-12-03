@@ -32,7 +32,7 @@ public sealed class KeycloakEmployeeIdentityProvider(TenantKeycloakClients ident
                 throw new EmployeeInviteConfigurationException("Keycloak invitation mail requires an SMTP sender address.");
             await EnsureOwnershipAttributeAsync(tenantId, ct);
             await KeycloakEmployeeGroups.ResolveAsync(identityClients.ForTenant(tenantId), tenantId, ct);
-        } catch (KeycloakException ex) { throw new EmployeeInviteConfigurationException($"Keycloak invitation configuration could not be verified ({(int?)ex.StatusCode}). Check realm roles, client and mail settings."); }
+        } catch (KeycloakException ex) { throw new EmployeeInviteConfigurationException($"Keycloak invitation configuration could not be verified{(ex.StatusCode is { } code ? $" (HTTP {(int)code})" : "")}. Check realm roles, client and mail settings."); }
         catch (HttpRequestException) { throw new EmployeeInviteConfigurationException("Keycloak invitation configuration could not be verified. Check realm roles, client and mail settings."); }
     }
     public async Task<EmployeeIdentity> EnsureAsync(string tenantId, Employee employee, CancellationToken ct = default)
