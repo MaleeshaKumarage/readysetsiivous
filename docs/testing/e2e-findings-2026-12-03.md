@@ -1,0 +1,91 @@
+# End-to-end test findings — 3 Dec 2026
+
+A full manual and scripted run of the office, partner and employee portals against a local stack. The stack was Postgres 16, Keycloak 26, the API and the static site.
+
+The run covered these flows:
+- Company, branch and agreement, with both signers signing.
+- Every work order type: specific days, bi-weekly, on-call, monthly fee, varied times, and price per completed visit.
+- Employee assignment.
+- Visit moves and cancellations by the customer and by the company, restores, and extra visits.
+- Dashboard visit and hour counts.
+- Partner cleaning requests, normal and deep, with offers and acceptance.
+- Key pickups and handovers.
+- Employee schedules.
+- Invoices for each pricing basis: preview, issue, mark paid, void, PDF, and re-billing after a void.
+
+Severity:
+- **Critical**: blocks a core flow.
+- **High**: produces wrong money or wrong records.
+- **Medium**: wrong or confusing behaviour that has a workaround.
+- **Low**: polish.
+
+## What worked
+
+- Agreement signing reaches 2/2 complete.
+- Dashboard counts matched the schedule after every change: December had 28 visits and 76.5 h.
+- Cancelled visits drop out of counts and invoices; extra visits are added.
+- Invoice maths is correct once a price is linked:
+  - HQ Mon/Wed/Fri: 13 slots − 2 cancelled + 1 extra = 12 × €120.
+  - Varied: 22.5 h × €35.
+  - Monthly: €800 for 3/3 visits.
+  - VAT is 25.5%.
+  - The deep surcharge adds €15 per deep visit.
+- Mark paid works. A paid invoice cannot be voided. A voided period becomes billable again, and a billed period cannot be billed twice. The PDF renders.
+- Partner bookings become numbered visits on the property's main work order. Employees see them in Future.
+
+## Bugs
+
+| ID | Severity | Area | Finding |
+|----|----------|------|---------|
+| B6 | Critical | Visits | Every add, change or cancel of a visit fails with 409 "Scheduling is being updated" after 5 s. `SchedulingWriteBehavior` takes the tenant advisory lock, and the handler takes it again on a second connection, so it waits on itself until `lock_timeout`. Unit tests call the handlers without the pipeline and miss it. |
+| B16 | Critical | Invoicing | `CreateShiftCommandHandler` never assigns its `IShiftBillingRepository`, so a new work order is never linked to the branch price. Invoicing any work order without its own contract price fails with "no price is configured for <date>". |
+| B7 | High | Visits | In the cancel form, picking the already-selected Action option clears it. The form then falls back to "Move / change time" and saves a time change instead of a cancellation, so the visit stays scheduled and billable. |
+| B10 | High | Partner pricing | A partner request is priced at the branch price as a flat amount whatever the pricing basis. Hourly €35 with a 2 h estimate is charged €35 instead of €70. Monthly €800 is charged €800 for each cleaning. |
+| B14 | High | Partner offers | A flexible offer (no start time) treats the whole request window as busy. Offering a 14–16 Dec window fails if the employee has any other visit in it. |
+| B19 | High | Key requests | The key request fee (frozen at €12.50 on each request) never reaches an invoice: no invoicing code reads key requests. |
+| B1 | Medium | Notifications | An admin without an employee profile gets 403 from `/me/inbox` on every office page, and the bell shows a load error. |
+| B3 | Medium | Agreements | The Signers dialog reads "Signers (/ signed)", because the detail response has no signer counts. |
+| B5 | Medium | Invoice settings | Payment terms accept 0–365 days in the UI, but the server allows 0–120, so a valid-looking value is rejected. |
+| B8 | Medium | Key requests | The key fee is disabled for an admin without an employee profile, with only "An active staff account is required." and no way forward. |
+| B11 | Medium | Key requests | A partner can request a key pickup or handover for a past date and is charged the fee. |
+| B12 | Medium | Key requests | Staff can mark a key request completed before its date. |
+| B18 | Low | Invoicing | A monthly-priced property's main work order adds a stray "€800.00 × 0/0 completed visits" line at €0. |
+| B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. |
+| B2 | Low | Companies | Hydration warning: a `<div>` inside a `<p>`. |
+| B9 | Low | Dev setup | `api/deploy/keycloak-realm.json` has no `partner` role, so partner logins on a fresh dev realm fail. |
+
+## UX issues
+
+| ID | Area | Finding |
+|----|------|---------|
+| U1 | Companies | When partner access is on, a quality cycle template is required, but nothing hints at that. |
+| U2 | Branches, partner | Prices show no unit (/hour, /month, /visit). |
+| U3 | Companies | Deactivate is a filled red button next to Open and Edit. |
+| U4 | Navigation | At 950 px height the sidebar's People section is hidden behind the sticky footer. |
+| U5 | Agreements | The PDF field is required but has no asterisk. |
+| U6 | Agreements | Signer name and email inputs have placeholders only, no labels. |
+| U7 | Signing | The `/fi/sign` page is in English. |
+| U8 | Employees | The invite error shows an empty "()" and Keycloak jargon, with no next step. |
+| U9 | Work orders | "Add shift" stays disabled with no message when scheduling settings fail to load. |
+| U10 | Invoices | An error leaks the type name "tenantprofile" and says refreshing will help, which it won't. |
+| U11 | Work orders | After creating an on-call work order, a second "Change visit" modal opens on top. It requires a reason and has no cleaning type. |
+| U12 | Work orders | The list never shows the branch name, only the generated address name. |
+| U13 | Work orders | On-call requires a start date. |
+| U14 | Work orders | The Today figures do not refresh after a change. |
+| U15 | Work orders | An on-call row shows "0 assigned" even when its visits are assigned. |
+| U16 | Work orders | Generated names such as "…\|200m2\|6H\|0V" are cryptic, and two work orders can have the same name. |
+| U17 | Visits | Cancel opens a form titled "Change visit" with time and employee fields. |
+| U18 | Visits | Restore discards the change at once, with no confirmation. |
+| U19 | Visits | A cancelled visit still shows an Assign button. |
+| U20 | Visits | Cancel defaults to "Customer cancelled" on recurring visits and "Company cancelled" on extra visits. |
+| U21 | Visits | An unassigned extra visit is labelled "Recurring". |
+| U22 | Partner | The "for this visit only" helper text sits under the wrong field. |
+| U23 | Partner | The Keys form inputs have no labels. |
+| U24 | Partner | The Arrange dialog says "accepts offers manually" before an employee is chosen. |
+| U25 | Invoices | The billing address is typed in again on every invoice; it is not saved or prefilled. |
+| U26 | Invoices | Field labels show raw key names such as "Billing postalCode". |
+| U27 | Employee (mobile) | On My Shifts → Future, the day chips sit beside the week heading and are cut off at the right edge. |
+
+## Not reproduced
+
+- B4: Remove signer and Open mail app do exist in the Signers dialog.
