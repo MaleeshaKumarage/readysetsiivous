@@ -152,9 +152,13 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   const fields = page.getByRole('textbox', { name: 'Billing street address', exact: true });
-  await expect(fields).toBeVisible(); expect((await fields.boundingBox())!.width).toBeGreaterThan(160);
+  // New invoice is server-rendered, so a click before hydration does nothing; click again until the dialog opens.
+  await expect(async () => {
+    if (!await fields.isVisible()) await page.getByRole('button', { name: 'New invoice', exact: true }).click();
+    await expect(fields).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  expect((await fields.boundingBox())!.width).toBeGreaterThan(160);
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 244, 237)');
   await expect.poll(() => page.getByText('No invoices yet.', { exact: true }).evaluate(element => getComputedStyle(element).color)).toBe('rgb(90, 99, 131)');
   await page.screenshot({ path: testInfo.outputPath('invoices-own-shifts-375.png'), fullPage: true });
