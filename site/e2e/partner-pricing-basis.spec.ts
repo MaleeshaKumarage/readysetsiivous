@@ -43,3 +43,13 @@ test('a monthly-fee property cannot be booked directly and tells the partner to 
   await expect(monthly.getByRole('button', { name: 'Request cleaning' })).toBeDisabled();
   await expect(monthly.getByText('Ready to book')).toHaveCount(0);
 });
+
+// U22: the "for this visit only" hint belongs to the cleaning instructions, not to the fixed appointment checkbox.
+test('the visit-only hint describes the cleaning instructions field', async ({ page }) => {
+  await partnerSetup(page); await page.goto('/partner/');
+  await page.getByRole('article', { name: 'Visit flat', exact: true }).getByRole('button', { name: 'Request cleaning' }).click();
+  const instructions = page.getByLabel('Cleaning instructions', { exact: true });
+  await expect(instructions).toHaveAccessibleDescription('Added after your general instructions, for this visit only.');
+  const checkbox = page.getByRole('checkbox', { name: 'Fixed appointment', exact: false });
+  await expect(checkbox).not.toHaveAccessibleDescription(/for this visit only/);
+});

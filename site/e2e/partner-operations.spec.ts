@@ -92,7 +92,7 @@ test('partner month previews all company visits and issues the exact approved pa
   await expect(page.getByLabel('Invoice from', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Invoice to (inclusive)', { exact: true })).toHaveCount(0);
   await pickMonth(page, 'October 2026');
-  await page.getByLabel(/^Billing street/).fill('Customer road 2'); await page.getByLabel(/^Billing postalCode/).fill('33100'); await page.getByLabel(/^Billing city/).fill('Tampere');
+  await page.getByLabel(/^Billing street/).fill('Customer road 2'); await page.getByLabel(/^Billing postal code/).fill('33100'); await page.getByLabel(/^Billing city/).fill('Tampere');
   await page.getByRole('button', { name: 'Preview invoice', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Invoice preview', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: /Lake apartment cleaning/ })).toBeVisible();
@@ -145,7 +145,7 @@ test('a month with several completed visits of one shift previews one line per v
   const companyField = page.getByRole('textbox', { name: 'Company', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
   await page.getByRole('textbox', { name: 'Completion month', exact: true }).click();
   await pickMonth(page, 'October 2026');
-  await page.getByLabel(/^Billing street/).fill('Customer road 2'); await page.getByLabel(/^Billing postalCode/).fill('33100'); await page.getByLabel(/^Billing city/).fill('Tampere');
+  await page.getByLabel(/^Billing street/).fill('Customer road 2'); await page.getByLabel(/^Billing postal code/).fill('33100'); await page.getByLabel(/^Billing city/).fill('Tampere');
   await page.getByRole('button', { name: 'Preview invoice', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Invoice preview', exact: true })).toBeVisible();
   const lineCells = page.getByRole('cell', { name: /Lake apartment cleaning/ });

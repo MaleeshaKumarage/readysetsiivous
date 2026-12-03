@@ -86,11 +86,11 @@ Severity:
 | U19 | Visits | A cancelled visit still shows an Assign button. | Fixed on main: Assign is disabled for a cancelled visit |
 | U20 | Visits | Cancel defaults to "Customer cancelled" on recurring visits and "Company cancelled" on extra visits. | Fixed on main |
 | U21 | Visits | An unassigned extra visit is labelled "Recurring". | Fixed here: it is labelled Extra visit |
-| U22 | Partner | The "for this visit only" helper text sits under the wrong field. | Retest |
-| U23 | Partner | The Keys form inputs have no labels. | Retest |
-| U24 | Partner | The Arrange dialog says "accepts offers manually" before an employee is chosen. | Retest |
-| U25 | Invoices | The billing address is typed in again on every invoice; it is not saved or prefilled. | Retest |
-| U26 | Invoices | Field labels show raw key names such as "Billing postalCode". | Retest |
+| U22 | Partner | The "for this visit only" helper text sits under the wrong field. | Fixed here: the hint sits under Cleaning instructions and describes that field |
+| U23 | Partner | The Keys form inputs have no labels. | Fixed on main: every Keys form field has a label |
+| U24 | Partner | The Arrange dialog says "accepts offers manually" before an employee is chosen. | Fixed on main: the Arrange dialog was removed, and the Work queue says nothing about acceptance until an employee is chosen |
+| U25 | Invoices | The billing address is typed in again on every invoice; it is not saved or prefilled. | Fixed here: choosing a company fills in the address from its latest invoice; a typed address is kept |
+| U26 | Invoices | Field labels show raw key names such as "Billing postalCode". | Fixed here: the address fields read Billing street address, Billing postal code, and so on |
 | U27 | Employee (mobile) | On My Shifts → Future, the day chips sit beside the week heading and are cut off at the right edge. | Retest |
 
 ## Not reproduced
