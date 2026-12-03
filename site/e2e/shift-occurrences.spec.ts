@@ -70,28 +70,63 @@ test('visit override choices exclude active partners and save only selected work
 });
 
 test('admin cancellation requires a reason', async ({ page }) => {
-  await setup(page); await shiftAction(page, 'Morning clean', 'Visits');
-  // A scheduled visit is cancelled through its change editor, which needs a reason.
+  const state = await setup(page); await shiftAction(page, 'Morning clean', 'Visits');
+  // A scheduled visit is cancelled in the Cancel visit dialog, which needs a reason.
   await visitActionAt(page, 'Cancel visit');
-  const editor = page.getByRole('dialog', { name: 'Change visit' });
-  await editor.getByRole('button', { name: 'Save visit' }).click();
-  await expect(editor.getByRole('alert')).toHaveText('Start, end and reason are required.');
+  const dialog = page.getByRole('dialog', { name: 'Cancel visit', exact: true });
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a reason.');
+  expect(state.writes).toHaveLength(0);
 });
 
 test('admin records a company-cancelled scheduled occurrence', async ({ page }) => {
   const state = await setup(page);
   await shiftAction(page, 'Morning clean', 'Visits');
   await visitActionAt(page, 'Cancel visit');
-  const dialog = page.getByRole('dialog', { name: 'Change visit' });
-  // Cancelling a scheduled visit records it as cancelled by the company.
-  await expect(dialog.getByLabel('Action')).toHaveValue('Company cancelled');
+  const dialog = page.getByRole('dialog', { name: 'Cancel visit', exact: true });
+  // Cancelling a scheduled visit asks only who cancelled and why; it defaults to the company.
+  await expect(dialog.getByLabel('Cancelled by')).toHaveValue('Company cancelled');
+  await expect(dialog.getByLabel(/^Start/)).toHaveCount(0);
   await dialog.getByLabel('Reason').fill('Employee unavailable');
-  await dialog.getByRole('button', { name: 'Save visit' }).click();
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(state.writes[0]).toMatchObject({
-    originalStartUtc: '2026-11-02T06:00:00.000Z',
-    status: 3,
+    originalStartUtc: '2026-11-02T06:00:00.000Z', startUtc: '2026-11-02T06:00:00.000Z', endUtc: '2026-11-02T08:00:00.000Z',
+    status: 3, reason: 'Employee unavailable',
   });
+});
+
+test('a scheduled visit cancelled by the customer is saved as a customer cancellation', async ({ page }) => {
+  const state = await setup(page);
+  await shiftAction(page, 'Morning clean', 'Visits');
+  await visitActionAt(page, 'Cancel visit');
+  const dialog = page.getByRole('dialog', { name: 'Cancel visit', exact: true });
+  // Picking the option that is already chosen keeps it chosen.
+  for (const pick of ['Customer cancelled', 'Customer cancelled']) {
+    await dialog.getByLabel('Cancelled by').click();
+    await page.getByRole('option', { name: pick, exact: true }).click();
+  }
+  await expect(dialog.getByLabel('Cancelled by')).toHaveValue('Customer cancelled');
+  await dialog.getByLabel('Reason').fill('Office closed');
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(state.writes[0]).toMatchObject({ originalStartUtc: '2026-11-02T06:00:00.000Z', status: 2, reason: 'Office closed' });
+});
+
+test('choosing the same action again in Change visit keeps it, instead of falling back to a time change', async ({ page }) => {
+  const state = await setup(page);
+  await shiftAction(page, 'Morning clean', 'Visits');
+  await visitActionAt(page, 'Change time');
+  const editor = page.getByRole('dialog', { name: 'Change visit' });
+  for (const pick of ['Customer cancelled', 'Customer cancelled']) {
+    await editor.getByLabel('Action').click();
+    await page.getByRole('option', { name: pick, exact: true }).click();
+  }
+  await expect(editor.getByLabel('Action')).toHaveValue('Customer cancelled');
+  await editor.getByLabel('Reason').fill('Office closed');
+  await editor.getByRole('button', { name: 'Save visit' }).click();
+  await expect(editor).toHaveCount(0);
+  expect(state.writes[0]).toMatchObject({ status: 2 });
 });
 
 test('admin adds an extra visit with a replacement employee and deletes it', async ({ page }) => {

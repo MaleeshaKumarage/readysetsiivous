@@ -704,11 +704,16 @@ export default function ShiftsAdminPage() {
 
   const openCancelVisit = (item: ShiftOccurrence) => { setCancellingVisit(item); setCancelVisitStatus('3'); setCancelVisitReason(''); setCancelVisitError(''); };
   const confirmCancelVisit = async () => {
-    if (!occurrenceShift || !cancellingVisit?.exceptionId) return;
+    if (!occurrenceShift || !cancellingVisit) return;
     if (!cancelVisitReason.trim()) { setCancelVisitError('Enter a reason.'); return; }
     setOccurrenceSaving(true); setCancelVisitError('');
     try {
-      await adminShifts.cancelVisit(occurrenceShift.id, cancellingVisit.exceptionId, { status: Number(cancelVisitStatus), reason: cancelVisitReason.trim() });
+      const status = Number(cancelVisitStatus), reason = cancelVisitReason.trim();
+      // A visit added by hand is cancelled by id. A scheduled visit is cancelled as a change to that one date.
+      if (cancellingVisit.exceptionId) await adminShifts.cancelVisit(occurrenceShift.id, cancellingVisit.exceptionId, { status, reason });
+      else await adminShifts.saveOccurrenceException(occurrenceShift.id, {
+        originalStartUtc: cancellingVisit.startUtc, startUtc: cancellingVisit.startUtc, endUtc: cancellingVisit.endUtc, status, reason,
+      });
       setCancellingVisit(null); setShiftNotice('Visit cancelled. You can restore it from this list.');
       await loadOccurrences();
     } catch (failure) { setCancelVisitError(errorMessage(failure, 'Could not cancel this visit.')); }
@@ -1012,7 +1017,7 @@ export default function ShiftsAdminPage() {
                                 <Menu.Item disabled={visitStatusOf(item) !== 'scheduled'} onClick={() => openOccurrenceEditor(item, '1', drawerShift)}>Change time</Menu.Item>
                                 <Menu.Item onClick={() => { setCleanerMode('type'); setCleanerVisit(item); setCleaningTypeChoice(null); setCleaningTypeError(''); }}>Change cleaning type</Menu.Item>
                                 {drawerShift.pricingMode !== 0 && (drawerShift.pricingMode === 1 || drawerShift.schedule.type === 4 || drawerShift.schedule.type === 6) && <Menu.Item onClick={() => { setPricingShift(drawerShift); setPricingOccurrence(item); }}>Visit price</Menu.Item>}
-                                {!item.isCancelledManualVisit && <Menu.Item color="red" disabled={visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'ongoing'} onClick={() => { if (item.exceptionId) { openCancelVisit(item); return; } openOccurrenceEditor(item, '3', drawerShift); setOccurrenceStatus('3'); }}>Cancel visit</Menu.Item>}
+                                {!item.isCancelledManualVisit && <Menu.Item color="red" disabled={visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'ongoing'} onClick={() => openCancelVisit(item)}>Cancel visit</Menu.Item>}
                                 {item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreManualVisit(item)}>Restore visit</Menu.Item>}
                                 {item.exceptionId && item.status === 4 && !item.isCancelledManualVisit && <Menu.Item color="red" onClick={() => void restoreOccurrence(item)}>Delete visit</Menu.Item>}
                                 {item.exceptionId && item.status !== 4 && !item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreOccurrence(item)}>Restore original time</Menu.Item>}
@@ -1141,7 +1146,7 @@ export default function ShiftsAdminPage() {
         onClose={() => setAssigningVisit(null)} onSaved={async () => { await loadOccurrences(); }} onOpenConflict={openClashingShift} />}
       <Modal opened={Boolean(editingOccurrence)} onClose={() => { if (!occurrenceSaving) setEditingOccurrence(null); }} closeButtonProps={{ disabled: occurrenceSaving }} closeOnEscape={!occurrenceSaving} closeOnClickOutside={!occurrenceSaving} title="Change visit">
         <Stack>
-          <Select label="Action" value={occurrenceStatus} onChange={value => setOccurrenceStatus(value ?? '1')} data={OCCURRENCE_STATUSES}
+          <Select label="Action" allowDeselect={false} value={occurrenceStatus} onChange={value => setOccurrenceStatus(value ?? '1')} data={OCCURRENCE_STATUSES}
             disabled={Boolean(editingOccurrence?.exceptionId)} />
           <TextInput label={`Start (${timeZoneId})`} type="datetime-local" required value={occurrenceStart} onChange={e => setOccurrenceStart(e.target.value)} />
           <TextInput label={`End (${timeZoneId})`} type="datetime-local" required value={occurrenceEnd} onChange={e => setOccurrenceEnd(e.target.value)} />
