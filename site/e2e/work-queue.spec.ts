@@ -533,3 +533,17 @@ test('a key request fee that cannot be loaded says so in a toast, and Retry load
   await expect(form.getByLabel('Default key request fee, excl. VAT (€)')).toHaveValue('25.00');
   await expect(form.getByRole('alert')).toHaveCount(0);
 });
+
+// B8: an administrator whose sign-in has no employee record cannot read the key fee. Retry cannot help, so the box
+// says what to do instead.
+test('an administrator without an employee profile is told how to get the key fee, not offered Retry', async ({ page }) => {
+  await setupWorkQueue(page);
+  await page.route(/\/api\/v1\/admin\/services(?:\?.*)?$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [] }));
+  await page.route(/\/api\/v1\/admin\/partner\/key-requests(?:\?.*)?$/, route => route.fulfill({ status: 403, headers: { 'Access-Control-Allow-Origin': '*' }, json: { title: 'Forbidden', detail: 'An active staff account is required.' } }));
+  await page.goto('/admin/services/');
+  const form = page.getByRole('form', { name: 'Key request fee' });
+  await expect(form.getByRole('alert')).toHaveText('Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.');
+  await expect(form.getByLabel('Default key request fee, excl. VAT (€)')).toBeDisabled();
+  await expect(form.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'The key request fee could not be loaded.' })).toHaveCount(0);
+});
