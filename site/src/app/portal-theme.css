@@ -59,7 +59,8 @@ html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray
 html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray-100 { background-color: var(--brand-cream-deep); }
 html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.bg-gray-900, .bg-accent-900) { background-color: var(--brand-navy); }
 
-/* Admin and manager toasts on a phone start below the 76px header instead of over it (AdminNotifications). */
-@media (max-width: 47.99em) {
-  .admin-toasts[data-position='top-center'] { top: calc(84px + env(safe-area-inset-top, 0px)); }
+/* Admin and manager toasts on a phone start below the 76px header instead of over it (ToastHost). While a dialog is
+   open the header is behind its overlay, so toasts return to the very top and stay clear of the dialog's own fields. */
+@media (max-width: 48em) {
+  html:not(:has([role='dialog'][aria-modal='true'])) .admin-toasts[data-position='top-center'] { top: calc(84px + env(safe-area-inset-top, 0px)); }
 }

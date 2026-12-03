@@ -94,7 +94,7 @@ export function DashboardCharts() {
   </Group>;
 
   if (failed) return <Stack gap="md">
-    <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text fw={650}>Visits and hours</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
+    <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Charts are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
     <CleanerWeekDonuts />
   </Stack>;
   if (!data) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading charts…</Text></Paper>;

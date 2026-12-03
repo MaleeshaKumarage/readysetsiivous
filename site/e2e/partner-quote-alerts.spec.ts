@@ -37,6 +37,7 @@ async function fixture(page: Page, initial: Branch[] = [requested]) {
       return route.fulfill({ headers, json: state.branches[0] });
     }
     const json = path.endsWith('/tenant') ? { timeZoneId: 'Europe/Helsinki' }
+      : path.endsWith('/work-queue') ? { view: new URL(req.url()).searchParams.get('view'), source: new URL(req.url()).searchParams.get('source'), items: [], total: 0, counts: {} }
       : path.endsWith('/partner/requests') ? state.work
       : path.endsWith('/partner/change-requests') ? state.changes
       : path.endsWith('/partner/branches') ? state.branches

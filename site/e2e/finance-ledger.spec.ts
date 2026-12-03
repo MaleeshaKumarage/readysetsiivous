@@ -66,7 +66,7 @@ async function setup(page: Page, options: { fail?: () => boolean; empty?: boolea
 test('the Finance menu opens the ledger: profit and loss by company and location, pay by person, and a missing rate warning', async ({ page }, info) => {
   await setup(page);
   await page.goto('/admin/');
-  if (info.project.name === 'mobile-touch') {
+  if (info.project.name !== 'chromium-desktop') {
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
     await page.getByRole('button', { name: 'Toggle navigation' }).click();
   }

@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Device descriptors can name a browser engine this environment does not install; keep only the viewport and device settings.
+function withoutBrowser(device: Record<string, unknown>) {
+  const { defaultBrowserType: _browser, ...settings } = device as { defaultBrowserType?: string } & Record<string, unknown>;
+  return settings;
+}
+
 export default defineConfig({
   testDir: './e2e',
   // Partner tests are explicitly included below alongside the existing workflow suites.
@@ -24,6 +30,16 @@ export default defineConfig({
     {
       name: 'mobile-touch',
       use: { ...devices['Pixel 5'] },
+    },
+    // Phone profiles for the real handsets the portals are checked on. Only Chromium is installed here,
+    // so the iPhone profile runs on Chromium with the device's viewport, user agent and touch settings.
+    {
+      name: 'mobile-s24-ultra',
+      use: { ...devices['Galaxy S24'], viewport: { width: 412, height: 915 } },
+    },
+    {
+      name: 'mobile-iphone-17-pro-max',
+      use: withoutBrowser(devices['iPhone 17 Pro Max']),
     },
   ],
   webServer: {

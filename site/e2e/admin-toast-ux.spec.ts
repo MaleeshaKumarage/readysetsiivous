@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// Error toasts can be dismissed by name, never cover the phone header or a dialog's save buttons, and a failed dashboard chart offers
-// Retry in place instead of repeating the toast's message inline. Runs on chromium-desktop and mobile-touch.
+// Error toasts can be dismissed by name and never cover the phone header, and a failed dashboard chart keeps a neutral
+// line with Retry beside it. Runs on chromium-desktop and every phone project.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 
 test('a failed chart load shows one dismissible toast clear of the header and retries in place', async ({ page }, testInfo) => {
@@ -23,9 +23,9 @@ test('a failed chart load shows one dismissible toast clear of the header and re
   const toast = page.locator('.mantine-Notification-root').filter({ hasText: 'Charts could not be loaded.' });
   await expect(toast).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('Charts could not be loaded.')).toHaveCount(1);
-  await expect(page.getByText('Charts are not available right now.')).toHaveCount(0);
+  await expect(page.getByText('Charts are not available right now.')).toBeVisible();
 
-  if (testInfo.project.name === 'mobile-touch') {
+  if (testInfo.project.name !== 'chromium-desktop') {
     const header = await page.locator('.admin-header').boundingBox();
     const box = await toast.boundingBox();
     expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);

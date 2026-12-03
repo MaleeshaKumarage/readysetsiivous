@@ -82,7 +82,7 @@ export function CleanerWeekDonuts() {
     return () => { current = false; };
   }, [requested, attempt]);
 
-  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text fw={650}>Scheduled hours per employee</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry weekly hours</Button></Group></Paper>;
+  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Weekly hours are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry weekly hours</Button></Group></Paper>;
   if (!week) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading weekly hours…</Text></Paper>;
 
   return <Paper withBorder p="md" radius="md" className="office-card">
