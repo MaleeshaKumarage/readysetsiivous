@@ -78,7 +78,7 @@ test('an error toast stays on screen until it is closed', async ({ page }) => {
   await expect(toast).toHaveCount(0);
 });
 
-test('error toasts appear top right on desktop and top centre on phones', async ({ page }, info) => {
+test('error toasts appear top right on desktop and bottom centre on phones', async ({ page }, info) => {
   await setupAdminMocks(page);
   await page.route('**/api/v1/admin/employees**', route => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 200, headers }) : route.fulfill({ status: 500, headers, json: { message: 'Server error' } }));
   await page.goto('/admin/employees/');
@@ -87,8 +87,8 @@ test('error toasts appear top right on desktop and top centre on phones', async 
   const box = await toast.boundingBox();
   const viewport = page.viewportSize();
   expect(box && viewport).toBeTruthy();
-  // On phones the toast sits at the top, so it never covers a dialog's bottom action buttons.
-  if (info.project.name !== 'chromium-desktop') { expect(box!.y).toBeLessThan(viewport!.height / 2); expect(box!.x + box!.width / 2).toBeGreaterThan(viewport!.width * 0.4); expect(box!.x + box!.width / 2).toBeLessThan(viewport!.width * 0.6); }
+  // On phones the toast sits at the bottom, clear of the header and the page's Retry button (a dialog moves it to the top).
+  if (info.project.name !== 'chromium-desktop') { expect(box!.y).toBeGreaterThan(viewport!.height / 2); expect(box!.x + box!.width / 2).toBeGreaterThan(viewport!.width * 0.4); expect(box!.x + box!.width / 2).toBeLessThan(viewport!.width * 0.6); }
   else {
     expect(box!.y).toBeLessThan(viewport!.height / 2);
     expect(box!.x).toBeGreaterThan(viewport!.width / 2);
