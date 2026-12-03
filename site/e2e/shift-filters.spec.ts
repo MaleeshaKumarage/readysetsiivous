@@ -49,5 +49,5 @@ test('the list shows Property, Visits and Actions; assignees are not a list colu
   await page.goto('/admin/shifts/');
   // The list has no Employees column: assignees are managed from the row's Assign employees action and each visit's cleaner.
   const columnHeaders = page.getByRole('region', { name: 'Work orders table' }).getByRole('columnheader');
-  await expect(columnHeaders).toHaveText(['Property', '', 'Visits', 'Actions']);
+  await expect(columnHeaders).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
 });

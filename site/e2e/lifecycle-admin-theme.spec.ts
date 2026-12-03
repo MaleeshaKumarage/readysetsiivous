@@ -226,7 +226,7 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
 });
 
 // These tables restack each row as a card on a phone (.admin-card-table), so they have no sideways scroller.
-const CARD_SECTIONS = new Set(['companies']);
+const CARD_SECTIONS = new Set(['companies', 'invoices']);
 
 for (const [section, record, actionName] of [
   ['companies', 'Fixture company Oy', 'Edit'], ['employees', 'Active Employee', 'Edit'],

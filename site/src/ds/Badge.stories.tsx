@@ -9,14 +9,14 @@ const meta: Meta<typeof Badge> = {
     docs: {
       description: {
         component:
-          'Small pill label. `subtle` is the soft gold wash for inline use on white surfaces; `gold`/`navy`/`green` are solid, `outline` is the hairline variant; `danger` marks work that needs action.',
+          'Small pill label. `subtle` is the soft gold wash for inline use on white surfaces; `gold`/`navy`/`green` are solid, `outline` is the hairline variant; `danger` marks work that needs action; `warning` marks details a record is still missing.',
       },
     },
   },
   argTypes: {
     variant: {
       control: 'select',
-      options: ['gold', 'navy', 'green', 'outline', 'subtle', 'danger'],
+      options: ['gold', 'navy', 'green', 'outline', 'subtle', 'danger', 'warning'],
     },
     size: { control: 'select', options: ['sm', 'md'] },
     children: { control: 'text' },
@@ -55,3 +55,4 @@ export const Sizes: Story = {
 };
 
 export const Danger: Story = { args: { variant: 'danger', children: 'Needs action' } };
+export const Warning: Story = { args: { variant: 'warning', children: 'Missing price' } };
