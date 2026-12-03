@@ -94,3 +94,14 @@ test('error toasts appear top right on desktop and top centre on phones', async 
     expect(box!.x).toBeGreaterThan(viewport!.width / 2);
   }
 });
+
+test('a repeated identical failure replaces its toast instead of stacking a copy', async ({ page }) => {
+  await setupAdminMocks(page);
+  await page.route('**/api/v1/admin/employees**', route => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 200, headers }) : route.fulfill({ status: 500, headers, json: { message: 'Service unavailable' } }));
+  await page.goto('/admin/employees/');
+  const toast = page.locator('.mantine-Notification-root').filter({ hasText: 'Employees could not be loaded. Reload and retry.' });
+  await expect(toast).toHaveCount(1, { timeout: 15000 });
+  await page.getByRole('button', { name: 'Retry loading employees', exact: true }).click();
+  await expect(toast).toHaveCount(1);
+});
+
