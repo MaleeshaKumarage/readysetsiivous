@@ -209,7 +209,10 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
     await burger.click(); await expect(burger).toHaveAttribute('aria-expanded', 'true');
     const brand = page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'ReadySetSiivous', exact: true });
-    await expect(brand).toHaveAttribute('href', '/admin/'); await brand.click();
+    await expect(brand).toHaveAttribute('href', '/admin/');
+    // The drawer slides in; wait for the link to be on screen before clicking it.
+    await expect.poll(async () => (await brand.boundingBox())?.x ?? -1, { timeout: 5000 }).toBeGreaterThanOrEqual(0);
+    await brand.click();
     await expect(page).toHaveURL(/\/admin\/$/);
     await expect(page.getByRole('heading', { name: 'Office portal', exact: true })).toBeVisible();
     await expect(burger).toHaveAttribute('aria-expanded', 'false');
