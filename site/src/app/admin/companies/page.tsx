@@ -374,8 +374,8 @@ export default function CompaniesAdminPage() {
       ) : tableRows.length === 0 ? (
         <Text c="dimmed">{counts !== null && counts.all === 0 && !query ? 'No companies yet. Add one to get started.' : query ? 'No companies match this search.' : `No ${status} companies.`}</Text>
       ) : (
-        <Stack gap={6}><Text size="xs" c="dimmed" hiddenFrom="sm">Scroll sideways to see all columns.</Text>
-        <Table.ScrollContainer minWidth={550} tabIndex={0} role="region" aria-label="Companies table">
+        <Stack gap={6}>
+        <Table.ScrollContainer minWidth={550} tabIndex={0} role="region" aria-label="Companies table" className="admin-card-table">
           <Table striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr>
@@ -394,18 +394,18 @@ export default function CompaniesAdminPage() {
                 return (
                   <Fragment key={c.id}>
                     <Table.Tr>
-                      <Table.Td fw={500}>{c.name}</Table.Td>
-                      <Table.Td>{c.businessId}</Table.Td>
-                      <Table.Td>{c.contactName || '—'}</Table.Td>
-                      <Table.Td>
+                      <Table.Td fw={500} className="admin-card-title">{c.name}</Table.Td>
+                      <Table.Td data-label="Business ID" style={{ whiteSpace: 'nowrap' }}>{c.businessId}</Table.Td>
+                      <Table.Td data-label="Contact">{c.contactName || '—'}</Table.Td>
+                      <Table.Td data-label="Branches">
                         <Button variant="subtle" size="xs" onClick={() => toggleBranches(c.id)}>
                           {isExpanded ? currentBranches.length : 'Branches'} <ChevronDown size={14} />
                         </Button>
                       </Table.Td>
-                      <Table.Td><Button size="xs" variant="light" color={c.isActive ? 'red' : undefined}
+                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'default' : 'light'}
                         loading={actionBusy === c.id} disabled={actionBusy !== null && actionBusy !== c.id}
                         onClick={() => void changeActivity(c.id, c.isActive)}>{c.isActive ? 'Deactivate' : 'Reactivate'}</Button></Table.Td>
-                      <Table.Td><Group gap={4} wrap="nowrap"><Button size="xs" variant="subtle" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>
+                      <Table.Td className="admin-card-actions"><Group gap={4} wrap="nowrap"><Button size="xs" variant="subtle" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>
                     </Table.Tr>
                     {isExpanded && (
                       <Table.Tr>
@@ -428,7 +428,7 @@ export default function CompaniesAdminPage() {
                                   <Stack gap={4}><Text size="sm">{b.name}{b.city ? ` · ${b.city}` : ''}{b.priceNet != null && <Text component="span" size="xs"> · €{b.priceNet.toFixed(2)} excl. VAT</Text>}{b.pricingReady && <Badge size="xs" ml="xs">Partner booking ready</Badge>}</Text><QuoteRequestedBadge branch={b} /></Stack>
                                   <Group gap="xs">{!b.isActive && <Badge color="gray" size="xs">Inactive</Badge>}
                                     <Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openBranchEdit(b)}>Edit</Button>
-                                    <Button size="xs" variant="light" color={b.isActive ? 'red' : undefined}
+                                    <Button size="xs" variant={b.isActive ? 'default' : 'light'}
                                       loading={actionBusy === b.id} disabled={actionBusy !== null && actionBusy !== b.id}
                                       onClick={() => void changeActivity(b.id, b.isActive, c.id)}>{b.isActive ? 'Deactivate' : 'Reactivate'}</Button>
                                     {!b.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === b.id} disabled={!!actionBusy} onClick={() => void deleteBranch(b, c.id)}>Delete</Button>}
