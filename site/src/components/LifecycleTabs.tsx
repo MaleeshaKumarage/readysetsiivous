@@ -51,7 +51,7 @@ export function LifecycleTabs({ value, onChange, label = 'Record activity', acti
           type="button" role="tab" id={`${id}-${status}-tab`} aria-controls={`${id}-${status}-panel`}
           aria-selected={value === status} tabIndex={value === status ? 0 : -1} disabled={disabled}
           onKeyDown={keyboard} onClick={() => { if (status !== value) onChange(status); }}
-          className={`min-h-10 px-4 py-2 border-b-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 ${value === status ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-gray-600 dark:text-gray-300'}`}>
+          className={`min-h-10 px-4 py-2 border-b-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-focus,#14214d)] disabled:opacity-50 ${value === status ? 'admin-tab-active border-[var(--brand-navy,#14214d)] text-[var(--brand-navy,#14214d)] font-semibold dark:text-blue-300' : 'border-transparent text-gray-600 dark:text-gray-300'}`}>
           {nameFor(status)}{count === undefined ? '' : ` (${count})`}
         </button>;
       })}
