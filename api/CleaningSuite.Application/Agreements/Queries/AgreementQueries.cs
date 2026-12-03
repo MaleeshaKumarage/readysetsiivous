@@ -13,6 +13,10 @@ public record AgreementDetailDto(Guid Id, string Title, string Code, string Stat
         a.Id, a.Title, a.Code, a.Status, a.IsActive,
         a.Signers.Select(s => new SignerDto(s.Id, s.Name, s.Email, s.Status, s.Token)).ToList(),
         a.CreatedUtc, a.CompletedUtc);
+
+    // The Signers dialog shows "signed/total"; the detail carries the same counts as the list.
+    public int SignerCount => Signers.Count;
+    public int SignedCount => Signers.Count(s => s.Status == Signer.StatusSigned);
 }
 
 public record ListAgreementsQuery : IRequest<IReadOnlyList<AgreementListItemDto>>;
