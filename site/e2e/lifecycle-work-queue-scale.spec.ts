@@ -12,6 +12,12 @@ const items = Array.from({ length: TOTAL }, (_, index) => ({
 
 async function setup(page: Page) {
   await setupAdminMocks(page, { authenticated: true });
+  // The queue also reads key requests, partner branches, staff and the inbox; an unanswered read raises an error toast,
+  // which on a phone sits at the bottom over the pager.
+  await page.route(/\/api\/v1\/(?:admin\/(?:partner\/key-requests|partner\/branches|employees)|me\/inbox)(?:\?.*)?$/, route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ headers, json: path.endsWith('/key-requests') ? { feeNet: 0, vatRatePercent: 25.5, items: [] } : path.endsWith('/inbox') ? { unread: 0, items: [] } : [] });
+  });
   const requests: URLSearchParams[] = [];
   await page.route('**/api/v1/admin/work-queue**', route => {
     const url = new URL(route.request().url());
