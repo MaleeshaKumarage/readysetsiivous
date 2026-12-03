@@ -143,6 +143,13 @@ const addCalendarDays = (date: string, days: number) => {
 /** Active, Completed (finished one-time visits) or Inactive. Inactive wins over completed. */
 const shiftView = (shift: Shift): LifecycleStatus => (!shift.isActive ? 'inactive' : shift.isCompleted ? 'completed' : 'active');
 
+// What undoing a visit change does: delete an extra visit, restore a cancelled one, or put a moved one back.
+function undoVisitCopy(item: { status?: number | null }) {
+  if (item.status === 4) return { action: 'Delete visit', keep: 'Keep visit', effect: 'The extra visit is removed from the schedule and is not invoiced.' };
+  if (item.status === 2 || item.status === 3) return { action: 'Restore visit', keep: 'Keep cancelled', effect: 'The cancellation and its reason are discarded. The visit is scheduled and invoiced again.' };
+  return { action: 'Restore original time', keep: 'Keep new time', effect: 'The visit goes back to its original time. The new time and its reason are discarded.' };
+}
+
 export default function ShiftsAdminPage() {
   const [pricingShift, setPricingShift] = useState<Shift | null>(null);
   const [priceHistoryFor, setPriceHistoryFor] = useState<Shift | null>(null);
@@ -282,6 +289,8 @@ export default function ShiftsAdminPage() {
   const [occurrenceFrom, setOccurrenceFrom] = useState(new Date().toISOString().slice(0, 10));
   const [occurrenceTo, setOccurrenceTo] = useState(new Date(Date.now() + 31 * 86400000).toISOString().slice(0, 10));
   const [editingOccurrence, setEditingOccurrence] = useState<ShiftOccurrence | null>(null);
+  // A visit being added has no saved exception and no time yet; changing an existing one keeps the old title.
+  const addingVisit = Boolean(editingOccurrence && !editingOccurrence.exceptionId && !editingOccurrence.startUtc);
   const [occurrenceStatus, setOccurrenceStatus] = useState('1');
   const [occurrenceStart, setOccurrenceStart] = useState('');
   const [occurrenceEnd, setOccurrenceEnd] = useState('');
@@ -289,6 +298,9 @@ export default function ShiftsAdminPage() {
   const [occurrenceNotes, setOccurrenceNotes] = useState('');
   // Cancelling a manually created visit keeps it in the list so it can be restored.
   const [cancellingVisit, setCancellingVisit] = useState<ShiftOccurrence | null>(null);
+  // Undoing a change (delete an extra visit, restore a moved or cancelled one) discards it, so it is confirmed first.
+  const [undoingVisit, setUndoingVisit] = useState<ShiftOccurrence | null>(null);
+  const [occurrenceCleaningType, setOccurrenceCleaningType] = useState<'Normal' | 'Deep'>('Normal');
   const [cancelVisitStatus, setCancelVisitStatus] = useState('3');
   const [cancelVisitReason, setCancelVisitReason] = useState('');
   const [cancelVisitError, setCancelVisitError] = useState('');
@@ -510,7 +522,8 @@ export default function ShiftsAdminPage() {
     closeModal(); if (!wasEditing) changeLifecycle('active'); await load();
     if (!wasEditing && created.schedule.type === 4) {
       void openOccurrences(created, 'On-call shift saved. Schedule a dated visit below to show it on the calendars. Cancelling keeps the shift without a scheduled visit.');
-      openOccurrenceEditor(undefined, '4');
+      // The new shift is passed in: the visit list's shift is still loading, and the quick-visit defaults come from it.
+      openOccurrenceEditor(undefined, '4', created);
     }
   };
 
@@ -673,6 +686,7 @@ export default function ShiftsAdminPage() {
     setOccurrenceReason(occurrence?.reason ?? (quick ? (quick.notes?.trim() || 'Quick visit') : ''));
     setOccurrenceEmployee(occurrence?.employeeId ?? quick?.defaultEmployeeId ?? null); setOccurrenceEditError('');
     setOccurrenceNotes(occurrence?.visitNotes ?? '');
+    setOccurrenceCleaningType('Normal');
   };
 
   const saveOccurrence = async () => {
@@ -682,12 +696,17 @@ export default function ShiftsAdminPage() {
     setOccurrenceSaving(true); setOccurrenceEditError('');
     try {
       const status = Number(occurrenceStatus);
-      await adminShifts.saveOccurrenceException(occurrenceShift.id, {
+      const saved = await adminShifts.saveOccurrenceException(occurrenceShift.id, {
         id: editingOccurrence.exceptionId,
         originalStartUtc: status === 4 ? null : (editingOccurrence.originalStartUtc ?? editingOccurrence.startUtc),
         startUtc: tenantLocalToUtc(occurrenceStart, timeZoneId), endUtc: tenantLocalToUtc(occurrenceEnd, timeZoneId),
         status, reason: occurrenceReason.trim(), employeeId: occurrenceEmployee, notes: occurrenceNotes.trim() ? occurrenceNotes : (editingOccurrence.visitNotes ? '' : undefined),
       });
+      // A new visit is Normal; a Deep one is set on the saved visit.
+      if (status === 4 && !editingOccurrence.exceptionId && occurrenceCleaningType === 'Deep' && saved?.exceptionId) {
+        const typed = await adminBranchVisits.setCleaningType(occurrenceShift.id, saved.exceptionId, 'Deep');
+        if (!typed.ok) { setOccurrenceEditError(`The visit was scheduled, but it could not be made a deep cleaning: ${typed.message} Use Change cleaning type in the visit list.`); await loadOccurrences(); return; }
+      }
       setEditingOccurrence(null);
       setShiftNotice(status === 4 ? 'One-time visit scheduled. It appears in the shift calendar; assigned employees see it in My shifts.' : 'Visit updated.');
       // Keep a newly scheduled date visible even when it is outside the old list window.
@@ -791,7 +810,7 @@ export default function ShiftsAdminPage() {
     setOccurrenceSaving(true); setOccurrenceError('');
     try { await adminShifts.deleteOccurrenceException(occurrenceShift.id, occurrence.exceptionId); await loadOccurrences(); }
     catch (failure) { setOccurrenceError(errorMessage(failure, 'Could not restore this occurrence.')); }
-    finally { setOccurrenceSaving(false); }
+    finally { setOccurrenceSaving(false); setUndoingVisit(null); }
   };
 
   // Workspace actions close the workspace first, so each existing dialog or panel opens alone.
@@ -1011,7 +1030,7 @@ export default function ShiftsAdminPage() {
                       {shownVisits.map((item) => (
                         <tr key={item.exceptionId ?? item.startUtc} className="border-t border-accent-100 align-top">
                           <td className="px-3 py-2"><span className="block font-semibold">{new Date(item.startUtc).toLocaleDateString(undefined, { timeZone: timeZoneId, day: 'numeric', month: 'short' })}</span><span className="block text-gray-600">{new Date(item.startUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })} to {new Date(item.endUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })}</span>{highlightUtc && Date.parse(item.startUtc) === Date.parse(highlightUtc) && <span className="block text-xs font-semibold text-orange-700">Overlapping visit</span>}</td>
-                          <td className="px-3 py-2"><span className="block">{[...(item.assigneeIds ?? []).map(employeeName), ...(item.offeredEmployeeId ? [`Offer sent to ${employeeName(item.offeredEmployeeId)}`] : [])].join(', ') || 'Not assigned'}</span><span className="block text-xs text-gray-500">{item.visitNumber ? (item.isPartnerBooking ? 'Partner booking' : item.offeredEmployeeId ? 'Waiting for the employee to accept' : (item.assigneeIds ?? []).length ? 'Accepted' : 'No employee yet') : item.assignmentSource ?? 'Recurring'}</span>{item.isPartnerBooking && <span className="block text-xs text-gray-500">Managed under Partner requests</span>}{item.visitNumber && item.offeredEmployeeId && Date.parse(item.endUtc) < Date.now() && <span data-testid="past-offer-note" className="block text-xs text-orange-700">This visit has already ended. The employee can still accept the offer. To change the employee, delete this visit and add it again.</span>}</td>
+                          <td className="px-3 py-2"><span className="block">{[...(item.assigneeIds ?? []).map(employeeName), ...(item.offeredEmployeeId ? [`Offer sent to ${employeeName(item.offeredEmployeeId)}`] : [])].join(', ') || 'Not assigned'}</span><span className="block text-xs text-gray-500">{item.visitNumber ? (item.isPartnerBooking ? 'Partner booking' : item.offeredEmployeeId ? 'Waiting for the employee to accept' : (item.assigneeIds ?? []).length ? 'Accepted' : 'No employee yet') : (item.status === 4 && (item.assignmentSource ?? 'Recurring') === 'Recurring' ? 'Extra visit' : item.assignmentSource ?? 'Recurring')}</span>{item.isPartnerBooking && <span className="block text-xs text-gray-500">Managed under Partner requests</span>}{item.visitNumber && item.offeredEmployeeId && Date.parse(item.endUtc) < Date.now() && <span data-testid="past-offer-note" className="block text-xs text-orange-700">This visit has already ended. The employee can still accept the offer. To change the employee, delete this visit and add it again.</span>}</td>
                           <td className="px-3 py-2 text-sm text-gray-600">{item.visitCleaningType ?? 'Normal'}</td>
                           <td className="px-3 py-2">
                             <Menu shadow="md" width={230} position="bottom-end" withinPortal>
@@ -1025,8 +1044,7 @@ export default function ShiftsAdminPage() {
                                 {drawerShift.pricingMode !== 0 && (drawerShift.pricingMode === 1 || drawerShift.schedule.type === 4 || drawerShift.schedule.type === 6) && <Menu.Item onClick={() => { setPricingShift(drawerShift); setPricingOccurrence(item); }}>Visit price</Menu.Item>}
                                 {!item.isCancelledManualVisit && <Menu.Item color="red" disabled={visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'ongoing'} onClick={() => openCancelVisit(item)}>Cancel visit</Menu.Item>}
                                 {item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreManualVisit(item)}>Restore visit</Menu.Item>}
-                                {item.exceptionId && item.status === 4 && !item.isCancelledManualVisit && <Menu.Item color="red" onClick={() => void restoreOccurrence(item)}>Delete visit</Menu.Item>}
-                                {item.exceptionId && item.status !== 4 && !item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreOccurrence(item)}>Restore original time</Menu.Item>}
+                                {item.exceptionId && !item.isCancelledManualVisit && <Menu.Item color={item.status === 4 ? 'red' : undefined} onClick={() => setUndoingVisit(item)}>{undoVisitCopy(item).action}</Menu.Item>}
                                 {visitStatusOf(item) !== 'scheduled' && <span className="block px-3 py-2 text-xs text-gray-500">{VISIT_NOTES[visitStatusOf(item)]}</span>}
                               </Menu.Dropdown>
                             </Menu>
@@ -1150,7 +1168,7 @@ export default function ShiftsAdminPage() {
       {assigningVisit && occurrenceShift && <VisitAssigneesDialog key={`${assigningVisit.exceptionId ?? assigningVisit.startUtc}`}
         shiftId={occurrenceShift.id} visit={assigningVisit} employees={employees} timeZone={timeZoneId}
         onClose={() => setAssigningVisit(null)} onSaved={async () => { await loadOccurrences(); }} onOpenConflict={openClashingShift} />}
-      <Modal opened={Boolean(editingOccurrence)} onClose={() => { if (!occurrenceSaving) setEditingOccurrence(null); }} closeButtonProps={{ disabled: occurrenceSaving }} closeOnEscape={!occurrenceSaving} closeOnClickOutside={!occurrenceSaving} title="Change visit">
+      <Modal opened={Boolean(editingOccurrence)} onClose={() => { if (!occurrenceSaving) setEditingOccurrence(null); }} closeButtonProps={{ disabled: occurrenceSaving }} closeOnEscape={!occurrenceSaving} closeOnClickOutside={!occurrenceSaving} title={addingVisit ? 'Add visit' : 'Change visit'}>
         <Stack>
           <Select label="Action" allowDeselect={false} value={occurrenceStatus} onChange={value => setOccurrenceStatus(value ?? '1')} data={OCCURRENCE_STATUSES}
             disabled={Boolean(editingOccurrence?.exceptionId)} />
@@ -1159,6 +1177,8 @@ export default function ShiftsAdminPage() {
           {/* A main shift's visit gets its employee through its offer (Change employee), so no replacement is set here. */}
           {!occurrenceShift?.isBranchMain && <Select label="Replacement employee (optional)" clearable searchable value={occurrenceEmployee} onChange={setOccurrenceEmployee}
             data={employees.filter(e => e.isActive).map(e => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))} />}
+          {addingVisit && occurrenceStatus === '4' && <Select label="Cleaning type" allowDeselect={false} value={occurrenceCleaningType} onChange={value => setOccurrenceCleaningType(value === 'Deep' ? 'Deep' : 'Normal')}
+            data={[{ value: 'Normal', label: 'Normal cleaning' }, { value: 'Deep', label: 'Deep cleaning' }]} />}
           <TextInput label="Reason" required maxLength={500} value={occurrenceReason} onChange={e => setOccurrenceReason(e.target.value)} />
           <Textarea label="Notes for the employee (optional)" description="Shown to the employee for this visit only." maxLength={4000} autosize minRows={2} value={occurrenceNotes} onChange={e => setOccurrenceNotes(e.target.value)} />
           {occurrenceEditError && <Text role="alert" c="red">{occurrenceEditError}</Text>}
@@ -1176,6 +1196,14 @@ export default function ShiftsAdminPage() {
           {cancelVisitError && <Text role="alert" c="red">{cancelVisitError}</Text>}
           <Group justify="flex-end"><Button variant="default" disabled={occurrenceSaving} onClick={() => setCancellingVisit(null)}>Keep visit</Button><Button color="orange" loading={occurrenceSaving} onClick={() => { void confirmCancelVisit(); }}>Cancel visit</Button></Group>
         </Stack>
+      </Modal>
+
+      <Modal opened={Boolean(undoingVisit)} onClose={() => { if (!occurrenceSaving) setUndoingVisit(null); }} closeButtonProps={{ disabled: occurrenceSaving }} title={undoingVisit ? undoVisitCopy(undoingVisit).action : ''}>
+        {undoingVisit && <Stack>
+          <Text size="sm">{visitLabel(undoingVisit, timeZoneId) || new Date(undoingVisit.startUtc).toLocaleString(undefined, { timeZone: timeZoneId })}</Text>
+          <Text size="sm" c="dimmed">{undoVisitCopy(undoingVisit).effect}</Text>
+          <Group justify="flex-end"><Button variant="default" disabled={occurrenceSaving} onClick={() => setUndoingVisit(null)}>{undoVisitCopy(undoingVisit).keep}</Button><Button color={undoingVisit.status === 4 ? 'red' : undefined} loading={occurrenceSaving} onClick={() => { void restoreOccurrence(undoingVisit); }}>{undoVisitCopy(undoingVisit).action}</Button></Group>
+        </Stack>}
       </Modal>
 
       <Modal opened={Boolean(templateShift)} onClose={() => setTemplateShift(null)} title="Assign checklist template">

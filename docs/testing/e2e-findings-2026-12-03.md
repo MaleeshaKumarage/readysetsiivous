@@ -75,17 +75,17 @@ Severity:
 | U8 | Employees | The invite error shows an empty "()" and Keycloak jargon, with no next step. | Fixed here: the office user gets a next step, and the technical reason goes to the server log |
 | U9 | Work orders | "Add shift" stays disabled with no message when scheduling settings fail to load. | Fixed on main: the page says the scheduling time zone could not be loaded |
 | U10 | Invoices | An error leaks the type name "tenantprofile" and says refreshing will help, which it won't. | Fixed here: record types are named in words, and missing workspace details say where to enter them |
-| U11 | Work orders | After creating an on-call work order, a second "Change visit" modal opens on top. It requires a reason and has no cleaning type. | Retest |
+| U11 | Work orders | After creating an on-call work order, a second "Change visit" modal opens on top. It requires a reason and has no cleaning type. | Fixed here: the dialog is titled Add visit, takes the work order's quick-visit defaults, and offers a cleaning type |
 | U12 | Work orders | The list never shows the branch name, only the generated address name. | Fixed here: rows name the property, and search finds it by name |
-| U13 | Work orders | On-call requires a start date. | Retest |
-| U14 | Work orders | The Today figures do not refresh after a change. | Retest |
+| U13 | Work orders | On-call requires a start date. | By design on main: the start date is prefilled with today, so nothing has to be typed |
+| U14 | Work orders | The Today figures do not refresh after a change. | Fixed on main: the redesigned page has no Today figures |
 | U15 | Work orders | An on-call row shows "0 assigned" even when its visits are assigned. | Fixed on main: the list no longer shows an assigned count |
 | U16 | Work orders | Generated names such as "…\|200m2\|6H\|0V" are cryptic, and two work orders can have the same name. | Fixed on main: rows show the address and schedule chips instead of the generated name |
 | U17 | Visits | Cancel opens a form titled "Change visit" with time and employee fields. | Fixed here |
-| U18 | Visits | Restore discards the change at once, with no confirmation. | Retest |
-| U19 | Visits | A cancelled visit still shows an Assign button. | Retest |
+| U18 | Visits | Restore discards the change at once, with no confirmation. | Fixed here: restoring or deleting asks first and says what is discarded |
+| U19 | Visits | A cancelled visit still shows an Assign button. | Fixed on main: Assign is disabled for a cancelled visit |
 | U20 | Visits | Cancel defaults to "Customer cancelled" on recurring visits and "Company cancelled" on extra visits. | Fixed on main |
-| U21 | Visits | An unassigned extra visit is labelled "Recurring". | Retest |
+| U21 | Visits | An unassigned extra visit is labelled "Recurring". | Fixed here: it is labelled Extra visit |
 | U22 | Partner | The "for this visit only" helper text sits under the wrong field. | Retest |
 | U23 | Partner | The Keys form inputs have no labels. | Retest |
 | U24 | Partner | The Arrange dialog says "accepts offers manually" before an employee is chosen. | Retest |

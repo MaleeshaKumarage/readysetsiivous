@@ -48,7 +48,13 @@ test('admin moves one occurrence in tenant local time and can restore it', async
   await expect(editor).toHaveCount(0);
   expect(state.writes[0]).toMatchObject({ originalStartUtc: '2026-11-02T06:00:00.000Z', startUtc: '2026-11-02T07:00:00.000Z', endUtc: '2026-11-02T09:00:00.000Z', status: 1 });
   await visitActionAt(page, 'Restore original time');
+  // U18: restoring discards the new time and its reason, so it is confirmed first.
+  const restore = page.getByRole('dialog', { name: 'Restore original time' });
+  await expect(restore.getByText('The visit goes back to its original time. The new time and its reason are discarded.')).toBeVisible();
+  expect(state.deletes).toBe(0);
+  await restore.getByRole('button', { name: 'Restore original time' }).click();
   await expect.poll(() => state.deletes).toBe(1);
+  await expect(restore).toHaveCount(0);
 });
 
 test('visit override choices exclude active partners and save only selected working staff', async ({ page }) => {
@@ -133,7 +139,7 @@ test('admin adds an extra visit with a replacement employee and deletes it', asy
   const state = await setup(page);
   await shiftAction(page, 'Morning clean', 'Visits');
   await page.getByRole('dialog', { name: /^Visits of/ }).getByRole('button', { name: 'Add visit', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Change visit' });
+  const editor = page.getByRole('dialog', { name: 'Add visit' });
   await editor.getByLabel(/Start/).fill('2026-11-03T09:00');
   await editor.getByLabel(/End/).fill('2026-11-03T11:00');
   await editor.getByLabel('Replacement employee (optional)').click();
@@ -149,6 +155,10 @@ test('admin adds an extra visit with a replacement employee and deletes it', asy
     employeeId: 'employee',
   });
   await visitActionAt(page, 'Delete visit');
+  const removal = page.getByRole('dialog', { name: 'Delete visit' });
+  await expect(removal.getByText('The extra visit is removed from the schedule and is not invoiced.')).toBeVisible();
+  expect(state.deletes).toBe(0);
+  await removal.getByRole('button', { name: 'Delete visit' }).click();
   await expect.poll(() => state.deletes).toBe(1);
 });
 
@@ -333,4 +343,29 @@ test('a different shift starts on the current month', async ({ page }) => {
   await shiftAction(page, 'Evening clean', 'Visits');
   const other = page.getByRole('dialog', { name: /^Visits of/ });
   await expect(other.getByRole('combobox', { name: 'Month', exact: true })).toHaveValue('2026-11');
+});
+
+// U18 and U21: an unassigned extra visit is labelled as one, and restoring a cancelled visit is confirmed before the
+// cancellation is discarded; keeping it changes nothing.
+test('an extra visit is labelled as one, and restoring a cancelled visit asks first', async ({ page }) => {
+  const state = await setup(page);
+  await page.route(/\/occurrences\?/, route => route.fulfill({ headers, json: [
+    { startUtc: '2026-11-03T06:00:00Z', endUtc: '2026-11-03T08:00:00Z', exceptionId: 'cancel-1', originalStartUtc: '2026-11-03T06:00:00Z', status: 3, assigneeIds: [], assignmentSource: 'Cancelled', canAssign: false },
+    { startUtc: '2026-11-05T06:00:00Z', endUtc: '2026-11-05T08:00:00Z', exceptionId: 'extra-1', status: 4, assigneeIds: [], assignmentSource: 'Recurring', canAssign: true },
+  ] }));
+  await shiftAction(page, 'Morning clean', 'Visits');
+  const list = page.getByRole('dialog', { name: /^Visits of/ });
+  await expect(list.getByRole('row').nth(2).getByText('Extra visit', { exact: true })).toBeVisible();
+  await expect(list.getByText('Recurring', { exact: true })).toHaveCount(0);
+
+  await visitActionAt(page, 'Restore visit', 0);
+  const restore = page.getByRole('dialog', { name: 'Restore visit' });
+  await expect(restore.getByText('The cancellation and its reason are discarded. The visit is scheduled and invoiced again.')).toBeVisible();
+  await restore.getByRole('button', { name: 'Keep cancelled' }).click();
+  await expect(restore).toHaveCount(0);
+  expect(state.deletes).toBe(0);
+
+  await visitActionAt(page, 'Restore visit', 0);
+  await page.getByRole('dialog', { name: 'Restore visit' }).getByRole('button', { name: 'Restore visit' }).click();
+  await expect.poll(() => state.deletes).toBe(1);
 });

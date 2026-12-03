@@ -141,7 +141,7 @@ test('on-call shifts keep scheduling dated visits and remain available for new s
   delayNextLoad = true;
   await shiftAction(page, 'One-time cleaning', 'Add visit');
   await expect.poll(() => occurrenceQueries.length).toBe(queriesBeforeAdd + 1);
-  const editor = page.getByRole('dialog', { name: 'Change visit', exact: true });
+  const editor = page.getByRole('dialog', { name: 'Add visit', exact: true });
   await expect(editor).toBeVisible();
   await expect(editor.getByRole('textbox', { name: /^Start \(Europe\/Helsinki\)/ })).toHaveValue('');
   expect(visitWrites).toHaveLength(0);
