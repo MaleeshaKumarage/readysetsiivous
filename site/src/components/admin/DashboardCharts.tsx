@@ -41,7 +41,8 @@ export function DashboardCharts() {
   const [month, setMonth] = useState(currentMonth);
   const [data, setData] = useState<Month | null>(null);
   const [failed, setFailed] = useState(false);
-  useErrorToast(failed ? 'Charts could not be loaded. Refresh to try again.' : '');
+  const [attempt, setAttempt] = useState(0);
+  useErrorToast(failed ? 'Charts could not be loaded.' : '');
   const [sort, setSort] = useState<SortKey>('visits');
 
   useEffect(() => {
@@ -56,7 +57,7 @@ export function DashboardCharts() {
       })
       .catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [month]);
+  }, [month, attempt]);
 
   const days = useMemo(() => data?.days ?? [], [data]);
   const labels = days.map(d => d.date.slice(8, 10).replace(/^0/, ''));
@@ -93,7 +94,7 @@ export function DashboardCharts() {
   </Group>;
 
   if (failed) return <Stack gap="md">
-    <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Charts are not available right now.</Text></Paper>
+    <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Charts are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
     <CleanerWeekDonuts />
   </Stack>;
   if (!data) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading charts…</Text></Paper>;

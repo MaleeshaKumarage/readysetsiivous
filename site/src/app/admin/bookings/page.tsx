@@ -227,7 +227,9 @@ export default function BookingsAdminPage() {
 
       {view === 'bookings' && (<>
 
-      {loading ? <Loader /> : loadError ? null : bookings.length === 0 ? (
+      {loading ? <Loader /> : loadError ? (
+        <Stack align="flex-start" gap="sm"><Text c="dimmed">Bookings are not available right now.</Text><Button variant="light" onClick={() => void load(statusFilter)}>Retry loading bookings</Button></Stack>
+      ) : bookings.length === 0 ? (
         <Text c="dimmed">No bookings{statusFilter ? ` with status ${statusFilter}` : ''}.</Text>
       ) : (
         <Table.ScrollContainer minWidth={600}>
