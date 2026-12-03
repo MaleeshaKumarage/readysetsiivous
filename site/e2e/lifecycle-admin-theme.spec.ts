@@ -143,7 +143,11 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await page.setViewportSize({ width: 375, height: 1000 });
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], employee: { role: 'admin', isActive: true } } }));
-  await page.route('**/api/v1/admin/**', route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: new URL(route.request().url()).pathname.endsWith('/issuer') ? null : [] }));
+  // The company list is paged; answering it with a bare array would raise an error toast over the invoice form.
+  await page.route('**/api/v1/admin/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/issuer') ? null : path.endsWith('/companies') ? { items: [], total: 0 } : [] });
+  });
   await page.goto('/admin/invoices/');
   await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
@@ -177,6 +181,8 @@ async function setupPopulatedWorkspace(page: Page) {
     agreements: [{ id: 'signed', title: 'Signed history', code: 'signed', status: 'Completed', isActive: true, signerCount: 1, signedCount: 1 }],
     'agreements/legacy-repairs': { agreements: [], companies: [] },
     shifts: [],
+    // The Work orders page reads the paged list; an unanswered read would raise an error toast over the phone menu.
+    'shifts/page': { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } },
     'quality-cycle/templates': [{ id: 'template-a', title: 'Activities checklist', companyId: 'company', branchId: 'branch', isActive: true, items: ['Corridor', 'Gym'] }],
     'invoices/issuer': issuer,
     // The Services page reads the key request fee; an unanswered read would raise an error toast over the phone menu.
@@ -219,6 +225,9 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
   }
 });
 
+// These tables restack each row as a card on a phone (.admin-card-table), so they have no sideways scroller.
+const CARD_SECTIONS = new Set(['companies', 'invoices']);
+
 for (const [section, record, actionName] of [
   ['companies', 'Fixture company Oy', 'Edit'], ['employees', 'Active Employee', 'Edit'],
   ['agreements', 'Signed history', 'Signers'], ['services', 'Service 0', 'Edit'], ['invoices', 'INV-1', 'PDF'],
@@ -229,6 +238,12 @@ for (const [section, record, actionName] of [
   await expect(row).toBeVisible();
   await expectGridLaidOut(page, testInfo, `${section}-375px`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (CARD_SECTIONS.has(section)) {
+    const action = row.getByRole('button', { name: actionName, exact: true });
+    await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
+    await action.click({ trial: true });
+    return;
+  }
   // The nearest scrollable ancestor of the row is the table's horizontal scroller (Mantine or AG Grid).
   const scrollable = await row.evaluate(el => {
     let p: HTMLElement | null = el.parentElement;

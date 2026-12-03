@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Title, Button, Table, Modal, TextInput, Textarea, Select, MultiSelect, Group, Stack, Text, Loader, ActionIcon, NumberInput, Menu,
 } from '@mantine/core';
-import { Plus, Trash2, Pencil, MoreHorizontal, Eye, UserPlus, CalendarDays, CalendarPlus, ListChecks, Receipt, History, PauseCircle, PlayCircle, ChevronDown, ChevronRight, Sparkles, UserRound, CircleCheck, Clock } from 'lucide-react';
+import { Plus, Trash2, Pencil, MoreHorizontal, Eye, UserPlus, CalendarDays, CalendarPlus, ListChecks, Receipt, History, PauseCircle, PlayCircle, ChevronDown, ChevronRight, Sparkles, UserRound, CircleCheck, Clock, AlertTriangle } from 'lucide-react';
 import {
   adminShifts, adminBranchVisits, adminCompanies, adminEmployees, adminTenant,
   type Shift, type Branch, type Employee, type ShiftAssignment, type ShiftOccurrence,
@@ -876,7 +876,7 @@ export default function ShiftsAdminPage() {
         <Table.ScrollContainer minWidth={600} tabIndex={0} role="region" aria-label="Work orders table">
           <Table striped highlightOnHover withTableBorder>
             <Table.Thead className="bg-brand-500 text-accent-950">
-              <Table.Tr className="!bg-brand-500 !text-accent-950"><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Property</Table.Th><Table.Th fw={700} className="!bg-brand-500 !text-accent-950" aria-label="Missing details" /><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Visits</Table.Th><Table.Th w={200} fw={700} className="!bg-brand-500 !text-accent-950"><span className="sr-only">Actions</span></Table.Th></Table.Tr>
+              <Table.Tr className="!bg-brand-500 !text-accent-950"><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Property</Table.Th><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Missing details</Table.Th><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Visits</Table.Th><Table.Th w={200} fw={700} className="!bg-brand-500 !text-accent-950"><span className="sr-only">Actions</span></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {visibleRows.map((s) => (
@@ -919,13 +919,15 @@ export default function ShiftsAdminPage() {
                           // A one-time shift whose day has passed still needs its completion checked.
                           s.schedule.type === 6 && !s.isCompleted && s.schedule.oneTimeDate && s.schedule.oneTimeDate.slice(0, 10) < localInputValue(new Date().toISOString(), timeZoneId).slice(0, 10) ? 'Check completion' : null,
                         ].filter((m): m is string => !!m);
-                        return <Group gap={6}>{missing.map(m => <Badge key={m} variant="gold">{m}</Badge>)}</Group>;
+                        // Warnings use the amber badge and an icon, so they do not read as part of the gold table header.
+                        return <Group gap={6}>{missing.map(m => <Badge key={m} variant="warning"><AlertTriangle size={12} aria-hidden="true" />{m}</Badge>)}</Group>;
                       })()}
                     </Table.Td>
                     <Table.Td>
                       {(() => {
                         const pr = progressById[s.id];
                         if (!pr) return <Text size="sm" c="dimmed">—</Text>;
+                        if (!pr.total) return <Text size="sm" c="dimmed">No visits yet</Text>;
                         const doneDeg = pr.total ? Math.round(pr.completed / pr.total * 360) : 0;
                         const ongoingDeg = pr.total ? Math.round((pr.completed + pr.ongoing) / pr.total * 360) : 0;
                         const between = pr.window.partial ? ` between ${pr.window.from} and ${pr.window.to}` : '';
@@ -935,6 +937,7 @@ export default function ShiftsAdminPage() {
                             <div style={{ width: 44, height: 44, borderRadius: 999, background: pr.total ? `conic-gradient(var(--brand-navy) 0 ${doneDeg}deg, #c9a340 ${doneDeg}deg ${ongoingDeg}deg, #c6cee3 ${ongoingDeg}deg 360deg)` : '#e4e8f2', position: 'relative', flex: '0 0 44px' }}>
                               <div style={{ position: 'absolute', inset: 8, borderRadius: 999, background: 'white' }} />
                             </div>
+                            <Text size="sm" fw={600} aria-hidden="true" style={{ whiteSpace: 'nowrap' }}>{pr.completed}/{pr.total}</Text>
                             <div className="hidden group-hover:block group-focus:block absolute bottom-full left-0 z-10 mb-2 rounded-lg bg-accent-950 px-3 py-2 text-sm text-white shadow-lg whitespace-nowrap">
                               <strong>{pr.completed} of {pr.total} completed</strong>
                               <div>{pr.ongoing} ongoing · {pr.scheduled} scheduled{pr.cancelled ? ` · ${pr.cancelled} cancelled` : ''}</div>

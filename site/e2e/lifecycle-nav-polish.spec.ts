@@ -12,6 +12,10 @@ async function openAdmin(page: Page, path: string) {
 
 test('header names the most specific section, and partner work lives in the Work queue entry', async ({ page }) => {
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
+  // The scheduler reads the week, the overlap audit, the staff and key requests; an unanswered read would raise an error toast over the phone menu.
+  await page.route(/\/api\/v1\/admin\/(?:shifts\/employee-schedule|shifts\/overlap-audit|employees|partner\/key-requests)(?:\?.*)?$/, route =>
+    route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+      json: new URL(route.request().url()).pathname.endsWith('/key-requests') ? { feeNet: 0, vatRatePercent: 25.5, items: [] } : [] }));
   await openAdmin(page, '/admin/shifts/scheduler/');
   await expect(page.getByText('Scheduler', { exact: true }).first()).toBeVisible();
   const queueLink = page.locator('a[aria-label="Work queue"]').first();
@@ -64,11 +68,13 @@ test('phone work queue filters fit the screen without sideways scrolling', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('phone tables explain sideways scrolling and can be reached from the keyboard', async ({ page }) => {
+test('phone tables fit the screen or explain sideways scrolling, and can be reached from the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
   await openAdmin(page, '/admin/invoices/');
-  await expect(page.getByText('Scroll sideways to see all columns.').first()).toBeVisible();
+  // Issued invoices restack as cards on a phone, so there is nothing to scroll sideways.
+  await expect(page.getByText('Scroll sideways to see all columns.')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByRole('region', { name: 'Issued invoices table' })).toHaveAttribute('tabindex', '0');
   await openAdmin(page, '/admin/shifts/');
   await expect(page.getByRole('region', { name: 'Work orders table' })).toHaveAttribute('tabindex', '0');

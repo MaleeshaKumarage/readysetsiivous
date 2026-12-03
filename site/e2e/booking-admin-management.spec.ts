@@ -456,8 +456,13 @@ test('day view shows the employee load failure and disables the employee picker'
     return route.fulfill({ status: 500, headers, json: { detail: 'Employee service unavailable' } });
   });
   await page.goto('/admin/bookings/');
+  // The failure is reported as a toast on load. Read it and dismiss it before using the page, as a person would:
+  // on phones the toast sits over the top of the page, so a click there could land on the toast instead.
+  const toast = page.getByRole('alert').filter({ hasText: 'Employees could not be loaded, so bookings cannot be assigned.' });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toHaveCount(0);
   await page.getByText('Day view', { exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Employees could not be loaded, so bookings cannot be assigned.' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Employee', exact: true })).toBeDisabled();
 });
 

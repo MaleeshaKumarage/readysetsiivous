@@ -35,13 +35,14 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
 
   const table = page.getByRole('region', { name: 'Work orders table' }).getByRole('table');
   const headerRow = table.getByRole('row').first();
-  await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', '', 'Visits', 'Actions']);
+  await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
 
   // The work order has no end date, so the ring counts the year from its start (B21: an unlimited range was refused).
   const window = `${day(1)} and ${new Date(Date.parse(day(1)) + 364 * 86_400_000).toISOString().slice(0, 10)}`;
   const progress = page.getByRole('img', { name: `2 of 4 visits completed between ${window}, 1 ongoing, 1 scheduled, 1 cancelled` });
   await expect(progress).toBeVisible();
   expect(Math.max(...ranges)).toBeLessThanOrEqual(366);
+  await expect(progress).toContainText('2/4');
   await progress.hover();
   await expect(page.getByText('2 of 4 completed')).toBeVisible();
 

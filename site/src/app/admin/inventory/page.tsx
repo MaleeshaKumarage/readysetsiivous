@@ -438,7 +438,7 @@ function EditModal(props: {
 export default function InventoryAdminPage() {
   return (
     <Stack>
-      <Title order={2}>Inventory</Title>
+      <Title order={1}>Inventory</Title>
       <Tabs defaultValue="log" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="log">Take log</Tabs.Tab>

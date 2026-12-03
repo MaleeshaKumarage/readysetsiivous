@@ -20,7 +20,7 @@ test('admin reaches Inventory from the Stock navigation and the page renders', a
   // The dev server builds the Inventory route on its first client navigation, which can take several seconds;
   // allow the same 15 seconds the other navigation specs give.
   await expect(page).toHaveURL(/\/admin\/inventory\/?$/, { timeout: 15000 });
-  await expect(page.getByRole('heading', { name: 'Inventory', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inventory', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Take log', exact: true })).toBeVisible();
 });
 
