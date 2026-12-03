@@ -181,6 +181,7 @@ test('admin pending counts, request ordering, statuses and quote links keep thei
 });
 
 test('employee PWA preserves native prompt dismissal, iOS instructions and installed state', async ({page}) => {
+  test.skip(test.info().project.name === 'mobile-iphone-17-pro-max', 'The iPhone profile runs on Chromium, so the iOS install instructions are not shown here.');
   await cleaner(page);
   await page.goto('/me/shifts/'); await chooseEmployeeSection(page, 'Settings');
   const install = page.getByRole('button',{name:'Install My shifts',exact:true});

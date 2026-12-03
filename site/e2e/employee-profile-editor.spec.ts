@@ -235,7 +235,7 @@ test('a failed list refresh after an action keeps the rows on screen with an err
   await page.goto('/admin/employees/');
   await expect(page.getByRole('cell', { name: 'Test Employee', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Employees could not be loaded. Reload and retry.' })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Employees could not be loaded. Reload and retry.' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Test Employee', exact: true })).toBeVisible();
 });
 

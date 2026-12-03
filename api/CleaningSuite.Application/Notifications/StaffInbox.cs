@@ -16,6 +16,25 @@ public static class StaffAlertCopy
     };
 }
 
+/// <summary>The words a person sees in the in-app inbox for their own work events (employees, and admins for new partner requests).</summary>
+public static class WorkAlertCopy
+{
+    /// <summary>Events kept in the inbox. Visit reminders are time-bound push nudges and are not kept.</summary>
+    public static bool Knows(string kind) => kind is "ShiftAssigned" or "ShiftRemoved" or "ShiftUpdated" or "ScheduleChanged"
+        or "VisitOffer" or "PartnerOffer" or "WorkAutoAccepted" or "PartnerRequest";
+
+    public static (string Title, string Body, string Link) For(string kind) => kind switch
+    {
+        "ShiftAssigned" => ("Assigned to a shift", "You have been given a shift. Open My shifts for details.", "/me/shifts/"),
+        "ShiftRemoved" => ("Removed from a shift", "A shift was taken off your schedule.", "/me/shifts/"),
+        "VisitOffer" => ("Visit offer", "A visit is offered to you. Open your account to accept or decline it.", "/account/"),
+        "PartnerOffer" => ("Partner cleaning offer", "A partner cleaning is offered to you. Open your account to review it.", "/account/"),
+        "WorkAutoAccepted" => ("Work accepted automatically", "Cleaning was automatically accepted for you. Open My shifts for details.", "/me/shifts/"),
+        "PartnerRequest" => ("New partner request", "A new partner cleaning request is ready for review.", "/admin/partner-requests/"),
+        _ => ("Shift changed", "A shift you are on has changed. Open My shifts for details.", "/me/shifts/"),
+    };
+}
+
 public sealed record StaffInboxEntry(Guid Id, string Kind, string Title, string Body, string Link, DateTime CreatedUtc, bool Read);
 public sealed record StaffInboxPage(int Unread, IReadOnlyList<StaffInboxEntry> Items);
 

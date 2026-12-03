@@ -505,7 +505,7 @@ export async function prepareRolePage(page: Page, backend: PartnerFlowBackend, a
 
 // Opens a second, independent browser session (its own cookies, storage and role) for the other actors.
 export async function openActor(browser: Browser, testInfo: TestInfo, backend: PartnerFlowBackend, actor: ActorKey) {
-  const device = testInfo.project.name === 'mobile-touch' ? devices['Pixel 5'] : devices['Desktop Chrome'];
+  const device = testInfo.project.name !== 'chromium-desktop' ? devices['Pixel 5'] : devices['Desktop Chrome'];
   const context = await browser.newContext({ ...device, baseURL: 'http://localhost:3000', serviceWorkers: 'block' });
   const page = await context.newPage();
   await prepareRolePage(page, backend, actor);
