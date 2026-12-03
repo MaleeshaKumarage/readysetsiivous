@@ -12,6 +12,9 @@ async function openAdmin(page: Page, path: string) {
 
 test('header names the most specific section, and partner work lives in the Work queue entry', async ({ page }) => {
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
+  // The scheduler reads the week, the overlap audit and the staff; an unanswered read would raise an error toast over the phone menu.
+  await page.route(/\/api\/v1\/admin\/(?:shifts\/employee-schedule|shifts\/overlap-audit|employees)(?:\?.*)?$/, route =>
+    route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: [] }));
   await openAdmin(page, '/admin/shifts/scheduler/');
   await expect(page.getByText('Scheduler', { exact: true }).first()).toBeVisible();
   const queueLink = page.locator('a[aria-label="Work queue"]').first();
