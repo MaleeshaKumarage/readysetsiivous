@@ -63,7 +63,7 @@ async function setup(page: Page) {
 test('an employee page lists only that employee\'s agreements, with the Agreements tab and no company repair panel', async ({ page }, info) => {
   const { lists } = await setup(page);
   await page.goto('/admin/');
-  if (info.project.name === 'mobile-touch') {
+  if (info.project.name !== 'chromium-desktop') {
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
   }
   await page.goto(personPage(AINO));

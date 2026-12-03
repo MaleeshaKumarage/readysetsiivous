@@ -132,6 +132,7 @@ async function staff(page: Page, quotes: Record<string, unknown>[], work: Record
       : path.endsWith('/partner/requests') ? state.work
       : path.endsWith('/partner/change-requests') ? state.changes
       : path.endsWith('/partner/branches') ? state.quotes
+      : path.endsWith('/work-queue') ? { view: new URL(req.url()).searchParams.get('view'), source: new URL(req.url()).searchParams.get('source'), items: [], total: 0, counts: {} }
       : path.endsWith('/companies') ? { items: [ownerCompany, otherCompany], total: 2 }
       : [];
     return route.fulfill({ headers, json });

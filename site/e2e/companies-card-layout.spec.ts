@@ -3,7 +3,7 @@ import { setupAdminMocks } from './admin-helpers';
 import { buildScaleData, installScaleRoutes } from './admin-scale-data';
 
 // Companies: Deactivate is a quiet outline button rather than the loudest control in the row, and on a phone each
-// row is a card whose actions stay on screen with no sideways scrolling. Runs on chromium-desktop and mobile-touch.
+// row is a card whose actions stay on screen with no sideways scrolling. Runs on chromium-desktop and every phone project.
 
 test('each company row keeps its actions on screen and Deactivate is not the loudest control', async ({ page }, testInfo) => {
   await setupAdminMocks(page);
@@ -29,7 +29,7 @@ test('each company row keeps its actions on screen and Deactivate is not the lou
   // One line of text, not split at the dash.
   expect(await businessId.evaluate(el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size; })).toBe(1);
 
-  if (testInfo.project.name === 'mobile-touch') {
+  if (testInfo.project.name !== 'chromium-desktop') {
     // The column name travels with each value, so a card still says what each value is.
     const label = await businessId.evaluate(el => getComputedStyle(el, '::before').content);
     expect(label).toContain('"Business ID"');

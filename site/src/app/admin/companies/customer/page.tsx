@@ -202,7 +202,7 @@ export default function CustomerWorkspacePage() {
                     activeCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'active')).length : undefined}
                     inactiveCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'inactive')).length : undefined}>
                     {!shifts || shifts.status === 'loading' ? <Loader size="sm" /> : shifts.status === 'error' ? (
-                      <Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry shifts</Button>
+                      <Stack align="flex-start" gap="xs"><Text size="sm" c="dimmed">Shifts are not available right now.</Text><Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry shifts</Button></Stack>
                     ) : (() => {
                       const visible = shifts.items.filter(shift => inLifecycle(shift, workStatus));
                       if (visible.length === 0) return <Text size="sm" c="dimmed">{shifts.items.length === 0 ? 'No shifts for this customer yet.' : `No ${workStatus} shifts.`}</Text>;
@@ -236,7 +236,7 @@ export default function CustomerWorkspacePage() {
                     <Button size="xs" variant="light" component={Link} href="/admin/invoices/">Open invoices</Button>
                   </Group>
                   {!invoices || invoices.status === 'loading' ? <Loader size="sm" /> : invoices.status === 'error' ? (
-                    <Button variant="light" size="xs" onClick={() => void loadInvoices(company.id)}>Retry invoices</Button>
+                    <Stack align="flex-start" gap="xs"><Text size="sm" c="dimmed">Invoices are not available right now.</Text><Button variant="light" size="xs" onClick={() => void loadInvoices(company.id)}>Retry invoices</Button></Stack>
                   ) : invoices.items.length === 0 ? <Text size="sm" c="dimmed">No invoices for this customer yet.</Text> : (
                     <Table.ScrollContainer minWidth={520}>
                       <Table striped withTableBorder>

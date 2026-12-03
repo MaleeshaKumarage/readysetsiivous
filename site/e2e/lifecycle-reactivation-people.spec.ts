@@ -13,7 +13,7 @@ test('inactive employee reactivation shows failure then restores same invited pr
   });
   await page.goto('/admin/employees/'); await page.getByRole('tab', { name: /Inactive/ }).click();
   await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toContainText('Login synchronization failed');
+  await expect(page.locator('.mantine-Notification-root')).toContainText('Login synchronization failed');
   await page.getByRole('button', { name: 'Retry reactivation', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('reactivated');
   await page.getByRole('tab', { name: /^Active/ }).click();

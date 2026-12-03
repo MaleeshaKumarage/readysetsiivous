@@ -54,7 +54,7 @@ test('checklist reactivation failure settles and retry preserves scope and items
   const tabs = page.getByRole('tablist', { name: 'Checklist template activity' });
   await tabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
   await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toHaveText('Temporarily unavailable. Please retry.');
+  await expect(page.locator('.mantine-Notification-root')).toContainText('Temporarily unavailable. Please retry.');
   await expect(page.getByRole('button', { name: 'Reactivate', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
   await expect(tabs.getByRole('tab', { name: 'Inactive (0)', exact: true })).toBeVisible();
