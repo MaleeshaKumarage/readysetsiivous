@@ -483,6 +483,8 @@ test.describe('Partner work in the queue', () => {
   });
 
   test('assigns a key request, then adds a photo and completes another', async ({ page }) => {
+    // Keys can only be marked completed on or after their day, so the browser's clock is on that day.
+    await page.clock.setFixedTime(new Date('2030-01-25T12:00:00'));
     const state = await setupWorkQueue(page);
     await openQueue(page);
     await open(page, /Assign key handling Kesko store/);

@@ -5,6 +5,7 @@ import { adminEmployees } from '@/lib/adminApi';
 import { managerApi } from '@/lib/managerApi';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
 import { staffPartnerApi, type KeyRequest, type KeyRequestList } from '@/lib/partnerApi';
+import { keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 
 type StaffEmployee = { id: string; name: string };
 
@@ -91,8 +92,9 @@ function KeyRequestRow({ role, item, employees, choice, onChoice, busy, onAssign
         </select>
       </label>
       <button className="border rounded px-3 py-2" type="button" disabled={busy || !choice || choice === item.assignedEmployeeId} onClick={() => onAssign(choice)}>Assign</button>
-      <button className="border rounded px-3 py-2" type="button" disabled={busy || !item.assignedEmployeeId} onClick={onComplete}>Mark completed</button>
+      <button className="border rounded px-3 py-2" type="button" disabled={busy || !item.assignedEmployeeId || keyRequestNotYetDue(item.date)} onClick={onComplete}>Mark completed</button>
     </div>}
+    {open && keyRequestNotYetDue(item.date) && <p className="text-sm">{keyRequestDueText(item.date)}</p>}
     {item.assignedEmployeeId && item.status !== 'Cancelled' && <KeyRequestPhotos heading="Photos" alt="Key request photo" photos={photos} busy={busy} onUpload={onPhoto}
       uploadLabel={`Add photo for ${item.branchName} ${item.date}`} loadUrl={photoId => staffPartnerApi(role).keyRequestPhotoUrl(item.id, photoId)} />}
   </li>;

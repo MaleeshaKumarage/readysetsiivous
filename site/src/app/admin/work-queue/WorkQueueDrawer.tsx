@@ -5,6 +5,7 @@ import type { Booking, Employee, WorkQueueVisit } from '@/lib/adminApi';
 import type { CleaningRequest } from '@/lib/partnerApi';
 import type { WorkQueueApi } from '@/lib/workQueueApi';
 import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
+import { keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { AssignCard, type Plan, type Slot } from './AssignCard';
 import { Info } from './Info';
 import {
@@ -325,7 +326,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
         <p className="note">{p.key.assignedEmployeeName ?? 'The staff member'} is handling it. Add a photo of the keys if you have one, then mark it completed.</p>
         <input ref={photoInput} type="file" accept="image/*" hidden aria-label="Photo of the keys" onChange={event => { addPhoto(event.target.files?.[0]); event.target.value = ''; }} />
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => photoInput.current?.click()}>Add a photo ({photos} added)</button>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={completeKey}>Mark completed</button>
+        <button type="button" className="btn btn-primary" disabled={busy || keyRequestNotYetDue(p.key.date)} onClick={completeKey}>Mark completed</button>
+        {keyRequestNotYetDue(p.key.date) && <p className="note">{keyRequestDueText(p.key.date)}</p>}
       </>}
 
       {problem && <p role="alert" className="problem">{problem}</p>}

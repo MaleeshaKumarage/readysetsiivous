@@ -54,7 +54,7 @@ Severity:
 | B5 | Medium | Invoice settings | Payment terms accept 0–365 days in the UI, but the server allows 0–120, so a valid-looking value is rejected. | Fixed here |
 | B8 | Medium | Key requests | The key fee is disabled for an admin without an employee profile, with only "An active staff account is required." and no way forward. | Confirmed (low): only for an admin with no employee profile; the default fee fails to load and Retry cannot help |
 | B11 | Medium | Key requests | A partner can request a key pickup or handover for a past date and is charged the fee. | Fixed here |
-| B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Confirmed |
+| B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Fixed here: completion is refused before the request day, and the button is disabled with the day it opens |
 | B18 | Low | Invoicing | A monthly-priced property's main work order adds a stray "€800.00 × 0/0 completed visits" line at €0. | Fixed here |
 | B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. | Fixed here |
 | B2 | Low | Companies | Hydration warning: a `<div>` inside a `<p>`. | Retest |

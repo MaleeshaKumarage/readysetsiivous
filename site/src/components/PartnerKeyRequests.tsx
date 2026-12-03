@@ -6,6 +6,7 @@ import type { Branch } from '@/lib/adminApi';
 import { partnerApi, type KeyRequest, type KeyRequestList } from '@/lib/partnerApi';
 import { partnerCopy, partnerStatus, type PartnerLanguage } from '@/lib/partnerLocale';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
+import { todayLocal } from '@/lib/keyRequestDates';
 
 type Copy = Record<keyof typeof partnerCopy.en, string>;
 
@@ -19,11 +20,6 @@ function newRequestId(): string {
   });
 }
 
-// Today's date as YYYY-MM-DD in the browser's time zone. Keys cannot be requested for a day that has passed.
-function todayLocal(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
 
 // Partner key pickup and handover requests. Each request keeps the fee it was submitted with.
 export function PartnerKeyRequests({ t, language, branches, money, date }: {
