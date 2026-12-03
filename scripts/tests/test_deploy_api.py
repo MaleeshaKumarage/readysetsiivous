@@ -43,6 +43,7 @@ class Commands:
     def __call__(self, args, **kwargs):
         args = list(args)
         self.calls.append(args.copy())
+        self.timeouts = getattr(self, 'timeouts', []) + [(args[3] if args[0] == 'docker' and len(args) > 3 else args[0], kwargs.get('timeout'))]
         if args[0] == 'docker':
             assert args[1:3] == ['--host', 'unix:///var/run/docker.sock']
             args = [args[0], *args[3:]]
@@ -113,12 +114,14 @@ class Commands:
                     self.current = 'new'
                     if self.mode == 'up_interrupted': raise deploy.DeploymentInterrupted('Deployment interrupted')
                     if self.mode in ['up', 'rollback_up', 'rollback_health']: code = 5
+                    if self.mode == 'up_timeout': raise subprocess.TimeoutExpired(args, kwargs['timeout'])
         elif args[:2] == ['docker', 'login']:
             assert kwargs['input'] == 'test-secret'
             if self.mode == 'login': code = 3
         elif args[:2] == ['docker', 'pull']:
             assert args == ['docker', 'pull', IMAGE]
             if self.mode == 'pull': code = 4
+            if self.mode == 'pull_timeout': raise subprocess.TimeoutExpired(args, kwargs['timeout'])
         elif args[:3] == ['docker', 'image', 'inspect']:
             value = args[-1]
             old = value in [OLD_ID, OLD_IMAGE]
@@ -419,6 +422,28 @@ class DeploymentTests(unittest.TestCase):
                 self.assertIsNotNone(failure)
                 self.assertEqual('old', commands.current)
                 self.assertFalse(commands.recovering)
+
+    def test_a_slow_pull_gets_its_own_longer_timeout_and_other_commands_keep_the_short_one(self):
+        failure, commands, _ = self.run_deploy()
+        self.assertIsNone(failure)
+        self.assertIn(('pull', deploy.PULL_TIMEOUT), commands.timeouts)
+        self.assertTrue(all(timeout == deploy.COMMAND_TIMEOUT for name, timeout in commands.timeouts if name != 'pull'))
+        self.assertGreater(deploy.PULL_TIMEOUT, deploy.COMMAND_TIMEOUT)
+
+    def test_a_timed_out_pull_names_the_command_and_leaves_the_live_api_untouched(self):
+        failure, commands, _ = self.run_deploy('pull_timeout')
+        self.assertIsInstance(failure, RuntimeError)
+        self.assertEqual('Deployment command timed out: docker pull', str(failure))
+        self.assertEqual('old', commands.current)
+        self.assertFalse(commands.recovering)
+        self.assertFalse(any('up' in c for c in commands.calls))
+
+    def test_a_timed_out_compose_up_restores_the_previous_api(self):
+        failure, commands, errors = self.run_deploy('up_timeout')
+        self.assertEqual('Deployment command timed out: docker compose', str(failure))
+        self.assertTrue(commands.recovering)
+        self.assertEqual('old', commands.current)
+        self.assertIn('previous API image and configuration restored and verified', errors)
 
     def test_every_post_replacement_failure_restores_and_verifies_previous_image(self):
         for mode in ['up', 'image_id', 'stopped', 'changed', 'bad_json', 'bad_status', 'wrong_release', 'curl_error']:

@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -158,6 +159,22 @@ def download(repository, artifact_id, digest, workflow_sha, kind, output, enviro
         raise
 
 
+def download_with_retry(*args, attempts=5, delay=3, sleep=time.sleep, **kwargs):
+    """Retry the complete, unchanged verification a few times.
+
+    Artifact metadata and storage can lag a just-finished upload by a few
+    seconds. Every attempt re-runs every identity, digest and content check,
+    so a bad artifact is still rejected, only later.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return download(*args, **kwargs)
+        except Exception:
+            if attempt == attempts:
+                raise
+            sleep(delay * attempt)
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ('repo', 'digest', 'workflow-sha', 'output'):
@@ -166,7 +183,7 @@ def main():
     parser.add_argument('--kind', required=True, choices=('snapshot', 'proposal', 'verification'))
     args = parser.parse_args()
     try:
-        download(args.repo, args.artifact_id, args.digest, args.workflow_sha, args.kind, args.output)
+        download_with_retry(args.repo, args.artifact_id, args.digest, args.workflow_sha, args.kind, args.output)
     except Exception:
         # Signed URLs, tokens and artifact content must not reach Actions logs.
         parser.exit(1, 'Artifact download rejected.\n')

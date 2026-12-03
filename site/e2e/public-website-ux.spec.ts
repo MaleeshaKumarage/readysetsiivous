@@ -158,15 +158,32 @@ test('homepage service card uses gross price and its action opens booking',async
   await expect(page).toHaveURL(/\/en\/varaus\/$/);
 });
 
-test('hero and offline service actions reach the quote form',async ({page})=>{
+test.describe('with reduced motion', () => {
+  // Jumps are instant, so a check cannot pass mid-animation and race the next tap (a CI flake under load).
+  test.use({ reducedMotion: 'reduce' });
+
+  test('hero and offline service actions reach the quote form',async ({page})=>{
+    await page.route('**/api/v1/public/*/services?*',r=>r.fulfill({headers,status:503,json:{}}));
+    await page.goto('/en/');
+    await page.locator('.public-hero a[href="#quote"]').click();
+    await expect(page).toHaveURL(/#quote$/);
+    await expect(page.locator('#quote')).toBeInViewport();
+    await page.locator('#services a[href="/en/#quote"]').first().click();
+    await expect(page).toHaveURL(/\/en\/#quote$/);
+    await expect(page.locator('#quote')).toBeInViewport();
+  });
+
+  test('reduced motion turns off smooth scrolling for the whole page',async ({page})=>{
+    await page.route('**/api/v1/public/*/services?*',r=>r.fulfill({headers,status:503,json:{}}));
+    await page.goto('/en/');
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+  });
+});
+
+test('without a reduced motion preference the page scrolls smoothly to in-page links',async ({page})=>{
   await page.route('**/api/v1/public/*/services?*',r=>r.fulfill({headers,status:503,json:{}}));
   await page.goto('/en/');
-  await page.locator('.public-hero a[href="#quote"]').click();
-  await expect(page).toHaveURL(/#quote$/);
-  await expect(page.locator('#quote')).toBeInViewport();
-  await page.locator('#services a[href="/en/#quote"]').first().click();
-  await expect(page).toHaveURL(/\/en\/#quote$/);
-  await expect(page.locator('#quote')).toBeInViewport();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('smooth');
 });
 
 test('keyboard skip link reaches the main landmark on homepage and legal pages',async ({page})=>{

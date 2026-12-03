@@ -44,10 +44,10 @@ test('clicking a visit opens the side panel with its details; Escape and × clos
     await expect(details.getByRole('term').filter({ hasText: term }).first()).toBeVisible();
   }
   await expect(details.getByText('This visit overlaps another visit by the same assignee. Move or reassign one of them.')).toBeVisible();
-  // Today's visit: work times and photos are shown but wait until the day has passed.
+  // Today's visit that has not ended yet: work times and photos wait until its scheduled end has passed.
   await expect(details.getByRole('button', { name: 'Record start and end' })).toBeDisabled();
   await expect(details.getByRole('button', { name: 'Add photos' })).toBeDisabled();
-  await expect(details.getByText('Start and end times and photos can be added once the visit day has passed, if the assignee did not record them.')).toBeVisible();
+  await expect(details.getByText("Start and end times and photos can be added once the visit's scheduled end has passed, if the assignee did not record them.")).toBeVisible();
   // No move or reassign controls in the panel: that is done by dragging.
   await expect(details.getByRole('button', { name: /15 min/ })).toHaveCount(0);
   await expect(details.getByLabel(/Move to/)).toHaveCount(0);
@@ -138,6 +138,23 @@ test('a past visit records start and end times with a reason, then offers Edit w
   expect(state.saved.find(item => item.path.endsWith('/calendar/work-time'))!.body).toMatchObject({ shiftId: 'kallio', employeeId: 'anna',
     occurrenceStartUtc: `${PAST}T06:00:00Z`, actualStartLocal: `${PAST}T08:15`, actualEndLocal: `${PAST}T11:00`, reason: 'Timesheet received', version: 'v-1' });
   await expect(panel(page).getByText('08:15 – 11:00 · 2.75 hours')).toBeVisible();
+});
+
+test('a visit today whose scheduled end has passed records start and end times when the assignee did not', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await column(page, 'Minna Salo').getByRole('button', { name: /^Espoo, weekly clean/ }).click();
+  const details = panel(page);
+  await expect(details.getByRole('button', { name: 'Record start and end' })).toBeEnabled();
+  await expect(details.getByText(/once the visit's scheduled end has passed/)).toHaveCount(0);
+  await details.getByRole('button', { name: 'Record start and end' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Record start and end' });
+  await dialog.getByLabel('Actual start').selectOption(`${DAY}T07:30`);
+  await dialog.getByLabel('Actual end').selectOption(`${DAY}T09:30`);
+  await dialog.getByLabel('Reason').fill('Minna forgot to clock in');
+  await dialog.getByRole('button', { name: 'Save work times' }).click();
+  await expect(page.getByRole('status')).toContainText('Work times saved.');
+  expect(state.saved.find(item => item.path.endsWith('/calendar/work-time'))!.body).toMatchObject({ shiftId: 'espoo-minna', employeeId: 'minna',
+    occurrenceStartUtc: `${DAY}T05:30:00Z`, actualStartLocal: `${DAY}T07:30`, actualEndLocal: `${DAY}T09:30`, reason: 'Minna forgot to clock in' });
 });
 
 test('a refused work-time save keeps the dialog open with the server reason', async ({ page }) => {

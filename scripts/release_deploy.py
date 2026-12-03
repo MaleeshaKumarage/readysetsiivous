@@ -25,6 +25,10 @@ import time
 IMAGE = 'ghcr.io/maleeshakumarage/readysetsiivous-api'
 SHA = re.compile('[0-9a-f]{40}')
 IMMUTABLE = re.compile(re.escape(IMAGE) + '@sha256:[0-9a-f]{64}')
+# Seconds one host command may run. Pulling a release image downloads its changed
+# layers and can take minutes on the home connection; everything else is local.
+COMMAND_TIMEOUT = 120
+PULL_TIMEOUT = 900
 # Execute the authenticated helper source directly, rather than accepting an
 # unbound cached bytecode file or a helper from another Python search directory.
 _cleanup_module = runpy.run_path(str(Path(__file__).resolve().with_name('release_cleanup.py')))
@@ -79,13 +83,18 @@ class Deployment:
         self.timeout = 30
         self.maintenance_service = None
 
-    def command(self, *args, stdin=None):
+    def command(self, *args, stdin=None, timeout=COMMAND_TIMEOUT):
+        name = ' '.join(args[:2]) if args[0] == 'docker' else args[0]
         if args[0] == 'docker':
             # Explicit CLI host wins over HOME/.docker/config currentContext on every call,
             # including preflight before the isolated registry-auth directory exists.
             args = ('docker', '--host', self.docker_host, *args[1:])
-        result = subprocess.run(args, input=stdin, text=True, capture_output=True, env=self.env,
-                                cwd=self.root, timeout=120)
+        try:
+            result = subprocess.run(args, input=stdin, text=True, capture_output=True, env=self.env,
+                                    cwd=self.root, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # Name the command only: its arguments and output can carry credentials.
+            raise RuntimeError('Deployment command timed out: ' + name) from None
         require(result.returncode == 0, 'Deployment command failed: ' + args[0])
         return result.stdout.strip()
 
@@ -261,7 +270,7 @@ class Deployment:
             self.env['DOCKER_CONFIG'] = auth
             try:
                 self.command('docker', 'login', 'ghcr.io', '-u', self.input['REGISTRY_USER'], '--password-stdin', stdin=self.input['REGISTRY_TOKEN'])
-                self.command('docker', 'pull', image)
+                self.command('docker', 'pull', image, timeout=PULL_TIMEOUT)
                 new_metadata = self.inspect('image', image)
                 new_id = new_metadata['Id']
                 require(marker(new_metadata, 'APP_RELEASE_SHA') == release, 'Pulled image release differs from manifest')

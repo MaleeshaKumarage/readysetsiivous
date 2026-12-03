@@ -289,6 +289,51 @@ public class AdminShiftCalendarTests
             Start.ToString("yyyy-MM-dd'T'HH:mm"), Start.AddHours(2).ToString("yyyy-MM-dd'T'HH:mm"), "Recorded from timesheet", version);
     }
 
+    // Unit tests run in UTC (no tenant profile). A visit today from 00:00 to 00:01 has ended; 23:58 to 23:59 has not.
+    private static (Fixture F, DateTime Start) TodayVisit(TimeSpan start)
+    {
+        var f = new Fixture();
+        f.Shift.Schedule = new ShiftSchedule { Type = ShiftScheduleType.DailySameTime, DailyStart = start, DailyEnd = start.Add(TimeSpan.FromMinutes(1)) };
+        return (f, DateTime.UtcNow.Date.Add(start));
+    }
+
+    private static JsonElement OnlyPerson(IActionResult result)
+    {
+        var json = JsonDocument.Parse(JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(result).Value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var visit = Assert.Single(json.RootElement.GetProperty("occurrences").EnumerateArray());
+        return Assert.Single(visit.GetProperty("assignees").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_visit_today_whose_scheduled_end_has_passed_can_be_recorded_and_is_not_flagged()
+    {
+        if (DateTime.UtcNow.TimeOfDay < TimeSpan.FromMinutes(3)) return; // The visit has not ended yet just after midnight.
+        var (f, start) = TodayVisit(TimeSpan.Zero);
+        var person = OnlyPerson(await f.Controller.Get(null, default));
+        Assert.True(person.GetProperty("canRecord").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, person.GetProperty("review").ValueKind);
+
+        var body = new ShiftCalendarAdminController.WorkTimeBody(f.Shift.Id, f.Person.Id, start, null,
+            start.ToString("yyyy-MM-dd'T'HH:mm"), start.AddMinutes(1).ToString("yyyy-MM-dd'T'HH:mm"), "Employee forgot to clock", null);
+        Assert.IsType<OkObjectResult>(await f.Controller.Record(body, default));
+        f.Forms.Verify(r => r.CreateStartedFormAsync(It.Is<QualityCycleForm>(x => x.IsSubmitted && x.StartedAtUtc == start && x.EndedAtUtc == start.AddMinutes(1)), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task A_visit_today_that_has_not_reached_its_scheduled_end_cannot_be_recorded_yet()
+    {
+        if (DateTime.UtcNow.TimeOfDay > new TimeSpan(23, 57, 0)) return; // The visit would already have started.
+        var (f, start) = TodayVisit(new TimeSpan(23, 58, 0));
+        Assert.False(OnlyPerson(await f.Controller.Get(null, default)).GetProperty("canRecord").GetBoolean());
+
+        var past = DateTime.UtcNow.AddMinutes(-30);
+        var body = new ShiftCalendarAdminController.WorkTimeBody(f.Shift.Id, f.Person.Id, start, null,
+            past.ToString("yyyy-MM-dd'T'HH:mm"), past.AddMinutes(10).ToString("yyyy-MM-dd'T'HH:mm"), "Too early", null);
+        var refused = Assert.IsType<BadRequestObjectResult>(await f.Controller.Record(body, default));
+        Assert.Contains("scheduled end has passed", refused.Value?.ToString());
+        f.Forms.Verify(r => r.CreateStartedFormAsync(It.IsAny<QualityCycleForm>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task Denies_disabled_admin_even_with_admin_role()
     {
@@ -346,10 +391,11 @@ public class AdminShiftCalendarTests
     }
 
     [Fact]
-    public async Task Rejects_today_missing_reason_and_inverted_times()
+    public async Task Rejects_future_dates_missing_reason_and_inverted_times()
     {
         var f = new Fixture();
-        Assert.IsType<BadRequestObjectResult>(await f.Controller.Record(f.Body() with { OccurrenceStartUtc = DateTime.UtcNow }, default));
+        // Today is covered by the scheduled-end tests above; a later date is always refused.
+        Assert.IsType<BadRequestObjectResult>(await f.Controller.Record(f.Body() with { OccurrenceStartUtc = DateTime.UtcNow.Date.AddDays(1).AddHours(8) }, default));
         Assert.IsType<BadRequestObjectResult>(await f.Controller.Record(f.Body() with { Reason = " " }, default));
         Assert.IsType<BadRequestObjectResult>(await f.Controller.Record(f.Body() with { ActualEndLocal = f.Start.AddHours(-1).ToString("yyyy-MM-dd'T'HH:mm") }, default));
     }
