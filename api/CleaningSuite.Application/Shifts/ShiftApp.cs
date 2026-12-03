@@ -246,6 +246,7 @@ public class ShiftHandlers
             _qualityCycles = qualityCycles;
             _profiles = profiles;
             _tenant = tenant;
+            _billing = billing;
         }
 
         public async Task<ShiftDto> Handle(CreateShiftCommand request, CancellationToken ct)
