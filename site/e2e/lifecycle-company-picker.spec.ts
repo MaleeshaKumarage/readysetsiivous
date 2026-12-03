@@ -201,7 +201,7 @@ test('selected-company load failure retains the edit identity and can be retried
   await page.goto('/admin/shifts/'); await page.getByRole('tab', { name: /^Inactive/ }).click();
   await shiftAction(page, 'Old shift', 'Edit schedule');
   const dialog = page.getByRole('dialog', { name: 'Edit schedule', exact: true });
-  await expect(dialog.getByRole('alert').filter({ hasText: 'Your selection is kept' })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Your selection is kept' })).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue('Selected company (unavailable)');
   state.failSelection = false; await dialog.getByRole('button', { name: 'Retry selected company', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue('Company 125 (inactive)');

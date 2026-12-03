@@ -273,7 +273,7 @@ test('an employee change refused by the server shows why and leaves the visit as
   await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
   await page.keyboard.press('Escape');
   await editor.getByRole('button', { name: 'Save employee', exact: true }).click();
-  await expect(editor.getByRole('alert')).toHaveText('Work has started on this visit, so its employee cannot be changed.');
+  await expect(page.locator('.mantine-Notification-root')).toContainText('Work has started on this visit, so its employee cannot be changed.');
   await expect(editor).toBeVisible();
   expect(state.cleanerWrites).toHaveLength(1);
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();

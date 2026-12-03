@@ -181,6 +181,9 @@ async function setupPopulatedWorkspace(page: Page) {
     'invoices/issuer': issuer,
     // The Services page reads the key request fee; an unanswered read would raise an error toast over the phone menu.
     'partner/key-requests': { feeNet: 0, vatRatePercent: 25.5, items: [] },
+    // The dashboard charts and weekly hours are empty but well-formed; an unanswered read would raise an error toast over the phone menu.
+    'dashboard/daily': { month: '2026-11', days: [] },
+    'dashboard/employee-hours': { weekStart: '2026-11-02', employees: [] },
     invoices: [{ id: 'invoice', invoiceNumber: 'INV-1', issuer, customer: { name: 'Methehe' }, companyId: 'company', periodFrom: '2026-10-01', periodTo: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-15', status: 'Issued', total: { net: 150, vat: 38.25, gross: 188.25 }, lines: [] }],
   };
   for (const [endpoint, json] of Object.entries(responses)) {
@@ -206,7 +209,10 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
     await burger.click(); await expect(burger).toHaveAttribute('aria-expanded', 'true');
     const brand = page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'ReadySetSiivous', exact: true });
-    await expect(brand).toHaveAttribute('href', '/admin/'); await brand.click();
+    await expect(brand).toHaveAttribute('href', '/admin/');
+    // The drawer slides in; wait for the link to be on screen before clicking it.
+    await expect.poll(async () => (await brand.boundingBox())?.x ?? -1, { timeout: 5000 }).toBeGreaterThanOrEqual(0);
+    await brand.click();
     await expect(page).toHaveURL(/\/admin\/$/);
     await expect(page.getByRole('heading', { name: 'Office portal', exact: true })).toBeVisible();
     await expect(burger).toHaveAttribute('aria-expanded', 'false');

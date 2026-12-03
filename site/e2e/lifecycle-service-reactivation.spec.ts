@@ -31,7 +31,7 @@ test('service reactivation settles failed request and uses status-only commands'
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toBeVisible();
   await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
-  await expect(page.locator('p[role="alert"]')).toHaveText('Could not reactivate service. Please retry.');
+  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Could not reactivate service. Please retry.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reactivate', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toHaveCount(0);

@@ -2,7 +2,7 @@
 
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
-import { Notifications } from '@mantine/notifications';
+import { ToastHost } from '@/components/ToastHost';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PortalSwitch } from '@/components/PortalSwitch';
 import './admin.css';
@@ -199,7 +199,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   </>);
   return (
     <MantineProvider theme={adminTheme} forceColorScheme="light">
-      <Notifications position="top-right" />
+      <ToastHost />
       <QuoteRequestProvider pathname={pathname}><AppShell
         className="admin-shell"
         header={{ height: 'calc(76px + env(safe-area-inset-top, 0px))' }}

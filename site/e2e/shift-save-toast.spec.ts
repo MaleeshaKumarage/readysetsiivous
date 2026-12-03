@@ -88,7 +88,7 @@ for (const [status, expected] of [
       const request = route.request(); const path = new URL(request.url()).pathname; const method = request.method();
       if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
       if (path.endsWith('/shifts') && method === 'POST') return route.fulfill({ status, headers, body: '' });
-      return route.fulfill({ headers, json: path.endsWith('/shifts') ? []
+      return route.fulfill({ headers, json: isShiftsRoute(path) ? shiftsResponse([], route.request().url())
         : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'AAA', isActive: true }], total: 1 }
         : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'AAA', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'AAA1', isActive: true }] }
         : path.endsWith('/tenant') ? { timeZoneId: 'Europe/Helsinki' } : [] });
