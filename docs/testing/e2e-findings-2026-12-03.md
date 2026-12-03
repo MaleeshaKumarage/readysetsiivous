@@ -49,16 +49,16 @@ Severity:
 | B10 | High | Partner pricing | A partner request is priced at the branch price as a flat amount whatever the pricing basis. Hourly €35 with a 2 h estimate is charged €35 instead of €70. Monthly €800 is charged €800 for each cleaning. | Confirmed |
 | B14 | High | Partner offers | A flexible offer (no start time) treats the whole request window as busy. Offering a 14–16 Dec window fails if the employee has any other visit in it. | Retest |
 | B19 | High | Key requests | The key request fee (frozen at €12.50 on each request) never reaches an invoice: no invoicing code reads key requests. | Fixed on main (#470) |
-| B1 | Medium | Notifications | An admin without an employee profile gets 403 from `/me/inbox` on every office page, and the bell shows a load error. | Confirmed |
-| B3 | Medium | Agreements | The Signers dialog reads "Signers (/ signed)", because the detail response has no signer counts. | Confirmed |
-| B5 | Medium | Invoice settings | Payment terms accept 0–365 days in the UI, but the server allows 0–120, so a valid-looking value is rejected. | Confirmed |
+| B1 | Medium | Notifications | An admin without an employee profile gets 403 from `/me/inbox` on every office page, and the bell shows a load error. | Fixed here |
+| B3 | Medium | Agreements | The Signers dialog reads "Signers (/ signed)", because the detail response has no signer counts. | Fixed here |
+| B5 | Medium | Invoice settings | Payment terms accept 0–365 days in the UI, but the server allows 0–120, so a valid-looking value is rejected. | Fixed here |
 | B8 | Medium | Key requests | The key fee is disabled for an admin without an employee profile, with only "An active staff account is required." and no way forward. | Retest (Partner operations removed in #449) |
-| B11 | Medium | Key requests | A partner can request a key pickup or handover for a past date and is charged the fee. | Confirmed |
+| B11 | Medium | Key requests | A partner can request a key pickup or handover for a past date and is charged the fee. | Fixed here |
 | B12 | Medium | Key requests | Staff can mark a key request completed before its date. | Confirmed |
 | B18 | Low | Invoicing | A monthly-priced property's main work order adds a stray "€800.00 × 0/0 completed visits" line at €0. | Retest |
-| B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. | Confirmed |
+| B20 | Medium | Employee | The employee's view of a deep-cleaning partner visit does not say it is a deep clean. | Fixed here |
 | B2 | Low | Companies | Hydration warning: a `<div>` inside a `<p>`. | Retest |
-| B9 | Low | Dev setup | `api/deploy/keycloak-realm.json` has no `partner` role, so partner logins on a fresh dev realm fail. | Confirmed |
+| B9 | Low | Dev setup | `api/deploy/keycloak-realm.json` has no `partner` role, so partner logins on a fresh dev realm fail. | Fixed here |
 
 ## UX issues
 
