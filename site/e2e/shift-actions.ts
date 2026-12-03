@@ -3,7 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** Opens the More actions menu for the named shift row and clicks one item. */
 export async function shiftAction(page: Page, shiftName: string, label: string) {
   await page.getByRole('button', { name: `Actions for ${shiftName}`, exact: true }).click();
-  await page.getByRole('menuitem', { name: label, exact: true }).click();
+  // Pick the item from this row's menu: another row's menu can still be closing on a phone.
+  await page.getByRole('menu', { name: `Actions for ${shiftName}`, exact: true }).getByRole('menuitem', { name: label, exact: true }).click();
 }
 
 /** Opens the More actions menu for the shift row at index (0-based, data rows only) and clicks one item. */
