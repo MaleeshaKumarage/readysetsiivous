@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 import { buildScaleData, installScaleRoutes } from './admin-scale-data';
 
-// Companies: Deactivate is a quiet outline button rather than the loudest control in the row, and on a phone each
+// Companies: Deactivate is a quiet text button rather than the loudest control in the row, and on a phone each
 // row is a card whose actions stay on screen with no sideways scrolling. Runs on chromium-desktop and every phone project.
 
 test('each company row keeps its actions on screen and Deactivate is not the loudest control', async ({ page }, testInfo) => {
@@ -14,7 +14,7 @@ test('each company row keeps its actions on screen and Deactivate is not the lou
 
   const row = region.getByRole('row').filter({ hasText: 'Company 02 Ltd' });
   const deactivate = row.getByRole('button', { name: 'Deactivate' });
-  await expect(deactivate).toHaveAttribute('data-variant', 'default');
+  await expect(deactivate).toHaveAttribute('data-variant', 'subtle');
   const viewport = page.viewportSize()!;
   for (const action of [row.getByRole('link', { name: 'Open Company 02 Ltd' }), row.getByRole('button', { name: 'Edit' }), deactivate]) {
     await action.scrollIntoViewIfNeeded();
@@ -40,4 +40,16 @@ test('each company row keeps its actions on screen and Deactivate is not the lou
   } else {
     await expect(region.getByRole('columnheader', { name: 'Business ID' })).toBeVisible();
   }
+});
+
+// Unslop pass: table headers are a quiet cream step with muted text instead of solid brand gold.
+test('table headers are quiet, so the rows carry the attention', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop' && testInfo.project.name !== 'mobile-touch', 'header style is shared; checked on the two required projects');
+  await setupAdminMocks(page);
+  await installScaleRoutes(page, buildScaleData());
+  await page.goto('/admin/shifts/');
+  const header = page.getByRole('region', { name: 'Work orders table' }).getByRole('columnheader', { name: 'Missing details' });
+  await expect(header).toBeVisible({ timeout: 15000 });
+  const style = await header.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, weight: s.fontWeight }; });
+  expect(style).toEqual({ bg: 'rgb(247, 244, 237)', color: 'rgb(90, 99, 131)', weight: '500' });
 });

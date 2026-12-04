@@ -186,7 +186,7 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     // Open the template dialog, then fill it
     await page.getByRole('button', { name: 'New template', exact: true }).click();
     await page.getByPlaceholder('e.g. Daily Office Cleaning Checklist').fill('Daily Office Checklist');
-    await page.getByPlaceholder('Optional description or guidance...').fill('Standard office cleaning routines');
+    await page.getByPlaceholder('Optional description or guidance').fill('Standard office cleaning routines');
 
     const itemInputs = page.locator('input[placeholder^="Item "]');
     await itemInputs.nth(0).fill('Vacuum carpets');

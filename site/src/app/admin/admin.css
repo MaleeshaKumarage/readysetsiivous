@@ -19,9 +19,12 @@ html[data-admin-theme='light'] .mantine-Paper-root { background-color: white; }
 html[data-admin-theme='light'] .mantine-Input-input { background-color: white; color: var(--mantine-color-text); border-color: var(--brand-border-strong); min-height: 42px; }
 html[data-admin-theme='light'] .mantine-InputWrapper-label { font-weight: 600; margin-bottom: 5px; }
 html[data-admin-theme='light'] .mantine-Table-table { background: white; }
-/* Table headers use the design-system brand gold with navy text, on every admin table. */
-html[data-admin-theme='light'] .mantine-Table-th { background: var(--brand-gold); color: var(--brand-navy); font-size: 12px; font-weight: 700; white-space: nowrap; }
-html[data-admin-theme='light'] .mantine-Table-th, html[data-admin-theme='light'] .mantine-Table-td { padding: 14px 16px; border-color: var(--brand-border); }
+/* Table headers are quiet: a cream step with muted text, so the rows (and any warning in them) carry the attention. */
+html[data-admin-theme='light'] .mantine-Table-th { background: var(--brand-cream); color: var(--brand-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+html[data-admin-theme='light'] .mantine-Table-th { padding: 10px 16px; border-color: var(--brand-border); }
+/* Plain-HTML tables (the visits drawer) use the same quiet header. */
+.admin-quiet-thead { background: var(--brand-cream); color: var(--brand-muted); font-size: 12px; }
+html[data-admin-theme='light'] .mantine-Table-td { padding: 12px 16px; border-color: var(--brand-border); }
 html[data-admin-theme='light'] .mantine-TableScrollContainer-root { border: 1px solid var(--brand-border); border-radius: 10px; background: white; }
 html[data-admin-theme='light'] .mantine-TableScrollContainer-root .mantine-Table-table { border: 0; }
 html[data-admin-theme='light'] .mantine-Modal-content, html[data-admin-theme='light'] .mantine-Modal-header, html[data-admin-theme='light'] .mantine-Popover-dropdown, html[data-admin-theme='light'] .mantine-Combobox-dropdown, html[data-admin-theme='light'] .mantine-Menu-dropdown { color-scheme: light; background: white; color: var(--mantine-color-text); }

@@ -47,7 +47,9 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   await expect(page.getByText('2 of 4 completed')).toBeVisible();
 
   await expect(page.getByText('Missing cleaner')).toBeVisible();
-  await expect(page.getByText('Missing Quality Cycle')).toBeVisible();
+  await expect(page.getByText('Missing quality cycle')).toBeVisible();
+  // With no template the warning already says so; the row does not repeat it as "Checklist template: none".
+  await expect(page.getByText('Checklist template: none')).toHaveCount(0);
   // The list's actions stay reachable while the progress tooltip is open.
   await progress.hover();
   await expect(page.getByRole('button', { name: /^Actions for/ }).first()).toBeVisible();
