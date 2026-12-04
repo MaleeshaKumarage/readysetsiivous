@@ -23,8 +23,10 @@ public class ShiftsAdminController : ControllerBase
         _mediator = mediator;
     }
 
+    /// <summary>A shift's pricing. With a visit start, also the price that visit is billed at today.</summary>
     [HttpGet("{id:guid}/pricing")]
-    public async Task<IActionResult> Pricing(Guid id, [FromServices] ShiftBillingSettingsService billing, CancellationToken ct) => Ok(await billing.GetAsync(id, ct));
+    public async Task<IActionResult> Pricing(Guid id, [FromQuery] DateTimeOffset? occurrenceStartUtc, [FromServices] ShiftBillingSettingsService billing, CancellationToken ct)
+        => Ok(await billing.GetAsync(id, ct, occurrenceStartUtc?.UtcDateTime));
 
     [HttpPut("{id:guid}/pricing")]
     public async Task<IActionResult> SavePricing(Guid id, [FromBody] ShiftPricingPlan plan,

@@ -6,7 +6,10 @@ export type PricingPlan = { mode: 'Monthly' | 'Hourly' | 'PerOccurrence'; rateNe
 export type OccurrencePrice = { occurrenceStartUtc: string; rateNet: number; reason: string };
 export type BranchPriceVersion = { effectiveFrom: string; mode: 'Monthly' | 'Hourly' | 'PerOccurrence'; priceNet: number; vatRatePercent: number; durationMinutes: number };
 // A shift billed from its branch carries branchPriceVersions and the version it uses; its own plans are then unused.
-export type ShiftPricing = { plans: PricingPlan[]; overrides: OccurrencePrice[]; branchPriceVersions?: BranchPriceVersion[] | null; branchPriceEffectiveFrom?: string | null };
+// The price one visit is billed at: its override, else the plan in force on its date (contract, branch or property price).
+// rateNet is a per-visit price only for PerOccurrence; otherwise it is the monthly fee or hourly rate.
+export type VisitPrice = { mode: PricingPlan['mode']; rateNet: number; vatRatePercent: number; overridden: boolean };
+export type ShiftPricing = { plans: PricingPlan[]; overrides: OccurrencePrice[]; branchPriceVersions?: BranchPriceVersion[] | null; branchPriceEffectiveFrom?: string | null; visitPrice?: VisitPrice | null };
 export type MonthlyOverride = { shiftId: string; month: string; amountNet: number; reason: string };
 export type UnstartedVisitDecision = { shiftId: string; startUtc: string; include: boolean };
 export type ShiftInvoiceInput = { partnerMonth?: boolean; companyId: string; shiftIds: string[]; from: string; to: string; billingAddress: BillingAddress; language: string; monthlyOverrides: MonthlyOverride[]; unstartedDecisions?: UnstartedVisitDecision[]; extraLines?: InvoiceExtraLine[] };
@@ -42,7 +45,7 @@ export const invoiceBillingApi = {
   issueManual: (input: ManualInvoiceInput, previewToken: string) => request<ShiftInvoice>(`${invoices}/manual`, 'POST', { ...input, previewToken }),
   markPaid: (id: string) => request<void>(`${invoices}/${id}/mark-paid`, 'POST', { paidAtUtc: new Date().toISOString() }),
   void: (id: string) => request<void>(`${invoices}/${id}/void`, 'POST'),
-  pricing: (id: string) => request<ShiftPricing>(`/api/v1/admin/shifts/${id}/pricing`),
+  pricing: (id: string, occurrenceStartUtc?: string) => request<ShiftPricing>(`/api/v1/admin/shifts/${id}/pricing${occurrenceStartUtc ? `?occurrenceStartUtc=${encodeURIComponent(occurrenceStartUtc)}` : ''}`),
   savePricing: (id: string, plan: PricingPlan) => request<ShiftPricing>(`/api/v1/admin/shifts/${id}/pricing`, 'PUT', plan),
   selectBranchPrice: (id: string, effectiveFrom: string) => request<ShiftPricing>(`/api/v1/admin/shifts/${id}/branch-price`, 'PUT', { effectiveFrom }),
   saveOccurrencePrice: (id: string, value: OccurrencePrice) => request<ShiftPricing>(`/api/v1/admin/shifts/${id}/occurrence-price`, 'PUT', value),

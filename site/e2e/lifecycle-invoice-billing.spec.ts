@@ -167,7 +167,7 @@ test('on-call occurrence price requires a reason and saves only that visit', asy
 
 test('hourly pricing shows history and saves VAT while cancelling edits sends no mutation', async ({ page }) => {
   const calls = await setup(page); const oldPlan = { mode: 'Monthly', rateNet: 150, vatRatePercent: 25.5, effectiveFrom: '2026-10-01' }; let plans = [oldPlan];
-  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing$/, route => {
+  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
     if (route.request().method() === 'PUT') { const value = route.request().postDataJSON(); calls.pricing.push(value); plans = [...plans, value]; }
     return route.fulfill({ headers, json: { plans, overrides: [] } });

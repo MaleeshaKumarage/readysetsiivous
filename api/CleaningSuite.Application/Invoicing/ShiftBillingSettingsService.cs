@@ -15,7 +15,13 @@ public record InvoiceIssuerSettings(string CompanyName, string BusinessId, Addre
     string Email, string Phone, string BankAccountIBAN, string BankBic, int PaymentTermsDays, decimal DefaultVatRatePercent, bool IsSampleData = false);
 public record SelectBranchPriceRequest(DateOnly EffectiveFrom);
 public record BillingSettingsResponse(IReadOnlyList<ShiftPricingPlan> Plans, IReadOnlyList<ShiftOccurrencePrice> Overrides,
-    IReadOnlyList<BranchPriceVersion>? BranchPriceVersions = null, DateOnly? BranchPriceEffectiveFrom = null);
+    IReadOnlyList<BranchPriceVersion>? BranchPriceVersions = null, DateOnly? BranchPriceEffectiveFrom = null, VisitPrice? VisitPrice = null);
+/// <summary>
+/// The price one visit is billed at today, resolved the way invoicing resolves it: its own override, else the plan in force
+/// on the visit's date (the shift's contract price, its branch price version, or the property price history).
+/// RateNet is a per-visit price only when Mode is PerOccurrence; for Monthly and Hourly it is the fee or hourly rate.
+/// </summary>
+public record VisitPrice(string Mode, decimal RateNet, decimal VatRatePercent, bool Overridden);
 
 public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingRepository billing,
     IInvoiceRepository invoices, ITenantProfileRepository profiles, ITenantContext tenant, IShiftWorkReservation reservation,
@@ -28,13 +34,33 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
         if (amount < 0 || amount > 1_000_000 || amount != Round(amount)) Invalid("Enter a net EUR rate from 0 to 1,000,000 with at most two decimals.");
         if (vat < 0 || vat > 50 || vat != Round(vat)) Invalid("Enter a VAT percentage from 0 to 50 with at most two decimals.");
     }
-    public async Task<BillingSettingsResponse> GetAsync(Guid id, CancellationToken ct)
+    public async Task<BillingSettingsResponse> GetAsync(Guid id, CancellationToken ct, DateTime? occurrenceStartUtc = null)
     {
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
         var profile = await billing.GetAsync(id, ct);
         var branch = branches is null ? null : await branches.GetAsync(shift.BranchId, ct);
+        var visitPrice = occurrenceStartUtc is { } start ? await VisitPriceAsync(shift, start, ct) : null;
         return new(profile?.Plans.OrderBy(p => p.EffectiveFrom).ToArray() ?? [], profile?.Overrides.OrderBy(p => p.OccurrenceStartUtc).ToArray() ?? [],
-            branch?.Versions.ToArray(), profile?.BranchPriceEffectiveFrom);
+            branch?.Versions.ToArray(), profile?.BranchPriceEffectiveFrom, visitPrice);
+    }
+
+    // Reads only. A partner visit's price is frozen on its request and cannot be overridden, so it has no price to start from here.
+    private async Task<VisitPrice?> VisitPriceAsync(Shift shift, DateTime startUtc, CancellationToken ct)
+    {
+        if (branches is null || shift.PartnerRequestId.HasValue) return null;
+        var start = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
+        ShiftBillingProfile pricing;
+        // A price invoicing cannot resolve (a missing branch price version) leaves the visit without a starting price;
+        // the dialog still opens, and invoicing reports the problem where it can be fixed.
+        try { (pricing, _) = await ShiftPricingResolver.ResolveAsync(shift, [], billing, branches, ct); }
+        catch (ValidationException) { return null; }
+        var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
+        var date = DateOnly.FromDateTime(TenantTimeZone.LocalDate(start, zone));
+        var plan = pricing.Plans.Where(p => p.EffectiveFrom <= date).OrderByDescending(p => p.EffectiveFrom).FirstOrDefault();
+        if (plan is null) return null;
+        // Invoicing applies a visit override only to per-visit billing, so only then does it change the visit's price.
+        var special = plan.Mode == "PerOccurrence" ? pricing.Overrides.FirstOrDefault(o => o.OccurrenceStartUtc == start) : null;
+        return new(plan.Mode, special?.RateNet ?? plan.RateNet, special?.VatRatePercent ?? plan.VatRatePercent, special is not null);
     }
     public async Task<BillingSettingsResponse> SaveAsync(Guid id, ShiftPricingPlan plan, CancellationToken ct)
     {
