@@ -33,3 +33,34 @@ test('a failed status read shows a retry instead of zero counts', async ({ page 
   await expect(page.getByLabel('Visits needing action: unavailable')).toBeVisible();
   await expect(page.getByLabel('Visits needing action: 0')).toHaveCount(0);
 });
+
+// Unslop pass: the dashboard title names the context (today's Helsinki date) instead of a logo card, and the
+// destinations are quiet link lists, one per section, rather than equal cards with icon tiles.
+test('the dashboard title shows today and the destinations are quiet link lists', async ({ page }) => {
+  await setupAdminMocks(page);
+  await page.route(/\/api\/v1\/admin\/work-queue/, route => route.fulfill({ headers, json: { view: 'needs-action', source: 'all', items: [], total: 0, counts: { 'needs-action': 0, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } } }));
+  await page.route(/\/api\/v1\/me\/inbox$/, route => route.fulfill({ headers, json: { unread: 0, items: [] } }));
+  await page.clock.setFixedTime(new Date('2026-12-04T21:30:00Z')); // 23:30 in Helsinki
+  await page.goto('/admin/');
+  const title = page.getByRole('heading', { name: 'Office portal', level: 1 });
+  await expect(title).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Friday, 4 December 2026', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('img', { name: 'ReadySetSiivous' })).toHaveCount(0);
+
+  for (const [section, links] of [
+    ['Operations', ['Work orders', 'Quality cycle']],
+    ['Customers', ['Leads', 'Companies']],
+    ['Business administration', ['Employees', 'Invoices', 'Services']],
+  ] as const) {
+    const region = page.getByRole('region', { name: section, exact: true });
+    await expect(region.getByRole('list')).toHaveCount(1);
+    await expect(region.getByRole('listitem')).toHaveCount(links.length);
+    for (const name of links) {
+      const link = region.getByRole('link', { name: new RegExp(`^${name} `) });
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await page.getByRole('region', { name: 'Operations', exact: true }).getByRole('link', { name: /^Work orders / }).click();
+  await expect(page).toHaveURL(/\/admin\/shifts\/$/);
+});

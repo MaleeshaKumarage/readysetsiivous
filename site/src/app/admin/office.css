@@ -1,8 +1,17 @@
-.office-hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; background: white; border: 1px solid var(--partner-border, var(--brand-border)); border-radius: 18px; box-shadow: 0 2px 8px #14214d06; }
-.office-hero img { width: 56px; height: 56px; object-fit: contain; flex: 0 0 56px; }
-.office-hero h1 { margin: 0; color: var(--partner-ink, var(--brand-navy)); letter-spacing: -.02em; }
+/* Dashboard title: the page name and today's date, set like every other page title (no logo card). */
+.office-title h1 { margin: 0; color: var(--partner-ink, var(--brand-navy)); }
+.office-today { font-variant-numeric: tabular-nums; }
+/* Destinations: one quiet panel per section, one 56px row per link, icons in the muted text colour. */
+.office-links { list-style: none; margin: 0; padding: 0; background: white; border: 1px solid var(--brand-border); border-radius: 14px; overflow: hidden; }
+.office-links li + li { border-top: 1px solid var(--brand-border); }
+.office-links .office-link { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border-radius: 0; box-shadow: none; background: white; transition: background-color 150ms ease-out; }
+.office-links .office-link:hover { background: var(--brand-cream); border-color: transparent; box-shadow: none; }
+.office-links .office-link:focus-visible { outline-offset: -3px; }
+.office-link-icon { flex: 0 0 18px; color: var(--brand-muted); }
+.office-link-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 2px; flex: 1 1 auto; min-width: 0; }
+.office-link-title { color: var(--brand-navy); }
 /* Office cards: the partner portal look for the dashboard panels */
-.office-card { background: white !important; border: 1px solid var(--partner-border, var(--brand-border)) !important; border-radius: 18px !important; box-shadow: 0 2px 8px #14214d06; }
+.office-card { background: white !important; border: 1px solid var(--partner-border, var(--brand-border)) !important; border-radius: 14px !important; box-shadow: 0 2px 8px #14214d06; }
 .office-card .mantine-Text-root[data-fw="650"], .office-card h2 { color: var(--partner-ink, var(--brand-navy)); }
 .office-card .mantine-Button-root { border-color: var(--partner-border, var(--brand-border)); color: var(--partner-ink, var(--brand-navy)); }
 .office-card .mantine-Button-root:hover { background: var(--partner-gold-light, var(--brand-gold-soft)); }
