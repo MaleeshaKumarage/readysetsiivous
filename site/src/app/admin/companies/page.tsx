@@ -403,7 +403,7 @@ export default function CompaniesAdminPage() {
                           {isExpanded ? currentBranches.length : 'Branches'} <ChevronDown size={14} />
                         </Button>
                       </Table.Td>
-                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'default' : 'light'}
+                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'subtle' : 'light'}
                         loading={actionBusy === c.id} disabled={actionBusy !== null && actionBusy !== c.id}
                         onClick={() => void changeActivity(c.id, c.isActive)}>{c.isActive ? 'Deactivate' : 'Reactivate'}</Button></Table.Td>
                       <Table.Td className="admin-card-actions"><Group gap={4} wrap="nowrap"><Button size="xs" variant="subtle" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>

@@ -875,8 +875,9 @@ export default function ShiftsAdminPage() {
         <Text size="xs" c="dimmed" hiddenFrom="sm" mb={6}>Scroll sideways to see all columns.</Text>
         <Table.ScrollContainer minWidth={600} tabIndex={0} role="region" aria-label="Work orders table">
           <Table striped highlightOnHover withTableBorder>
-            <Table.Thead className="bg-brand-500 text-accent-950">
-              <Table.Tr className="!bg-brand-500 !text-accent-950"><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Property</Table.Th><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Missing details</Table.Th><Table.Th fw={700} className="!bg-brand-500 !text-accent-950">Visits</Table.Th><Table.Th w={200} fw={700} className="!bg-brand-500 !text-accent-950"><span className="sr-only">Actions</span></Table.Th></Table.Tr>
+            {/* Headers take the shared quiet table style (admin.css): cream step, muted text. */}
+            <Table.Thead>
+              <Table.Tr><Table.Th>Property</Table.Th><Table.Th>Missing details</Table.Th><Table.Th>Visits</Table.Th><Table.Th w={200}><span className="sr-only">Actions</span></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {visibleRows.map((s) => (
@@ -899,12 +900,13 @@ export default function ShiftsAdminPage() {
                             {size && <Text size="sm" c="dimmed">{size}</Text>}
                             {company && <Text size="sm" c="dimmed">{company}</Text>}
                             <Group gap={6}>
-                              <Badge variant="subtle">{scheduleLabel(s)}</Badge>
-                              {time && <Badge variant="subtle">{time}</Badge>}
-                              {branch?.roomCount != null && <Badge variant="subtle">{branch.roomCount} {branch.roomCount === 1 ? 'room' : 'rooms'}</Badge>}
-                              {branch?.bedCount != null && <Badge variant="subtle">{branch.bedCount} {branch.bedCount === 1 ? 'bed' : 'beds'}</Badge>}
+                              <Badge variant="outline">{scheduleLabel(s)}</Badge>
+                              {time && <Badge variant="outline">{time}</Badge>}
+                              {branch?.roomCount != null && <Badge variant="outline">{branch.roomCount} {branch.roomCount === 1 ? 'room' : 'rooms'}</Badge>}
+                              {branch?.bedCount != null && <Badge variant="outline">{branch.bedCount} {branch.bedCount === 1 ? 'bed' : 'beds'}</Badge>}
                             </Group>
-                            <Text size="sm" c="dimmed">{checklist ? `Checklist template: ${checklist}` : 'Checklist template: none'}</Text>
+                            {/* A missing template already shows as the "Missing quality cycle" warning, so only a set one is named. */}
+                            {checklist && <Text size="sm" c="dimmed">{`Checklist template: ${checklist}`}</Text>}
                           </Stack>
                         );
                       })()}
@@ -914,7 +916,7 @@ export default function ShiftsAdminPage() {
                         const branch = propertyById[s.branchId];
                         const missing = [
                           assignmentCounts && assignmentCounts[s.id] === 0 ? 'Missing cleaner' : null,
-                          !s.qualityCycleTemplateId ? 'Missing Quality Cycle' : null,
+                          !s.qualityCycleTemplateId ? 'Missing quality cycle' : null,
                           !branch?.pricingReady && s.isBranchMain !== false ? 'Missing price' : null,
                           // A one-time shift whose day has passed still needs its completion checked.
                           s.schedule.type === 6 && !s.isCompleted && s.schedule.oneTimeDate && s.schedule.oneTimeDate.slice(0, 10) < localInputValue(new Date().toISOString(), timeZoneId).slice(0, 10) ? 'Check completion' : null,
@@ -1021,12 +1023,12 @@ export default function ShiftsAdminPage() {
               {shownVisits.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-accent-100">
                   <table className="w-full text-left text-sm text-gray-900">
-                    <thead className="bg-brand-500 text-accent-950">
+                    <thead className="admin-quiet-thead">
                       <tr>
-                        <th className="px-3 py-2 font-bold">Date and time</th>
-                        <th className="px-3 py-2 font-bold">Cleaner</th>
-                        <th className="px-3 py-2 font-bold">Type</th>
-                        <th className="px-3 py-2 font-bold"><span className="sr-only">Actions</span></th>
+                        <th className="px-3 py-2 font-medium">Date and time</th>
+                        <th className="px-3 py-2 font-medium">Cleaner</th>
+                        <th className="px-3 py-2 font-medium">Type</th>
+                        <th className="px-3 py-2 font-medium"><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>

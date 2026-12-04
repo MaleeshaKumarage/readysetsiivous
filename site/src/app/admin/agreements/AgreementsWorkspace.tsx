@@ -293,7 +293,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       <Group gap={6} wrap="wrap">
         <CopyButton value={link} timeout={2000}>
           {({ copied, copy }) => (
-            <Tooltip label={copied ? 'Copied link!' : 'Copy signing link'} withArrow>
+            <Tooltip label={copied ? 'Link copied' : 'Copy signing link'} withArrow>
               <Button size="xs" variant="light" color={copied ? 'teal' : 'blue'} leftSection={copied ? <Check size={14} /> : <Copy size={14} />} onClick={copy}>
                 {copied ? 'Copied link' : 'Copy link'}
               </Button>

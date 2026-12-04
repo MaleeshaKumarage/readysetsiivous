@@ -295,7 +295,7 @@ export default function AdminQualityCyclePage() {
 
                     <Textarea
                       label="Description"
-                      placeholder="Optional description or guidance..."
+                      placeholder="Optional description or guidance"
                       rows={2}
                       value={templateDesc}
                       onChange={(e) => setTemplateDesc(e.target.value)}
