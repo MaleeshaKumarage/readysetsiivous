@@ -165,6 +165,39 @@ public class FinanceLedgerServiceTests
         Assert.Empty(ledger.People); Assert.Equal(0, ledger.PayNet);
     }
 
+    [Fact]
+    public async Task Completed_deep_visit_earns_its_frozen_deep_price_on_top_of_the_visit_price_as_invoiced()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("PerOccurrence", 65, 25.5m, new(2026, 10, 1))];
+        f.Done(2, f.Aino); f.Done(9, f.Aino);
+        f.Cleaning.Add(new VisitCleaningChoice { ShiftId = f.Shift.Id, OriginalStartUtc = Fixture.Start(9), CleaningType = "Deep", DeepSurchargeNet = 40 });
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(65, branch.Visits.Single(v => v.StartUtc == Fixture.Start(2)).IncomeNet);
+        Assert.Equal(105, branch.Visits.Single(v => v.StartUtc == Fixture.Start(9)).IncomeNet);
+        var deep = Assert.Single(branch.IncomeLines, l => l.PricingMode == "DeepCleaning");
+        Assert.Equal(40, deep.NetAmount);
+        Assert.Equal(170, branch.IncomeNet);
+    }
+
+    [Fact]
+    public async Task Deep_visit_that_is_not_completed_earns_no_deep_price()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("PerOccurrence", 65, 25.5m, new(2026, 10, 1))];
+        f.Done(2, f.Aino);
+        f.Cleaning.Add(new VisitCleaningChoice { ShiftId = f.Shift.Id, OriginalStartUtc = Fixture.Start(9), CleaningType = "Deep", DeepSurchargeNet = 40 });
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.DoesNotContain(branch.IncomeLines, l => l.PricingMode == "DeepCleaning");
+        Assert.Equal(65, branch.IncomeNet);
+    }
+
     [Theory]
     [InlineData(1999, 12)] [InlineData(2026, 0)] [InlineData(2026, 13)]
     public async Task Month_outside_the_supported_range_is_rejected(int year, int month)
@@ -187,6 +220,7 @@ public class FinanceLedgerServiceTests
         public readonly Employee Sara = new() { Id = Guid.NewGuid(), FirstName = "Sara", LastName = "Niemi", PayRate = 17m };
         public readonly Employee Lea = new() { Id = Guid.NewGuid(), FirstName = "Lea", LastName = "Mäki", PayRate = 16.5m };
         public readonly List<QualityCycleForm> Forms = [];
+        public readonly List<VisitCleaningChoice> Cleaning = [];
         public readonly FinanceLedgerService Service;
 
         public static DateTime Start(int day) => new(2026, 10, day, day > 25 ? 14 : 13, 0, 0, DateTimeKind.Utc);
@@ -202,6 +236,7 @@ public class FinanceLedgerServiceTests
             var shifts = new Mock<IShiftRepository>();
             shifts.Setup(x => x.ListIncludingInactiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new List<Shift> { Shift });
             shifts.Setup(x => x.ListOccurrenceExceptionsAsync(Shift.Id, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceException>());
+            shifts.Setup(x => x.ListVisitCleaningChoicesAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(() => Cleaning);
             shifts.Setup(x => x.ListAssignmentHistoryAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftAssignment>());
             shifts.Setup(x => x.ListOccurrenceAssignmentsAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceAssignment>());
             var billing = new Mock<IShiftBillingRepository>(); billing.Setup(x => x.GetAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(() => Pricing);

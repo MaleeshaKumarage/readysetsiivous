@@ -169,14 +169,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             var completionTimes = new Dictionary<DateTime, DateTime>();
             // Each visit's cleaning type and frozen deep price: an extra visit holds them itself; a generated visit, moved or
             // not, holds them under its generated start. Visits without one are Normal.
-            var cleaning = await VisitCleaningLookup.LoadAsync(shifts, [shift.Id], ct);
-            var extraByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Extra)
-                .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First());
-            var originalByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Moved && x.OriginalStartUtc.HasValue)
-                .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First().OriginalStartUtc!.Value);
-            (string Type, decimal? Surcharge) CleaningOf(DateTime start) => extraByStart.TryGetValue(start, out var extra)
-                ? cleaning.For(shift.Id, extra, null)
-                : cleaning.For(shift.Id, null, originalByStart.TryGetValue(start, out var original) ? original : start);
+            var CleaningOf = await VisitCleaningLookup.ForShiftAsync(shifts, shift.Id, exceptions, ct);
             var visits = resolved.Where(v => v.Plan.CompanyId == request.CompanyId && !billedStarts.Contains(v.Occurrence.StartUtc)
                 ).Select(v =>
             {

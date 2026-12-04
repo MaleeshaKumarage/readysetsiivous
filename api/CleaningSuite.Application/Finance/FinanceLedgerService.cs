@@ -97,6 +97,10 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             if (resolved.Length == 0) continue;
             var submitted = (await forms.ListFormsAsync(shift.Id, from, to, ct))
                 .Where(f => f.IsSubmitted && !f.ShiftDeletedUtc.HasValue).ToArray();
+            // A Deep visit earns its deep cleaning surcharge here as on its invoice, at the price it froze when it became Deep.
+            var exceptions = (await shifts.ListOccurrenceExceptionsAsync(shift.Id, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                new DateTime(2200, 1, 1, 0, 0, 0, DateTimeKind.Utc), ct) ?? []).ToArray();
+            var cleaningOf = await VisitCleaningLookup.ForShiftAsync(shifts, shift.Id, exceptions, ct);
             var visits = new List<(BillableShiftVisit Billable, QualityCycleForm[] Evidence, Guid BranchId, string ShiftName)>();
             foreach (var v in resolved)
             {
@@ -106,7 +110,9 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
                 var done = evidence.Select(f => f.EmployeeId).ToHashSet();
                 var completed = v.EmployeeIds.Count > 0 ? v.EmployeeIds.All(done.Contains) : done.Count > 0;
                 // Only completed visits earn income: an unfinished visit is neither billed hourly nor per visit.
-                visits.Add((new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName, completed, !completed),
+                var (cleaningType, deepSurcharge) = cleaningOf(v.Occurrence.StartUtc);
+                visits.Add((new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName, completed, !completed,
+                    cleaningType, deepSurcharge),
                     evidence, v.Plan.BranchId, v.Plan.ShiftName));
             }
 

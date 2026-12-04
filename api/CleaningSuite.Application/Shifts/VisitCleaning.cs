@@ -61,5 +61,23 @@ public sealed class VisitCleaningLookup
         return (CleaningTypes.Normal, null);
     }
 
+    /// <summary>
+    /// One work order's visits by current start: an extra visit holds its type and frozen deep price itself; a generated
+    /// visit, moved or not, holds them under its generated start. Visits without one are Normal. Invoicing and the finance
+    /// ledger both read visits through this, so a Deep visit earns its surcharge in both.
+    /// </summary>
+    public static async Task<Func<DateTime, (string CleaningType, decimal? DeepSurchargeNet)>> ForShiftAsync(IShiftRepository shifts, Guid shiftId,
+        IReadOnlyList<ShiftOccurrenceException> exceptions, CancellationToken ct)
+    {
+        var cleaning = await LoadAsync(shifts, [shiftId], ct);
+        var extraByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Extra)
+            .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First());
+        var originalByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Moved && x.OriginalStartUtc.HasValue)
+            .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First().OriginalStartUtc!.Value);
+        return start => extraByStart.TryGetValue(start, out var extra)
+            ? cleaning.For(shiftId, extra, null)
+            : cleaning.For(shiftId, null, originalByStart.TryGetValue(start, out var original) ? original : start);
+    }
+
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
