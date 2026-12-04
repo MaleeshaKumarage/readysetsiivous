@@ -5,10 +5,12 @@ using System.Threading.Tasks;
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Invoicing;
 using CleaningSuite.Application.QualityCycle;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Invoicing;
 using CleaningSuite.Domain.Shifts;
 using FluentValidation.TestHelper;
 using Moq;
@@ -56,6 +58,30 @@ public class CreateShiftCommandHandlerTests
         Assert.Equal(companyId, result.CompanyId);
         Assert.Equal(branchId, result.BranchId);
         _shiftRepoMock.Verify(r => r.SaveAsync(It.IsAny<Shift>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // A work order on a priced property is billed at that property's price, so it can be invoiced without opening Pricing.
+    [Fact]
+    public async Task CreateShift_LinksTheNewShiftToTheBranchPrice()
+    {
+        var companyId = Guid.NewGuid();
+        var branch = new Branch { Id = Guid.NewGuid(), CompanyId = companyId, Name = "HQ", SizeM2 = 200 };
+        branch.SetPricing(120m, 25.5m, 180, effectiveFrom: new DateOnly(2026, 12, 3));
+        _companyRepoMock.Setup(r => r.GetAsync(companyId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Company.Create("1234567-8", "Test Company", null, null, null));
+        _branchRepoMock.Setup(r => r.GetAsync(branch.Id, It.IsAny<CancellationToken>())).ReturnsAsync(branch);
+        var billing = new Mock<IShiftBillingRepository>();
+        ShiftBillingProfile? saved = null;
+        billing.Setup(r => r.SaveAsync(It.IsAny<ShiftBillingProfile>(), It.IsAny<CancellationToken>()))
+            .Callback<ShiftBillingProfile, CancellationToken>((profile, _) => saved = profile).Returns(Task.CompletedTask);
+
+        var handler = new ShiftHandlers.CreateShiftCommandHandler(
+            _shiftRepoMock.Object, _companyRepoMock.Object, _branchRepoMock.Object, billing: billing.Object);
+        var result = await handler.Handle(new CreateShiftCommand(companyId, branch.Id, "Shift", _validSchedule), CancellationToken.None);
+
+        Assert.NotNull(saved);
+        Assert.Equal(result.Id, saved!.ShiftId);
+        Assert.Equal(new DateOnly(2026, 12, 3), saved.BranchPriceEffectiveFrom);
     }
 
     [Fact]

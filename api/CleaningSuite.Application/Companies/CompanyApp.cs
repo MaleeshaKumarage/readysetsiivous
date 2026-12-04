@@ -44,7 +44,9 @@ public record BranchDto(
     int? RoomCount = null, int? BedCount = null, decimal? PriceNet = null,
     decimal? VatRatePercent = null, int? EstimatedDurationMinutes = null,
     int PricingVersion = 0, bool PricingReady = false, DateTime? QuoteRequestedUtc = null,
-    DateTime? QuoteRejectedUtc = null, string? QuoteRejectionReason = null, IReadOnlyList<BranchPriceVersion>? PriceVersions = null, int? SizeM2 = null);
+    DateTime? QuoteRejectedUtc = null, string? QuoteRejectionReason = null, IReadOnlyList<BranchPriceVersion>? PriceVersions = null, int? SizeM2 = null,
+    // What one partner cleaning costs (null for a monthly fee) and how the property is priced: PerOccurrence, Hourly or Monthly.
+    decimal? CleaningPriceNet = null, string? PricingMode = null);
 
 public record CompanyDetailDto(CompanyDto Company, IReadOnlyList<BranchDto> Branches);
 
@@ -639,7 +641,8 @@ public class CompanyHandlers
             branch.IsActive,
             branch.ContactEmail, branch.RoomCount, branch.BedCount, branch.CurrentPriceNet, branch.CurrentVatRatePercent,
             branch.CurrentEstimatedDurationMinutes, branch.PricingVersion, branch.PricingReady, branch.QuoteRequestedUtc,
-            branch.QuoteRejectedUtc, branch.QuoteRejectionReason, branch.Versions.ToArray(), branch.SizeM2);
+            branch.QuoteRejectedUtc, branch.QuoteRejectionReason, branch.Versions.ToArray(), branch.SizeM2,
+            branch.CurrentCleaningPriceNet, branch.CurrentPricingMode);
     // Size uses the same validation conversion as ApplyProperty.
     internal static void ApplySize(Branch branch, int? sizeM2)
     {

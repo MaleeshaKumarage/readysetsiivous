@@ -351,6 +351,16 @@ public class ValidationExceptionHandler : IExceptionHandler
 /// <summary>Fallback: RFC 7807 problem details for everything else.</summary>
 public class DefaultExceptionHandler : IExceptionHandler
 {
+    // A missing record is named in words, never as a type name. The workspace's own details are not something a refresh
+    // brings back, so that message says where to enter them.
+    public static string NotFoundMessage(string entity) => entity switch
+    {
+        "TenantProfile" or "TenantRegistration" => "This workspace's company and payment details have not been saved yet. On Invoices, open Company and payment details, save them, then try again.",
+        _ => $"That {System.Text.RegularExpressions.Regex.Replace(entity, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant()} could not be found. Refresh the page and try again.",
+    };
+
+    public const string InviteSetupMessage = "The invitation could not be sent because sign-in invitations are not set up for this workspace yet. Ask the person who manages your sign-in settings to finish the invitation setup, then send the invitation again.";
+
     private readonly ILogger<DefaultExceptionHandler> _logger;
 
     public DefaultExceptionHandler(ILogger<DefaultExceptionHandler> logger) => _logger = logger;
@@ -382,7 +392,7 @@ public class DefaultExceptionHandler : IExceptionHandler
             CleaningSuite.Application.Invoicing.Commands.InvoiceNotFoundException => (404, "Invoice not found"),
             CleaningSuite.Application.QualityCycle.QualityCycleConflictException => (409, "Shift task conflict"),
             CleaningSuite.Application.Employees.EmployeeIdentityConflictException => (409, "Employee identity conflict"),
-            CleaningSuite.Application.Employees.EmployeeInviteConfigurationException => (503, "Employee invitation configuration incomplete"),
+            CleaningSuite.Application.Employees.EmployeeInviteConfigurationException => (503, "Invitations are not set up"),
             CleaningSuite.Application.Employees.EmployeeIdentityProviderException => (502, "Employee login provider unavailable"),
             CleaningSuite.Application.Entertainment.EntertainmentGroupNotFoundException => (404, "Group not found"),
             CleaningSuite.Application.Entertainment.EntertainmentJoinClosedException => (409, "Group has already started"),
@@ -394,6 +404,10 @@ public class DefaultExceptionHandler : IExceptionHandler
 
         if (status == 500)
             _logger.LogError(exception, "Unhandled exception for {Path}", context.Request.Path);
+        // Invitation setup problems name Keycloak settings an office user cannot change. Keep that reason in the log for
+        // whoever runs the sign-in service, and tell the user what to do.
+        if (exception is CleaningSuite.Application.Employees.EmployeeInviteConfigurationException)
+            _logger.LogWarning("Employee invitation setup is incomplete: {Reason}", exception.Message);
 
         context.Response.StatusCode = status;
         var problem = new ProblemDetails
@@ -403,7 +417,9 @@ public class DefaultExceptionHandler : IExceptionHandler
             // A missing record names what was not found and what to do, without echoing an internal id.
             Detail = status == 500 ? null
                 : exception is CleaningSuite.Application.Common.NotFoundException notFound
-                    ? $"That {notFound.Entity.ToLowerInvariant()} could not be found. Refresh the page and try again."
+                    ? NotFoundMessage(notFound.Entity)
+                : exception is CleaningSuite.Application.Employees.EmployeeInviteConfigurationException
+                    ? InviteSetupMessage
                     : exception.Message,
         };
         if (exception is CleaningSuite.Application.Shifts.ShiftConflictException { Conflicts.Count: > 0 } shiftConflict)

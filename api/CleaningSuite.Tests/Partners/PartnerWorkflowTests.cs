@@ -684,6 +684,26 @@ public class PartnerWorkflowTests
         }
     }
 
+    // B10: the agreed price is for one cleaning. An hourly property charges the rate for the estimated hours, and a
+    // monthly-fee property is not booked directly, so a partner is never charged a whole month's fee for one visit.
+    [QualityCycle.QualityCycleDatabaseFact]
+    public async Task A_partner_booking_is_priced_per_cleaning_whatever_the_property_pricing_basis()
+    {
+        using var fixture = await Fixture.Create();
+        var hourly = Branch.Create(fixture.Company.Id, "Hourly flat"); hourly.SetSizeM2(40); hourly.SetPricing(35, 25.5m, 120, "Hourly");
+        var monthly = Branch.Create(fixture.Company.Id, "Monthly office"); monthly.SetSizeM2(40); monthly.SetPricing(800, 25.5m, 120, "Monthly");
+        using (var writer = fixture.Store.LightweightSession(fixture.Tenant)) { writer.Store(hourly, monthly); await writer.SaveChangesAsync(); }
+
+        using var session = fixture.Session(); var service = fixture.Service(session);
+        var booked = await service.Create(fixture.Partner.Id, new(Guid.NewGuid(), hourly.Id, Fixture.Day, Fixture.Day, "08:00"), default);
+        Assert.Equal(70m, booked.PriceNet);
+        Assert.Equal(120, booked.EstimatedDurationMinutes);
+
+        var refused = await Assert.ThrowsAsync<ShiftConflictException>(() =>
+            service.Create(fixture.Partner.Id, new(Guid.NewGuid(), monthly.Id, Fixture.Day, Fixture.Day, "08:00"), default));
+        Assert.Contains("monthly fee", refused.Message);
+    }
+
     private static async Task<Branch> StoreBranch(Fixture fixture, Guid companyId, string name, bool priced)
     {
         var branch = Branch.Create(companyId, name); branch.SetSizeM2(34);

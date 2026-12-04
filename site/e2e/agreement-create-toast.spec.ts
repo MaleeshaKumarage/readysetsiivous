@@ -28,3 +28,25 @@ test('a refused agreement creation explains the fix as a toast and in the dialog
   await expect(creation.getByText(PDF_REFUSED).first()).toBeVisible();
   await expect(creation.getByRole('textbox', { name: /^Title/ })).toHaveValue('Spring cleaning');
 });
+
+// U5 and U6: the required PDF carries an asterisk like Title, and each signer field has a name a screen reader can say.
+test('the new agreement form labels the required PDF and every signer field', async ({ page }) => {
+  await setupAdminMocks(page, { authenticated: true });
+  await page.route('**/api/v1/admin/companies**', route => route.fulfill({ headers, json: { items: [], total: 0 } }));
+  await page.route('**/api/v1/admin/agreements**', route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
+    if (new URL(route.request().url()).pathname.endsWith('/legacy-repairs')) return route.fulfill({ headers, json: { agreements: [], companies: [] } });
+    return route.fulfill({ headers, json: [] });
+  });
+  await page.goto('/admin/agreements/');
+  await page.getByRole('button', { name: 'New agreement', exact: true }).click();
+  const creation = page.getByRole('dialog');
+  const pdf = creation.getByLabel(/^PDF document/);
+  await expect(pdf).toHaveAttribute('type', 'file');
+  await expect(pdf).toHaveAttribute('aria-required', 'true');
+  await expect(creation.getByText('PDF document *')).toBeVisible();
+  await expect(creation.getByRole('textbox', { name: 'Signer 1 name' })).toBeVisible();
+  await expect(creation.getByRole('textbox', { name: 'Signer 1 email' })).toHaveAttribute('type', 'email');
+  await creation.getByRole('button', { name: 'Add signer' }).click();
+  await expect(creation.getByRole('textbox', { name: 'Signer 2 email' })).toBeVisible();
+});

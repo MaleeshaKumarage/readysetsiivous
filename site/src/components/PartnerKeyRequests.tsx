@@ -6,6 +6,7 @@ import type { Branch } from '@/lib/adminApi';
 import { partnerApi, type KeyRequest, type KeyRequestList } from '@/lib/partnerApi';
 import { partnerCopy, partnerStatus, type PartnerLanguage } from '@/lib/partnerLocale';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
+import { todayLocal } from '@/lib/keyRequestDates';
 
 type Copy = Record<keyof typeof partnerCopy.en, string>;
 
@@ -18,6 +19,7 @@ function newRequestId(): string {
     return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
   });
 }
+
 
 // Partner key pickup and handover requests. Each request keeps the fee it was submitted with.
 export function PartnerKeyRequests({ t, language, branches, money, date }: {
@@ -80,7 +82,7 @@ export function PartnerKeyRequests({ t, language, branches, money, date }: {
           <label><input type="radio" name="key-kind" value="Pickup" checked={kind === 'Pickup'} onChange={() => setKind('Pickup')} /> {t.keyPickup}</label>{' '}
           <label><input type="radio" name="key-kind" value="Handover" checked={kind === 'Handover'} onChange={() => setKind('Handover')} /> {t.keyHandover}</label>
         </fieldset>
-        <Field label={t.keyDate}><Input className="partner-field" name="keyDate" type="date" required value={day} onChange={event => setDay(event.target.value)} /></Field>
+        <Field label={t.keyDate}><Input className="partner-field" name="keyDate" type="date" required min={todayLocal()} value={day} onChange={event => setDay(event.target.value)} /></Field>
         <Field label={t.keyNotes} className="partner-form-wide"><Textarea className="partner-field" maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></Field>
         <p className="partner-price">{t.keyFee} <strong>{list ? money(list.feeNet) : '…'}</strong> {t.exclVat} ({t.vat} {list?.vatRatePercent ?? ''}%)</p>
         <div className="partner-card-actions"><Button type="submit" disabled={busy || !day || !selectedBranch}>{t.submitKeyRequest}</Button></div>

@@ -392,15 +392,16 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
           {embedded ? null : forEmployees ? <EmployeePicker value={employeeId} onChange={setEmployeeId} employees={employees} /> : <CompanyPicker required value={companyId} onChange={setCompanyId} />}
           <TextInput label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
           <div>
-            <Text size="sm" fw={500} mb={4}>PDF Document</Text>
-            <input type="file" accept=".pdf" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} style={{ width: '100%' }} />
+            {/* Required like Title, so it carries the same asterisk. */}
+            <Text component="label" htmlFor="agreement-pdf" size="sm" fw={500} mb={4} display="block">PDF document <span aria-hidden="true" style={{ color: 'var(--mantine-color-error)' }}>*</span></Text>
+            <input id="agreement-pdf" type="file" accept=".pdf" required aria-required="true" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} style={{ width: '100%' }} />
           </div>
           <Stack gap={8}>
             <Text size="sm" fw={500}>Signers</Text>
             {signers.map((s, i) => (
               <Group key={i} gap={8} wrap="nowrap" align="center">
-                <TextInput placeholder="Name" value={s.name} onChange={(e) => { const n = [...signers]; n[i].name = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
-                <TextInput placeholder="Email" value={s.email} onChange={(e) => { const n = [...signers]; n[i].email = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
+                <TextInput placeholder="Name" aria-label={`Signer ${i + 1} name`} value={s.name} onChange={(e) => { const n = [...signers]; n[i].name = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
+                <TextInput type="email" placeholder="Email" aria-label={`Signer ${i + 1} email`} value={s.email} onChange={(e) => { const n = [...signers]; n[i].email = e.target.value; setSigners(n); }} style={{ flex: 1 }} />
                 <ActionIcon variant="subtle" color="red" aria-label={`Remove signer ${i + 1}`} onClick={() => setSigners(signers.filter((_, j) => j !== i))}><Trash2 size={16} /></ActionIcon>
               </Group>
             ))}

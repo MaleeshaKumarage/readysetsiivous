@@ -47,6 +47,8 @@ export interface MyShiftOccurrence {
   // On a property's main visit shift: the visit's number and where it came from ("AdminPanel" or "PartnerPortal").
   visitNumber?: number | null;
   visitSource?: string | null;
+  // "Deep" or "Normal" on a main-shift visit; null on other shifts.
+  cleaningType?: string | null;
   // Visit instructions from the request or shift. Shown before the employee starts.
   notes?: string | null;
   // Photo sections the partner requires. The visit cannot end until each has a photo.

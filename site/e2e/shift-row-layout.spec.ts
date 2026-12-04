@@ -97,3 +97,27 @@ test('the expanded visits stay readable when the device is in dark mode', async 
   expect(colours.textColour).toBeLessThan(100);
   expect(colours.cardBackground - colours.textColour).toBeGreaterThan(150);
 });
+
+// U12: offices in one building share an address, so each row also names its property, and search finds it by name.
+test('work orders at the same address show their property names, and search finds a property by name', async ({ page }) => {
+  await setupAdminMocks(page);
+  const OTHER = '44444444-4444-4444-8444-444444444444';
+  await page.route(/\/api\/v1\/admin\/shifts\/[^/]+\/occurrences/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/admin\/shifts\/page/, route => route.fulfill({ headers, json: { items: [
+    { id: 'shift-hq', companyId: COMPANY, branchId: BRANCH, name: 'Cleaning - Main street 1, 00100 Helsinki', isActive: true, schedule: { type: 0, dailyStart: '08:00', dailyEnd: '10:00' } },
+    { id: 'shift-lab', companyId: COMPANY, branchId: OTHER, name: 'Cleaning - Main street 1, 00100 Helsinki', isActive: true, schedule: { type: 0, dailyStart: '12:00', dailyEnd: '14:00' } },
+  ], total: 2, counts: { active: 2, completed: 0, inactive: 0 } } }));
+  await page.route(/\/api\/v1\/admin\/shifts\/assignee-names/, route => route.fulfill({ headers, json: {} }));
+  await page.route(new RegExp(`/api/v1/admin/companies/${COMPANY}$`), route => route.fulfill({ headers, json: {
+    company: { id: COMPANY, name: 'Alpha Oy', status: 'active' },
+    branches: [
+      { id: BRANCH, name: 'Head office', street: 'Main street 1', postalCode: '00100', city: 'Helsinki', isActive: true, priceVersions: [] },
+      { id: OTHER, name: 'Laboratory', street: 'Main street 1', postalCode: '00100', city: 'Helsinki', isActive: true, priceVersions: [] },
+    ],
+  } }));
+  await page.goto('/admin/shifts/');
+
+  await expect(page.getByTestId('work-order-property-name')).toHaveText(['Head office', 'Laboratory']);
+  await page.getByRole('textbox', { name: 'Search work orders' }).fill('labor');
+  await expect(page.getByTestId('work-order-property-name')).toHaveText(['Laboratory']);
+});

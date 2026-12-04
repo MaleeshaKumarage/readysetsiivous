@@ -156,6 +156,24 @@ public class BranchVisitServiceDatabaseTests
         using (var session = f.Session()) Assert.Empty(await f.Visits(session).Offers(f.Cleaner.Id, default));
     }
 
+    // The employee sees whether a visit is a deep clean, since it takes more work and earns a surcharge.
+    [QualityCycle.QualityCycleDatabaseFact]
+    public async Task The_employee_sees_a_deep_cleaning_visit_as_deep()
+    {
+        using var f = await Fixture.Create();
+        BranchVisitDto added;
+        using (var session = f.Session()) added = await f.Visits(session).Add(OnDay(f, employee: f.Cleaner.Id, useDefault: false) with { CleaningType = "Deep" }, default);
+        if (added.Status == BranchVisitService.StatusOffered)
+        {
+            using var session = f.Session();
+            var offer = Assert.Single(await f.Visits(session).Offers(f.Cleaner.Id, default));
+            await f.Visits(session).Accept(f.Cleaner.Id, offer.Id, offer.Version, default);
+        }
+
+        var mine = Assert.Single(await Mine(f, f.Cleaner));
+        Assert.Equal("Deep", mine.CleaningType);
+    }
+
     [QualityCycle.QualityCycleDatabaseFact]
     public async Task A_cleaner_who_accepts_work_automatically_gets_the_visit_at_once()
     {

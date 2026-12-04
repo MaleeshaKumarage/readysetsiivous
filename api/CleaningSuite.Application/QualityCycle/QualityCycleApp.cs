@@ -3,6 +3,7 @@ using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
+using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.QualityCycle;
 using CleaningSuite.Domain.Shifts;
 using FluentValidation;
@@ -90,7 +91,9 @@ public record EndQualityCycleFormCommand(Guid FormId, Guid EmployeeId, List<Qual
 public record MyShiftOccurrenceDto(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc, QualityCycleFormDto? Form, string TimeZoneId = "Europe/Helsinki", bool IsDeleted = false, string? Notes = null, IReadOnlyList<string>? RequiredPhotoLabels = null,
     string? AccessInstructions = null, string? ContactName = null, string? ContactPhone = null,
     // The visit's number and origin on a branch main shift ("AdminPanel" or "PartnerPortal"); null on other shifts.
-    int? VisitNumber = null, string? VisitSource = null);
+    int? VisitNumber = null, string? VisitSource = null,
+    // "Deep" or "Normal" for a visit on a branch main shift, so the employee knows how much work it is; null on other shifts.
+    string? CleaningType = null);
 public record GetMyShiftsQuery(Guid EmployeeId, DateTime FromUtc, DateTime ToUtc) : IRequest<IReadOnlyList<MyShiftOccurrenceDto>>;
 
 // Handlers
@@ -521,7 +524,8 @@ public class QualityCycleHandlers
                         form = null;
                     result.Add(new MyShiftOccurrenceDto(shift.Id, shift.Name, occurrence.StartUtc, occurrence.EndUtc, form == null ? null : MapForm(form), zoneId, Notes: visit?.Notes ?? shift.Notes, RequiredPhotoLabels: visit?.RequiredPhotoLabels ?? shift.RequiredPhotoLabels,
                         AccessInstructions: shift.PartnerAccessInstructions, ContactName: shift.PartnerContactName, ContactPhone: shift.PartnerContactPhone,
-                        VisitNumber: visit?.Sequence, VisitSource: visit?.Source));
+                        VisitNumber: visit?.Sequence, VisitSource: visit?.Source,
+                        CleaningType: visit is null ? null : CleaningTypes.Normalize(visit.CleaningType)));
                 }
             }
 

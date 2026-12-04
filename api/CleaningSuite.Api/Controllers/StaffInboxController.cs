@@ -16,6 +16,9 @@ public sealed class StaffInboxController(IStaffInbox inbox) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken ct)
     {
+        // A staff sign-in with no employee profile (an admin account made only in Keycloak) has nothing saved for it:
+        // an empty inbox, not an error on every page that shows the bell.
+        if (HttpContext.Items["Employee"] is null) return Ok(new StaffInboxPage(0, []));
         if (Me() is not { } id) return Forbid();
         return Ok(await inbox.ListAsync(id, ct));
     }

@@ -9,6 +9,7 @@ import ManualInvoiceRows, { newInvoiceRow, type EditableInvoiceRow } from './Man
 
 const unstartedKey = (visit: Pick<UnstartedVisit, 'shiftId' | 'startUtc'>) => `${visit.shiftId}|${visit.startUtc}`;
 const emptyAddress: BillingAddress = { street: '', postalCode: '', city: '', country: 'FI' };
+const ADDRESS_LABELS: Record<keyof BillingAddress, string> = { street: 'street address', postalCode: 'postal code', city: 'city', country: 'country' };
 const money = (value: number) => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(value);
 // Completion month is chosen from fixed YYYY-MM values, so the billing period can never be partial or free text.
 // The list runs from the current month back to the company's earliest shift start (at least 36 months),
@@ -142,7 +143,18 @@ export default function InvoicesPage() {
     // A failed history refresh must not invite a new issue after a confirmed write.
     try { await loadInvoices(); } catch { const message = 'Invoice issued, but history could not refresh. Reload the page to see the latest list.'; setError(message); showError(message, 'Invoice list not refreshed'); }
   });
-  const patchAddress = (key: keyof BillingAddress, value: string) => { invalidate(); setAddress(current => ({ ...current, [key]: value })); };
+  const patchAddress = (key: keyof BillingAddress, value: string) => { invalidate(); setAddressSource(''); setAddress(current => ({ ...current, [key]: value })); };
+  // The billing address is copied from the company's latest invoice, so it is not typed again each month. An address
+  // the user already typed is kept; choosing another company replaces only a copied one.
+  const [addressSource, setAddressSource] = useState('');
+  const prefillAddress = (value: string | null) => {
+    const typed = !addressSource && [address.street, address.postalCode, address.city].some(part => part.trim());
+    if (typed) return;
+    const last = invoices.filter(invoice => invoice.companyId === value && invoice.billingAddress?.street?.trim())
+      .sort((a, b) => b.issueDate.localeCompare(a.issueDate))[0];
+    setAddress(last?.billingAddress ? { ...emptyAddress, ...last.billingAddress } : emptyAddress);
+    setAddressSource(last?.invoiceNumber ?? '');
+  };
   const patchIssuer = <K extends keyof InvoiceIssuer>(key: K, value: InvoiceIssuer[K]) => { invalidate(); setIssuer(current => current && ({ ...current, [key]: value })); };
   // Closing without saving drops the unsaved edits, so reopening shows and saves only the last saved details.
   const closeIssuer = () => { setIssuer(savedIssuer); setShowIssuer(false); };
@@ -158,9 +170,9 @@ export default function InvoicesPage() {
     <Stack>
     <Modal opened={showIssuer && Boolean(issuer)} onClose={() => { if (!busy) closeIssuer(); }} closeButtonProps={{ disabled: busy }} closeOnClickOutside={!busy} closeOnEscape={!busy} title="Invoice issuer" size="lg" radius="md">{issuer && <Stack>{error && <Text role="alert" c="red">{error}</Text>}<Text size="sm">These details are saved in each issued invoice. Later edits do not change existing invoices.</Text>
       {(['companyName', 'businessId', 'email', 'phone', 'bankAccountIBAN', 'bankBic'] as const).map(key => <TextInput key={key} label={{ companyName: 'Issuer company name', businessId: 'Business ID', email: 'Issuer email', phone: 'Issuer phone', bankAccountIBAN: 'IBAN', bankBic: 'BIC' }[key]} value={issuer[key]} onChange={event => patchIssuer(key, event.target.value)} />)}
-      {(['street', 'postalCode', 'city', 'country'] as const).map(key => <TextInput key={key} label={`Issuer ${key}`} value={issuer.companyAddress[key] ?? ''} onChange={event => patchIssuer('companyAddress', { ...issuer.companyAddress, [key]: event.target.value })} />)}
+      {(['street', 'postalCode', 'city', 'country'] as const).map(key => <TextInput key={key} label={`Issuer ${ADDRESS_LABELS[key]}`} value={issuer.companyAddress[key] ?? ''} onChange={event => patchIssuer('companyAddress', { ...issuer.companyAddress, [key]: event.target.value })} />)}
       <Checkbox label="Sample issuer details" checked={issuer.isSampleData ?? false} onChange={event => patchIssuer("isSampleData", event.currentTarget.checked)} />
-      <NumberInput label="Payment terms (days)" min={0} max={365} value={issuer.paymentTermsDays} onChange={value => patchIssuer('paymentTermsDays', Number(value))} />
+      <NumberInput label="Payment terms (days)" min={0} max={120} description="0 to 120 days" value={issuer.paymentTermsDays} onChange={value => patchIssuer('paymentTermsDays', Number(value))} />
       <NumberInput label="Default VAT (%)" min={0} max={50} decimalScale={2} value={issuer.defaultVatRatePercent} onChange={value => patchIssuer('defaultVatRatePercent', Number(value))} />
       <Button loading={busy} onClick={() => run(async () => { const value = await invoiceBillingApi.saveIssuer(issuer); if (value) { setIssuer(value); setSavedIssuer(value); setSavedVat(value.defaultVatRatePercent); } invalidate(); setShowIssuer(false); setStatus('Company and payment details saved.'); })}>Save company details</Button>
     </Stack>}</Modal>
@@ -168,12 +180,12 @@ export default function InvoicesPage() {
     <Modal opened={createOpen} onClose={() => { if (!busy) setCreateOpen(false); }} closeOnClickOutside={!busy} closeOnEscape={!busy} withCloseButton={!busy} title={manual ? 'Create manual invoice' : 'Create shift invoice'} size="lg" radius="md"><fieldset disabled={issuing || uncertain} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><Stack>
       <Select label="Invoice type" allowDeselect={false} value={manual ? 'manual' : 'shift'} data={[{ value: 'shift', label: 'Shift invoice' }, { value: 'manual', label: 'Manual invoice' }]} onChange={value => { invalidate(); setManual(value === 'manual'); }} />
       {!manual && <Checkbox label="Completed cleaning month" checked={partnerMonth} onChange={event => { invalidate(); setPartnerMonth(event.currentTarget.checked); setFrom(''); setTo(''); setMonth(''); setShiftIds([]); setMonthlyOverrides([]); }} />}
-      <Select label="Company" searchable data={companies.filter(company => company.isActive || company.id === companyId).map(company => ({ value: company.id, label: company.name }))} value={companyId} onChange={value => { invalidate(); setCompanyId(value); setPartnerMonth(Boolean(companies.find(company => company.id === value)?.isPartnerEnabled)); setFrom(''); setTo(''); setMonth(''); setShiftIds([]); setMonthlyOverrides([]); }} />
+      <Select label="Company" searchable data={companies.filter(company => company.isActive || company.id === companyId).map(company => ({ value: company.id, label: company.name }))} value={companyId} onChange={value => { invalidate(); setCompanyId(value); setPartnerMonth(Boolean(companies.find(company => company.id === value)?.isPartnerEnabled)); setFrom(''); setTo(''); setMonth(''); setShiftIds([]); setMonthlyOverrides([]); prefillAddress(value); }} />
       {!manual && !partnerMonth && <MultiSelect label="Invoice shifts" searchable value={shiftIds} onChange={value => { invalidate(); setShiftIds(value); setMonthlyOverrides(current => current.filter(item => value.includes(item.shiftId))); }} data={shifts.filter(shift => shift.companyId === companyId).map(shift => ({ value: shift.id, label: `${shift.name}${shift.isActive ? '' : ' (inactive)'}` }))} />}
       {!manual && !partnerMonth && <Group className="admin-invoice-fields" grow preventGrowOverflow={false}><TextInput type="date" label="Invoice from" value={from} onChange={event => { invalidate(); setFrom(event.target.value); }} /><TextInput type="date" label="Invoice to (inclusive)" value={to} onChange={event => { invalidate(); setTo(event.target.value); }} /></Group>}
       {!manual && partnerMonth && <><Select label="Completion month" placeholder="Choose a month" data={monthOptions} value={month || null} clearable clearButtonProps={{ 'aria-label': 'Clear completion month' }} searchable onChange={selectMonth} /><Text size="sm">Includes every completed, unbilled cleaning visit for this company finished during the selected month (actual completion date in the tenant time zone). Preview and issue remain manual; no invoice is emailed automatically.</Text></>}
       <Select label="PDF language" allowDeselect={false} value={language} onChange={value => { invalidate(); setLanguage(value || 'en'); }} data={[{ value: 'en', label: 'English' }, { value: 'fi', label: 'Finnish' }, { value: 'sv', label: 'Swedish' }]} />
-      <Text fw={600}>Customer billing address</Text><Group className="admin-invoice-fields" grow preventGrowOverflow={false}>{(['street', 'postalCode', 'city', 'country'] as const).map(key => <TextInput key={key} label={`Billing ${key}`} required value={address[key]} onChange={event => patchAddress(key, event.target.value)} />)}</Group>
+      <Text fw={600}>Customer billing address</Text>{addressSource && <Text size="sm" c="dimmed" data-testid="billing-address-source">Filled in from invoice {addressSource}. Change it if the customer's address has changed.</Text>}<Group className="admin-invoice-fields" grow preventGrowOverflow={false}>{(['street', 'postalCode', 'city', 'country'] as const).map(key => <TextInput key={key} label={`Billing ${ADDRESS_LABELS[key]}`} required value={address[key]} onChange={event => patchAddress(key, event.target.value)} />)}</Group>
       {manual && <ManualInvoiceRows rows={rows} vatRate={savedVat} onChange={value => { invalidate(); setRows(value); }} />}
       {!manual && <Text size="sm">Monthly fees are charged on completed visits: the monthly rate × completed visits ÷ scheduled visits in the calendar month, so a partial invoice bills only the completed visits it covers. Hourly charges use scheduled hours; on-call visits are charged when completed. Scheduled visits that have not started are listed in the preview, and are billed only when ticked there. Review all amounts before issuing.</Text>}
       {!manual && !partnerMonth && <details><summary>Override a monthly subtotal</summary><Stack mt="sm"><Text size="sm">An override replaces the selected shift’s whole net subtotal for one month. Enter the full monthly fee here if agreed, with a reason.</Text>

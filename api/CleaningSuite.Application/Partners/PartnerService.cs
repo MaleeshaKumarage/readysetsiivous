@@ -250,9 +250,13 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         }
         var branch = await Branch(body.BranchId, company.Id, ct);
         if (!branch.PricingReady) throw new ShiftConflictException("Request a quote before booking this property.");
+        // The agreed price is for one cleaning: an hourly rate is charged for the estimated hours. A monthly fee covers
+        // the scheduled visits only, so an extra cleaning there is priced by the office.
+        var cleaningPrice = branch.CurrentCleaningPriceNet
+            ?? throw new ShiftConflictException("This property is billed by a monthly fee. Ask the office for the price of an extra cleaning.");
         var request = new PartnerCleaningRequest { Id = id, ClientRequestId = body.ClientRequestId,
             CompanyId = company.Id, BranchId = branch.Id, RequestedByEmployeeId = actor,
-            PriceNet = branch.CurrentPriceNet!.Value, VatRatePercent = branch.CurrentVatRatePercent!.Value,
+            PriceNet = cleaningPrice, VatRatePercent = branch.CurrentVatRatePercent!.Value,
             EstimatedDurationMinutes = branch.CurrentEstimatedDurationMinutes!.Value, PricingVersion = branch.PricingVersion };
         request.CleaningType = CleaningOf(body.CleaningType);
         await SetWindow(request, body.FromDate, body.ToDate, body.ExactStartLocalTime, body.Notes, ct);

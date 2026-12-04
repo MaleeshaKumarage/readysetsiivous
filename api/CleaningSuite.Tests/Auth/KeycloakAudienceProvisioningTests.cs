@@ -25,6 +25,16 @@ public class KeycloakAudienceProvisioningTests
         Assert.Equal("false", mapper.GetProperty("config").GetProperty("id.token.claim").GetString());
     }
 
+    // A fresh dev realm must have every role a provisioned tenant has, or partner logins are refused there.
+    [Fact]
+    public void DevImportHasEveryRoleTheProvisionerCreates()
+    {
+        var apiRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
+        using var import = JsonDocument.Parse(File.ReadAllText(Path.Combine(apiRoot, "deploy/keycloak-realm.json")));
+        var roles = import.RootElement.GetProperty("roles").GetProperty("realm").EnumerateArray().Select(r => r.GetProperty("name").GetString()).ToHashSet();
+        Assert.Superset(new HashSet<string?> { "admin", "employee", "manager", "partner" }, roles);
+    }
+
     [Fact]
     public async Task ProvisioningUsesConfiguredApiAudienceWithoutAddingItToIdTokens()
     {

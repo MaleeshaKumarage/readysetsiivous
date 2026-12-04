@@ -124,7 +124,7 @@ test('on-call workspace explains dated visits and offers one-time scheduling', a
   await expect(dialog.getByText('Next step: Admin: schedule a dated visit, then assign an employee.', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await shiftAction(page, 'Workspace on-call', 'Add visit');
-  await expect(page.getByRole('dialog', { name: 'Change visit', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add visit', exact: true })).toBeVisible();
 });
 
 test('completed one-time shift shows Completed status and a no-further-visits next step', async ({ page }) => {
