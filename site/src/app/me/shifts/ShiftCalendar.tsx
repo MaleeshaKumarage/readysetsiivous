@@ -116,14 +116,15 @@ export default function ShiftCalendar({ occurrences, renderShift, disabled, onCl
     {groupedWeeks.map(({ week, weekLabel, weekNum, totalCount, days }) => {
       const expanded = openWeek === week;
       return <section key={week} data-testid={`shift-week-${week}`} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <div className="flex items-center gap-3 overflow-x-auto pb-1">
+        {/* On a phone the day chips go under the week heading and wrap, so none is hidden off the right edge. */}
+        <div className="flex flex-col items-start gap-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3" data-testid="week-header">
           <button type="button" aria-expanded={expanded} aria-controls={`week-${week}`} disabled={disabled}
             aria-label={`Week of ${weekLabel} · ${totalCount} ${totalCount === 1 ? 'shift' : 'shifts'}`}
             className="shrink-0 whitespace-nowrap rounded px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => { onCloseForm(); setOpenWeek(expanded ? null : week); setOpenDay(expanded ? null : days[0]?.day ?? null); }}>
             Week {weekNum} · {totalCount} {totalCount === 1 ? 'shift' : 'shifts'} {expanded ? '▴' : '▾'}
           </button>
-          <div className="flex shrink-0 gap-2" aria-label="Daily shift counts">
+          <div className="flex min-w-0 max-w-full flex-wrap gap-2" aria-label="Daily shift counts">
             {days.map(({ day, dayLabel, shifts }) => <button key={day} type="button" disabled={disabled}
               aria-expanded={expanded && openDay === day} aria-controls={`day-${day}`}
               aria-label={`${dayLabel} · ${shifts.length} ${shifts.length === 1 ? 'shift' : 'shifts'}`}

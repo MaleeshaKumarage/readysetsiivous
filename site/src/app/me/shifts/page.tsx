@@ -292,6 +292,7 @@ export default function MyShiftsPage() {
                       <div>
                         <h2 className="font-bold text-gray-900 dark:text-gray-100">{o.shiftName}</h2>
                         {o.visitNumber ? <p className="text-sm font-medium text-gray-700 dark:text-gray-300" data-testid="visit-name">{visitLabel(o, o.timeZoneId)}</p> : null}
+                        {o.cleaningType === 'Deep' ? <p className="mt-1 inline-flex w-fit rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-100" data-testid="cleaning-type">Deep cleaning</p> : null}
                       </div>
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${statusClasses(status)}`}>
                         {statusLabel(status)}

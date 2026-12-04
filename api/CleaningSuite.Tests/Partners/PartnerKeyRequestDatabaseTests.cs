@@ -29,7 +29,7 @@ public class PartnerKeyRequestDatabaseTests
         public Task DeleteAsync(Guid requestId, KeyRequestPhoto photo) { Stored.Remove((requestId, photo.Id)); return Task.CompletedTask; }
     }
 
-    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId);
+    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId, FixedClock Clock);
 
     private static async Task<Fixture> Create()
     {
@@ -71,9 +71,16 @@ public class PartnerKeyRequestDatabaseTests
         var uploads = new Mock<IUploadContentValidator>();
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.IsAny<ReadOnlyMemory<byte>>())).Returns(".jpg");
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.Is<ReadOnlyMemory<byte>>(m => m.Length == 0))).Throws(new ValidationException("Photo is not an image."));
-        var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, TimeProvider.System);
-        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId);
+        var clock = new FixedClock(Today);
+        var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, clock);
+        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId, clock);
     }
+
+    // The tests' dates are fixed, so the clock is too: "today" is 25 Nov 2026 in Helsinki.
+    private static readonly DateTimeOffset Today = new(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
+    // Tests that complete a request move the clock to its day, as staff would.
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider { public DateTimeOffset Now { get; set; } = now; public override DateTimeOffset GetUtcNow() => Now; }
+    private static readonly DateTimeOffset RequestDay = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
     private static async Task<PartnerKeyRequestDto> Pickup(Fixture f, DateOnly day) =>
         await f.Service.Create(f.Partner.Id, new(Guid.NewGuid(), f.Branch.Id, "Pickup", day), default);
@@ -155,6 +162,18 @@ public class PartnerKeyRequestDatabaseTests
     }
 
     [QualityCycleDatabaseFact]
+    public async Task A_partner_cannot_request_keys_for_a_past_day_but_today_is_fine()
+    {
+        var f = await Create();
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Pickup(f, new DateOnly(2026, 11, 24)));
+        Assert.Equal("Date", Assert.Single(ex.Errors).PropertyName);
+        Assert.Empty((await f.Service.List(f.Partner.Id, false, null, default)).Items);
+
+        var today = await Pickup(f, new DateOnly(2026, 11, 25));
+        Assert.Equal("Requested", today.Status);
+    }
+
+    [QualityCycleDatabaseFact]
     public async Task Missing_or_unknown_fields_are_named_together()
     {
         var f = await Create();
@@ -215,6 +234,20 @@ public class PartnerKeyRequestDatabaseTests
         Assert.Empty(partnerView.Photos!);
     }
 
+    // B12: keys are collected or handed over on the requested day, so staff cannot mark the request done before it.
+    [QualityCycleDatabaseFact]
+    public async Task A_key_request_can_be_completed_before_its_day()
+    {
+        var f = await Create();
+        var created = await Pickup(f, new DateOnly(2026, 12, 1));
+        var assigned = await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
+
+        // The clock is before the request day: the keys were handed over early, and that is allowed.
+        Assert.True(f.Clock.Now < new DateTimeOffset(2026, 11, 30, 22, 0, 0, TimeSpan.Zero));
+        var completed = await f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default);
+        Assert.Equal("Completed", completed.Status);
+    }
+
     [QualityCycleDatabaseFact]
     public async Task Completion_needs_an_assignee_and_records_the_completion_time()
     {
@@ -224,6 +257,7 @@ public class PartnerKeyRequestDatabaseTests
         await Assert.ThrowsAsync<ShiftConflictException>(() => f.Service.Complete(f.Manager.Id, created.Id, new(created.Revision), default));
 
         var assigned = await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
+        f.Clock.Now = RequestDay;
         var completed = await f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default);
         Assert.Equal("Completed", completed.Status);
         Assert.NotNull(completed.CompletedUtc);
@@ -248,6 +282,7 @@ public class PartnerKeyRequestDatabaseTests
         Assert.Equal(3, withPhoto.Photos![0].SizeBytes);
         Assert.Equal("Requested", withPhoto.Status);
 
+        f.Clock.Now = RequestDay;
         var completed = await f.Service.Complete(f.Cleaner.Id, created.Id, new(withPhoto.Revision), default);
         for (var i = 1; i < PartnerKeyRequest.MaxPhotos; i++) await f.Service.AddPhoto(f.Cleaner.Id, created.Id, [1, (byte)i], default);
         await Assert.ThrowsAsync<ShiftConflictException>(() => f.Service.AddPhoto(f.Cleaner.Id, created.Id, [9], default));
@@ -272,6 +307,7 @@ public class PartnerKeyRequestDatabaseTests
         var f = await Create();
         var created = await Pickup(f, new DateOnly(2026, 12, 1));
         var assigned = await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
+        f.Clock.Now = RequestDay;
         await f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default);
 
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.AddPhoto(f.Manager.Id, created.Id, [], default));
@@ -292,6 +328,7 @@ public class PartnerKeyRequestDatabaseTests
         var f = await Create();
         var created = await Pickup(f, new DateOnly(2026, 12, 1));
         var assigned = await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
+        f.Clock.Now = RequestDay;
         var completed = await f.Service.Complete(f.Manager.Id, created.Id, new(assigned.Revision), default);
         var withPhoto = await f.Service.AddPhoto(f.Manager.Id, created.Id, [4, 5, 6], default);
         var photoId = withPhoto.Photos!.Single().Id;
@@ -323,6 +360,7 @@ public class PartnerKeyRequestDatabaseTests
         Assert.Equal(created.Id, mine[0].Id);
         Assert.Empty(await f.Service.Assigned(f.Stranger.Id, default));
 
+        f.Clock.Now = RequestDay;
         var completed = await f.Service.Complete(f.Cleaner.Id, created.Id, new(assigned.Revision), default);
         Assert.Equal("Completed", completed.Status);
         var withPhoto = await f.Service.AddPhoto(f.Cleaner.Id, created.Id, [8, 9], default);

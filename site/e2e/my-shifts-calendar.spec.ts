@@ -172,3 +172,24 @@ test('Past tab filters completed visits by from and to dates, and clearing retur
   await expect.poll(() => state.calls.at(-1)).toEqual({ view: 'past', cursor: null, from: null, to: null });
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue('');
 });
+
+// U27: on a phone the day chips sit under the week heading and wrap, so every day stays on screen inside its card.
+test('every day chip of a busy week stays inside its card on the screen', async ({ page }) => {
+  await calendar(page);
+  await page.route(/\/api\/v1\/me\/shifts\/calendar\?/, route => route.fulfill({ headers, json: {
+    timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-10-18', toLocalDate: '2026-11-18',
+    occurrences: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23'].map((day, i) => shift(`d${i}`, `Visit ${i}`, `${day}T08:00:00Z`)),
+  } }));
+  await page.goto('/me/shifts/');
+  await page.getByRole('tab', { name: 'Future', exact: true }).click();
+  const week = page.getByTestId('shift-week-2026-10-19');
+  const chips = week.getByLabel('Daily shift counts').getByRole('button');
+  await expect(chips).toHaveCount(5);
+  const card = (await week.boundingBox())!;
+  for (const chip of await chips.all()) {
+    const box = (await chip.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(card.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

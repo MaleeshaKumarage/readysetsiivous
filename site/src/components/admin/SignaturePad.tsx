@@ -14,8 +14,12 @@ export interface SignaturePadHandle {
 const W = 800;
 const H = 200;
 
+// Labels default to English; the public signing page passes its own language.
+const englishLabels = { mode: 'Signature input mode', draw: 'Draw', type: 'Type', clear: 'Clear', clearLabel: 'Clear signature',
+  canvas: 'Signature drawing area. Draw your signature using touch or mouse.', typePlaceholder: 'Type your name', typeLabel: 'Typed signature name' };
+
 function SignaturePad(
-  _props: object,
+  { labels = englishLabels }: { labels?: typeof englishLabels },
   ref: React.Ref<SignaturePadHandle>
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -111,7 +115,7 @@ function SignaturePad(
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="Signature input mode" className="flex gap-2">
+        <div role="tablist" aria-label={labels.mode} className="flex gap-2">
           <Button
             type="button"
             size="sm"
@@ -121,7 +125,7 @@ function SignaturePad(
             className={mode === 'draw'
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground hover:bg-muted/80'}
-          >Draw</Button>
+          >{labels.draw}</Button>
           <Button
             type="button"
             size="sm"
@@ -131,7 +135,7 @@ function SignaturePad(
             className={mode === 'type'
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground hover:bg-muted/80'}
-          >Type</Button>
+          >{labels.type}</Button>
         </div>
         <Button
           type="button"
@@ -139,13 +143,13 @@ function SignaturePad(
           variant="ghost"
           onClick={handleClear}
           className="ml-auto text-xs text-muted-foreground hover:text-foreground"
-          aria-label="Clear signature"
-        >Clear</Button>
+          aria-label={labels.clearLabel}
+        >{labels.clear}</Button>
       </div>
       <canvas
         ref={canvasRef} width={W} height={H}
         role="img"
-        aria-label="Signature drawing area. Draw your signature using touch or mouse."
+        aria-label={labels.canvas}
         className={`block h-auto w-full touch-none select-none rounded-md border bg-white ${mode === 'draw' ? '' : 'hidden'}`}
         onPointerDown={start}
         onPointerMove={move}
@@ -156,8 +160,8 @@ function SignaturePad(
         type="text"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
-        placeholder="Type your name"
-        aria-label="Typed signature name"
+        placeholder={labels.typePlaceholder}
+        aria-label={labels.typeLabel}
         className={mode === 'type' ? '' : 'hidden'}
       />
     </div>

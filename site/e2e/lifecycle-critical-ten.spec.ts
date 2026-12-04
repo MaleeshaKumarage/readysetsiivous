@@ -58,7 +58,7 @@ test('schedule is explicit and on-call creation does not invent a daily visit', 
   expect(writes[0].schedule).toEqual({ type: 4 });
   await expect(page.getByRole('dialog', { name: /^Visits/ })).toBeVisible();
   // Cancelling the visit editor keeps the shift without a scheduled visit; closing the panel returns to the list.
-  await page.getByRole('dialog', { name: 'Change visit', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Add visit', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Close visits', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /^Visits/ })).toHaveCount(0);
   await expect(page.getByRole('row').filter({ hasText: ONCALL_NAME })).toBeVisible();
@@ -127,4 +127,43 @@ test('lost booking response recovers the same request and private key', async ({
   expect(writes).toHaveLength(3); expect(writes[1]).toEqual(writes[0]); expect(writes[2]).toEqual(writes[0]);
   expect(writes[0].idempotencyKey).toMatch(/^[A-F0-9]{64}$/);
   expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toContain(writes[0].idempotencyKey);
+});
+
+// U11: the visit dialog that opens after creating an on-call work order adds a visit. It is titled as such, takes the
+// work order's quick-visit defaults (so the reason is filled in), and can make the visit a deep cleaning.
+test('after creating an on-call work order, the Add visit dialog is prefilled and can schedule a deep cleaning', async ({ page }) => {
+  test.setTimeout(60000);
+  await setupShifts(page);
+  const saved: Record<string, unknown>[] = []; const types: Record<string, unknown>[] = [];
+  await page.route(/\/api\/v1\/admin\/shifts\/created\/occurrence-exceptions$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
+    const body = route.request().postDataJSON(); saved.push(body);
+    return route.fulfill({ headers, json: { ...body, exceptionId: 'visit-1' } });
+  });
+  await page.route(/\/api\/v1\/admin\/branch-visits\/shifts\/created\/visits\/visit-1\/cleaning-type$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
+    types.push(route.request().postDataJSON()); return route.fulfill({ headers, json: {} });
+  });
+  await page.getByRole('button', { name: 'New work order', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
+  await dialog.getByLabel('Company', { exact: true }).click();
+  await page.getByRole('option', { name: 'Synthetic company', exact: true }).click();
+  await dialog.getByLabel('Branch', { exact: true }).click();
+  await page.getByRole('option', { name: 'Synthetic branch', exact: true }).click();
+  await dialog.getByRole('textbox', { name: /^Schedule/ }).click();
+  await page.getByRole('option', { name: 'On-call / flexible', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+
+  const add = page.getByRole('dialog', { name: 'Add visit', exact: true });
+  await expect(add).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Change visit', exact: true })).toHaveCount(0);
+  await expect(add.getByLabel('Reason')).toHaveValue('Quick visit');
+  await add.getByRole('textbox', { name: 'Cleaning type' }).click();
+  await page.getByRole('option', { name: 'Deep cleaning', exact: true }).click();
+  await add.getByLabel(/^Start/).fill('2030-02-04T09:00');
+  await add.getByLabel(/^End/).fill('2030-02-04T11:00');
+  await add.getByRole('button', { name: 'Save visit', exact: true }).click();
+  await expect(add).toHaveCount(0);
+  expect(saved[0]).toMatchObject({ status: 4, reason: 'Quick visit' });
+  expect(types).toEqual([{ cleaningType: 'Deep' }]);
 });

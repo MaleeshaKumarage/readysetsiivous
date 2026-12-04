@@ -80,6 +80,12 @@ public class ShiftInvoiceCalculatorTests
         Assert.Empty(Calculate(shift,Price("Monthly",150,new(2026,10,1)),new(2026,10,1),new(2026,10,31)));
     }
     [Fact]
+    public void A_monthly_priced_month_with_no_scheduled_visits_adds_no_zero_line()
+    {
+        // A property's main shift has only one-off visits; with none in the month there is no "0/0 completed visits" line.
+        Assert.Empty(Calculate(Shift(),Price("Monthly",800,new(2026,12,1)),new(2026,12,1),new(2026,12,31)));
+    }
+    [Fact]
     public void Hourly_visit_that_never_started_bills_no_hours_while_the_completed_visit_bills_its_hours()
     {
         // Two scheduled 2-hour visits at 40 EUR/h: one completed, one never started (no recorded start).

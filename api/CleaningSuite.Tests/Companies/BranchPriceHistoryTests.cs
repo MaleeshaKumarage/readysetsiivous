@@ -180,4 +180,28 @@ public class BranchPriceHistoryTests
         Assert.Equal(95m, branch.VersionFrom(new DateOnly(2026, 11, 1))!.PriceNet);
         Assert.Null(branch.VersionFrom(new DateOnly(2026, 6, 1)));
     }
+
+    // A partner cleaning is one visit: an hourly rate is charged for the estimated hours, and a monthly fee has no
+    // per-cleaning price.
+    [Theory]
+    [InlineData("PerOccurrence", 120, 120, "120")]
+    [InlineData("Hourly", 35, 120, "70")]
+    [InlineData("Hourly", 35, 90, "52.5")]
+    [InlineData("Hourly", 33.33, 100, "55.55")]
+    public void One_cleaning_costs_the_visit_price_or_the_hourly_rate_for_the_estimated_hours(string mode, double price, int minutes, string expected)
+    {
+        var branch = NewBranch();
+        branch.SetPricing((decimal)price, 25.5m, minutes, mode, new DateOnly(2026, 1, 1));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), branch.CurrentCleaningPriceNet);
+        Assert.Equal(mode, branch.CurrentPricingMode);
+    }
+
+    [Fact]
+    public void A_monthly_fee_has_no_price_for_one_cleaning()
+    {
+        var branch = NewBranch();
+        branch.SetPricing(800, 25.5m, 120, "Monthly", new DateOnly(2026, 1, 1));
+        Assert.True(branch.PricingReady);
+        Assert.Null(branch.CurrentCleaningPriceNet);
+    }
 }

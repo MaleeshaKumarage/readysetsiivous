@@ -25,4 +25,12 @@ public class NotFoundMessageTests
         Assert.Contains("That company could not be found. Refresh the page and try again.", text);
         Assert.DoesNotContain(id.ToString(), text);
     }
+
+    // U10: type names never reach the user, and missing workspace details say where to enter them instead of "refresh".
+    [Theory]
+    [InlineData("QualityCycleTemplate", "That quality cycle template could not be found. Refresh the page and try again.")]
+    [InlineData("ShiftOccurrenceException", "That shift occurrence exception could not be found. Refresh the page and try again.")]
+    [InlineData("TenantProfile", "This workspace's company and payment details have not been saved yet. On Invoices, open Company and payment details, save them, then try again.")]
+    public void A_missing_record_is_named_in_words(string entity, string expected) =>
+        Assert.Equal(expected, DefaultExceptionHandler.NotFoundMessage(entity));
 }

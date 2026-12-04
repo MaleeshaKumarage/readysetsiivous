@@ -85,6 +85,8 @@ public static class ShiftInvoiceCalculator
             });
             var completedInLine = visitsInLine.Where(v => v.Completed).ToArray();
             var completedInMonth = completedInLine.Length;
+            // A month with no scheduled visits has nothing to bill: no "0/0" line, unless a monthly override names it.
+            if (scheduledInMonth == 0 && !overrides.Any(o => o.ShiftId == shift.Id && o.Month == monthKey)) continue;
             var fraction = scheduledInMonth == 0 ? 0m : (decimal)completedInMonth / scheduledInMonth;
             lines.Add(new() { ShiftId = shift.Id, ShiftName = group.Key.ShiftName, BranchName = Branch(group.Key.BranchId), BranchId = group.Key.BranchId,
                 PricingMode = "Monthly", Month = group.Key.Month, PeriodFrom = first, PeriodTo = last,

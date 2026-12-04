@@ -25,7 +25,7 @@ async function fillInvoice(page: Page) {
   await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
   await page.getByRole('textbox', { name: 'Invoice shifts', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click(); await page.keyboard.press('Escape');
   await page.getByLabel('Invoice from', { exact: true }).fill('2026-10-01'); await page.getByLabel('Invoice to (inclusive)', { exact: true }).fill('2026-10-31');
-  await page.getByRole('textbox', { name: 'Billing street', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postalCode', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
+  await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postal code', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
 }
 test('admin previews shift charges then issues the exact preview snapshot', async ({ page }) => {
   const calls = await setup(page); await fillInvoice(page);
@@ -91,7 +91,7 @@ test('issuer settings save every company payment field and sample flag across re
     return route.fulfill({ headers, json: saved });
   });
   await page.goto('/admin/invoices/'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Company and payment details' }).click();
-  const fields = { 'Issuer company name': 'New supplier', 'Business ID': '7654321-0', 'Issuer email': 'billing@example.test', 'Issuer phone': '+358401234567', IBAN: 'FI2112345600000785', BIC: 'NDEAFIHH', 'Issuer street': 'New street 2', 'Issuer postalCode': '00200', 'Issuer city': 'Espoo', 'Issuer country': 'FI', 'Payment terms (days)': '10', 'Default VAT (%)': '25.5' };
+  const fields = { 'Issuer company name': 'New supplier', 'Business ID': '7654321-0', 'Issuer email': 'billing@example.test', 'Issuer phone': '+358401234567', IBAN: 'FI2112345600000785', BIC: 'NDEAFIHH', 'Issuer street address': 'New street 2', 'Issuer postal code': '00200', 'Issuer city': 'Espoo', 'Issuer country': 'FI', 'Payment terms (days)': '10', 'Default VAT (%)': '25.5' };
   for (const [label, value] of Object.entries(fields)) await page.getByRole('textbox', { name: label, exact: true }).fill(value);
   await page.getByRole('checkbox', { name: 'Sample issuer details' }).check(); await page.getByRole('button', { name: 'Save company details' }).click();
   await expect(page.getByRole('status')).toHaveText('Company and payment details saved.');
@@ -276,4 +276,52 @@ test('a refused void shows the reason as a toast and the invoice stays issued', 
   await expect(page.getByText(VOID_REFUSED).first()).toBeVisible();
   await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeEnabled();
   expect(voids).toBe(1);
+});
+
+// The server accepts payment terms of 0 to 120 days, so the form keeps the value in that range before saving.
+test('payment terms above 120 days are brought back to 120 before saving', async ({ page }) => {
+  await setup(page); let saved: any = { ...issuer, companyAddress: { ...issuer.companyAddress }, isSampleData: false }; const writes: any[] = [];
+  await page.route(/\/api\/v1\/admin\/invoices\/issuer$/, route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
+    if (route.request().method() === 'PUT') { saved = route.request().postDataJSON(); writes.push(saved); }
+    return route.fulfill({ headers, json: saved });
+  });
+  await page.goto('/admin/invoices/'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Company and payment details' }).click();
+  const terms = page.getByRole('textbox', { name: 'Payment terms (days)', exact: true });
+  await expect(page.getByRole('dialog', { name: 'Invoice issuer' }).getByText('0 to 120 days')).toBeVisible();
+  await terms.fill('200'); await terms.blur();
+  await expect(terms).toHaveValue('120');
+  await page.getByRole('button', { name: 'Save company details' }).click();
+  await expect(page.getByRole('status')).toHaveText('Company and payment details saved.');
+  expect(writes[0].paymentTermsDays).toBe(120);
+});
+
+// U25 and U26: the address fields are named in words, and choosing a company fills in the billing address from its
+// latest invoice, so it is not typed again every month. An address already typed is never replaced.
+test('choosing a company fills in the billing address from its latest invoice', async ({ page }) => {
+  await setupAdminMocks(page);
+  const older = { ...invoice, id: 'older', invoiceNumber: 'INV-0', issueDate: '2026-09-01', billingAddress: { street: 'Old road 1', postalCode: '00200', city: 'Espoo', country: 'FI' } };
+  const latest = { ...invoice, billingAddress: { street: 'Customer road 2', postalCode: '33100', city: 'Tampere', country: 'FI' } };
+  await page.route(/\/api\/v1\/admin\//, route => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    return route.fulfill({ headers, json: path.endsWith('/issuer') ? issuer : path.endsWith('/invoices') ? [older, latest] : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Methehe', isActive: true, isPartnerEnabled: false }, { id: 'new', name: 'Newcomer', isActive: true, isPartnerEnabled: false }], total: 2 } : isShiftsRoute(path) ? shiftsResponse([shift], route.request().url()) : path.endsWith('/tenant') ? { timeZoneId: 'Europe/Helsinki' } : [] });
+  });
+  await page.goto('/admin/invoices/');
+  await page.getByRole('button', { name: 'New invoice', exact: true }).click();
+  for (const name of ['Billing street address', 'Billing postal code', 'Billing city', 'Billing country']) await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
+  await expect(page.getByText(/Billing postalCode|Billing street$/)).toHaveCount(0);
+
+  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('Customer road 2');
+  await expect(page.getByRole('textbox', { name: 'Billing postal code', exact: true })).toHaveValue('33100');
+  await expect(page.getByRole('textbox', { name: 'Billing city', exact: true })).toHaveValue('Tampere');
+  await expect(page.getByTestId('billing-address-source')).toHaveText("Filled in from invoice INV-1. Change it if the customer's address has changed.");
+
+  // A company without invoices starts empty; an address typed for it stays when the company is chosen again.
+  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Newcomer', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('');
+  await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Typed street 5');
+  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('Typed street 5');
 });

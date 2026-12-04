@@ -155,7 +155,7 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  const fields = page.getByRole('textbox', { name: 'Billing street', exact: true });
+  const fields = page.getByRole('textbox', { name: 'Billing street address', exact: true });
   await expect(fields).toBeVisible(); expect((await fields.boundingBox())!.width).toBeGreaterThan(160);
   // The invoice data loaded cleanly: no load-failure toast covers the form or the buttons.
   await expect(page.getByRole('button', { name: 'Retry loading invoice data' })).toHaveCount(0);

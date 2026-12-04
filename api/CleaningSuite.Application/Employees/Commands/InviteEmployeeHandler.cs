@@ -32,7 +32,7 @@ public class InviteEmployeeHandler(IEmployeeRepository employees, ITenantContext
         var frontend = BaseUrl("App:FrontendBaseUrl");
         _ = BaseUrl("Auth:Keycloak:ServerUrl");
         if (!Regex.IsMatch(tenant.TenantId, "^[a-z0-9][a-z0-9-]{2,62}$")) throw new EmployeeInviteConfigurationException("A valid tenant realm is required.");
-        if (!int.TryParse(configuration["EmployeeInvites:LifespanSeconds"] ?? "86400", out var lifespan) || lifespan is < 300 or > 604800) throw new EmployeeInviteConfigurationException("Invitation lifespan must be between5minutes and7days.");
+        if (!int.TryParse(configuration["EmployeeInvites:LifespanSeconds"] ?? "86400", out var lifespan) || lifespan is < 300 or > 604800) throw new EmployeeInviteConfigurationException("Invitation lifespan must be between 5 minutes and 7 days.");
         var redirect = $"{frontend}/account/?tenant={Uri.EscapeDataString(tenant.TenantId)}";
         await identities.ValidateInvitationAsync(tenant.TenantId, redirect, employee.Role, ct);
         var identity = await identities.EnsureAsync(tenant.TenantId, employee, ct);

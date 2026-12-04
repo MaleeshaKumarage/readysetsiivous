@@ -9,6 +9,8 @@ const photoId = '66666666-6666-4666-8666-666666666666';
 test('an assigned employee completes a key request and adds completion photos', async ({ page }) => {
   const item = { id: 'key-7', revision: 4, companyId: '11111111-1111-4111-8111-111111111111', branchId: '22222222-2222-4222-8222-222222222222', branchName: 'Lake apartment', kind: 'Pickup', date: '2026-12-03', notes: 'Lockbox 1234', feeNet: 15, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, completedUtc: null as string | null, assignedEmployeeId: 'employee-a', assignedEmployeeName: 'Test Staff', photos: [] as { id: string; sizeBytes: number; uploadedUtc: string }[] };
   const writes: { path: string; body: Record<string, unknown> | null; multipart: boolean }[] = [];
+  // The request is for today, so it can be marked completed.
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00'));
   await setupAdminMocks(page);
   await page.addInitScript(() => { (window as any).__MOCK_ROLES__ = ['employee']; });
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['employee'] })], employee: { id: 'employee-a', firstName: 'Test', lastName: 'Staff', role: 'employee', isActive: true } } }));
@@ -122,3 +124,36 @@ test('an employee with ten photos on a request cannot add an eleventh', async ({
   await expect(page.getByRole('img', { name: /Key request photo/ })).toHaveCount(10);
 });
 
+// B12: keys may be handed over early, but completing a request before its day asks for confirmation first.
+test('completing a key request before its day asks first, and declining sends nothing', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00'));
+  const item = { id: 'key-8', revision: 1, companyId: 'c', branchId: 'b', branchName: 'Lake apartment', kind: 'Handover', date: '2026-12-03', notes: null, feeNet: 15, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, completedUtc: null, assignedEmployeeId: 'employee-a', assignedEmployeeName: 'Test Staff', photos: [] };
+  let completes = 0;
+  await setupAdminMocks(page);
+  await page.addInitScript(() => { (window as any).__MOCK_ROLES__ = ['employee']; });
+  await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['employee'] })], employee: { id: 'employee-a', firstName: 'Test', lastName: 'Staff', role: 'employee', isActive: true } } }));
+  await page.route(/\/api\/v1\/me\/shifts(?:\/calendar)?(?:\?.*)?$/, route => route.fulfill({ headers, json: route.request().url().includes('/calendar') ? { occurrences: [], timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-12-01', toLocalDate: '2026-12-01' } : [] }));
+  await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/me\/work-preferences$/, route => route.fulfill({ headers, json: { autoAcceptWork: false } }));
+  await page.route(/\/api\/v1\/me\/inventory\/(locations|items)$/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/me\/inventory\/usage(\?.*)?$/, route => route.fulfill({ headers, json: [] }));
+  await page.route(/\/api\/v1\/me\/key-requests\/[^/]+\/complete$/, route => { completes++; return route.fulfill({ headers, json: item }); });
+  await page.route(/\/api\/v1\/me\/key-requests(?:\?.*)?$/, route => route.fulfill({ headers, json: [item] }));
+
+  await page.goto('/me/shifts/');
+  await chooseEmployeeSection(page, 'Keys');
+  await expect(page.getByText('Lake apartment · Key handover · 2026-12-03')).toBeVisible();
+  const complete = page.getByRole('button', { name: 'Mark completed', exact: true });
+  await expect(complete).toBeEnabled();
+  await expect(page.getByText('This request is for 2026-12-03. Marking it completed now asks you to confirm first.')).toBeVisible();
+  const messages: string[] = [];
+  page.once('dialog', dialog => { messages.push(dialog.message()); void dialog.dismiss(); });
+  await complete.click();
+  await expect.poll(() => messages.length).toBe(1);
+  expect(messages[0]).toBe('This key request is for 2026-12-03, which is later than today. Mark it completed now?');
+  expect(completes).toBe(0);
+  page.once('dialog', dialog => { void dialog.accept(); });
+  await complete.click();
+  await expect.poll(() => completes).toBe(1);
+  await expect(page.getByText('Key request marked completed.')).toBeVisible();
+});

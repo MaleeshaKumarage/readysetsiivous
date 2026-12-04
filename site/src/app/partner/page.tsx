@@ -208,14 +208,14 @@ export default function PartnerPage() {
             <ul className="partner-property-list">{shownBranches.map(branch => <li key={branch.id}><article aria-label={branch.name}>
               <Card className="partner-surface partner-property">
                 <div className="partner-property-identity">
-                  <div className="partner-card-heading"><h3>{branch.name}</h3>{!branch.isActive ? <Badge variant="outline" className="partner-badge">{t.inactive}</Badge> : branch.pricingReady ? <Badge variant="subtle" className="partner-badge">{t.ready}</Badge> : null}</div>
+                  <div className="partner-card-heading"><h3>{branch.name}</h3>{!branch.isActive ? <Badge variant="outline" className="partner-badge">{t.inactive}</Badge> : branch.pricingReady && branch.pricingMode !== 'Monthly' ? <Badge variant="subtle" className="partner-badge">{t.ready}</Badge> : null}</div>
                   <QuoteRequestedBadge branch={branch} label={t.quoteRequested} />
                   {branch.quoteRejectedUtc && !branch.quoteRequestedUtc && !branch.pricingReady && <p role="status" className="partner-muted">{t.quoteRejected}: {branch.quoteRejectionReason}</p>}
                   <p className="partner-muted">{[branch.street, branch.postalCode, branch.city].filter(Boolean).join(', ')}</p>
                 </div>
                 <dl className="partner-property-facts"><div><dt>{t.rooms}</dt><dd>{branch.roomCount ?? t.notSet}</dd></div><div><dt>{t.beds}</dt><dd>{branch.bedCount ?? t.notSet}</dd></div></dl>
-                <div className="partner-price">{branch.pricingReady ? <><p><strong>{money(branch.priceNet)}</strong> {t.exclVat} ({t.vat} {number(branch.vatRatePercent ?? 0)}%)</p><p className="partner-muted">{t.estimated} {branch.estimatedDurationMinutes} {t.minutes}</p></> : <p>{branch.quoteRequestedUtc ? t.quoteWaiting : t.pricingRequired}</p>}</div>
-                <div className="partner-card-actions"><Button disabled={busy || !branch.isActive || !branch.pricingReady} onClick={() => openRequest(branch)}>{t.requestCleaning}<ArrowRight size={16} aria-hidden="true" /></Button>
+                <div className="partner-price" data-testid="property-price">{branch.pricingReady ? branch.pricingMode === 'Monthly' ? <><p><strong>{money(branch.priceNet)}</strong> {t.perMonth} {t.exclVat} ({t.vat} {number(branch.vatRatePercent ?? 0)}%)</p><p role="note" className="partner-muted">{t.monthlyFeeNoBooking}</p></> : <><p><strong>{money(branch.cleaningPriceNet ?? branch.priceNet)}</strong> {t.perCleaning} {t.exclVat} ({t.vat} {number(branch.vatRatePercent ?? 0)}%)</p>{branch.pricingMode === 'Hourly' && <p className="partner-muted">{money(branch.priceNet)} {t.perHour}</p>}<p className="partner-muted">{t.estimated} {branch.estimatedDurationMinutes} {t.minutes}</p></> : <p>{branch.quoteRequestedUtc ? t.quoteWaiting : t.pricingRequired}</p>}</div>
+                <div className="partner-card-actions"><Button disabled={busy || !branch.isActive || !branch.pricingReady || branch.pricingMode === 'Monthly'} onClick={() => openRequest(branch)}>{t.requestCleaning}<ArrowRight size={16} aria-hidden="true" /></Button>
                   {!branch.pricingReady && <Button variant="outline" className="partner-secondary" disabled={busy || !branch.isActive || Boolean(branch.quoteRequestedUtc)} onClick={() => act(() => partnerApi.quote(branch.id), base.quoteSaved)}>{t.requestQuote}</Button>}
                   {!branch.pricingReady && branch.quoteRequestedUtc && <Button variant="outline" className="partner-secondary" disabled={busy} onClick={() => act(() => partnerApi.withdrawQuote(branch.id), base.quoteWithdrawn)}>{t.withdrawQuote}</Button>}
                   <Button variant="outline" className="partner-secondary" disabled={busy || !branch.isActive} onClick={() => setEditingProperty(branch)}>{t.editProperty}</Button>
@@ -316,9 +316,9 @@ export default function PartnerPage() {
               {exact ? <Field label={t.exactTime}><Input className="partner-field" name="exactTime" type="time" required value={time} onChange={event => setTime(event.target.value)} /></Field> : <Field label={t.toDate}><Input className="partner-field" name="toDate" aria-describedby="partner-window-help" type="date" min={from} required value={to} onChange={event => setTo(event.target.value)} /></Field>}
               <p className="partner-muted partner-form-wide" id="partner-window-help">{t.windowHint}</p>
               <label className="partner-check"><input type="checkbox" checked={exact} onChange={event => setExact(event.target.checked)} />{t.fixedAppointment}</label>
-              <p className="partner-muted partner-form-wide">{t.visitInstructionsHint}</p>
               <Field label={t.cleaningType}><select className="partner-field" name="cleaningType" aria-label={t.cleaningType} value={cleaningType} onChange={event => setCleaningType(event.target.value)}><option value="Normal">{t.normalCleaning}</option><option value="Deep">{t.deepCleaning}</option></select>{cleaningType === 'Deep' && <span className="partner-muted" role="note">{t.deepSurchargeNote}</span>}</Field>
-              <Field label={t.instructions} className="partner-form-wide"><Textarea className="partner-field" value={notes} maxLength={4000} onChange={event => setNotes(event.target.value)} /></Field>
+              <Field label={t.instructions} className="partner-form-wide"><Textarea className="partner-field" aria-describedby="partner-instructions-help" value={notes} maxLength={4000} onChange={event => setNotes(event.target.value)} /></Field>
+              <p className="partner-muted partner-form-wide" id="partner-instructions-help">{t.visitInstructionsHint}</p>
               <div className="partner-form-actions"><Button type="submit" disabled={busy}>{t.saveRequest}</Button><Button variant="outline" className="partner-secondary" disabled={busy} onClick={() => setTarget(null)}>{t.cancel}</Button></div>
             </form>
           </Card>

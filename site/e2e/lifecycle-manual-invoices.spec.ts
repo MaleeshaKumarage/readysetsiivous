@@ -39,7 +39,7 @@ async function fill(page: Page) {
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await page.getByRole('textbox', { name: 'Invoice type', exact: true }).click(); await page.getByRole('option', { name: 'Manual invoice', exact: true }).click();
   await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Customer', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Billing street', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postalCode', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
+  await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postal code', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
   await page.getByRole('textbox', { name: 'Row 1 description', exact: true }).fill('Additional agreed service');
   await page.getByRole('textbox', { name: 'Row 1 quantity (pieces)', exact: true }).fill('2');
   await page.getByRole('textbox', { name: 'Row 1 unit price before VAT (€)', exact: true }).fill('50');

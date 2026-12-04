@@ -66,6 +66,13 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         if (kind is not (PartnerKeyRequest.KindPickup or PartnerKeyRequest.KindHandover)) missing.Add(new("Kind", "Choose key pickup or key handover."));
         if (body.Date == default) missing.Add(new("Date", "Choose the day for the key request."));
         if (notes?.Length > PartnerKeyRequest.MaxNotesLength) missing.Add(new("Notes", $"Keep the notes to {PartnerKeyRequest.MaxNotesLength} characters or fewer."));
+        if (body.Date != default)
+        {
+            // A partner books keys for today or later; a past day cannot be served and would still be charged.
+            var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
+            var today = DateOnly.FromDateTime(TenantTimeZone.LocalDate(clock.GetUtcNow().UtcDateTime, zone));
+            if (body.Date < today) missing.Add(new("Date", "Choose today or a later day for the key request."));
+        }
         if (missing.Count > 0) throw new ValidationException(missing);
 
         var id = PartnerKeyRequest.StableId($"key-request:{actor}:{body.ClientRequestId}");
@@ -190,6 +197,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         if (item.Status == PartnerKeyRequest.StatusCompleted) return await Map(item, true, ct);
         EnsureOpen(item);
         if (!item.AssignedEmployeeId.HasValue) throw new ShiftConflictException("Assign an employee before completing this key request.");
+        // A request may be completed before its day (the keys were handed over early); the office confirms that in the UI.
         item.Status = PartnerKeyRequest.StatusCompleted;
         item.CompletedUtc = clock.GetUtcNow().UtcDateTime;
         item.Revision++;

@@ -12,13 +12,15 @@ export function KeyRequestFee() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  useErrorToast(loadFailed ? 'The key request fee could not be loaded.' : '');
+  // Key requests need an employee record, even for an administrator. Without one, Retry cannot help, so say what can.
+  const [noStaffProfile, setNoStaffProfile] = useState(false);
+  useErrorToast(loadFailed && !noStaffProfile ? 'The key request fee could not be loaded.' : '');
   // A failed read is shown in the box with a retry, not as a toast: nothing the user did failed, and a toast
   // would sit over the page (on a phone, over the navigation) until it timed out.
   const load = () => {
-    setLoadFailed(false);
+    setLoadFailed(false); setNoStaffProfile(false);
     staffPartnerApi('admin').keyRequests().then(list => { setFee(list.feeNet ?? 0); setLoaded(true); })
-      .catch(() => setLoadFailed(true));
+      .catch(error => { setLoadFailed(true); setNoStaffProfile(error instanceof Error && /active staff account/i.test(error.message)); });
   };
   useEffect(load, []);
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -40,7 +42,8 @@ export function KeyRequestFee() {
         <Button type="submit" variant="default" disabled={!loaded} loading={busy}>Save fee</Button>
       </Group>
       <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the company has its own key fee. New requests use the new fee.</Text>
-      {loadFailed && <Group gap="xs" mt="xs"><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
+      {loadFailed && noStaffProfile && <Text role="alert" size="sm" mt="xs">Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.</Text>}
+      {loadFailed && !noStaffProfile && <Group gap="xs" mt="xs"><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
     </Paper>
   );
 }

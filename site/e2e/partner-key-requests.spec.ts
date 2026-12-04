@@ -11,6 +11,8 @@ const identity: PartnerIdentity = { realm: 'readysetsiivous', person: { id: 'own
 
 // Stateful fake of the key request endpoints, so a created or cancelled request shows up on the next load.
 async function fixture(page: Page, language: PartnerLanguage, seeded: KeyRequest[] = []) {
+  // The requests use fixed December days, so "today" is pinned before them.
+  await page.clock.setFixedTime(new Date('2026-11-25T10:00:00+02:00'));
   await setupAdminMocks(page);
   await page.addInitScript(value => { (window as unknown as { __MOCK_ROLES__: string[] }).__MOCK_ROLES__ = ['partner']; localStorage.setItem('readyset:partner-language', value); }, language);
   const items = [...seeded];
@@ -62,6 +64,20 @@ for (const language of ['en', 'fi'] as const) {
     expect(writes[0].body).toMatchObject({ branchId: branch.id, kind: 'Pickup', date: '2026-12-01', notes: 'Lockbox 1234' });
     expect(writes[0].body?.clientRequestId).toMatch(/^[0-9a-f-]{36}$/);
     await expect(page.getByRole('article', { name: branch.name + ' 2026-12-01' })).toBeVisible();
+  });
+
+  test(`a partner cannot pick a day that has passed for a key request in ${language}`, async ({ page }) => {
+    const { writes } = await fixture(page, language);
+    await page.goto('/partner/');
+    await page.getByRole('tab', { name: copy.keys, exact: true }).click();
+
+    const day = page.getByLabel(copy.keyDate, { exact: true });
+    await expect(day).toHaveAttribute('min', '2026-11-25');
+    await day.fill('2026-11-20');
+    await page.getByRole('button', { name: copy.submitKeyRequest, exact: true }).click();
+    expect(await day.evaluate(input => (input as HTMLInputElement).validity.rangeUnderflow)).toBe(true);
+    await expect(page.getByText(copy.keySaved, { exact: true })).toHaveCount(0);
+    expect(writes).toHaveLength(0);
   });
 
   test(`a partner cancels a requested key handover with a reason in ${language}`, async ({ page }) => {
