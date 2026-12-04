@@ -17,6 +17,11 @@ public class Company : BaseDocument
     public Guid? QualityCycleTemplateId { get; set; }
     /// <summary>This company's key pickup or handover fee, excl. VAT. Null uses the tenant's default key request fee.</summary>
     public decimal? KeyRequestFeeNet { get; set; }
+    /// <summary>
+    /// Added, excl. VAT, to a visit's price when the visit is a deep clean. Null means no price is set yet, and the
+    /// company's visits cannot be made Deep until it is. Each Deep visit freezes the price in force when it became Deep.
+    /// </summary>
+    public decimal? DeepCleaningPriceNet { get; set; }
 
     public static Company Create(
         string businessId,

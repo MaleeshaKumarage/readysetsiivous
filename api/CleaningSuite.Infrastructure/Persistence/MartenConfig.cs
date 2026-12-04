@@ -98,6 +98,8 @@ public static class MartenConfig
             .Index(x => x.ShiftId)
             .Index(x => x.EmployeeId);
 
+        options.Schema.For<VisitCleaningChoice>().Index(x => x.ShiftId);
+
         options.Schema.For<ShiftOccurrenceException>()
             .Index(x => x.ShiftId)
             .Index(x => x.OriginalStartUtc)

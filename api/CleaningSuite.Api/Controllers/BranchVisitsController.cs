@@ -36,4 +36,9 @@ public sealed class BranchVisitsController(BranchVisitService service) : Control
     [HttpPut("shifts/{shiftId:guid}/visits/{visitId:guid}/cleaning-type")]
     public async Task<IActionResult> SetCleaningType(Guid shiftId, Guid visitId, SetVisitCleaningType body, CancellationToken ct) =>
         Ok(await service.SetCleaningType(shiftId, visitId, body, ct));
+
+    /// <summary>The cleaning type of any visit on any work order, found by its current start.</summary>
+    [HttpPut("shifts/{shiftId:guid}/cleaning-type")]
+    public async Task<IActionResult> SetScheduledVisitCleaningType(Guid shiftId, SetScheduledVisitCleaningType body, CancellationToken ct) =>
+        Ok(await service.SetScheduledVisitCleaningType(shiftId, body, ct));
 }

@@ -81,7 +81,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         visit.Id = Guid.NewGuid();
         visit.Sequence = shift.NextOccurrenceSequence(); visit.Source = ShiftOccurrenceException.SourceAdminPanel;
         visit.Notes = string.IsNullOrWhiteSpace(body.Notes) ? null : body.Notes.Trim();
-        visit.CleaningType = body.CleaningType ?? CleaningTypes.Normal;
+        (visit.CleaningType, visit.DeepSurchargeNet) = DeepCleaningPrice.Apply(body.CleaningType ?? CleaningTypes.Normal, null, null, company);
         var employeeId = body.EmployeeId ?? (body.UseDefaultEmployee ? shift.DefaultEmployeeId : null);
         if (employeeId.HasValue) await OfferTo(shift, visit, employeeId.Value, zone, ct);
         await ShiftTabs.StoreAsync(Db, shift, ct); Db.Store(visit);
@@ -139,8 +139,8 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     }
 
     /// <summary>
-    /// Sets whether a visit is a Deep or Normal clean. Any visit can change, including after it has been cleaned;
-    /// the price does not change with it.
+    /// Sets whether a visit is a Deep or Normal clean. Any visit can change, including after it has been cleaned. A visit
+    /// that becomes Deep freezes the company's deep cleaning price; Normal clears it.
     /// </summary>
     public async Task<BranchVisitDto> SetCleaningType(Guid shiftId, Guid visitId, SetVisitCleaningType body, CancellationToken ct)
     {
@@ -150,12 +150,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         if (!CleaningTypes.IsKnown(body.CleaningType))
             throw new ValidationException([new ValidationFailure("CleaningType", "Cleaning type must be Deep or Normal.")]);
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
-        visit.CleaningType = body.CleaningType; visit.UpdatedUtc = DateTime.UtcNow; Db.Store(visit);
-        // A partner visit keeps its booking in step, so accepting the booking again does not undo this choice.
-        if (visit.PartnerRequestId is { } requestId && await Db.LoadAsync<PartnerCleaningRequest>(requestId, ct) is { } booking)
-        {
-            booking.CleaningType = body.CleaningType; booking.UpdatedUtc = DateTime.UtcNow; Db.Store(booking);
-        }
+        await ApplyCleaning(shift, visit, body.CleaningType, ct);
         await Db.SaveChangesAsync(ct);
         return Map(visit, shift, zone, zoneId);
     }
@@ -285,6 +280,65 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         if (employee is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(employee.Role))
             throw new ValidationException([new ValidationFailure("EmployeeId", "Select an active employee, manager or administrator.")]);
         return employee;
+    }
+
+    /// <summary>
+    /// Sets the cleaning type of any visit, on any work order, found by its current start. An extra visit keeps the type
+    /// on its own record; a generated visit keeps it under its generated start, so a later move keeps it.
+    /// </summary>
+    public async Task<VisitCleaningDto> SetScheduledVisitCleaningType(Guid shiftId, SetScheduledVisitCleaningType body, CancellationToken ct)
+    {
+        if (!CleaningTypes.IsKnown(body.CleaningType))
+            throw new ValidationException([new ValidationFailure("CleaningType", "Cleaning type must be Deep or Normal.")]);
+        if (body.StartUtc == default)
+            throw new ValidationException([new ValidationFailure("StartUtc", "Choose the visit to change.")]);
+        await using var lease = await reservation.AcquireAsync(ct);
+        var shift = await Db.LoadAsync<Shift>(shiftId, ct) ?? throw new NotFoundException("Shift", shiftId);
+        if (!shift.IsActive) throw new ShiftConflictException("This work order is inactive.");
+        var startUtc = DateTime.SpecifyKind(body.StartUtc, DateTimeKind.Utc);
+        var record = body.ExceptionId is { } id ? await Db.LoadAsync<ShiftOccurrenceException>(id, ct) : null;
+        if (body.ExceptionId.HasValue && (record is null || record.ShiftId != shift.Id || record.StartUtc != startUtc))
+            throw new NotFoundException("Visit", body.ExceptionId.Value);
+        if (record?.Status is ShiftOccurrenceExceptionStatus.CustomerCancelled or ShiftOccurrenceExceptionStatus.CompanyCancelled)
+            throw new ShiftConflictException("Restore the cancelled visit before changing its cleaning type.");
+        if (record is { Status: ShiftOccurrenceExceptionStatus.Extra })
+        {
+            await ApplyCleaning(shift, record, body.CleaningType, ct);
+            await Db.SaveChangesAsync(ct);
+            return new(shift.Id, record.StartUtc, CleaningTypes.Normalize(record.CleaningType));
+        }
+        // A generated visit: unchanged, or moved (its record holds the generated start).
+        var original = record?.OriginalStartUtc is { } moved ? DateTime.SpecifyKind(moved, DateTimeKind.Utc) : startUtc;
+        if (record is null)
+        {
+            var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
+            var roster = await shifts.ResolveRosterAsync(shift, startUtc, startUtc.AddMinutes(1), zone, ct);
+            if (!roster.Any(x => x.ExtraExceptionId is null && x.Occurrence.ExceptionId is null && x.Occurrence.StartUtc == startUtc))
+                throw new NotFoundException("Visit", shift.Id);
+        }
+        var company = await Db.LoadAsync<Company>(shift.CompanyId, ct) ?? throw new NotFoundException("Company", shift.CompanyId);
+        var choiceId = VisitCleaningChoice.IdFor(shift.Id, original);
+        var choice = await Db.LoadAsync<VisitCleaningChoice>(choiceId, ct)
+            ?? new VisitCleaningChoice { Id = choiceId, ShiftId = shift.Id, OriginalStartUtc = original, CreatedUtc = DateTime.UtcNow };
+        (choice.CleaningType, choice.DeepSurchargeNet) = DeepCleaningPrice.Apply(body.CleaningType, choice.CleaningType, choice.DeepSurchargeNet, company);
+        choice.UpdatedUtc = DateTime.UtcNow;
+        Db.Store(choice);
+        await Db.SaveChangesAsync(ct);
+        return new(shift.Id, startUtc, choice.CleaningType);
+    }
+
+    // Changes an extra visit's type and frozen price. A partner visit keeps its booking in step, so accepting the booking
+    // again does not undo this choice.
+    private async Task ApplyCleaning(Shift shift, ShiftOccurrenceException visit, string cleaningType, CancellationToken ct)
+    {
+        var company = await Db.LoadAsync<Company>(shift.CompanyId, ct) ?? throw new NotFoundException("Company", shift.CompanyId);
+        (visit.CleaningType, visit.DeepSurchargeNet) = DeepCleaningPrice.Apply(cleaningType, visit.CleaningType, visit.DeepSurchargeNet, company);
+        visit.UpdatedUtc = DateTime.UtcNow; Db.Store(visit);
+        if (visit.PartnerRequestId is { } requestId && await Db.LoadAsync<PartnerCleaningRequest>(requestId, ct) is { } booking)
+        {
+            booking.CleaningType = visit.CleaningType; booking.DeepSurchargeNet = visit.DeepSurchargeNet;
+            booking.UpdatedUtc = DateTime.UtcNow; Db.Store(booking);
+        }
     }
 
     public static BranchVisitDto Map(ShiftOccurrenceException visit, Shift shift, TimeZoneInfo zone, string zoneId) =>

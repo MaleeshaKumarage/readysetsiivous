@@ -70,6 +70,7 @@ public sealed record EmployeeScheduleVisit(Guid ShiftId, string ShiftName, DateT
 {
     /// <summary>Set for a manual or changed visit; null for a plain scheduled visit.</summary>
     public Guid? ExceptionId { get; init; }
+    public Guid? CompanyId { get; init; }
     public string? CompanyName { get; init; }
     public string? BranchName { get; init; }
     /// <summary>The branch address on one line, when the branch has one.</summary>
@@ -108,6 +109,8 @@ public sealed record EmployeeScheduleVisit(Guid ShiftId, string ShiftName, DateT
     public bool OfferPending { get; init; }
     /// <summary>The offer's revision, sent back when the visit is offered to someone else; null when no offer is waiting.</summary>
     public int? OfferRevision { get; init; }
+    /// <summary>Deep or Normal. Managers see the schedule too, so it carries no price.</summary>
+    public string CleaningType { get; init; } = CleaningTypes.Normal;
 }
 
 public sealed record EmployeeDaySchedule(Guid EmployeeId, DateTime LocalDay, IReadOnlyList<EmployeeScheduleVisit> Visits);
@@ -188,6 +191,7 @@ public sealed class EmployeeScheduleQueryHandler(IShiftRepository repository, IT
         var companyNames = new Dictionary<Guid, string?>();
         var branchRecords = new Dictionary<Guid, Branch?>();
         var visitRecords = new Dictionary<Guid, Dictionary<Guid, ShiftOccurrenceException>>();
+        var cleaning = await VisitCleaningLookup.LoadAsync(repository, entries.Select(x => x.Shift.Id), ct);
         var visits = new List<(Guid EmployeeId, EmployeeScheduleVisit Visit)>();
         foreach (var (employeeId, shift, entry) in entries)
         {
@@ -213,9 +217,12 @@ public sealed class EmployeeScheduleQueryHandler(IShiftRepository repository, IT
                 : null;
             var reassignLock = moveLock
                 ?? (TenantTimeZone.LocalDate(entry.Occurrence.StartUtc, zone) < today ? "Past visits cannot be reassigned." : null);
+            var (cleaningType, _) = cleaning.For(shift.Id,
+                entry.ExtraExceptionId is not null ? record : null, entry.OriginalStartUtc ?? entry.Occurrence.StartUtc);
             visits.Add((employeeId, new EmployeeScheduleVisit(shift.Id, shift.Name, entry.Occurrence.StartUtc, entry.Occurrence.EndUtc)
             {
                 ExceptionId = entry.Occurrence.ExceptionId,
+                CompanyId = shift.CompanyId,
                 CompanyName = companyName,
                 BranchName = branch?.Name,
                 Address = ScheduleVisits.Address(branch),
@@ -235,6 +242,7 @@ public sealed class EmployeeScheduleQueryHandler(IShiftRepository repository, IT
                 IsPartnerBooking = partnerBooking,
                 MoveLockReason = moveLock,
                 ReassignLockReason = reassignLock,
+                CleaningType = cleaningType,
             }));
         }
         // Work order visits offered to an employee who has not accepted yet: not on the roster, but shown in that employee's column.
@@ -255,6 +263,7 @@ public sealed class EmployeeScheduleQueryHandler(IShiftRepository repository, IT
                     ExceptionId = offer.Id,
                     ExtraExceptionId = offer.Id,
                     Status = offer.Status,
+                    CompanyId = shift.CompanyId,
                     CompanyName = companyName,
                     BranchName = branch?.Name,
                     Address = ScheduleVisits.Address(branch),
@@ -265,6 +274,7 @@ public sealed class EmployeeScheduleQueryHandler(IShiftRepository repository, IT
                     IsPartnerBooking = offer.PartnerRequestId is not null,
                     OfferPending = true,
                     OfferRevision = offer.OfferRevision,
+                    CleaningType = CleaningTypes.Normalize(offer.CleaningType),
                     // Its time is set by the offer; only who it is offered to can change from the calendar.
                     MoveLockReason = "Waiting for the employee to accept. Drag it to another employee to offer it to them instead.",
                 }));

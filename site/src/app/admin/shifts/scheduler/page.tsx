@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { adminBranchVisits, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
+import { adminBranchVisits, adminCompanies, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
 import { calendarDuration, calendarLocalInput, calendarRequest, CalendarAccessError, type AdminShiftCalendar, type CalendarEmployee, type CalendarVisit } from '@/lib/adminShiftCalendarApi';
 import { readShiftPhotos, photoNoteMessage, type ShiftPhoto } from '@/lib/shiftPhotos';
 import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
+import { deepPriceNote } from '@/lib/cleaningPricing';
 import './scheduler.css';
 import { useErrorToast } from '@/lib/useErrorToast';
 
@@ -161,6 +162,10 @@ export default function SchedulerPage() {
   const [keysFailed, setKeysFailed] = useState(false);
   useErrorToast(keysFailed && !error ? 'Key requests could not be loaded, so they are not shown.' : '');
   const [offerTo, setOfferTo] = useState('');
+  // Cleaning type of the selected visit: the choice belongs to the visit it was made on.
+  const [cleaningPick, setCleaningPick] = useState<{ key: string; value: string } | null>(null);
+  const [cleaningError, setCleaningError] = useState<{ key: string; text: string } | null>(null);
+  const [deepPrices, setDeepPrices] = useState<Record<string, number | null>>({});
   const [workFor, setWorkFor] = useState<Block | null>(null);
   const [workStart, setWorkStart] = useState(''); const [workEnd, setWorkEnd] = useState(''); const [workReason, setWorkReason] = useState('');
   const [workError, setWorkError] = useState('');
@@ -308,6 +313,16 @@ export default function SchedulerPage() {
   // Weekend visits of the week's employee while Monday to Friday is shown, so they are never missed.
   const weekendVisits = view === 'week' && !showWeekends && weekPerson ? [5, 6].reduce((count, index) => count + blocksFor(weekPerson.id, addDays(weekStart, index)).length, 0) : 0;
   const selected = allBlocks.find(item => item.key === selectedKey) ?? null;
+  // The deep cleaning price of the selected visit's company, loaded once per company.
+  const selectedCompanyId = selected?.visit?.companyId ?? null;
+  useEffect(() => {
+    if (!selectedCompanyId || selectedCompanyId in deepPrices) return;
+    let current = true;
+    adminCompanies.get(selectedCompanyId).then(detail => {
+      if (current && detail?.company.id === selectedCompanyId) setDeepPrices(prices => ({ ...prices, [selectedCompanyId]: detail.company.deepCleaningPriceNet ?? null }));
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [selectedCompanyId, deepPrices]);
 
   // 07:00–19:00 by default, widened to fit any earlier or later visit; Show 24 h shows the whole day.
   const firstHour = showFullDay ? 0 : Math.max(0, Math.min(7, ...allBlocks.map(item => Math.floor(item.start / 60))));
@@ -471,6 +486,22 @@ export default function SchedulerPage() {
       setSaving(false); setReloadKey(key => key + 1);
     }
   };
+  const saveCleaning = async (block: Block, cleaningType: string) => {
+    const visit = block.visit;
+    if (!visit || saving) return;
+    setSaving(true); setCleaningError(null);
+    try {
+      const result = await adminBranchVisits.setScheduledCleaningType(visit.shiftId, visit.startUtc, cleaningType, visit.extraExceptionId ?? visit.exceptionId ?? null);
+      if (!result.ok) { setCleaningError({ key: block.key, text: result.message }); return; }
+      setCleaningPick(null);
+      setNotice({ text: `${block.name} is now a ${cleaningType === 'Deep' ? 'deep' : 'normal'} cleaning.` });
+      setReloadKey(key => key + 1);
+    } catch (failure) {
+      setCleaningError({ key: block.key, text: failureText(failure) });
+    } finally {
+      setSaving(false);
+    }
+  };
   const undoLast = async () => {
     const undo = notice?.undo;
     if (!undo) return;
@@ -576,7 +607,7 @@ export default function SchedulerPage() {
     return <button key={block.key} type="button" style={style}
       className={`blk ${kind.block}${block.overlap ? ' blk-over' : ''}${canMove ? '' : ' locked'}`}
       aria-pressed={selectedKey === block.key}
-      aria-label={`${block.name}, ${time}, ${kind.text}${block.overlap ? ', overlaps another visit' : ''}${review ? ', needs review' : ''}`}
+      aria-label={`${block.name}, ${time}, ${kind.text}${block.visit?.cleaningType === 'Deep' ? ', deep clean' : ''}${block.overlap ? ', overlaps another visit' : ''}${review ? ', needs review' : ''}`}
       title={!canMove && block.visit?.moveLockReason ? block.visit.moveLockReason : undefined}
       onClick={event => { opener.current = event.currentTarget; setSelectedKey(block.key); }}
       {...(canMove ? {
@@ -591,6 +622,7 @@ export default function SchedulerPage() {
       <strong>{block.name}</strong>
       <span>{time}</span>
       <span>{kind.text}</span>
+      {block.visit?.cleaningType === 'Deep' && <em className="tag">Deep clean</em>}
       {review && <em className="tag">Needs review</em>}
     </button>;
   };
@@ -659,6 +691,9 @@ export default function SchedulerPage() {
       : selected.calVisit?.ambiguous ? 'Overlapping visits need review before work times can be recorded.'
       : !canRecord ? 'Start and end times and photos can be added once the visit\'s scheduled end has passed, if the assignee did not record them.'
       : !canPhoto ? 'Photos can be added once start and end times are recorded.' : '';
+    const currentCleaning = visit?.cleaningType === 'Deep' ? 'Deep' : 'Normal';
+    const cleaningValue = cleaningPick?.key === selected.key ? cleaningPick.value : currentCleaning;
+    const canChangeCleaning = selected.kind !== 'cancelled' && selected.kind !== 'offered';
     const lockText = selected.kind === 'offered'
       ? `Waiting for ${nameOf(assignee)} to accept.${canDrag ? ' Drag it to another employee to offer it to them instead.' : ''}`
       : kind.locked ? `Status: ${kind.text}. It cannot be moved or reassigned now.` : visit?.moveLockReason ?? '';
@@ -669,6 +704,7 @@ export default function SchedulerPage() {
           {selected.place && <p className="note" style={{ marginTop: 4 }}>{selected.place}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
             <span className={kind.chip}>{kind.text}</span>
+            {visit?.cleaningType === 'Deep' && <span className="chip chip-sched">Deep clean</span>}
             {selected.overlap && <span className="chip chip-needs">Overlap</span>}
             {reviewKind && <span className="chip chip-needs">{reviewKind}</span>}
           </div>
@@ -693,6 +729,16 @@ export default function SchedulerPage() {
           {staff.filter(employee => employee.id !== selected.employeeId).map(employee => <option key={employee.id} value={employee.id}>{nameOf(employee)}</option>)}
         </select></label>
         <button type="button" className="btn btn-primary" disabled={!offerTo || saving} onClick={() => { void reoffer(selected, offerTo); setOfferTo(''); }}>Send offer</button>
+      </div>}
+      {visit && <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
+        <label className="field">Cleaning type<select className="input" aria-label="Cleaning type for this visit" disabled={!canChangeCleaning || saving}
+          value={cleaningValue} onChange={event => setCleaningPick({ key: selected.key, value: event.currentTarget.value })}>
+          <option value="Normal">Normal</option><option value="Deep">Deep</option>
+        </select></label>
+        {canChangeCleaning && cleaningValue === 'Deep' && <p className="note" data-testid="visit-deep-price">{deepPriceNote(selectedCompanyId ? deepPrices[selectedCompanyId] : undefined)}</p>}
+        {!canChangeCleaning && <p className="note">{selected.kind === 'cancelled' ? 'Restore the cancelled visit before changing its cleaning type.' : 'The cleaning type can be changed once the visit is accepted.'}</p>}
+        {cleaningError?.key === selected.key && <p role="alert" className="msg error" style={{ margin: 0 }}>{cleaningError.text}</p>}
+        {canChangeCleaning && <button type="button" className="btn btn-ghost" disabled={saving || cleaningValue === currentCleaning} onClick={() => { void saveCleaning(selected, cleaningValue); }}>Save cleaning type</button>}
       </div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button type="button" className="btn btn-primary" disabled={!canRecord} onClick={() => openWork(selected)}>{person?.actualStartUtc ? 'Edit work times' : 'Record start and end'}</button>

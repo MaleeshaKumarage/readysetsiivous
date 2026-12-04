@@ -107,6 +107,14 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("{id:guid}/deep-cleaning-price")]
+    public async Task<IActionResult> SetDeepCleaningPrice(Guid id, [FromBody] CompanyDeepCleaningPriceBody body, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new SetCompanyDeepCleaningPriceCommand(id, body.PriceNet), ct);
+        await EvictCompanyCachesAsync();
+        return Ok(result);
+    }
+
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -202,3 +210,4 @@ public class CompaniesAdminController : ControllerBase
 public record RemoveCompanyRequest(bool Branches, bool Shifts, bool Invoices, bool ConfirmPaidInvoices);
 
 public record CompanyKeyRequestFeeBody(decimal? FeeNet);
+public record CompanyDeepCleaningPriceBody(decimal? PriceNet);

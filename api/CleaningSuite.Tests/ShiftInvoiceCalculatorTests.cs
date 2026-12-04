@@ -176,4 +176,21 @@ public class ShiftInvoiceCalculatorTests
         var surcharge=Assert.Single(lines,l=>l.PricingMode=="DeepCleaning");
         Assert.Equal(1,surcharge.Quantity);Assert.Equal(15,surcharge.NetAmount);
     }
+
+    [Fact]
+    public void Each_Deep_visit_bills_the_company_price_it_froze_and_one_without_a_frozen_price_bills_the_earlier_15_euro()
+    {
+        // The example from the office: a 45 euro visit made Deep at a 15 euro deep price bills 45 + 15.
+        var s=Shift();var first=new DateTime(2026,10,2,8,0,0,DateTimeKind.Utc);var second=first.AddDays(1);var legacy=first.AddDays(2);
+        var lines=Calculate(s,Price("PerOccurrence",45,new(2026,10,1)),new(2026,10,1),new(2026,10,31),
+            [new(first,first.AddHours(2),BranchId,s.Name,true,false,"Deep",15m),new(second,second.AddHours(2),BranchId,s.Name,true,false,"Deep",20m),
+             new(legacy,legacy.AddHours(2),BranchId,s.Name,true,false,"Deep")]);
+        Assert.Equal(135,lines.Where(l=>l.PricingMode=="PerOccurrence").Sum(l=>l.NetAmount));
+        var deep=lines.Where(l=>l.PricingMode=="DeepCleaning").OrderBy(l=>l.UnitPriceNet).ToArray();
+        Assert.Equal(2,deep.Length);
+        Assert.Equal((15m,2m,30m),(deep[0].UnitPriceNet,deep[0].Quantity,deep[0].NetAmount!.Value));
+        Assert.Equal((20m,1m,20m),(deep[1].UnitPriceNet,deep[1].Quantity,deep[1].NetAmount!.Value));
+        Assert.Equal("Deep cleaning surcharge 20.00 EUR × 1",deep[1].Description);
+        Assert.NotEqual(deep[0].LineKey,deep[1].LineKey);
+    }
 }
