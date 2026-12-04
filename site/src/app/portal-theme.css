@@ -59,6 +59,13 @@ html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray
 html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) .bg-gray-100 { background-color: var(--brand-cream-deep); }
 html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.bg-gray-900, .bg-accent-900) { background-color: var(--brand-navy); }
 
+/* Navigation rows are 44px touch targets. The office sidebar on a mouse-driven desktop is denser, so its whole
+   navigation fits on a laptop screen. */
+.mantine-NavLink-root { min-height: 44px; }
+@media (min-width: 48em) and (pointer: fine) {
+  .admin-sidebar .mantine-NavLink-root { min-height: 36px; padding-block: 4px; }
+}
+
 /* Admin and manager toasts on a phone sit at the bottom of the screen (ToastHost), clear of the header and of the
    first row of page controls, where a failed load puts its Retry or Reload button. While a dialog is open its own
    actions sit at the bottom, so toasts move to the very top instead. The phone menu drawer is not such a dialog: it
