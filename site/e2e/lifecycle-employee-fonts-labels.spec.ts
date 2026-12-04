@@ -24,7 +24,7 @@ async function setup(page: Page) {
 test('employee headings use Outfit and body text uses Work Sans', async ({ page }) => {
   await setup(page);
   await page.goto('/me/shifts/');
-  const heading = await page.getByRole('heading', { name: 'My Shifts', exact: true }).evaluate(el => getComputedStyle(el).fontFamily);
+  const heading = await page.getByRole('heading', { name: 'My shifts', exact: true }).evaluate(el => getComputedStyle(el).fontFamily);
   const body = await page.locator('.employee-portal').first().evaluate(el => getComputedStyle(el).fontFamily);
   expect(heading).toContain('Outfit');
   expect(body).toContain('Work Sans');

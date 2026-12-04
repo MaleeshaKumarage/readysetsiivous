@@ -152,7 +152,10 @@ test('scheduled date, timezone and actual times are grouped in the job-time bloc
   const times = page.locator('.employee-job-times');
   const scheduled = times.locator('.employee-scheduled');
   await expect(scheduled).toContainText('Scheduled: Oct 16, 2026');
-  await expect(scheduled).toContainText('Europe/Helsinki');
+  // 18:00Z is 21:00 in Helsinki; the visit runs 8 hours. 24-hour clock, and no zone name for Helsinki work.
+  await expect(scheduled).toContainText('21:00–05:00');
+  await expect(scheduled).not.toContainText('Europe/Helsinki');
+  await expect(scheduled).not.toContainText(/AM|PM/);
   await expect(page.getByRole('region', { name: 'Visit instructions' })).toContainText('Use the back door.');
   await expect(times.locator('.employee-actual')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -362,7 +365,7 @@ for (const role of ['admin', 'manager'] as const) {
       json: route.request().url().endsWith('/companies') ? { items: [], total: 0 } : [] }));
     await page.goto(role === 'admin' ? '/admin/employees/' : '/manager/');
     await page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'My Shifts', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My shifts', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'AAA1 weekday shift' })).toBeVisible();
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.getByRole('button', { name: 'Add shift photos', exact: true }).click();
@@ -503,4 +506,27 @@ test('general instructions and the visit instructions both reach the employee, w
   await expect(instructions).toContainText('Use the side door.');
   await expect(instructions).toContainText('After guest checkout, from 15:00.');
   await expect(instructions.locator('p.whitespace-pre-wrap')).toHaveText('Use the side door.\n\nAfter guest checkout, from 15:00.');
+});
+
+// Unslop pass: the header is one row on a phone (mark, page name, actions), Start uses the 10px control radius
+// instead of a pill, and the signed-out screen is a plain surface instead of a colour gradient.
+test('the My shifts header stays on one row and Start is a regular control', async ({ page }) => {
+  await setupWork(page);
+  await page.goto('/me/shifts/');
+  const heading = page.getByRole('heading', { name: 'My shifts', level: 1 });
+  await expect(heading).toBeVisible();
+  const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+  const [h, s] = [(await heading.boundingBox())!, (await signOut.boundingBox())!];
+  expect(Math.abs((h.y + h.height / 2) - (s.y + s.height / 2))).toBeLessThanOrEqual(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  expect(await start.evaluate(el => getComputedStyle(el).borderRadius)).toBe('10px');
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('the signed-out My shifts screen has no gradient background', async ({ page }) => {
+  await setupAdminMocks(page, { authenticated: false });
+  await page.goto('/me/shifts/');
+  await expect(page.getByText('Sign in to view your shifts.')).toBeVisible({ timeout: 15000 });
+  expect(await page.locator('.employee-signin').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
 });

@@ -141,7 +141,7 @@ test('My shifts renders employee installation and manifest without an admin prov
   await page.route(/\/api\/v1\/me\/shifts(?:\?.*)?$/, r => r.fulfill({ json: [] }));
   await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/, r => r.fulfill({ json: [] }));
   await page.goto('/me/shifts/');
-  await expect(page.getByRole('heading', { name: 'My Shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My shifts', exact: true })).toBeVisible();
   await chooseEmployeeSection(page, 'Settings');
   await expect(page.getByRole('button', { name: 'Install My shifts', exact: true })).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/employee-manifest.json');
