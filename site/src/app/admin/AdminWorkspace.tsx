@@ -199,8 +199,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>)}
       </Stack>
     </Box>
-    {/* Notification settings and the install action share one quiet row, so the footer takes one row of height. */}
-    <Box className="admin-sidebar-footer" pt={8}><Group gap={4} wrap="nowrap" className="admin-sidebar-footer-row"><Button component={Link} href={`/account/profile/?tenant=${encodeURIComponent(authTenant())}#notifications`} variant="subtle" size="sm" onClick={close}>Notifications</Button><PwaInstallButton variant="subtle" size="sm" language="en" /></Group></Box>
+    {/* Notifications live in the header bell only (its panel links to the settings); the footer keeps the quiet install action. */}
+    <Box className="admin-sidebar-footer" pt={8}><PwaInstallButton variant="subtle" size="sm" language="en" /></Box>
   </>);
   return (
     <MantineProvider theme={adminTheme} forceColorScheme="light">

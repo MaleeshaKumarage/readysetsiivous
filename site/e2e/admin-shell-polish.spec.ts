@@ -68,7 +68,7 @@ test('the whole office navigation is reachable without scrolling and keeps touch
   if (desktop) {
     // The last row ends above the footer, so no row hides behind it or needs the sidebar to scroll.
     const last = (await sidebar.getByRole('link', { name: 'Inventory', exact: true }).boundingBox())!;
-    const footer = (await sidebar.getByRole('link', { name: 'Notifications', exact: true }).boundingBox())!;
+    const footer = (await sidebar.getByRole('button', { name: /^Install App: / }).boundingBox())!;
     expect(last.y + last.height).toBeLessThanOrEqual(footer.y);
     expect(footer.y + footer.height).toBeLessThanOrEqual(800);
     expect(await sidebar.locator('.admin-nav-scroll').evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -76,6 +76,9 @@ test('the whole office navigation is reachable without scrolling and keeps touch
     await expect(page.getByRole('banner').getByRole('link', { name: 'ReadySetSiivous', exact: true })).toHaveAttribute('href', '/admin/');
   }
   await expect(sidebar.getByRole('button', { name: /^Install App: / })).toBeVisible();
+  // One notifications entry per page: the header bell. The sidebar has no second Notifications link.
+  await expect(sidebar.getByRole('link', { name: 'Notifications', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /^Notifications/ })).toHaveCount(1);
 });
 
 test('shell labels and headings are sentence case at a quiet weight', async ({ page }, testInfo) => {

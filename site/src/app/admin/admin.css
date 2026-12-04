@@ -14,8 +14,6 @@ html[data-admin-theme='light'] body { color: var(--mantine-color-text) !importan
 /* Section labels are sentence case at normal tracking; they sit closer to their own items than to the group above. */
 .admin-nav-label { padding-left: 12px; letter-spacing: 0; }
 .admin-sidebar-footer { border-top: 1px solid var(--brand-border); }
-.admin-sidebar-footer-row { justify-content: space-between; }
-.admin-sidebar-footer-row > * { flex: 0 1 auto; min-width: 0; padding-inline: 8px; font-size: 13px; }
 .admin-nav-label { line-height: 16px; }
 .admin-content { width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding-bottom: 32px; }
 .admin-destination { display: block; color: inherit; text-decoration: none; background: white; box-shadow: 0 2px 4px #14214d03; transition: border-color 150ms, box-shadow 150ms; }
