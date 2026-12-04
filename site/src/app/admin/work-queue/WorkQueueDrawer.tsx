@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Booking, Employee, WorkQueueVisit } from '@/lib/adminApi';
 import type { CleaningRequest } from '@/lib/partnerApi';
 import type { WorkQueueApi } from '@/lib/workQueueApi';
-import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
+import { formatEuro } from '@/lib/cleaningPricing';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { AssignCard, type Plan, type Slot } from './AssignCard';
 import { Info } from './Info';
@@ -257,7 +257,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
     if (p.t === 'request') { const q = p.request; return [['Customer', row.customer], ['Status', row.state], ['Window', windowText(q.fromDate, q.toDate)],
       ['Start', q.exactStartLocalTime ? q.exactStartLocalTime.slice(0, 5) : 'Any time in the window'], ['Duration', lenText(q.estimatedDurationMinutes / 60)],
       // Deep cleaning is billed with a surcharge per visit, so staff see it before arranging the visit.
-      ['Cleaning type', q.cleaningType === 'Deep' ? `${row.cleanType ?? 'Deep clean'} · adds €${DEEP_SURCHARGE_EUR} excl. VAT` : row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
+      ['Cleaning type', q.cleaningType === 'Deep' ? `${row.cleanType ?? 'Deep clean'}${q.deepSurchargeNet != null ? ` · adds ${formatEuro(q.deepSurchargeNet)} excl. VAT` : ''}` : row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
     if (p.t === 'quote') return [['Company', row.customer], ['Property', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
     if (p.t === 'change') return [['Company', row.customer], ['About', row.reference], ['Sent', row.when.replace('Sent ', '')],
       ...(p.request ? [['Visit now', `${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}${p.request.acceptedCleanerName ? ` with ${p.request.acceptedCleanerName}` : ''}`] as [string, string]] : [])];

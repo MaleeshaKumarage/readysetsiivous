@@ -23,7 +23,7 @@ import { ListPager, PAGE_SIZE } from '@/components/ListPager';
 import { ShiftWorkspace, scheduleLabel } from '@/components/admin/ShiftWorkspace';
 import { autoShiftName } from '@/lib/shiftName';
 import { employeeLabel } from '@/lib/employeeLabel';
-import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
+import { deepPriceNote } from '@/lib/cleaningPricing';
 import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { visitProgressWindow, type VisitProgressWindow } from '@/lib/visitProgressWindow';
@@ -311,6 +311,17 @@ export default function ShiftsAdminPage() {
   const [visitDialog, setVisitDialog] = useState<{ preset: { companyId: string; branchId: string; propertyName: string } | null } | null>(null);
   const [cleanerVisit, setCleanerVisit] = useState<ShiftOccurrence | null>(null);
   const [cleanerMode, setCleanerMode] = useState<'employee' | 'type'>('type');
+  // The company's deep cleaning price, shown while the cleaning type dialog is open. Undefined while loading.
+  const [cleaningDeepPrice, setCleaningDeepPrice] = useState<{ companyId: string; priceNet: number | null } | null>(null);
+  const cleaningCompanyId = cleanerVisit ? occurrenceShift?.companyId ?? null : null;
+  useEffect(() => {
+    if (!cleaningCompanyId) return;
+    let current = true;
+    adminCompanies.get(cleaningCompanyId).then(detail => {
+      if (current && detail?.company.id === cleaningCompanyId) setCleaningDeepPrice({ companyId: cleaningCompanyId, priceNet: detail.company.deepCleaningPriceNet ?? null });
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [cleaningCompanyId]);
   // Employees picked for a main shift visit: the first gets the offer, the others are added as extra employees.
   const [cleanerChoice, setCleanerChoice] = useState<string[]>([]);
   const [cleaningTypeChoice, setCleaningTypeChoice] = useState<string | null>(null), [cleaningTypeSaving, setCleaningTypeSaving] = useState(false), [cleaningTypeError, setCleaningTypeError] = useState('');
@@ -1149,7 +1160,7 @@ export default function ShiftsAdminPage() {
           <Group justify="flex-end"><Button variant="default" disabled={cleanerSaving} onClick={() => setCleanerVisit(null)}>Cancel</Button><Button loading={cleanerSaving} onClick={saveCleaner}>Save employee</Button></Group>
           </>}
           <Select label="Cleaning type" allowDeselect={false} value={cleaningTypeChoice ?? cleanerVisit?.visitCleaningType ?? 'Normal'} onChange={setCleaningTypeChoice}
-            description={cleaningTypeChoice === 'Deep' || (!cleaningTypeChoice && cleanerVisit?.visitCleaningType === 'Deep') ? `Deep cleaning adds €${DEEP_SURCHARGE_EUR} excl. VAT to this visit.` : 'Every visit starts as Normal. You can change it at any time, including after the cleaning is done.'}
+            description={cleaningTypeChoice === 'Deep' || (!cleaningTypeChoice && cleanerVisit?.visitCleaningType === 'Deep') ? deepPriceNote(cleaningDeepPrice?.companyId === cleaningCompanyId ? cleaningDeepPrice?.priceNet : undefined) : 'Every visit starts as Normal. You can change it at any time, including after the cleaning is done.'}
             data={[{ value: 'Normal', label: 'Normal' }, { value: 'Deep', label: 'Deep' }]} />
           <Group justify="flex-end"><Button variant="default" loading={cleaningTypeSaving} onClick={saveCleaningType}>Save cleaning type</Button></Group>
         </Stack>

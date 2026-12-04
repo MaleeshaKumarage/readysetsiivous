@@ -333,6 +333,9 @@ public class ShiftRepository : IShiftRepository
         return new(exceptions, history, overrides);
     }
 
+    public async Task<IReadOnlyList<VisitCleaningChoice>> ListVisitCleaningChoicesAsync(Guid shiftId, CancellationToken ct = default) =>
+        await Session.Query<VisitCleaningChoice>().Where(x => x.ShiftId == shiftId).ToListAsync(ct);
+
     public async Task<IReadOnlyList<ShiftOccurrenceException>> ListOccurrenceExceptionsAsync(Guid shiftId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
     {
         var archive = await Session.LoadAsync<DeletedShift>(shiftId, ct);

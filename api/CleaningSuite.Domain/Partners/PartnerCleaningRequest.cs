@@ -24,6 +24,8 @@ public sealed class PartnerCleaningRequest : BaseDocument
     public string? Notes { get; set; }
     /// <summary>"Deep" or "Normal". Null reads as Normal. Copied to the visit when the request is accepted.</summary>
     public string? CleaningType { get; set; }
+    /// <summary>The company's deep cleaning price, excl. VAT, frozen when the request became Deep. Copied to the visit.</summary>
+    public decimal? DeepSurchargeNet { get; set; }
     public decimal PriceNet { get; set; }
     public decimal VatRatePercent { get; set; }
     public int EstimatedDurationMinutes { get; set; }

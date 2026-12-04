@@ -161,6 +161,7 @@ public class BranchVisitServiceDatabaseTests
     public async Task The_employee_sees_a_deep_cleaning_visit_as_deep()
     {
         using var f = await Fixture.Create();
+        await SetDeepPrice(f, 15m);
         BranchVisitDto added;
         using (var session = f.Session()) added = await f.Visits(session).Add(OnDay(f, employee: f.Cleaner.Id, useDefault: false) with { CleaningType = "Deep" }, default);
         if (added.Status == BranchVisitService.StatusOffered)
@@ -279,6 +280,7 @@ public class BranchVisitServiceDatabaseTests
     public async Task Staff_can_set_a_partner_visit_to_Deep_and_the_booking_keeps_the_same_choice()
     {
         using var f = await Fixture.Create();
+        await SetDeepPrice(f, 20m);
         var booked = await f.Accepted("08:00", f.Cleaner);
         using var session = f.Session();
         var repository = new ShiftRepository(session);
@@ -291,6 +293,9 @@ public class BranchVisitServiceDatabaseTests
         using var reader = f.Reader();
         var request = await reader.LoadAsync<PartnerCleaningRequest>(booked.Id);
         Assert.Equal(CleaningTypes.Deep, request!.CleaningType);
+        // The visit and its booking both freeze the company's deep cleaning price.
+        Assert.Equal(20m, request.DeepSurchargeNet);
+        Assert.Equal(20m, (await reader.LoadAsync<ShiftOccurrenceException>(visit.Id))!.DeepSurchargeNet);
     }
 
     [QualityCycle.QualityCycleDatabaseFact]
@@ -509,6 +514,15 @@ public class BranchVisitServiceDatabaseTests
         var line = Assert.Single((await f.Invoices(session).PreviewAsync(month, default)).Invoice.Lines);
         Assert.Equal(100m, line.NetAmount); Assert.Equal(25.5m, line.VatRatePercent);
         Assert.Equal(new[] { booked.PlannedStartUtc!.Value }, line.OccurrenceStartsUtc);
+    }
+
+    // Deep cleaning needs the company's own price; each Deep visit freezes it.
+    private static async Task SetDeepPrice(Fixture f, decimal? price)
+    {
+        using var writer = f.Store.LightweightSession(f.Tenant);
+        var company = await writer.LoadAsync<CleaningSuite.Domain.Companies.Company>(f.Company.Id);
+        company!.DeepCleaningPriceNet = price; writer.Store(company); await writer.SaveChangesAsync();
+        f.Company.DeepCleaningPriceNet = price;
     }
 
     private static async Task<IReadOnlyList<MyShiftOccurrenceDto>> Mine(Fixture f, Employee cleaner)

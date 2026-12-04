@@ -6,7 +6,7 @@ import type { CleanerOffer, CleaningRequest, PartnerChange, PartnerIdentity, Par
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const companyId = '11111111-1111-4111-8111-111111111111';
-const priced: Branch = { id: '22222222-2222-4222-8222-222222222222', companyId, name: 'Lake apartment', street: 'Lake road 1', postalCode: '33100', city: 'Tampere', country: 'FI', isActive: true, roomCount: 2, bedCount: 3, priceNet: 70, vatRatePercent: 25.5, estimatedDurationMinutes: 120, pricingReady: true };
+const priced: Branch = { id: '22222222-2222-4222-8222-222222222222', companyId, name: 'Lake apartment', street: 'Lake road 1', postalCode: '33100', city: 'Tampere', country: 'FI', isActive: true, roomCount: 2, bedCount: 3, priceNet: 70, vatRatePercent: 25.5, estimatedDurationMinutes: 120, pricingReady: true, deepCleaningPriceNet: 20 };
 const pending: CleaningRequest = { id: '33333333-3333-4333-8333-333333333333', version: 5, companyId, branchId: priced.id, branchName: priced.name, fromDate: '2026-12-01', toDate: '2026-12-02', exactStartLocalTime: null, notes: 'Original cleaning instructions', priceNet: 70, vatRatePercent: 25.5, estimatedDurationMinutes: 120, status: 'Requested', firstAcceptedAtUtc: null, linkedShiftId: null, plannedStartUtc: null, plannedEndUtc: null, acceptedCleanerName: null, actualStartUtc: null, actualEndUtc: null };
 interface Write { path: string; method: string; body: Record<string, unknown> | null }
 async function owner(page: Page, options: { enabled?: boolean; pending?: boolean; requests?: CleaningRequest[]; branches?: Branch[]; shifts?: PartnerShift[] } = {}) {
@@ -93,11 +93,19 @@ test('owner picks Deep or Normal when requesting a cleaning, and the choice is s
   await expect(form.getByLabel('Cleaning type', { exact: true })).toHaveValue('Normal');
   await expect(form.getByRole('note')).toHaveCount(0);
   await form.getByLabel('Cleaning type', { exact: true }).selectOption('Deep');
-  await expect(form.getByRole('note')).toHaveText('Deep cleaning adds €15.00 excl. VAT to each visit.');
+  await expect(form.getByRole('note')).toHaveText('Deep cleaning adds €20.00 excl. VAT to each visit.');
   await form.getByLabel('From date', { exact: true }).fill('2026-12-16'); await form.getByLabel('Fixed appointment on this date').check(); await form.getByLabel('Exact start time').fill('09:00');
   await form.getByRole('button', { name: 'Save cleaning request', exact: true }).click();
   await expect(page.getByText('Cleaning type: Deep', { exact: true })).toBeVisible();
   expect(state.writes[0]).toMatchObject({ path: '/requests', method: 'POST', body: { branchId: priced.id, cleaningType: 'Deep' } });
+});
+
+test('owner choosing Deep for a company without a deep price is told to ask the office', async ({ page }) => {
+  await owner(page, { branches: [{ ...priced, deepCleaningPriceNet: null }] }); await page.goto('/partner/');
+  await page.getByRole('article', { name: priced.name, exact: true }).getByRole('button', { name: 'Request cleaning', exact: true }).click();
+  const form = page.getByRole('dialog', { name: /cleaning request/i });
+  await form.getByLabel('Cleaning type', { exact: true }).selectOption('Deep');
+  await expect(form.getByRole('note')).toHaveText('Deep cleaning has no price for your company yet. Ask the office to set one, or request a normal cleaning.');
 });
 
 test('Request cleaning visibly opens and focuses the form even below a long property list', async ({ page }) => {

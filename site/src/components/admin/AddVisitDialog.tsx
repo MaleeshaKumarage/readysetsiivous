@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { adminBranchVisits, adminCompanies, type Branch, type BranchVisit, type Employee } from '@/lib/adminApi';
 import { CompanyPicker } from '@/components/admin/CompanyPicker';
-import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
+import { deepPriceNote } from '@/lib/cleaningPricing';
 import { employeeLabel } from '@/lib/employeeLabel';
 
 const DEFAULT_CLEANER = 'default';
@@ -35,6 +35,7 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
   const [cleaningType, setCleaningType] = useState<string>('Normal');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [deepPrice, setDeepPrice] = useState<{ companyId: string; priceNet: number | null } | null>(null);
 
   useEffect(() => {
     if (!opened) return;
@@ -43,12 +44,17 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
   }, [opened, preset?.companyId, preset?.branchId]);
 
   useEffect(() => {
-    if (!opened || preset || !companyId) return;
+    if (!opened || !companyId) return;
     let current = true;
-    adminCompanies.get(companyId).then(detail => { if (current && detail?.company.id === companyId) setBranches(detail.branches); });
+    adminCompanies.get(companyId).then(detail => {
+      if (!current || detail?.company.id !== companyId) return;
+      if (!preset) setBranches(detail.branches);
+      setDeepPrice({ companyId, priceNet: detail.company.deepCleaningPriceNet ?? null });
+    }).catch(() => undefined);
     return () => { current = false; };
   }, [opened, preset, companyId]);
 
+  const companyDeepPrice = deepPrice && deepPrice.companyId === companyId ? deepPrice.priceNet : undefined;
   const propertyName = preset?.propertyName ?? branches.find(branch => branch.id === branchId)?.name ?? 'the property';
   const lastDay = toDate || fromDate;
   const days = fromDate && lastDay >= fromDate ? Math.round((Date.parse(lastDay) - Date.parse(fromDate)) / 86400000) + 1 : 0;
@@ -92,7 +98,7 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
         </Group>
         {days > 1 && <Text size="sm" role="status">One visit covering {days} days, from {fromDate} {startTime} to {lastDay} {endTime}.</Text>}
         <Select label="Cleaning type" allowDeselect={false} value={cleaningType} onChange={value => setCleaningType(value ?? 'Normal')}
-          description={cleaningType === 'Deep' ? `Deep cleaning adds €${DEEP_SURCHARGE_EUR} excl. VAT to this visit.` : 'Every visit starts as Normal. You can change it later, including after the cleaning is done.'}
+          description={cleaningType === 'Deep' ? deepPriceNote(companyDeepPrice) : 'Every visit starts as Normal. You can change it later, including after the cleaning is done.'}
           data={[{ value: 'Normal', label: 'Normal' }, { value: 'Deep', label: 'Deep' }]} />
         <Select label="Employee" allowDeselect={false} searchable value={cleaner} onChange={value => setCleaner(value ?? DEFAULT_CLEANER)}
           description="The employee gets an offer. It is theirs once accepted, or at once if they accept work automatically."

@@ -142,6 +142,9 @@ public interface IShiftRepository
     Task CancelManualVisitAsync(CancelledVisit cancelled, CancellationToken ct = default);
     /// <summary>Puts the visit back on the shift and removes the cancelled copy, in one save.</summary>
     Task RestoreManualVisitAsync(CancelledVisit cancelled, CancellationToken ct = default);
+    /// <summary>Cleaning types chosen for the shift's generated visits. None when no visit was given a type.</summary>
+    Task<IReadOnlyList<VisitCleaningChoice>> ListVisitCleaningChoicesAsync(Guid shiftId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<VisitCleaningChoice>>(Array.Empty<VisitCleaningChoice>());
 }
 
 public record ShiftConflictDetail(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc,

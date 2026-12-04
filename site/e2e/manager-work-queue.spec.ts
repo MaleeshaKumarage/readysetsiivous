@@ -164,7 +164,7 @@ test('a Deep partner request shows the surcharge in its panel; a Normal one adds
   await setupWorkQueue(page, { role: 'manager' });
   await openQueue(page);
   await open(page, /Offer cleaning Kesko store/);
-  await expect(panel(page).locator('.facts')).toContainText('Deep clean · adds €15.00 excl. VAT');
+  await expect(panel(page).locator('.facts')).toContainText('Deep clean · adds €20.00 excl. VAT');
   await page.keyboard.press('Escape');
   await open(page, /Offer cleaning Nordea office/);
   await expect(panel(page).locator('.facts')).toContainText('Cleaning typeNormal');

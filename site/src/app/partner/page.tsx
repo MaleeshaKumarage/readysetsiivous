@@ -14,7 +14,6 @@ import { QuoteRequestedBadge } from '@/components/QuoteRequests';
 import { PartnerInventoryAcknowledgments } from '@/components/PartnerInventoryAcknowledgments';
 import { PartnerKeyRequests } from '@/components/PartnerKeyRequests';
 import './partner.css';
-import { DEEP_SURCHARGE_EUR } from '@/lib/cleaningPricing';
 
 const sections = [
   { key: 'Properties', label: 'properties', icon: Building2 },
@@ -235,7 +234,7 @@ export default function PartnerPage() {
                 </div>
                 <p className="partner-request-window">{date(request.fromDate)} – {date(request.toDate)}{request.exactStartLocalTime && ' ' + t.at + ' ' + request.exactStartLocalTime.slice(0, 5)}</p>
                 <p className="partner-price">{t.agreedPrice} <strong>{money(request.priceNet)}</strong> {t.exclVat} ({t.vat} {number(request.vatRatePercent)}%)</p>
-                {request.cleaningType === 'Deep' && <p className="partner-muted" data-testid="owner-deep-breakdown">{t.deepSurcharge} {money(Number(DEEP_SURCHARGE_EUR))} {t.exclVat} · {t.totalExclVat} {money(request.priceNet + Number(DEEP_SURCHARGE_EUR))} {t.exclVat}</p>}
+                {request.cleaningType === 'Deep' && request.deepSurchargeNet != null && <p className="partner-muted" data-testid="owner-deep-breakdown">{t.deepSurcharge} {money(request.deepSurchargeNet)} {t.exclVat} · {t.totalExclVat} {money(request.priceNet + request.deepSurchargeNet)} {t.exclVat}</p>}
                 <p className="partner-muted">{t.cleaningType}: {request.cleaningType === 'Deep' ? t.deepCleaning : t.normalCleaning}</p>
                 <div className="partner-request-details"><p>{t.planned}: {request.plannedStartUtc ? <>{stamp(request.plannedStartUtc)} – {stamp(request.plannedEndUtc)}</> : request.firstAcceptedAtUtc || request.status === 'Accepted' ? t.flexible : t.notRecorded}</p><p className="partner-actual-times">{t.actualStart}: {stamp(request.actualStartUtc)} · {t.actualEnd}: {stamp(request.actualEndUtc)}</p></div>
                 {request.notes && <p className="partner-entered">{request.notes}</p>}
@@ -316,7 +315,7 @@ export default function PartnerPage() {
               {exact ? <Field label={t.exactTime}><Input className="partner-field" name="exactTime" type="time" required value={time} onChange={event => setTime(event.target.value)} /></Field> : <Field label={t.toDate}><Input className="partner-field" name="toDate" aria-describedby="partner-window-help" type="date" min={from} required value={to} onChange={event => setTo(event.target.value)} /></Field>}
               <p className="partner-muted partner-form-wide" id="partner-window-help">{t.windowHint}</p>
               <label className="partner-check"><input type="checkbox" checked={exact} onChange={event => setExact(event.target.checked)} />{t.fixedAppointment}</label>
-              <Field label={t.cleaningType}><select className="partner-field" name="cleaningType" aria-label={t.cleaningType} value={cleaningType} onChange={event => setCleaningType(event.target.value)}><option value="Normal">{t.normalCleaning}</option><option value="Deep">{t.deepCleaning}</option></select>{cleaningType === 'Deep' && <span className="partner-muted" role="note">{t.deepSurchargeNote}</span>}</Field>
+              <Field label={t.cleaningType}><select className="partner-field" name="cleaningType" aria-label={t.cleaningType} value={cleaningType} onChange={event => setCleaningType(event.target.value)}><option value="Normal">{t.normalCleaning}</option><option value="Deep">{t.deepCleaning}</option></select>{cleaningType === 'Deep' && <span className="partner-muted" role="note">{target?.deepCleaningPriceNet != null ? t.deepSurchargeNote.replace('{price}', money(target.deepCleaningPriceNet)) : t.deepNoPrice}</span>}</Field>
               <Field label={t.instructions} className="partner-form-wide"><Textarea className="partner-field" aria-describedby="partner-instructions-help" value={notes} maxLength={4000} onChange={event => setNotes(event.target.value)} /></Field>
               <p className="partner-muted partner-form-wide" id="partner-instructions-help">{t.visitInstructionsHint}</p>
               <div className="partner-form-actions"><Button type="submit" disabled={busy}>{t.saveRequest}</Button><Button variant="outline" className="partner-secondary" disabled={busy} onClick={() => setTarget(null)}>{t.cancel}</Button></div>

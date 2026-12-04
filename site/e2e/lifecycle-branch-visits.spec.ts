@@ -80,7 +80,7 @@ async function setup(page: Page, options: { addFailures?: number; cleanerConflic
     if (path.includes('/occurrence-exceptions')) { state.extraWrites++; return route.fulfill({ status: 409, headers, json: { detail: 'Add visits to this shift with Add visit.' } }); }
     if (path.endsWith('/occurrences')) return route.fulfill({ status: 200, headers, json: path.includes('/shifts/main/') ? state.occurrences : [] });
     const json = isShiftsRoute(path) ? shiftsResponse(shifts(), request.url())
-      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'Acme Hotels', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'Helsinki Office', isActive: true }, { id: 'closed', companyId: 'company', name: 'Closed Office', isActive: false }] }
+      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'Acme Hotels', isActive: true, deepCleaningPriceNet: 25 }, branches: [{ id: 'branch', companyId: 'company', name: 'Helsinki Office', isActive: true }, { id: 'closed', companyId: 'company', name: 'Closed Office', isActive: false }] }
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Acme Hotels', isActive: true }], total: 1 }
       : path.endsWith('/employees') ? (options.sameNameCleaners
         ? [{ id: 'employee', firstName: 'Test', lastName: 'Employee', email: 'test.employee@example.com', role: 'employee', isActive: true }, { id: 'second', firstName: 'Test', lastName: 'Employee', email: 'second.employee@example.com', role: 'employee', isActive: true }]
@@ -374,7 +374,7 @@ test('a new visit is Normal unless Deep is chosen, and the choice is sent with i
   await expect(dialog.getByRole('textbox', { name: 'Cleaning type', exact: true })).toHaveValue('Normal');
   await dialog.getByRole('textbox', { name: 'Cleaning type', exact: true }).click();
   await page.getByRole('option', { name: 'Deep', exact: true }).click();
-  await expect(dialog.getByText('Deep cleaning adds €15.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Deep cleaning adds €25.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Add visit', exact: true }).click();
 
   await expect(dialog).toHaveCount(0);
@@ -395,7 +395,7 @@ test('a visit that is already cleaned can be changed from Normal to Deep', async
   const modal = page.getByRole('dialog', { name: 'Cleaning type', exact: true });
   await modal.getByRole('textbox', { name: 'Cleaning type', exact: true }).click();
   await page.getByRole('option', { name: 'Deep', exact: true }).click();
-  await expect(modal.getByText('Deep cleaning adds €15.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
+  await expect(modal.getByText('Deep cleaning adds €25.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
   await modal.getByRole('button', { name: 'Save cleaning type', exact: true }).click();
 
   await expect(modal).toHaveCount(0);

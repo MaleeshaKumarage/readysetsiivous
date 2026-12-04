@@ -15,11 +15,13 @@ export type SchedulerState = {
   calendarCalls: string[]; scheduleCalls: string[]; saved: { method: string; path: string; body: any }[];
   workSaved: boolean; failWork: number; failVisit: boolean; failOffer: boolean;
   keyRequests: Record<string, unknown>[]; failKeys: boolean; newWorkOrders: Record<string, unknown>[];
+  // Cleaning type per shift, as saved from the visit panel.
+  cleaning: Record<string, string>;
 };
 
 export async function setupScheduler(page: Page, options: { calendar?: boolean; query?: string; thirdOverlap?: boolean; offered?: boolean } = {}) {
   await setupAdminMocks(page);
-  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false, newWorkOrders: [] };
+  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false, newWorkOrders: [], cleaning: {} };
   const calendar = options.calendar ?? true;
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], canUseShiftCalendar: calendar, employee: null } }));
   await page.route(/\/api\/v1\/admin\//, route => {
@@ -32,6 +34,14 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       if (path.endsWith('/calendar/work-time')) {
         if (state.failWork) return route.fulfill({ status: state.failWork, headers, json: { detail: 'Work times changed. Reload the calendar before saving.' } });
         state.workSaved = true; return route.fulfill({ headers, json: { id: 'work' } });
+      }
+      // Hietaniemi office Oy has a deep cleaning price; Virtanen Oy has none, so the server refuses Deep for it.
+      const cleaningType = path.match(/\/branch-visits\/shifts\/([^/]+)\/cleaning-type$/);
+      if (cleaningType) {
+        if (body.cleaningType === 'Deep' && cleaningType[1] !== 'hietaniemi')
+          return route.fulfill({ status: 409, headers, json: { detail: 'Virtanen Oy has no deep cleaning price yet. Set it on the company\'s page under Deep cleaning price, then mark the visit Deep.' } });
+        state.cleaning[cleaningType[1]] = body.cleaningType;
+        return route.fulfill({ headers, json: { shiftId: cleaningType[1], startUtc: body.startUtc, cleaningType: body.cleaningType } });
       }
       if (path.endsWith('/calendar/work-photos')) return route.fulfill({ headers, json: { id: 'photos' } });
       // Offering a waiting visit to someone else: Ville accepts work automatically, anyone else gets an offer.
@@ -78,9 +88,9 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
           moveLockReason: 'Started or completed work cannot be moved or reassigned.' })] },
         { employeeId: 'ville', localDay: `${DAY}T00:00:00`, visits: [
           visit({ shiftId: 'hietaniemi', shiftName: 'Hietaniemi office', startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Hietaniemi office Oy', branchName: 'Hietaniemi',
-            workStatus: 'scheduled', visitNumber: 1, checklistDone: 0, checklistTotal: 9, assigneeIds: ['ville'], rosterVersion: 'r-hieta' }),
+            companyId: 'hietaniemi-oy', cleaningType: state.cleaning.hietaniemi ?? 'Normal', workStatus: 'scheduled', visitNumber: 1, checklistDone: 0, checklistTotal: 9, assigneeIds: ['ville'], rosterVersion: 'r-hieta' }),
           visit({ shiftId: 'kallio-ville', shiftName: 'Kallio, Ville R.', startUtc: `${DAY}T10:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Virtanen Oy', branchName: 'Kallio',
-            workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-kv' }),
+            companyId: 'virtanen', cleaningType: state.cleaning['kallio-ville'] ?? 'Normal', workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-kv' }),
           ...(options.thirdOverlap ? [visit({ shiftId: 'third', shiftName: 'Third overlapping clean with a long property name', startUtc: `${DAY}T09:00:00Z`, endUtc: `${DAY}T11:00:00Z`,
             companyName: 'Virtanen Oy', branchName: 'Töölö', workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-third' })] : [])] },
         { employeeId: 'minna', localDay: `${DAY}T00:00:00`, visits: [visit({ shiftId: 'espoo-minna', shiftName: 'Espoo, weekly clean', startUtc: `${DAY}T05:30:00Z`, endUtc: `${DAY}T07:30:00Z`,
@@ -127,6 +137,8 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       { id: 'ville', firstName: 'Ville', lastName: 'Rantanen', role: 'employee', isActive: true, defaultHours: hours('07:00', '15:00') },
       { id: 'minna', firstName: 'Minna', lastName: 'Salo', role: 'employee', isActive: true, defaultHours: {} },
     ] });
+    if (path.endsWith('/companies/hietaniemi-oy')) return route.fulfill({ headers, json: { company: { id: 'hietaniemi-oy', name: 'Hietaniemi office Oy', isActive: true, deepCleaningPriceNet: 20 }, branches: [] } });
+    if (path.endsWith('/companies/virtanen')) return route.fulfill({ headers, json: { company: { id: 'virtanen', name: 'Virtanen Oy', isActive: true, deepCleaningPriceNet: null }, branches: [] } });
     if (path.endsWith('/tenant')) return route.fulfill({ headers, json: { companyName: 'QA', timeZoneId: 'Europe/Helsinki' } });
     if (path.endsWith('/partner/key-requests')) return state.failKeys ? route.fulfill({ status: 500, headers, json: {} })
       : route.fulfill({ headers, json: { feeNet: 20, vatRatePercent: 25.5, items: state.keyRequests } });

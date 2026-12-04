@@ -9,7 +9,7 @@ namespace CleaningSuite.Application.Invoicing;
 
 public record MonthlyInvoiceOverride(Guid ShiftId, string Month, decimal AmountNet, string Reason);
 public record BillableShiftVisit(DateTime StartUtc, DateTime EndUtc, Guid BranchId, string ShiftName, bool Completed, bool Unstarted = false,
-    string CleaningType = CleaningTypes.Normal);
+    string CleaningType = CleaningTypes.Normal, decimal? DeepSurchargeNet = null);
 
 /// <summary>Pure decimal calculation; consumes schedule/completion facts, never changes work evidence.</summary>
 public static class ShiftInvoiceCalculator
@@ -140,15 +140,17 @@ public static class ShiftInvoiceCalculator
                 OccurrenceStartsUtc = affected.SelectMany(l => l.OccurrenceStartsUtc).Order().ToList() });
         }
         // Deep cleaning is a surcharge per completed Deep visit, on its own line, so the visit's agreed price stays unchanged.
+        // Each visit bills the company price it froze when it became Deep, so visits with different prices get their own lines.
         foreach (var group in pricedVisits.Where(v => v.Visit.Completed && v.Visit.CleaningType == CleaningTypes.Deep)
-            .GroupBy(v => (v.Price!.VatRatePercent, v.Visit.BranchId)))
+            .GroupBy(v => (v.Price!.VatRatePercent, v.Visit.BranchId, Surcharge: CleaningTypes.DeepSurchargeOf(v.Visit.DeepSurchargeNet))))
         {
             var count = group.Count();
+            var surcharge = group.Key.Surcharge;
             lines.Add(new InvoiceLine { ShiftId = shift.Id, ShiftName = group.First().Visit.ShiftName, BranchName = Branch(group.Key.BranchId), BranchId = group.Key.BranchId,
                 PricingMode = "DeepCleaning", PeriodFrom = group.Min(v => v.Date), PeriodTo = group.Max(v => v.Date),
-                LineKey = $"{shift.Id:N}:deep:{group.Key.BranchId:N}:{group.Key.VatRatePercent:0.###}",
-                Description = $"Deep cleaning surcharge {CleaningTypes.DeepSurchargeNet:0.00} EUR × {count}",
-                Quantity = count, UnitPriceNet = CleaningTypes.DeepSurchargeNet, NetAmount = Round(CleaningTypes.DeepSurchargeNet * count),
+                LineKey = $"{shift.Id:N}:deep:{group.Key.BranchId:N}:{group.Key.VatRatePercent:0.###}:{surcharge:0.00}",
+                Description = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Deep cleaning surcharge {surcharge:0.00} EUR × {count}"),
+                Quantity = count, UnitPriceNet = surcharge, NetAmount = Round(surcharge * count),
                 VatRatePercent = group.Key.VatRatePercent, Occurrences = count,
                 OccurrenceStartsUtc = group.Select(v => v.Visit.StartUtc).Order().ToList() });
         }

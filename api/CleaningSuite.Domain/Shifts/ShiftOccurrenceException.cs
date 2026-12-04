@@ -33,6 +33,8 @@ public class ShiftOccurrenceException : BaseDocument
     public string? Source { get; set; }
     /// <summary>"Deep" or "Normal". A visit starts Normal and can change at any time, including after it is cleaned. Null reads as Normal.</summary>
     public string? CleaningType { get; set; }
+    /// <summary>The company's deep cleaning price, excl. VAT, frozen when the visit became Deep. Null for a Normal visit.</summary>
+    public decimal? DeepSurchargeNet { get; set; }
     /// <summary>Instructions for this visit only. The shift's own notes apply when this is null.</summary>
     public string? Notes { get; set; }
     /// <summary>Photo sections required for this visit only. The shift's own list applies when this is null.</summary>

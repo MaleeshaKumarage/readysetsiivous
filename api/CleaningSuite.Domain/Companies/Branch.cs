@@ -215,8 +215,14 @@ public static class CleaningTypes
 {
     public const string Deep = "Deep";
     public const string Normal = "Normal";
-    /// <summary>Net, excl. VAT, added to each completed Deep visit on invoices.</summary>
-    public const decimal DeepSurchargeNet = 15m;
+    /// <summary>
+    /// Net, excl. VAT, billed for a Deep visit marked before each company had its own deep cleaning price. Such a visit
+    /// carries no frozen price of its own, so it keeps the amount that applied when it was marked.
+    /// </summary>
+    public const decimal LegacyDeepSurchargeNet = 15m;
+
+    /// <summary>The deep cleaning price a visit bills: its frozen price, or the legacy amount when it has none.</summary>
+    public static decimal DeepSurchargeOf(decimal? frozen) => frozen ?? LegacyDeepSurchargeNet;
 
     /// <summary>True for Deep or Normal. Null is not a known type.</summary>
     public static bool IsKnown(string? value) => value is Deep or Normal;

@@ -167,9 +167,16 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             if (resolved.Count > 10000) Invalid("Too many scheduled visits in this period. Select a shorter range.");
             var submitted = request.PartnerMonth ? shiftEvidence[shift.Id] : await forms.ListFormsAsync(shift.Id, from, to, ct);
             var completionTimes = new Dictionary<DateTime, DateTime>();
-            // Each visit's cleaning type, from its occurrence exception. Visits without one are Normal.
-            var cleaningByStart = exceptions.Where(x => x.CleaningType is not null)
-                .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First().CleaningType!);
+            // Each visit's cleaning type and frozen deep price: an extra visit holds them itself; a generated visit, moved or
+            // not, holds them under its generated start. Visits without one are Normal.
+            var cleaning = await VisitCleaningLookup.LoadAsync(shifts, [shift.Id], ct);
+            var extraByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Extra)
+                .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First());
+            var originalByStart = exceptions.Where(x => x.Status == ShiftOccurrenceExceptionStatus.Moved && x.OriginalStartUtc.HasValue)
+                .GroupBy(x => x.StartUtc).ToDictionary(g => g.Key, g => g.First().OriginalStartUtc!.Value);
+            (string Type, decimal? Surcharge) CleaningOf(DateTime start) => extraByStart.TryGetValue(start, out var extra)
+                ? cleaning.For(shift.Id, extra, null)
+                : cleaning.For(shift.Id, null, originalByStart.TryGetValue(start, out var original) ? original : start);
             var visits = resolved.Where(v => v.Plan.CompanyId == request.CompanyId && !billedStarts.Contains(v.Occurrence.StartUtc)
                 ).Select(v =>
             {
@@ -186,8 +193,9 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
                 var decision = decisions.FirstOrDefault(d => d.ShiftId == shift.Id && d.StartUtc == v.Occurrence.StartUtc);
                 if (isUnstarted && !unstarted.Any(u => u.ShiftId == shift.Id && u.StartUtc == v.Occurrence.StartUtc))
                     unstarted.Add(new(shift.Id, shift.Name, v.Occurrence.StartUtc, v.Occurrence.EndUtc, decision?.Include == true));
+                var (cleaningType, deepSurcharge) = CleaningOf(v.Occurrence.StartUtc);
                 return new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName,
-                    completed || (isUnstarted && decision?.Include == true), isUnstarted, cleaningByStart.GetValueOrDefault(v.Occurrence.StartUtc) ?? CleaningTypes.Normal);
+                    completed || (isUnstarted && decision?.Include == true), isUnstarted, cleaningType, deepSurcharge);
             }).GroupBy(v => v.StartUtc).Select(g => g.First()).ToArray();
             if (request.PartnerMonth)
             {

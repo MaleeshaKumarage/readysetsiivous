@@ -505,3 +505,51 @@ test.describe('desktop drag', () => {
     expect(state.saved.some(item => item.path.endsWith('/occurrence-exceptions'))).toBe(false);
   });
 });
+
+test('an admin marks a visit Deep from its panel; the company deep price is shown and the visit is labelled', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office/ }).click();
+  const details = panel(page);
+  const type = details.getByLabel('Cleaning type for this visit');
+  await expect(type).toHaveValue('Normal');
+  await expect(details.getByRole('button', { name: 'Save cleaning type' })).toBeDisabled();
+  await type.selectOption('Deep');
+  await expect(details.getByTestId('visit-deep-price')).toHaveText('Deep cleaning adds €20.00 excl. VAT to this visit.');
+  await details.getByRole('button', { name: 'Save cleaning type' }).click();
+
+  await expect(page.getByRole('status')).toContainText('Hietaniemi office is now a deep cleaning.');
+  expect(state.saved.filter(entry => entry.path.endsWith('/cleaning-type'))).toEqual([{ method: 'PUT', path: '/api/v1/admin/branch-visits/shifts/hietaniemi/cleaning-type',
+    body: { startUtc: `${DAY}T08:00:00Z`, cleaningType: 'Deep', exceptionId: null } }]);
+  const card = column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office, 10:00–14:00, Scheduled, deep clean/ });
+  await expect(card.getByText('Deep clean', { exact: true })).toBeVisible();
+  await expect(details.getByText('Deep clean', { exact: true })).toBeVisible();
+  await expect(type).toHaveValue('Deep');
+
+  // And back to Normal: no price note, the label goes.
+  await type.selectOption('Normal');
+  await expect(details.getByTestId('visit-deep-price')).toHaveCount(0);
+  await details.getByRole('button', { name: 'Save cleaning type' }).click();
+  await expect(page.getByRole('status')).toContainText('Hietaniemi office is now a normal cleaning.');
+  await expect(column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office, 10:00–14:00, Scheduled, overlaps/ })).toBeVisible();
+});
+
+test('a company without a deep price says so, and the refused save shows where to set it', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Kallio, Ville R\./ }).click();
+  const details = panel(page);
+  await details.getByLabel('Cleaning type for this visit').selectOption('Deep');
+  await expect(details.getByTestId('visit-deep-price')).toHaveText("This company has no deep cleaning price yet. Set it on the company's page before choosing Deep.");
+  await details.getByRole('button', { name: 'Save cleaning type' }).click();
+  await expect(details.getByRole('alert')).toHaveText("Virtanen Oy has no deep cleaning price yet. Set it on the company's page under Deep cleaning price, then mark the visit Deep.");
+  expect(state.cleaning['kallio-ville']).toBeUndefined();
+  await expect(details.getByLabel('Cleaning type for this visit')).toHaveValue('Deep');
+});
+
+test('a visit waiting for acceptance cannot change its cleaning type yet', async ({ page }) => {
+  await setupScheduler(page, { offered: true });
+  await column(page, 'Anna Korhonen').getByRole('button', { name: /^Töölö, move-out/ }).click();
+  const details = panel(page);
+  await expect(details.getByLabel('Cleaning type for this visit')).toBeDisabled();
+  await expect(details.getByText('The cleaning type can be changed once the visit is accepted.')).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Save cleaning type' })).toHaveCount(0);
+});

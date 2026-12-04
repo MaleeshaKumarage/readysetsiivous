@@ -514,6 +514,8 @@ public class QualityCycleHandlers
                 if (shift == null || shift.Id != shiftId || !shift.IsActive) continue;
 
                 var occurrences = await _shiftRepository.ResolveRosterAsync(shift, from, to, zone, ct, fallbackAssignments: assignments);
+                // A generated visit of a recurring work order can be made Deep too; its type is kept under its generated start.
+                var cleaning = await VisitCleaningLookup.LoadAsync(_shiftRepository, [shift.Id], ct);
                 foreach (var entry in occurrences.Where(o => o.EmployeeIds.Contains(request.EmployeeId)))
                 {
                     var occurrence = entry.Occurrence;
@@ -525,7 +527,9 @@ public class QualityCycleHandlers
                     result.Add(new MyShiftOccurrenceDto(shift.Id, shift.Name, occurrence.StartUtc, occurrence.EndUtc, form == null ? null : MapForm(form), zoneId, Notes: visit?.Notes ?? shift.Notes, RequiredPhotoLabels: visit?.RequiredPhotoLabels ?? shift.RequiredPhotoLabels,
                         AccessInstructions: shift.PartnerAccessInstructions, ContactName: shift.PartnerContactName, ContactPhone: shift.PartnerContactPhone,
                         VisitNumber: visit?.Sequence, VisitSource: visit?.Source,
-                        CleaningType: visit is null ? null : CleaningTypes.Normalize(visit.CleaningType)));
+                        CleaningType: visit is not null ? CleaningTypes.Normalize(visit.CleaningType)
+                            : entry.ExtraExceptionId is null && cleaning.For(shift.Id, null, entry.OriginalStartUtc ?? occurrence.StartUtc).CleaningType == CleaningTypes.Deep
+                                ? CleaningTypes.Deep : null));
                 }
             }
 

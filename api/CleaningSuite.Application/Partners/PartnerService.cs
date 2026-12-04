@@ -119,11 +119,13 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     public async Task<IReadOnlyList<BranchDto>> Branches(Guid actor, bool staff, Guid? companyId, CancellationToken ct)
     {
         if (staff) await RequireManager(actor, ct); else companyId = (await Partner(actor, ct)).Company.Id;
-        var partnerCompanyIds = (await Db.Query<Company>().Where(x => x.IsPartnerEnabled).ToListAsync(ct)).Select(x => x.Id).ToArray();
+        var partnerCompanies = await Db.Query<Company>().Where(x => x.IsPartnerEnabled).ToListAsync(ct);
+        var partnerCompanyIds = partnerCompanies.Select(x => x.Id).ToArray();
+        var deepPrices = partnerCompanies.ToDictionary(x => x.Id, x => x.DeepCleaningPriceNet);
         var query = Db.Query<Branch>().AsQueryable();
         query = query.Where(x => partnerCompanyIds.Contains(x.CompanyId));
         if (companyId.HasValue) query = query.Where(x => x.CompanyId == companyId.Value);
-        return (await query.ToListAsync(ct)).Select(CompanyHandlers.MapBranch).ToArray();
+        return (await query.ToListAsync(ct)).Select(branch => CompanyHandlers.MapBranch(branch) with { DeepCleaningPriceNet = deepPrices.GetValueOrDefault(branch.CompanyId) }).ToArray();
     }
 
     public async Task<BranchDto> CreateBranch(Guid actor, CreatePartnerBranch body, CancellationToken ct)
@@ -258,7 +260,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
             CompanyId = company.Id, BranchId = branch.Id, RequestedByEmployeeId = actor,
             PriceNet = cleaningPrice, VatRatePercent = branch.CurrentVatRatePercent!.Value,
             EstimatedDurationMinutes = branch.CurrentEstimatedDurationMinutes!.Value, PricingVersion = branch.PricingVersion };
-        request.CleaningType = CleaningOf(body.CleaningType);
+        SetCleaning(request, CleaningOf(body.CleaningType), company, forPartner: true);
         await SetWindow(request, body.FromDate, body.ToDate, body.ExactStartLocalTime, body.Notes, ct);
         Db.Store(request); NotifyRequest(request, "Requested", "Staff");
         if (push is not null) await push.StagePartnerRequestAsync(Db, request.Id, request.Revision, DateTimeOffset.UtcNow, ct);
@@ -273,7 +275,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         var request = await Request(id, company.Id, ct);
         CheckVersion(request, body.Version); EnsurePartnerEditable(request);
         await Branch(request.BranchId, company.Id, ct);
-        if (body.CleaningType is not null) request.CleaningType = CleaningOf(body.CleaningType);
+        if (body.CleaningType is not null) SetCleaning(request, CleaningOf(body.CleaningType), company, forPartner: true);
         await SetWindow(request, body.FromDate, body.ToDate, body.ExactStartLocalTime, body.Notes, ct);
         var previous = request.OfferedEmployeeId;
         InvalidateOffer(request); request.Status = "Requested"; Touch(request);
@@ -300,9 +302,9 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         await RequireManager(actor, ct);
         var request = await Request(id, null, ct); CheckVersion(request, body.Version);
         if (request.Status == "Cancelled") throw new ShiftConflictException("Cancelled requests cannot be rescheduled.");
-        await ActiveCompany(request.CompanyId, ct); await Branch(request.BranchId, request.CompanyId, ct);
+        var requestCompany = await ActiveCompany(request.CompanyId, ct); await Branch(request.BranchId, request.CompanyId, ct);
         await EnsureUnstartedUnbilled(request, ct);
-        if (body.CleaningType is not null) request.CleaningType = CleaningOf(body.CleaningType);
+        if (body.CleaningType is not null) SetCleaning(request, CleaningOf(body.CleaningType), requestCompany, forPartner: false);
         await SetWindow(request, body.FromDate, body.ToDate, body.ExactStartLocalTime, body.Notes, ct);
         await ReleaseVisit(request, notifyAccepted: true, removeOccurrence: true, ct);
         var previous = request.OfferedEmployeeId ?? request.AcceptedEmployeeId;
@@ -537,6 +539,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         occurrence.PartnerRequestId = request.Id; occurrence.Sequence = request.OccurrenceSequence;
         occurrence.Source = ShiftOccurrenceException.SourcePartnerPortal; occurrence.Notes = visitNotes;
         occurrence.CleaningType = request.CleaningType ?? CleaningTypes.Normal;
+        occurrence.DeepSurchargeNet = occurrence.CleaningType == CleaningTypes.Deep ? request.DeepSurchargeNet : null;
         occurrence.RequiredPhotoLabels = portalSettings?.PhotoLabels.ToList() ?? [];
         var roster = ShiftVisitRoster.Resolve(shift.Id, [], [occurrence], [], []);
         await VisitAssignmentSafety.CheckConflicts(shifts, shift, roster, zone, ct);
@@ -816,6 +819,15 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         catch (ArgumentException ex) { throw new ValidationException([new FluentValidation.Results.ValidationFailure("CleaningType", ex.Message)]); }
     }
 
+    // A request that becomes Deep freezes the company's deep cleaning price; a partner whose company has none is told to ask
+    // the office. Normal clears the price; a request that stays Deep keeps the price it froze.
+    private static void SetCleaning(PartnerCleaningRequest request, string cleaningType, Company company, bool forPartner)
+    {
+        if (forPartner && cleaningType == CleaningTypes.Deep && request.CleaningType != CleaningTypes.Deep && company.DeepCleaningPriceNet is null)
+            throw new ShiftConflictException("Deep cleaning has no price for your company yet. Ask the office to set one, or request a normal cleaning.");
+        (request.CleaningType, request.DeepSurchargeNet) = DeepCleaningPrice.Apply(cleaningType, request.CleaningType, request.DeepSurchargeNet, company);
+    }
+
     private async Task SetWindow(PartnerCleaningRequest request, DateOnly from, DateOnly to, string? exact, string? notes, CancellationToken ct)
     {
         var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
@@ -893,7 +905,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
             item.EstimatedDurationMinutes, status, item.FirstAcceptedAtUtc, item.LinkedShiftId, item.PlannedStartUtc,
             item.PlannedEndUtc, employee is null ? null : staff ? $"{employee.FirstName} {employee.LastName}".Trim() : null, started,
             status == "Completed" ? ended : null, staff ? item.OfferedEmployeeId : null, staff ? item.OfferId : null,
-            item.CleaningType ?? CleaningTypes.Normal);
+            item.CleaningType ?? CleaningTypes.Normal, DeepCleaningPrice.Billed(item.CleaningType, item.DeepSurchargeNet));
     }
 
     // The partner view shows the same recorded times as the admin calendar: one representative record (#368).

@@ -46,7 +46,7 @@ const request = (fields: Record<string, unknown>): Record<string, any> => ({ ver
 const REQUESTS = [
   request({ id: 'p311', companyId: 'nordea', branchId: 'b-nordea', branchName: 'Nordea office', fromDate: '2030-01-17', toDate: '2030-01-18', status: 'Requested', notes: 'Keys at reception.' }),
   request({ id: 'p314', companyId: 'kesko', branchId: 'b-kesko', branchName: 'Kesko store', fromDate: '2030-01-21', toDate: '2030-01-21', exactStartLocalTime: '07:00', status: 'Offered',
-    offeredEmployeeId: 'ville', cleaningType: 'Deep', estimatedDurationMinutes: 120, priceNet: 140 }),
+    offeredEmployeeId: 'ville', cleaningType: 'Deep', deepSurchargeNet: 20, estimatedDurationMinutes: 120, priceNet: 140 }),
   request({ id: 'p309', companyId: 'nordea', branchId: 'b-nordea', branchName: 'Nordea office', fromDate: '2030-01-18', toDate: '2030-01-18', exactStartLocalTime: '09:00', status: 'Accepted', acceptedCleanerName: 'Ville Rantanen', version: 5 }),
   request({ id: 'p305', companyId: 'aurora', branchId: 'b-aurora', branchName: 'Aurora clinic', fromDate: '2030-01-24', toDate: '2030-01-24', exactStartLocalTime: '08:00', status: 'Accepted', acceptedCleanerName: 'Minna Salo', version: 2, notes: 'Use the back door.' }),
 ];
