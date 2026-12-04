@@ -193,7 +193,7 @@ test('one-time visit price saves only that visit from the occurrences dialog', a
   const visit = { startUtc: '2026-10-01T06:00:00.000Z', endUtc: '2026-10-01T08:30:00.000Z', assigneeIds: [] };
   const priceWrites: any[] = [];
   await page.route(/\/api\/v1\/admin\/shifts\/visit\/occurrences(?:\?.*)?$/, route => route.fulfill({ headers, json: [visit] }));
-  await page.route(/\/api\/v1\/admin\/shifts\/visit\/pricing$/, route => route.fulfill({ headers, json: { plans: [], overrides: [] } }));
+  await page.route(/\/api\/v1\/admin\/shifts\/visit\/pricing(?:\?.*)?$/, route => route.fulfill({ headers, json: { plans: [], overrides: [] } }));
   await page.route(/\/api\/v1\/admin\/shifts\/visit\/occurrence-price$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
     priceWrites.push(route.request().postDataJSON());
@@ -213,7 +213,7 @@ test('one-time visit price saves only that visit from the occurrences dialog', a
 test('one-time shift can be priced per completed visit from the pricing dialog', async ({ page }) => {
   await mockAdmin(page, [visitShift]);
   const planWrites: any[] = [];
-  await page.route(/\/api\/v1\/admin\/shifts\/visit\/pricing$/, route => {
+  await page.route(/\/api\/v1\/admin\/shifts\/visit\/pricing(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
     if (route.request().method() === 'PUT') {
       planWrites.push(route.request().postDataJSON());

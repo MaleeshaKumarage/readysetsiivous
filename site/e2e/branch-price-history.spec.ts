@@ -128,7 +128,7 @@ test('pricing dialog for a branch-linked shift shows its version and saves a dif
   const pricing = { plans: [], overrides: [], branchPriceVersions: versions, branchPriceEffectiveFrom: '2020-01-01' };
   const writes: any[] = [];
   await page.route(/\/api\/v1\/admin\/shifts(?:\/page)?(?:\?.*)?$/, route => route.fulfill({ headers, json: shiftsResponse([shift], route.request().url()) }));
-  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing$/, route => {
+  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing(?:\?.*)?$/, route => {
     if (route.request().method() === 'PUT') { writes.push(route.request().postDataJSON()); pricing.branchPriceEffectiveFrom = writes.at(-1).effectiveFrom; return route.fulfill({ headers, json: pricing }); }
     return route.fulfill({ headers, json: pricing });
   });
@@ -160,7 +160,7 @@ test('a shift with its own plans on a priced branch keeps its manual rate and ba
   const shift = { id: 'shift', companyId: 'company', branchId: 'branch', name: 'Biweekly', isActive: true, validFrom: '2020-01-01', schedule: { type: 3 } };
   const pricing = { plans: [{ mode: 'Monthly', rateNet: 90, vatRatePercent: 25.5, effectiveFrom: '2020-01-01' }], overrides: [], branchPriceVersions: [version('2020-01-01', 100)], branchPriceEffectiveFrom: null };
   await page.route(/\/api\/v1\/admin\/shifts(?:\/page)?(?:\?.*)?$/, route => route.fulfill({ headers, json: shiftsResponse([shift], route.request().url()) }));
-  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing$/, route => route.fulfill({ headers, json: pricing }));
+  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing(?:\?.*)?$/, route => route.fulfill({ headers, json: pricing }));
 
   await page.goto('/admin/shifts/'); await shiftAction(page, 'Biweekly', 'Pricing');
   const dialog = page.getByRole('dialog').filter({ hasText: 'Shift pricing — Biweekly' });
@@ -175,7 +175,7 @@ test('per-visit price override still works on a branch-linked shift', async ({ p
   const pricing = { plans: [], overrides: [], branchPriceVersions: [version('2020-01-01', 100)], branchPriceEffectiveFrom: '2020-01-01' };
   const writes: any[] = [];
   await page.route(/\/api\/v1\/admin\/shifts(?:\/page)?(?:\?.*)?$/, route => route.fulfill({ headers, json: shiftsResponse([shift], route.request().url()) }));
-  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing$/, route => route.fulfill({ headers, json: pricing }));
+  await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing(?:\?.*)?$/, route => route.fulfill({ headers, json: pricing }));
   await page.route(/\/api\/v1\/admin\/shifts\/shift\/(?:occurrences|occurrence-price)(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
     if (route.request().method() === 'PUT') { writes.push(route.request().postDataJSON()); return route.fulfill({ status: 204, headers }); }
