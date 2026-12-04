@@ -68,7 +68,7 @@ test('employee portal light theme uses the brand cream and navy', async ({ page 
   await page.route(/\/api\/v1\/me\/work-preferences$/, route => route.fulfill({ headers, json: { autoAcceptWork: false } }));
   await page.goto('/me/shifts/');
   const portal = page.locator('.employee-portal').first();
-  await expect(page.getByRole('heading', { name: 'My Shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My shifts', exact: true })).toBeVisible();
   await expect(portal).toHaveCSS('background-color', CREAM);
-  await expectBrandType(page.getByRole('heading', { name: 'My Shifts', exact: true }), portal);
+  await expectBrandType(page.getByRole('heading', { name: 'My shifts', exact: true }), portal);
 });

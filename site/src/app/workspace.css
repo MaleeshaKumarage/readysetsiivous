@@ -18,7 +18,9 @@
 .dark .employee-portal { background: #030712; color: #f3f4f6; }
 .employee-content, .employee-content > *, .employee-job-heading > div { min-width: 0; }
 .employee-header { padding-bottom: 8px; }
-.employee-header > div { min-width: 0; flex-wrap: wrap; }
+.employee-header > div { min-width: 0; }
+/* Buttons follow the control radius here, not the public site's pill. */
+.employee-portal .ds-button { border-radius: 10px; }
 .employee-header h1 { letter-spacing: -.025em; }
 .employee-tabs { border: 1px solid var(--brand-border); padding: 6px; }
 .dark .employee-tabs { border-color: #374151; }

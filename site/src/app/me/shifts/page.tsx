@@ -52,12 +52,15 @@ function statusClasses(s: Status): string {
   }
 }
 
+// Times use the 24-hour clock the Finnish team reads ("08:00–11:00"), whatever the browser locale prefers.
+const HOME_TIME_ZONE = 'Europe/Helsinki';
+
 function formatTenantDate(utc: string, timeZoneId: string, dateStyle: 'date' | 'time' | 'datetime') {
   const options: Intl.DateTimeFormatOptions = dateStyle === 'date'
     ? { year: 'numeric', month: 'short', day: 'numeric', timeZone: timeZoneId }
     : dateStyle === 'time'
-      ? { hour: '2-digit', minute: '2-digit', timeZone: timeZoneId }
-      : { dateStyle: 'medium', timeStyle: 'short', timeZone: timeZoneId };
+      ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timeZoneId }
+      : { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timeZoneId };
   try { return new Intl.DateTimeFormat(undefined, options).format(new Date(utc)); }
   catch { return new Date(utc).toLocaleString(); }
 }
@@ -308,9 +311,10 @@ export default function MyShiftsPage() {
                         <span className="flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           {formatTenantDate(o.startUtc, o.timeZoneId, 'time')}
-                          {' – '}
+                          {'–'}
                           {formatTenantDate(o.endUtc, o.timeZoneId, 'time')}
-                          {' · '}{o.timeZoneId}
+                          {/* The team works on Helsinki time; a zone is named only when a visit is somewhere else. */}
+                          {o.timeZoneId !== HOME_TIME_ZONE && <>{' · '}{o.timeZoneId}</>}
                         </span>
                       </div>
                       {o.form?.startedAtUtc && <p className="employee-actual text-xs text-gray-600 dark:text-gray-300 pt-1">Actual start: {formatTenantDate(o.form.startedAtUtc, o.timeZoneId, 'datetime')}</p>}
@@ -449,7 +453,7 @@ export default function MyShiftsPage() {
 
   if (!authed) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-accent-50 via-white to-brand-50 dark:from-gray-950 dark:to-gray-900 flex flex-col items-center justify-center p-4 gap-4">
+      <div className="employee-signin min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-center p-4 gap-4">
         <Logo size="lg" />
         <p className="text-sm text-gray-600 dark:text-gray-300">Sign in to view your shifts.</p>
         <Button onClick={() => login()}>Sign in</Button>
@@ -460,12 +464,14 @@ export default function MyShiftsPage() {
   return (
     <div className="employee-portal py-8 px-4 sm:px-6">
       <div className="employee-content mx-auto max-w-2xl space-y-6 lg:max-w-5xl">
-        <div className="employee-header flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-          <div className="flex items-center gap-3">
-            <Logo size="md" />
-            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">My Shifts</h1>
+        {/* One row on a phone: the brand mark (wordmark from small screens up), the page name, then the actions. */}
+        <div className="employee-header flex flex-nowrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+          <div className="flex min-w-0 items-center gap-3">
+            <Logo size="md" withWordmark={false} className="sm:hidden" />
+            <Logo size="md" className="hidden sm:inline-flex" />
+            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">My shifts</h1>
           </div>
-          <nav className="flex flex-wrap items-center justify-end gap-3 min-w-0">
+          <nav className="flex flex-nowrap items-center justify-end gap-1 min-w-0">
             {officeTarget && <PortalSwitch current="employee" officeHref={officeTarget.href} officeLabel={officeTarget.label} tenant={authTenant()} />}
             <NotificationBell settingsHref={`/account/profile/?tenant=${encodeURIComponent(authTenant())}#notifications`} />
             <Link href={`/account/profile/?tenant=${encodeURIComponent(authTenant())}`} className="notify-bell" aria-label="Profile" title="Profile"><UserRound size={22} aria-hidden="true" /></Link>

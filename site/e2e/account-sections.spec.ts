@@ -106,3 +106,14 @@ test('profile page shows details and work preferences and links back to the acco
   await expect(page.getByRole('heading', { name: 'Account ready' })).toBeVisible();
   if (process.env.PORTAL_SHOT_DIR) await page.goto('/account/profile/?tenant=tenant-a'); if (process.env.PORTAL_SHOT_DIR) await page.screenshot({ path: `${process.env.PORTAL_SHOT_DIR}/profile-${isMobile ? 'mobile' : 'desktop'}.png`, fullPage: true });
 });
+
+// Unslop pass: hovering a portal tile is a quiet surface step, not a glowing double ring.
+test('hovering a portal tile does not draw a glow ring', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'hover needs a mouse pointer');
+  await signIn(page, ['admin', 'employee'], { role: 'admin' });
+  const tile = page.getByRole('navigation', { name: 'Choose a section' }).getByRole('link', { name: 'Employee portal', exact: true });
+  await tile.hover();
+  const icon = tile.locator('.account-circle-icon');
+  await expect.poll(() => icon.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(12, 22, 56)');
+  expect(await icon.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
+});
