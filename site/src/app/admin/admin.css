@@ -4,12 +4,17 @@ html[data-admin-theme='light'] body { color: var(--mantine-color-text) !importan
 .admin-shell { background: var(--mantine-color-body); }
 .admin-header { padding: 12px 24px; background: white; border-color: var(--brand-border); }
 .admin-context { min-width: 0; }
-.admin-eyebrow { letter-spacing: .04em; }
+.admin-eyebrow { letter-spacing: 0; }
 .admin-sidebar { background: white; border-color: var(--brand-border); }
-.admin-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; padding: 6px 4px 24px; }
-.admin-nav-scroll { overflow-y: auto; min-height: 0; padding-bottom: 16px; }
-.admin-nav-label { padding-left: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.admin-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; padding: 4px 4px 16px; }
+/* Desktop header: the brand column lines up with the 256px sidebar below it (header has 24px side padding). */
+.admin-header-brand { flex: 0 0 232px; }
+.admin-header-brand .admin-brand { padding: 0; }
+.admin-nav-scroll { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
+/* Section labels are sentence case at normal tracking; they sit closer to their own items than to the group above. */
+.admin-nav-label { padding-left: 12px; letter-spacing: 0; }
 .admin-sidebar-footer { border-top: 1px solid var(--brand-border); }
+.admin-nav-label { line-height: 16px; }
 .admin-content { width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding-bottom: 32px; }
 .admin-destination { display: block; color: inherit; text-decoration: none; background: white; box-shadow: 0 2px 4px #14214d03; transition: border-color 150ms, box-shadow 150ms; }
 .admin-destination:hover { border-color: var(--brand-gold); box-shadow: 0 3px 12px #14214d0a; }
@@ -55,7 +60,7 @@ html[data-admin-theme='light'] .mantine-Modal-content, html[data-admin-theme='li
 .admin-content h1 { letter-spacing: -.025em; line-height: 1.25; }
 .admin-content :is(p, h1, h2, h3), .admin-context { overflow-wrap: anywhere; }
 .admin-destination { border-radius: 14px; }
-.admin-sidebar .mantine-NavLink-root { margin-block: 2px; }
+.admin-sidebar .mantine-NavLink-root { margin-block: 0; }
 .admin-sidebar .mantine-NavLink-root[data-active] { box-shadow: inset 3px 0 0 var(--brand-gold); }
 .admin-content .mantine-Button-root { border-radius: 10px; }
 html[data-admin-theme='light'] .mantine-Modal-title { font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
@@ -89,10 +94,11 @@ html[data-admin-theme='light'] :is(input, textarea, select) { scroll-margin-bloc
 html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); --mantine-color-text: var(--brand-navy); --mantine-color-dimmed: var(--brand-muted); }
 .admin-header { border-color: var(--brand-border); box-shadow: 0 2px 8px #14214d06; }
 .admin-header .mantine-Text-root[data-fw="600"] { color: var(--brand-navy); }
-.admin-eyebrow { color: var(--brand-gold-text) !important; font-weight: 700; }
+/* The context line is quiet meta; gold is kept for things that need the person (the active nav row). */
+.admin-eyebrow { color: var(--brand-muted) !important; font-weight: 400; }
 .admin-sidebar { border-color: var(--brand-border); }
 .admin-sidebar .mantine-NavLink-root[data-active] { background: var(--brand-gold-soft); color: var(--brand-navy); box-shadow: inset 3px 0 0 var(--brand-gold); }
-.admin-sidebar .mantine-NavLink-root[data-active] .mantine-NavLink-label { color: var(--brand-navy); font-weight: 700; }
+.admin-sidebar .mantine-NavLink-root[data-active] .mantine-NavLink-label { color: var(--brand-navy); font-weight: 600; }
 .admin-sidebar .mantine-NavLink-root:hover { background: var(--brand-cream); }
 .admin-sidebar .mantine-NavLink-root:focus-visible, .admin-header button:focus-visible { outline: 3px solid var(--brand-gold-text); outline-offset: 2px; }
 /* The phone menu button is a 44px touch target; the three lines stay centred. */
