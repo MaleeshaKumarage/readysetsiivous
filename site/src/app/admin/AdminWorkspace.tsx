@@ -28,13 +28,13 @@ import { QuoteRequestBanner, QuoteRequestProvider, PartnerPendingBadge } from '@
 import { ACCESS_VERIFY_ERROR, ACCESS_RETRY_LABEL, AccessVerificationError, verifyIdentity } from '@/lib/accessCopy';
 
 const NAV_GROUPS = [
-  { label: 'Workspace', items: [{ href: '', label: 'Dashboard', icon: LayoutDashboard }] },
-  { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality Cycle', icon: CheckSquare }] },
+  // The dashboard heads the list on its own; a section label over a single row only adds height.
+  { label: '', items: [{ href: '', label: 'Dashboard', icon: LayoutDashboard }] },
+  { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality cycle', icon: CheckSquare }] },
   { label: 'Customers', items: [{ href: 'leads', label: 'Leads', icon: Users }, { href: 'companies', label: 'Companies', icon: Building2 }, ] },
   { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }] },
   { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },
-  { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }] },
-  { label: 'Stock', items: [{ href: 'inventory', label: 'Inventory', icon: Package }] },
+  { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }, { href: 'inventory', label: 'Inventory', icon: Package }] },
 ];
 
 
@@ -178,16 +178,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const navigationContent = (<>
+  const brandLink = (
     <Link href="/admin/" onClick={close} className="admin-brand">
       <Image src="/brand/readyset-logomark.png" alt="" width={32} height={32} />
-      <Text fw={700}>ReadySet<Text component="span" c="gold.8" fw={700}>Siivous</Text></Text>
+      <Text fw={600}>ReadySet<Text component="span" c="gold.8" fw={600}>Siivous</Text></Text>
     </Link>
+  );
+  // On a desktop the brand sits in the header above the sidebar, so the sidebar's height goes to navigation.
+  const navigationContent = (<>
+    {!desktop && brandLink}
     <Box className="admin-nav-scroll" style={{ flexGrow: 1 }}>
-      <Stack gap="md">
-        {NAV_GROUPS.map(group => <div key={group.label}>
-          <Text className="admin-nav-label" size="xs" fw={700} c="dimmed" mb={6}>{group.label}</Text>
-          <Stack gap={4}>{group.items.map(item => {
+      <Stack gap={12}>
+        {NAV_GROUPS.map(group => <div key={group.label || 'home'}>
+          {group.label && <Text className="admin-nav-label" size="xs" fw={500} c="dimmed" mb={4}>{group.label}</Text>}
+          <Stack gap={2}>{group.items.map(item => {
             const href = item.href ? `${base}${item.href}/` : base;
             const active = item.href === '' ? pathname === '/admin' || pathname === '/admin/' : item.href === 'shifts' ? pathname === '/admin/shifts' || pathname === '/admin/shifts/' : pathname.startsWith(base + item.href);
             return <NavLink key={href} component={Link} href={href} label={item.label} aria-label={item.label} rightSection={item.href === 'work-queue' ? <PartnerPendingBadge /> : undefined} leftSection={<item.icon size={18} aria-hidden="true" />} active={active} aria-current={active ? 'page' : undefined} onClick={close} />;
@@ -195,20 +199,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>)}
       </Stack>
     </Box>
-    <Box className="admin-sidebar-footer" pt="md"><Stack gap="xs"><Button component={Link} href={`/account/profile/?tenant=${encodeURIComponent(authTenant())}#notifications`} variant="subtle">Notifications</Button><PwaInstallButton variant="light" size="sm" language="en" /></Stack></Box>
+    {/* Notification settings and the install action share one quiet row, so the footer takes one row of height. */}
+    <Box className="admin-sidebar-footer" pt={8}><Group gap={4} wrap="nowrap" className="admin-sidebar-footer-row"><Button component={Link} href={`/account/profile/?tenant=${encodeURIComponent(authTenant())}#notifications`} variant="subtle" size="sm" onClick={close}>Notifications</Button><PwaInstallButton variant="subtle" size="sm" language="en" /></Group></Box>
   </>);
   return (
     <MantineProvider theme={adminTheme} forceColorScheme="light">
       <ToastHost />
       <QuoteRequestProvider pathname={pathname}><AppShell
         className="admin-shell"
-        header={{ height: 'calc(76px + env(safe-area-inset-top, 0px))' }}
+        header={{ height: 'calc(64px + env(safe-area-inset-top, 0px))' }}
         navbar={desktop ? { width: 256, breakpoint: 'sm', collapsed: { mobile: true } } : undefined}
         padding={{ base: 'md', sm: 'xl' }}
       >
         <AppShell.Header className="admin-header">
           <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
             <Group gap="xs" wrap="nowrap" className="admin-context" style={{ minWidth: 0, flexShrink: 1 }}>
+              {desktop && <div className="admin-header-brand">{brandLink}</div>}
               <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" className="admin-burger" aria-label="Toggle navigation" aria-expanded={opened} aria-controls="admin-navigation" />
               <div style={{ minWidth: 0 }}><Text size="xs" c="dimmed" className="admin-eyebrow" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tenant administration</Text><Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{NAV_GROUPS.flatMap(group => group.items).filter(item => item.href ? pathname.startsWith(base + item.href) : pathname === '/admin' || pathname === '/admin/').sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Workspace'}</Text></div>
             </Group>
