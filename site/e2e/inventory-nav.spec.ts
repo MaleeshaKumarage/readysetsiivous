@@ -3,7 +3,7 @@ import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
 
-test('admin reaches Inventory from the Stock navigation and the page renders', async ({ page }) => {
+test('admin reaches Inventory from the Catalog navigation and the page renders', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await page.route(/\/api\/v1\/admin\/employees(\?.*)?$/, route => route.fulfill({ headers, json: [] }));
   await page.route(/\/api\/v1\/admin\/inventory\/usage(\?.*)?$/, route => route.fulfill({ headers, json: [] }));

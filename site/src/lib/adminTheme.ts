@@ -11,12 +11,14 @@ export const adminTheme = createTheme({
   primaryShade: 7,
   defaultRadius: 'md',
   fontFamily: "'Work Sans', system-ui, sans-serif",
-  headings: { fontFamily: "'Outfit', system-ui, sans-serif", fontWeight: '700' },
+  // Hierarchy comes from size and colour; headings stay at 600 so the navy text does not shout.
+  headings: { fontFamily: "'Outfit', system-ui, sans-serif", fontWeight: '600' },
   components: {
     Button: Button.extend({ styles: { root: { minHeight: 44 } } }),
     ActionIcon: ActionIcon.extend({ styles: { root: { minWidth: 44, minHeight: 44 } } }),
     Paper: Paper.extend({ defaultProps: { radius: 'md' } }),
-    NavLink: NavLink.extend({ styles: { root: { minHeight: 44, borderRadius: 8 } } }),
+    // Row height lives in portal-theme.css: 44px for touch, 36px in the office sidebar on a mouse screen.
+    NavLink: NavLink.extend({ styles: { root: { borderRadius: 8 } } }),
     // Toast text is the whole message, so it uses body-text contrast (slate 600, 7.6:1 on white) rather than dimmed grey.
     Notification: Notification.extend({ styles: { description: { color: '#475569' }, closeButton: { minWidth: 44, minHeight: 44 } } }),
   },
