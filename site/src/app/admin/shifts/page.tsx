@@ -11,6 +11,7 @@ import {
   adminShifts, adminBranchVisits, adminCompanies, adminEmployees, adminTenant,
   type Shift, type Branch, type Employee, type ShiftAssignment, type ShiftOccurrence,
 } from '@/lib/adminApi';
+import { VisitCleanerPayDialog } from '@/components/VisitCleanerPayDialog';
 import { ShiftPricingDialog, modeLabel } from '@/components/ShiftPricingDialog';
 import { VisitAssigneesDialog } from '@/components/VisitAssigneesDialog';
 import { isAdmin } from '@/lib/auth';
@@ -154,6 +155,8 @@ export default function ShiftsAdminPage() {
   const [pricingShift, setPricingShift] = useState<Shift | null>(null);
   const [priceHistoryFor, setPriceHistoryFor] = useState<Shift | null>(null);
   const [pricingOccurrence, setPricingOccurrence] = useState<ShiftOccurrence | undefined>();
+  // Special pay agreed with a cleaner for one visit: admins only, as the finance ledger.
+  const [cleanerPayVisit, setCleanerPayVisit] = useState<{ shift: Shift; visit: ShiftOccurrence } | null>(null);
   const [shiftPage, setShiftPage] = useState(1);
   const [pageRows, setPageRows] = useState<Shift[]>([]);
   const [filterCompany, setFilterCompany] = useState<string | null>(null);
@@ -1058,6 +1061,7 @@ export default function ShiftsAdminPage() {
                                 <Menu.Item disabled={visitStatusOf(item) !== 'scheduled'} onClick={() => openOccurrenceEditor(item, '1', drawerShift)}>Change time</Menu.Item>
                                 <Menu.Item onClick={() => { setCleanerMode('type'); setCleanerVisit(item); setCleaningTypeChoice(null); setCleaningTypeError(''); }}>Change cleaning type</Menu.Item>
                                 {drawerShift.pricingMode !== 0 && (drawerShift.pricingMode === 1 || drawerShift.schedule.type === 4 || drawerShift.schedule.type === 6) && <Menu.Item onClick={() => { setPricingShift(drawerShift); setPricingOccurrence(item); }}>Visit price</Menu.Item>}
+                                {isAdmin() && !item.isCancelledManualVisit && visitStatusOf(item) !== 'cancelled' && <Menu.Item onClick={() => setCleanerPayVisit({ shift: drawerShift, visit: item })}>Cleaner pay</Menu.Item>}
                                 {!item.isCancelledManualVisit && <Menu.Item color="red" disabled={visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'ongoing'} onClick={() => openCancelVisit(item)}>Cancel visit</Menu.Item>}
                                 {item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreManualVisit(item)}>Restore visit</Menu.Item>}
                                 {item.exceptionId && !item.isCancelledManualVisit && <Menu.Item color={item.status === 4 ? 'red' : undefined} onClick={() => setUndoingVisit(item)}>{undoVisitCopy(item).action}</Menu.Item>}
@@ -1147,6 +1151,7 @@ export default function ShiftsAdminPage() {
           </Group>
         </Stack>
       </Modal>
+      {cleanerPayVisit && <VisitCleanerPayDialog key={`${cleanerPayVisit.shift.id}-${cleanerPayVisit.visit.startUtc}`} shift={cleanerPayVisit.shift} visit={cleanerPayVisit.visit} timeZoneId={timeZoneId} onClose={() => setCleanerPayVisit(null)} />}
       {pricingShift && <ShiftPricingDialog key={`${pricingShift.id}-${pricingOccurrence?.startUtc ?? "plan"}`} shift={pricingShift} occurrence={pricingOccurrence} onClose={() => { setPricingShift(null); setPricingOccurrence(undefined); }} />}
       <AddVisitDialog opened={Boolean(visitDialog)} preset={visitDialog?.preset ?? null} employees={employees} timeZoneId={timeZoneId}
         onClose={() => setVisitDialog(null)} onAdded={(visit, propertyName) => { void visitAdded(visit, propertyName); }} />
