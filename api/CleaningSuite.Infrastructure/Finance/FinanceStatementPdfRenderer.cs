@@ -20,7 +20,8 @@ public static class FinanceStatementPdfRenderer
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-IE");
     private const string LossColor = "#a3261b";
     internal const string Rules = "Completed shifts only. Income is the agreed location price, as invoicing calculates it. Pay is the scheduled hours "
-        + "of each shift (split between the cleaners who did it) × the pay rate on the cleaner's profile in force at the time. "
+        + "of each shift (split between the cleaners who did it) × the pay rate on the cleaner's profile in force at the time, or the special pay agreed with that cleaner for the work order or the visit "
+        + "(its own hourly rate and/or an extra per visit, not split). "
         + "Amounts are excl. VAT unless marked. Key request fees are not included yet.";
 
     /// <summary>The file name for a statement, or null when the scope names nothing in this ledger.</summary>
@@ -96,18 +97,21 @@ public static class FinanceStatementPdfRenderer
     private static void Summary(ColumnDescriptor col, FinanceLedger ledger, Resolved r)
     {
         var boxes = new List<(string Label, string Value, string Note, bool Loss)>();
+        decimal special;
         if (r.Person is { } p)
         {
             boxes.Add(("Shifts worked", p.Shifts.ToString(CultureInfo.InvariantCulture), Hours(p.Hours) + " scheduled", false));
             boxes.Add(("Pay to cleaner", Money(p.PayNet), "excl. VAT", false));
             boxes.Add(($"To pay incl. {ledger.PayVatRatePercent:0.##}% VAT", Money(p.ToPay), "VAT " + Money(p.PayVat), false));
             boxes.Add(("Pay rate on profile", Rate(p.CurrentRate), "Paid on scheduled hours", false));
+            special = p.SpecialPayNet;
         }
         else
         {
             var branches = r.Branch is { } b ? [b] : r.Company is { } c ? c.Branches : ledger.Companies.SelectMany(x => x.Branches).ToList();
             decimal income = branches.Sum(x => x.IncomeNet), pay = branches.Sum(x => x.PayNet), vat = branches.Sum(x => x.PayVat), profit = income - pay;
-            var hours = branches.SelectMany(x => x.Visits).SelectMany(v => v.Workers).Sum(w => w.PaidHours);
+            var workers = branches.SelectMany(x => x.Visits).SelectMany(v => v.Workers).ToList();
+            var hours = workers.Sum(w => w.PaidHours); special = workers.Sum(w => w.SpecialPayNet);
             boxes.Add(("Income", Money(income), $"excl. VAT · {Visits(branches.Sum(x => x.CompletedVisits))}", false));
             boxes.Add(("Pay to cleaners", Money(pay), Hours(hours) + " scheduled · excl. VAT", false));
             boxes.Add(($"To pay incl. {ledger.PayVatRatePercent:0.##}% VAT", Money(pay + vat), "VAT " + Money(vat), false));
@@ -125,6 +129,8 @@ public static class FinanceStatementPdfRenderer
                     x.Item().Text(box.Note).FontSize(7.5f);
                 });
         });
+        if (special != 0)
+            col.Item().Text($"Pay includes {Money(special)} special pay agreed with {(r.Person is null ? "cleaners" : "this cleaner")} over the profile rate. Each shift with special pay shows how it was worked out.").FontSize(8);
     }
 
     private static void MonthBody(ColumnDescriptor col, FinanceLedger ledger)
@@ -190,11 +196,13 @@ public static class FinanceStatementPdfRenderer
                     table.Cell().Element(Cell).Text(Time(v.StartUtc, v.EndUtc, zone));
                     Num(table, Hours(v.ScheduledHours));
                     table.Cell().Element(Cell).Text(v.Workers.Count == 0 ? "No checklist submitted"
-                        : string.Join(", ", v.Workers.Select(w => v.Workers.Count > 1 ? $"{w.Name} ({Hours(w.PaidHours)})" : w.Name)));
+                        : string.Join(", ", v.Workers.Select(w => (v.Workers.Count > 1 ? $"{w.Name} ({Hours(w.PaidHours)})" : w.Name) + (w.SpecialPay is null ? "" : " *"))));
                     Num(table, v.InMonthlyFee ? "In monthly fee" : v.IncomeNet is { } income ? Money(income) : "—");
                     Num(table, missing ? "No rate" : Money(pay), missing);
                     var profit = v.IncomeNet is { } i && !v.InMonthlyFee ? i - pay : (decimal?)null;
                     Num(table, profit is { } p ? Money(p) : "—", profit < 0);
+                    foreach (var w in v.Workers.Where(w => w.SpecialPay is not null))
+                        SpecialRow(table, 7, $"* {w.Name}: " + Special(w.SpecialPay!, w.PaidHours, w.Rate, w.ExtraNet, w.SpecialPayReason));
                 }
                 Total(table, $"{b.Name} total", 2); Num(table, Hours(done.Sum(v => v.ScheduledHours)), total: true);
                 Total(table, $"{b.CompletedVisits} completed"); Num(table, Money(b.IncomeNet), total: true); Num(table, Money(b.PayNet), total: true);
@@ -249,11 +257,20 @@ public static class FinanceStatementPdfRenderer
                 Num(table, Hours(l.PaidHours)); Num(table, Rate(l.Rate), l.Rate is null);
                 Num(table, l.PayNet is { } net ? Money(net) : "No rate", l.PayNet is null); Num(table, l.PayVat is { } vat ? Money(vat) : "—");
                 Num(table, l.PayNet is { } n && l.PayVat is { } v ? Money(n + v) : "—", bold: true);
+                if (l.SpecialPay is not null) SpecialRow(table, 8, Special(l.SpecialPay, l.PaidHours, l.Rate, l.ExtraNet, l.SpecialPayReason));
             }
             Total(table, $"{person.Shifts} shifts", 3); Num(table, Hours(person.Hours), total: true); Num(table, "", total: true);
             Num(table, Money(person.PayNet), total: true); Num(table, Money(person.PayVat), total: true); Num(table, Money(person.ToPay), total: true, bold: true);
         });
     }
+
+    /// <summary>How special pay worked out for one cleaner on one visit: the hours at the agreed rate, the extra (not split) and why.</summary>
+    internal static string Special(string scope, decimal hours, decimal? rate, decimal extra, string? reason) =>
+        $"Special pay, {(scope == "Visit" ? "this visit" : "work order")}: {Hours(hours)} × {Rate(rate)}{(extra != 0 ? $" + {Money(extra)} extra" : "")}"
+        + (string.IsNullOrWhiteSpace(reason) ? "" : $" · {reason.Trim()}");
+
+    private static void SpecialRow(TableDescriptor table, uint span, string text) =>
+        table.Cell().ColumnSpan(span).BorderBottom(0.5f).BorderColor(ReportPdfTheme.Line).PaddingHorizontal(5).PaddingVertical(3).Text(text).FontSize(7.5f).Italic();
 
     private static IContainer Cell(IContainer c) => c.Border(0.5f).BorderColor(ReportPdfTheme.Line).Padding(5);
     private static IContainer TotalCell(IContainer c) => c.Background(ReportPdfTheme.Pale).BorderTop(1.5f).BorderColor(ReportPdfTheme.Navy).Padding(5);
