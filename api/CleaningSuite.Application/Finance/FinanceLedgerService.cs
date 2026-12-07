@@ -16,7 +16,12 @@ using static CleaningSuite.Application.Invoicing.ShiftBillingSettingsService;
 namespace CleaningSuite.Application.Finance;
 
 /// <summary>One cleaner's part of a visit: scheduled hours (split between the cleaners who did it) × their pay rate.</summary>
-public record LedgerWorker(Guid EmployeeId, string Name, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat);
+/// <summary>
+/// One cleaner's pay for one visit: PaidHours × Rate + ExtraNet. Rate is the special pay rate when an agreement sets one, else the
+/// profile rate. SpecialPayNet is what the agreement adds over the profile rate; SpecialPay names the agreement ("WorkOrder" or "Visit").
+/// </summary>
+public record LedgerWorker(Guid EmployeeId, string Name, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat,
+    decimal ExtraNet = 0, decimal SpecialPayNet = 0, string? SpecialPay = null, string? SpecialPayReason = null, decimal? ProfileRate = null);
 
 /// <summary>
 /// One scheduled visit in the month. <see cref="IncomeNet"/> is null when the visit is covered by a monthly fee, which is
@@ -35,16 +40,18 @@ public record LedgerCompany(Guid CompanyId, string Name, decimal IncomeNet, deci
     int MissingRates, IReadOnlyList<LedgerBranch> Branches);
 
 public record LedgerPersonLine(Guid CompanyId, string CompanyName, Guid BranchId, string BranchName, Guid ShiftId, string ShiftName,
-    DateTime StartUtc, DateTime EndUtc, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat);
+    DateTime StartUtc, DateTime EndUtc, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat,
+    decimal ExtraNet = 0, decimal SpecialPayNet = 0, string? SpecialPay = null, string? SpecialPayReason = null);
 
 public record LedgerPerson(Guid EmployeeId, string Name, decimal? CurrentRate, int Shifts, decimal Hours, decimal PayNet, decimal PayVat,
-    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines);
+    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines, decimal SpecialPayNet = 0);
 
 /// <summary>Something that keeps a figure incomplete, such as a missing pay rate or a location without a price.</summary>
 public record LedgerWarning(string Kind, string Message, Guid? ShiftId = null, Guid? EmployeeId = null);
 
 public record FinanceLedger(string Month, decimal PayVatRatePercent, decimal IncomeNet, decimal PayNet, decimal PayVat, decimal ToPay,
-    decimal ProfitNet, IReadOnlyList<LedgerCompany> Companies, IReadOnlyList<LedgerPerson> People, IReadOnlyList<LedgerWarning> Warnings);
+    decimal ProfitNet, IReadOnlyList<LedgerCompany> Companies, IReadOnlyList<LedgerPerson> People, IReadOnlyList<LedgerWarning> Warnings,
+    decimal SpecialPayNet = 0);
 
 /// <summary>
 /// Monthly income and cleaner pay, location by location. Income is what invoicing bills for the month's completed
@@ -54,7 +61,7 @@ public record FinanceLedger(string Month, decimal PayVatRatePercent, decimal Inc
 /// </summary>
 public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingRepository billing, ICompanyRepository companies,
     IBranchRepository branches, IQualityCycleRepository forms, IEmployeeRepository employees, ITenantProfileRepository profiles,
-    ITenantContext tenant, IPartnerInvoiceSource? partnerSource = null)
+    ITenantContext tenant, IPartnerInvoiceSource? partnerSource = null, ISpecialPayRepository? specialPay = null)
 {
     public const string WarningMissingRate = "missing-rate";
     public const string WarningMissingPrice = "missing-price";
@@ -73,6 +80,8 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
         var from = TenantTimeZone.StartOfLocalDay(first.ToDateTime(TimeOnly.MinValue), zone);
         var to = TenantTimeZone.StartOfLocalDay(first.AddMonths(1).ToDateTime(TimeOnly.MinValue), zone);
         var people = (await employees.ListAsync(true, ct)).ToDictionary(e => e.Id);
+        // Pay agreed with a cleaner for a work order or one visit replaces their profile rate and may add an amount per visit.
+        var specials = specialPay is null ? SpecialPayLookup.Empty : new SpecialPayLookup(await specialPay.ListAsync(ct));
         var warnings = new List<LedgerWarning>();
         var partnerByCompany = new Dictionary<Guid, IReadOnlyList<PartnerCleaningRequest>>();
         var companyCache = new Dictionary<Guid, Company?>(); var branchCache = new Dictionary<Guid, Branch?>();
@@ -101,6 +110,7 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             var exceptions = (await shifts.ListOccurrenceExceptionsAsync(shift.Id, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 new DateTime(2200, 1, 1, 0, 0, 0, DateTimeKind.Utc), ct) ?? []).ToArray();
             var cleaningOf = await VisitCleaningLookup.ForShiftAsync(shifts, shift.Id, exceptions, ct);
+            var visitKeyOf = VisitKey.Resolver(exceptions);
             var visits = new List<(BillableShiftVisit Billable, QualityCycleForm[] Evidence, Guid BranchId, string ShiftName)>();
             foreach (var v in resolved)
             {
@@ -173,10 +183,17 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
                     var paidHours = decimal.Round(hours / visit.Evidence.Length, 2, MidpointRounding.AwayFromZero);
                     people.TryGetValue(f.EmployeeId, out var person);
                     if (person is null) warnings.Add(new(WarningUnknownWorker, $"{f.EmployeeName}: no employee profile, so this work has no pay rate.", shift.Id, f.EmployeeId));
-                    var rate = person?.PayRateAt(f.EndedAtUtc ?? f.SubmittedUtc ?? visit.Billable.StartUtc);
-                    var pay = rate is { } r ? Round(paidHours * r) : (decimal?)null;
+                    var profileRate = person?.PayRateAt(f.EndedAtUtc ?? f.SubmittedUtc ?? visit.Billable.StartUtc);
+                    var localDate = DateOnly.FromDateTime(TenantTimeZone.LocalDate(DateTime.SpecifyKind(visit.Billable.StartUtc, DateTimeKind.Utc), zone));
+                    var special = specials.For(f.EmployeeId, shift.Id, visitKeyOf(visit.Billable.StartUtc), localDate);
+                    var rate = special?.Version.HourlyRateNet ?? profileRate;
+                    // The extra goes to this cleaner whole, however many cleaners share the visit's hours.
+                    var extra = special?.Version.ExtraPerVisitNet ?? 0;
+                    var pay = rate is { } r ? Round(paidHours * r + extra) : (decimal?)null;
+                    // What the agreement adds over the profile rate; without a profile rate the agreement sets the whole pay.
+                    var added = special is null || pay is null ? 0 : profileRate is { } pr ? pay.Value - Round(paidHours * pr) : pay.Value;
                     return new LedgerWorker(f.EmployeeId, person is null ? f.EmployeeName : Name(person), paidHours, rate, pay,
-                        pay is { } p ? Round(p * vatPercent / 100) : null);
+                        pay is { } p ? Round(p * vatPercent / 100) : null, extra, added, special?.Agreement.Scope, special?.Version.Reason, profileRate);
                 }).ToArray();
                 var inMonthlyFee = monthlyStarts.Contains(visit.Billable.StartUtc);
                 var income = incomeByStart.TryGetValue(visit.Billable.StartUtc, out var amount) ? amount : (decimal?)null;
@@ -218,15 +235,16 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             people.TryGetValue(g.Key, out var person);
             var lines = g.OrderBy(w => w.StartUtc).Select(w => new LedgerPersonLine(w.CompanyId, companyNames.GetValueOrDefault(w.CompanyId, ""),
                 w.BranchId, branchNames.GetValueOrDefault(w.BranchId, ""), w.Shift.Id, w.ShiftName, w.StartUtc, w.EndUtc,
-                w.Worker.PaidHours, w.Worker.Rate, w.Worker.PayNet, w.Worker.PayVat)).ToArray();
+                w.Worker.PaidHours, w.Worker.Rate, w.Worker.PayNet, w.Worker.PayVat,
+                w.Worker.ExtraNet, w.Worker.SpecialPayNet, w.Worker.SpecialPay, w.Worker.SpecialPayReason)).ToArray();
             var pay = lines.Sum(l => l.PayNet ?? 0); var vat = lines.Sum(l => l.PayVat ?? 0);
             return new LedgerPerson(g.Key, g.First().Worker.Name, person?.PayRate, lines.Length, lines.Sum(l => l.PaidHours), pay, vat, pay + vat,
-                lines.Count(l => l.Rate is null), lines);
+                lines.Count(l => l.Rate is null), lines, lines.Sum(l => l.SpecialPayNet));
         }).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
 
         var totalIncome = companyList.Sum(c => c.IncomeNet); var totalPay = companyList.Sum(c => c.PayNet); var totalVat = companyList.Sum(c => c.PayVat);
         return new($"{year:D4}-{month:D2}", vatPercent, totalIncome, totalPay, totalVat, totalPay + totalVat, totalIncome - totalPay,
-            companyList, personList, warnings);
+            companyList, personList, warnings, personList.Sum(p => p.SpecialPayNet));
     }
 
     private static decimal Hours(BillableShiftVisit visit) => (decimal)(visit.EndUtc - visit.StartUtc).Ticks / TimeSpan.TicksPerHour;

@@ -105,6 +105,8 @@ builder.Services.AddScoped<CleaningSuite.Application.Invoicing.IShiftBillingRepo
 builder.Services.AddScoped<CleaningSuite.Application.Invoicing.ShiftBillingSettingsService>();
 builder.Services.AddScoped<CleaningSuite.Application.Invoicing.ShiftInvoiceService>();
 builder.Services.AddScoped<CleaningSuite.Application.Invoicing.ManualInvoiceService>();
+builder.Services.AddScoped<CleaningSuite.Application.Employees.ISpecialPayRepository, CleaningSuite.Infrastructure.Persistence.SpecialPayRepository>();
+builder.Services.AddScoped<CleaningSuite.Application.Employees.SpecialPayService>();
 builder.Services.AddScoped<CleaningSuite.Application.Finance.FinanceLedgerService>();
 builder.Services.AddScoped<CleaningSuite.Application.Agreements.IAgreementRepository, CleaningSuite.Infrastructure.Persistence.AgreementRepository>();
 builder.Services.AddSingleton<CleaningSuite.Application.Agreements.IAgreementFileStore>(sp =>

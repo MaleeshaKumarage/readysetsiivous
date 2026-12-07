@@ -198,6 +198,90 @@ public class FinanceLedgerServiceTests
         Assert.Equal(65, branch.IncomeNet);
     }
 
+    [Fact]
+    public async Task Work_order_special_pay_replaces_the_profile_rate_and_adds_its_extra_per_visit()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino);
+        f.WorkOrderPay(f.Aino, new(2026, 10, 1), 18m, 10m);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var worker = Assert.Single(ledger.Companies[0].Branches[0].Visits.SelectMany(v => v.Workers));
+        Assert.Equal(18m, worker.Rate); Assert.Equal(16.5m, worker.ProfileRate); Assert.Equal(10m, worker.ExtraNet);
+        Assert.Equal(46m, worker.PayNet); Assert.Equal(11.5m, worker.PayVat);
+        Assert.Equal(13m, worker.SpecialPayNet); Assert.Equal(SpecialPayAgreement.ScopeWorkOrder, worker.SpecialPay); Assert.Equal("Far location", worker.SpecialPayReason);
+        var line = Assert.Single(ledger.People[0].Lines);
+        Assert.Equal(10m, line.ExtraNet); Assert.Equal(46m, line.PayNet); Assert.Equal(SpecialPayAgreement.ScopeWorkOrder, line.SpecialPay);
+        Assert.Equal(13m, ledger.People[0].SpecialPayNet); Assert.Equal(13m, ledger.SpecialPayNet);
+        Assert.Equal(46m, ledger.PayNet); Assert.Equal(80m - 46m, ledger.ProfitNet);
+    }
+
+    [Fact]
+    public async Task One_visit_special_pay_wins_over_the_work_order_agreement_for_that_visit_only()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino); f.Done(9, f.Aino);
+        f.WorkOrderPay(f.Aino, new(2026, 10, 1), 18m, 10m);
+        f.VisitPay(f.Aino, 9, null, 25m);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var lines = ledger.People[0].Lines;
+        Assert.Equal(46m, lines.Single(l => l.StartUtc == Fixture.Start(2)).PayNet);
+        var visit = lines.Single(l => l.StartUtc == Fixture.Start(9));
+        Assert.Equal(16.5m, visit.Rate); Assert.Equal(58m, visit.PayNet); Assert.Equal(SpecialPayAgreement.ScopeVisit, visit.SpecialPay);
+        Assert.Equal(25m, visit.SpecialPayNet);
+    }
+
+    [Fact]
+    public async Task Extra_per_visit_goes_whole_to_its_cleaner_while_the_hours_are_split()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino); f.Done(2, f.Mika);
+        f.WorkOrderPay(f.Aino, new(2026, 10, 1), null, 10m);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var workers = Assert.Single(ledger.Companies[0].Branches[0].Visits, v => v.Workers.Count > 0).Workers;
+        var aino = workers.Single(w => w.EmployeeId == f.Aino.Id); var mika = workers.Single(w => w.EmployeeId == f.Mika.Id);
+        Assert.Equal(1m, aino.PaidHours); Assert.Equal(16.5m + 10m, aino.PayNet); Assert.Equal(10m, aino.SpecialPayNet);
+        Assert.Equal(1m, mika.PaidHours); Assert.Equal(15m, mika.PayNet); Assert.Null(mika.SpecialPay); Assert.Equal(0m, mika.SpecialPayNet);
+    }
+
+    [Fact]
+    public async Task Special_pay_applies_only_between_its_dates_and_a_change_keeps_earlier_visits_pay()
+    {
+        var f = new Fixture();
+        foreach (var day in Fridays) f.Done(day, f.Aino);
+        var agreement = f.WorkOrderPay(f.Aino, new(2026, 10, 5), 18m, null, endsOn: new(2026, 10, 25));
+        agreement.Versions.Add(new(new(2026, 10, 15), 20m, null, "Raised", DateTime.UtcNow));
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        // 2 Oct: before it starts; 9 Oct: first version; 16 and 23 Oct: the change; 30 Oct: after it ended.
+        Assert.Equal([16.5m, 18m, 20m, 20m, 16.5m], ledger.People[0].Lines.Select(l => l.Rate!.Value).ToArray());
+        Assert.Equal([null, "WorkOrder", "WorkOrder", "WorkOrder", null], ledger.People[0].Lines.Select(l => l.SpecialPay).ToArray());
+    }
+
+    [Fact]
+    public async Task Special_pay_rate_covers_a_cleaner_without_a_profile_rate_and_another_cleaners_agreement_never_applies()
+    {
+        var f = new Fixture();
+        f.Lea.PayRate = null;
+        f.Done(2, f.Lea); f.Done(9, f.Aino);
+        f.WorkOrderPay(f.Lea, new(2026, 10, 1), 19m, null);
+        f.WorkOrderPay(f.Mika, new(2026, 10, 1), 30m, 50m);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var lea = ledger.People.Single(p => p.EmployeeId == f.Lea.Id).Lines.Single();
+        Assert.Equal(19m, lea.Rate); Assert.Equal(38m, lea.PayNet); Assert.Equal(19m * 2, lea.SpecialPayNet);
+        Assert.DoesNotContain(ledger.Warnings, w => w.Kind == FinanceLedgerService.WarningMissingRate);
+        var aino = ledger.People.Single(p => p.EmployeeId == f.Aino.Id).Lines.Single();
+        Assert.Equal(33m, aino.PayNet); Assert.Null(aino.SpecialPay);
+    }
+
     [Theory]
     [InlineData(1999, 12)] [InlineData(2026, 0)] [InlineData(2026, 13)]
     public async Task Month_outside_the_supported_range_is_rejected(int year, int month)
@@ -221,6 +305,21 @@ public class FinanceLedgerServiceTests
         public readonly Employee Lea = new() { Id = Guid.NewGuid(), FirstName = "Lea", LastName = "Mäki", PayRate = 16.5m };
         public readonly List<QualityCycleForm> Forms = [];
         public readonly List<VisitCleaningChoice> Cleaning = [];
+        public readonly List<SpecialPayAgreement> SpecialPay = [];
+
+        public SpecialPayAgreement WorkOrderPay(Employee who, DateOnly from, decimal? rate, decimal? extra, DateOnly? endsOn = null)
+        {
+            var agreement = new SpecialPayAgreement { EmployeeId = who.Id, ShiftId = Shift.Id, EndsOn = endsOn,
+                Versions = [new(from, rate, extra, "Far location", DateTime.UtcNow)] };
+            SpecialPay.Add(agreement); return agreement;
+        }
+
+        public SpecialPayAgreement VisitPay(Employee who, int day, decimal? rate, decimal? extra)
+        {
+            var agreement = new SpecialPayAgreement { EmployeeId = who.Id, ShiftId = Shift.Id, Scope = SpecialPayAgreement.ScopeVisit,
+                VisitOriginalStartUtc = Start(day), Versions = [new(new(2026, 10, day), rate, extra, "Covered at short notice", DateTime.UtcNow)] };
+            SpecialPay.Add(agreement); return agreement;
+        }
         public readonly FinanceLedgerService Service;
 
         public static DateTime Start(int day) => new(2026, 10, day, day > 25 ? 14 : 13, 0, 0, DateTimeKind.Utc);
@@ -247,7 +346,9 @@ public class FinanceLedgerServiceTests
             var employees = new Mock<IEmployeeRepository>(); employees.Setup(x => x.ListAsync(true, It.IsAny<CancellationToken>())).ReturnsAsync(() => new List<Employee> { Aino, Mika, Sara, Lea });
             var profiles = new Mock<ITenantProfileRepository>(); profiles.Setup(x => x.GetAsync("test", It.IsAny<CancellationToken>())).ReturnsAsync(Profile);
             var tenant = new Mock<ITenantContext>(); tenant.SetupGet(x => x.TenantId).Returns("test");
-            Service = new(shifts.Object, billing.Object, companies.Object, branches.Object, forms.Object, employees.Object, profiles.Object, tenant.Object);
+            var specialPay = new Mock<ISpecialPayRepository>(); specialPay.Setup(x => x.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => SpecialPay);
+            Service = new(shifts.Object, billing.Object, companies.Object, branches.Object, forms.Object, employees.Object, profiles.Object, tenant.Object,
+                specialPay: specialPay.Object);
         }
     }
 }

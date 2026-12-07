@@ -40,6 +40,32 @@ public class FinanceLedgerAuthorizationTests
     }
 
     [Theory]
+    [InlineData("", 401)] [InlineData("employee", 403)] [InlineData("manager", 403)] [InlineData("partner", 403)] [InlineData("admin", 200)]
+    public async Task Special_pay_is_admin_only(string role, int expected)
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        var agreement = f.WorkOrderPay(f.Aino, new(2026, 10, 1), 18.75m, 10m);
+        using var factory = Factory(f, services => {
+            var employees = new Mock<IEmployeeRepository>(); employees.Setup(x => x.GetByIdAsync(f.Aino.Id, It.IsAny<CancellationToken>())).ReturnsAsync(f.Aino);
+            var repo = new Mock<ISpecialPayRepository>(); repo.Setup(x => x.ListForEmployeeAsync(f.Aino.Id, It.IsAny<CancellationToken>())).ReturnsAsync([agreement]);
+            var shifts = new Mock<IShiftRepository>(); shifts.Setup(x => x.GetAsync(f.Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(f.Shift);
+            services.RemoveAll<IEmployeeRepository>(); services.AddSingleton(employees.Object);
+            services.RemoveAll<ISpecialPayRepository>(); services.AddSingleton(repo.Object);
+            services.RemoveAll<IShiftRepository>(); services.AddSingleton(shifts.Object);
+        });
+        using var client = factory.CreateClient(); if (role.Length > 0) client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        var response = await client.GetAsync($"/api/v1/admin/employees/{f.Aino.Id}/special-pay");
+
+        Assert.Equal((HttpStatusCode)expected, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        if (role != "admin") { Assert.DoesNotContain("18.75", text); return; }
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(18.75m, body[0].GetProperty("versions")[0].GetProperty("hourlyRateNet").GetDecimal());
+        Assert.Equal("WorkOrder", body[0].GetProperty("scope").GetString());
+    }
+
+    [Theory]
     [InlineData("")] [InlineData("2026-1")] [InlineData("2026/10")] [InlineData("2026-13")] [InlineData("abcd-10")]
     public async Task Ledger_rejects_a_month_that_is_not_YYYY_MM(string month)
     {
@@ -119,7 +145,7 @@ public class FinanceLedgerAuthorizationTests
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/admin/finance/ledger/pdf?{query}")).StatusCode);
     }
 
-    private static WebApplicationFactory<Program> Factory(FinanceLedgerServiceTests.Fixture f)
+    private static WebApplicationFactory<Program> Factory(FinanceLedgerServiceTests.Fixture f, Action<IServiceCollection>? extra = null)
     {
         var registry = new Mock<ITenantRegistry>();
         registry.Setup(x => x.GetBySlugAsync("tenant-a", It.IsAny<CancellationToken>())).ReturnsAsync(new TenantRegistration { Slug = "tenant-a", Status = TenantRegistration.StatusActive });
@@ -134,6 +160,7 @@ public class FinanceLedgerAuthorizationTests
                 services.RemoveAll<ITenantProfileRepository>(); services.AddSingleton(profiles.Object);
                 services.AddAuthentication(options => { options.DefaultAuthenticateScheme = "qc-test"; options.DefaultChallengeScheme = "qc-test"; options.DefaultForbidScheme = "qc-test"; })
                     .AddScheme<AuthenticationSchemeOptions, QualityCycleAuthorizationTests.TestAuthentication>("qc-test", _ => { });
+                extra?.Invoke(services);
             });
         });
     }
