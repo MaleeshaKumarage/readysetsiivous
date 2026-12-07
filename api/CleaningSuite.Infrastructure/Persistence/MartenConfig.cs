@@ -99,6 +99,7 @@ public static class MartenConfig
             .Index(x => x.EmployeeId);
 
         options.Schema.For<VisitCleaningChoice>().Index(x => x.ShiftId);
+        options.Schema.For<CleaningSuite.Domain.Employees.SpecialPayAgreement>().Index(x => x.EmployeeId);
 
         options.Schema.For<ShiftOccurrenceException>()
             .Index(x => x.ShiftId)
