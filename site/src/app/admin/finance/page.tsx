@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Paper, SimpleGrid, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Paper, SimpleGrid, Stack, Table, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
 import { ChevronLeft, ChevronRight, FileDown, TriangleAlert } from 'lucide-react';
 import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
@@ -119,12 +119,12 @@ export default function FinancePage() {
   // The figures for the screen: the whole month, one company or location, or one person.
   const scope = (() => {
     if (!ledger) return null;
-    if (person) return { income: null, pay: person.payNet, vat: person.payVat, hours: person.hours, count: person.shifts, missing: person.missingRates };
+    if (person) return { income: null, pay: person.payNet, vat: person.payVat, hours: person.hours, count: person.shifts, missing: person.missingRates, special: person.specialPayNet ?? 0 };
     const branches = branch ? [branch] : company ? company.branches : ledger.companies.flatMap(c => c.branches);
     const sum = (pick: (b: LedgerBranch) => number) => branches.reduce((total, b) => total + pick(b), 0);
     const workers = branches.flatMap(b => b.visits.flatMap(v => v.workers));
     return { income: sum(b => b.incomeNet), pay: sum(b => b.payNet), vat: sum(b => b.payVat), hours: workers.reduce((t, w) => t + w.paidHours, 0),
-      count: sum(b => b.completedVisits), missing: sum(b => b.missingRates) };
+      count: sum(b => b.completedVisits), missing: sum(b => b.missingRates), special: workers.reduce((t, w) => t + (w.specialPayNet ?? 0), 0) };
   })();
 
   return (
@@ -154,7 +154,7 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">Completed shifts only · income at the agreed location price · pay = scheduled hours × the profile pay rate · amounts excl. VAT unless marked · key request fees not included yet</Text>
+        <Text size="xs" c="dimmed">Completed shifts only · income at the agreed location price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
@@ -165,7 +165,7 @@ export default function FinancePage() {
             {scope.income !== null
               ? <Stat label="Income" value={money(scope.income)} note={`excl. VAT · ${scope.count} completed visits`} />
               : <Stat label="Shifts worked" value={String(scope.count)} note={`${hours(scope.hours)} scheduled`} />}
-            <Stat label="Pay to cleaners" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT`} />
+            <Stat label="Pay to cleaners" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT${scope.special ? ` · incl. ${money(scope.special)} special pay` : ''}`} />
             <Stat label={`To pay incl. ${ledger.payVatRatePercent}% VAT`} value={money(scope.pay + scope.vat)} note={`VAT ${money(scope.vat)}`} />
             {scope.income !== null
               ? <Stat label={scope.income - scope.pay < 0 ? 'Loss' : 'Profit'} value={signed(scope.income - scope.pay)} note={`${margin(scope.income - scope.pay, scope.income)} margin · income − pay`} strong={scope.income - scope.pay < 0 ? 'loss' : 'profit'} />
@@ -308,7 +308,7 @@ function CompanyView({ company, branch, onPerson, onAll, dateText, timeText }: {
                         <Table.Td c="dimmed">{timeText(v.startUtc, v.endUtc)}</Table.Td>
                         <Table.Td ta="right" className="fin-num">{hours(v.scheduledHours)}</Table.Td>
                         <Table.Td>{v.workers.length === 0 ? <Text size="sm" c="dimmed">No checklist submitted</Text> : v.workers.map((w, i) => (
-                          <span key={w.employeeId}>{i > 0 && ', '}<LinkButton onClick={() => onPerson(w.employeeId)}>{w.name}</LinkButton>{v.workers.length > 1 && <Text component="span" size="xs" c="dimmed"> ({hours(w.paidHours)})</Text>}</span>))}</Table.Td>
+                          <span key={w.employeeId}>{i > 0 && ', '}<LinkButton onClick={() => onPerson(w.employeeId)}>{w.name}</LinkButton>{v.workers.length > 1 && <Text component="span" size="xs" c="dimmed"> ({hours(w.paidHours)})</Text>}{w.specialPay && <> <SpecialPayTag scope={w.specialPay} reason={w.specialPayReason} /></>}</span>))}</Table.Td>
                         <Table.Td ta="right" className="fin-num">{v.inMonthlyFee ? <Text component="span" size="sm" c="dimmed">In monthly fee</Text> : v.incomeNet != null ? money(v.incomeNet) : '—'}</Table.Td>
                         <Table.Td ta="right" className="fin-num">{missing ? <Text component="span" fw={700} className="fin-loss">No rate</Text> : money(pay)}</Table.Td>
                         <Table.Td ta="right" className="fin-num">{v.incomeNet != null && !v.inMonthlyFee ? <Profit value={v.incomeNet - pay} /> : <Text component="span" c="dimmed">—</Text>}</Table.Td>
@@ -355,7 +355,7 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
         <Title order={3} component="h2">Shifts</Title>
         <Table.ScrollContainer minWidth={800}>
           <Table aria-label={`Shifts by ${person.name}`}>
-            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › location</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Rate</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › location</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {person.lines.map(l => (
                 <Table.Tr key={`${l.shiftId}-${l.startUtc}`}>
@@ -363,7 +363,9 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
                   <Table.Td><Text component="span" size="sm" c="dimmed">{l.companyName} › </Text><LinkButton onClick={() => onBranch(l.companyId, l.branchId)}>{l.branchName}</LinkButton></Table.Td>
                   <Table.Td c="dimmed">{timeText(l.startUtc, l.endUtc)}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{hours(l.paidHours)}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{l.rate != null ? `${money(l.rate)}/h` : <Text component="span" fw={700} className="fin-loss">Not set</Text>}</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{l.rate != null
+                    ? <Stack gap={2} align="flex-end"><span>{`${hours(l.paidHours)} × ${money(l.rate)}`}{l.extraNet ? ` + ${money(l.extraNet)}` : ''}</span>{l.specialPay && <SpecialPayTag scope={l.specialPay} reason={l.specialPayReason} />}</Stack>
+                    : <Text component="span" fw={700} className="fin-loss">Not set</Text>}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{l.payNet != null ? money(l.payNet) : 'No rate'}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{l.payVat != null ? money(l.payVat) : '—'}</Table.Td>
                   <Table.Td ta="right" className="fin-num" fw={700}>{l.payNet != null && l.payVat != null ? money(l.payNet + l.payVat) : '—'}</Table.Td>
@@ -379,5 +381,15 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
         </Table.ScrollContainer>
       </Stack>
     </>
+  );
+}
+
+/** Marks pay set by a special pay agreement; its reason is the tooltip and the accessible name. */
+function SpecialPayTag({ scope, reason }: { scope: 'WorkOrder' | 'Visit'; reason?: string | null }) {
+  const label = scope === 'Visit' ? 'Special pay · this visit' : 'Special pay · work order';
+  return (
+    <Tooltip label={reason || label} withArrow multiline maw={280} events={{ hover: true, focus: true, touch: true }}>
+      <Badge variant="light" color="yellow.9" size="sm" tabIndex={0} aria-label={reason ? `${label}: ${reason}` : label} style={{ textTransform: 'none', cursor: 'help' }}>{label}</Badge>
+    </Tooltip>
   );
 }

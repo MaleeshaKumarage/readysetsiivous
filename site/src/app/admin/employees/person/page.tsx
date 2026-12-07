@@ -6,9 +6,12 @@ import { Badge, Group, Loader, Stack, Table, Tabs, Text, Title } from '@mantine/
 import { ArrowLeft } from 'lucide-react';
 import { adminEmployees, type Employee } from '@/lib/adminApi';
 import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace';
+import { isAdmin } from '@/lib/auth';
+import { SpecialPayPanel } from './SpecialPayPanel';
 
-// One employee's own page, opened from the Employees list: Overview (profile) and Agreements (the same workspace as a company's).
-const SECTIONS = ['overview', 'agreements'] as const;
+// One employee's own page, opened from the Employees list: Overview (profile), Agreements (the same workspace as a company's)
+// and, for admins only, Pay (profile rate and special pay).
+const SECTIONS = ['overview', 'agreements', 'pay'] as const;
 type Section = (typeof SECTIONS)[number];
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,7 +23,8 @@ export default function EmployeePersonPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('section') ?? '';
-    setSection((SECTIONS as readonly string[]).includes(requested) ? (requested as Section) : 'overview');
+    const allowed = (SECTIONS as readonly string[]).includes(requested) && (requested !== 'pay' || isAdmin());
+    setSection(allowed ? (requested as Section) : 'overview');
     setId(params.get('id') ?? '');
   }, []);
 
@@ -50,6 +54,7 @@ export default function EmployeePersonPage() {
         <Tabs.List>
           <Tabs.Tab value="overview">Overview</Tabs.Tab>
           <Tabs.Tab value="agreements">Agreements</Tabs.Tab>
+          {isAdmin() && <Tabs.Tab value="pay">Pay</Tabs.Tab>}
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Table.ScrollContainer minWidth={320}>
@@ -70,6 +75,11 @@ export default function EmployeePersonPage() {
           {/* This employee's agreements, with the same actions as a company's. */}
           <AgreementsWorkspace party="employee" employeeId={employee.id} embedded />
         </Tabs.Panel>
+        {isAdmin() && (
+          <Tabs.Panel value="pay" pt="md">
+            {section === 'pay' && <SpecialPayPanel employee={employee} />}
+          </Tabs.Panel>
+        )}
       </Tabs>
     </Stack>
   );
