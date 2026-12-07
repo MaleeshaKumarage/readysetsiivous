@@ -1,7 +1,13 @@
 import { adminGet, authorizedFetch } from './adminApi';
 
-/** One cleaner's part of a visit: its scheduled hours (split between the cleaners who did it) × their pay rate. */
-export interface LedgerWorker { employeeId: string; name: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null }
+/** Where a cleaner's special pay came from: an agreement for the whole work order, or for that one visit. */
+export type SpecialPayScope = 'WorkOrder' | 'Visit';
+/**
+ * One cleaner's part of a visit: its scheduled hours (split between the cleaners who did it) × their rate, plus any extra
+ * agreed per visit. rate is the special pay rate when an agreement sets one, else the profile rate.
+ */
+export interface LedgerWorker { employeeId: string; name: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null;
+  extraNet?: number; specialPayNet?: number; specialPay?: SpecialPayScope | null; specialPayReason?: string | null; profileRate?: number | null }
 /** A scheduled visit. incomeNet is null for a visit covered by a monthly fee, which is income of the location. */
 export interface LedgerVisit { shiftId: string; shiftName: string; startUtc: string; endUtc: string; scheduledHours: number; completed: boolean;
   inMonthlyFee: boolean; incomeNet: number | null; workers: LedgerWorker[] }
@@ -10,12 +16,13 @@ export interface LedgerBranch { branchId: string; name: string; incomeNet: numbe
   completedVisits: number; openVisits: number; missingRates: number; incomeLines: LedgerIncomeLine[]; visits: LedgerVisit[] }
 export interface LedgerCompany { companyId: string; name: string; incomeNet: number; payNet: number; payVat: number; profitNet: number; missingRates: number; branches: LedgerBranch[] }
 export interface LedgerPersonLine { companyId: string; companyName: string; branchId: string; branchName: string; shiftId: string; shiftName: string;
-  startUtc: string; endUtc: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null }
+  startUtc: string; endUtc: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null;
+  extraNet?: number; specialPayNet?: number; specialPay?: SpecialPayScope | null; specialPayReason?: string | null }
 export interface LedgerPerson { employeeId: string; name: string; currentRate: number | null; shifts: number; hours: number; payNet: number; payVat: number;
-  toPay: number; missingRates: number; lines: LedgerPersonLine[] }
+  toPay: number; missingRates: number; lines: LedgerPersonLine[]; specialPayNet?: number }
 export interface LedgerWarning { kind: string; message: string; shiftId?: string | null; employeeId?: string | null }
 export interface FinanceLedger { month: string; payVatRatePercent: number; incomeNet: number; payNet: number; payVat: number; toPay: number; profitNet: number;
-  companies: LedgerCompany[]; people: LedgerPerson[]; warnings: LedgerWarning[] }
+  companies: LedgerCompany[]; people: LedgerPerson[]; warnings: LedgerWarning[]; specialPayNet?: number }
 
 const isLedger = (value: unknown): value is FinanceLedger => {
   const v = value as FinanceLedger | null;
