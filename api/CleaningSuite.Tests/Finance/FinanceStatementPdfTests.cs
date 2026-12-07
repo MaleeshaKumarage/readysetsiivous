@@ -88,6 +88,41 @@ public class FinanceStatementPdfTests
     }
 
     [Fact]
+    public async Task Special_pay_is_broken_down_per_shift_with_its_reason_and_counted_in_the_totals()
+    {
+        var (f, ledger) = await Ledger(x =>
+        {
+            x.WorkOrderPay(x.Aino, new(2026, 10, 1), 18m, 10m); x.VisitPay(x.Aino, 9, null, 25m);
+            x.Done(2, x.Aino); x.Done(9, x.Aino); x.Done(16, x.Mika);
+        });
+
+        var person = Text(ledger, new(PersonId: f.Aino.Id));
+        var company = Text(ledger, new(f.Company.Id));
+        var month = Text(ledger, new());
+
+        // 2 Oct: 2 h × €18 + €10 = €46 (€13 over the profile rate); 9 Oct: 2 h × €16.50 + €25 = €58 (€25 over).
+        Assert.Contains("Special pay, work order: 2 h × €18.00/h + €10.00 extra · Far location", person);
+        Assert.Contains("Special pay, this visit: 2 h × €16.50/h + €25.00 extra · Covered at short notice", person);
+        Assert.Contains("€46.00", person); Assert.Contains("€58.00", person); Assert.Contains("€104.00", person);
+        Assert.Contains("Pay includes €38.00 special pay agreed with this cleaner over the profile rate.", person);
+        Assert.Contains("Aino Korhonen *", company);
+        Assert.Contains("* Aino Korhonen: Special pay, work order: 2 h × €18.00/h + €10.00 extra · Far location", company);
+        Assert.DoesNotContain("Mika Laine *", company); // Mika is paid the profile rate
+        Assert.Contains("Pay includes €38.00 special pay agreed with cleaners", month); Assert.Contains("or the special pay agreed with that cleaner", month);
+    }
+
+    [Fact]
+    public async Task Without_special_pay_no_special_pay_note_is_printed()
+    {
+        var (f, ledger) = await Ledger();
+
+        foreach (var text in new[] { Text(ledger, new(f.Company.Id)), Text(ledger, new(PersonId: f.Aino.Id)), Text(ledger, new()) })
+        {
+            Assert.DoesNotContain("Pay includes", text); Assert.DoesNotContain("Special pay,", text); Assert.DoesNotContain(" *", text);
+        }
+    }
+
+    [Fact]
     public async Task A_missing_pay_rate_is_flagged_and_never_printed_as_zero()
     {
         var (f, ledger) = await Ledger(x => { x.Lea.PayRate = null; x.Done(2, x.Lea); x.Done(9, x.Aino); });
