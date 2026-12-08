@@ -62,5 +62,7 @@ test('the dashboard title shows today and the destinations are quiet link lists'
     }
   }
   await page.getByRole('region', { name: 'Operations', exact: true }).getByRole('link', { name: /^Work orders / }).click();
-  await expect(page).toHaveURL(/\/admin\/shifts\/$/);
+  // The dev server builds the Work orders route on its first client navigation, which can take several seconds in CI;
+  // allow the same 15 seconds the other navigation specs give.
+  await expect(page).toHaveURL(/\/admin\/shifts\/$/, { timeout: 15_000 });
 });

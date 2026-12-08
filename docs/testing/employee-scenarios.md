@@ -10,7 +10,7 @@ Status: **new** = added in `e2e/employee-offer-paths.spec.ts`; **covered** = an 
 
 | ID | Scenario | Expected | Status |
 | --- | --- | --- | --- |
-| EMP-01 | Automatic acceptance is on | "Offers are assigned to you directly…", no offer list read | new |
+| EMP-01 | Automatic acceptance is on | "Offers are assigned to you directly…"; no offers listed once the preference is confirmed | new |
 | EMP-02 | Offer details | Address, dates, duration, zone, Deep/Normal, notes; a fixed time is labelled as set by the office and has no start field | new |
 | EMP-03 | Offers fail to load, then Refresh offers | Server reason shown, no "No pending offers"; Refresh recovers | new |
 | EMP-04 | Offers cannot be reached (network) | "Could not reach the server…", not "Failed to fetch" | new (found and fixed) |

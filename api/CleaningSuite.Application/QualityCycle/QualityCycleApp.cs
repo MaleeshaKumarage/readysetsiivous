@@ -1,4 +1,6 @@
 using CleaningSuite.Application.Common;
+using CleaningSuite.Application.Notifications;
+using CleaningSuite.Application.Partners;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
 using CleaningSuite.Application.Shifts;
@@ -283,11 +285,13 @@ public class QualityCycleHandlers
         private readonly ITenantProfileRepository? _profiles;
         private readonly ITenantContext? _tenant;
         private readonly IShiftWorkReservation _reservation;
+        private readonly IPushOutbox? _push;
+        private readonly IPartnerStore? _store;
         public SubmitQualityCycleFormCommandHandler(IQualityCycleRepository repository, IUploadContentValidator uploads,
             IShiftRepository shifts, IEmployeeRepository employees, IShiftWorkReservation reservation, TimeProvider? clock = null,
-            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null)
+            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null, IPushOutbox? push = null, IPartnerStore? store = null)
         { _repository = repository; _uploads = uploads; _clock = clock ?? TimeProvider.System;
-            _shifts = shifts; _employees = employees; _profiles = profiles; _tenant = tenant; _reservation = reservation; }
+            _shifts = shifts; _employees = employees; _profiles = profiles; _tenant = tenant; _reservation = reservation; _push = push; _store = store; }
 
         public async Task<QualityCycleFormDto> Handle(SubmitQualityCycleFormCommand request, CancellationToken ct)
         {
@@ -298,6 +302,12 @@ public class QualityCycleHandlers
             await ValidateWorkAccessAsync(form, _shifts, _employees, _profiles, _tenant, ct);
             _uploads.ValidateQualityCyclePhotos(request.Photos, request.PhotoUrls);
             RecordActivity(form, request.Items, request.PhotoUrls, request.CleanerNotes, _clock, request.Photos);
+            // Work finished from the emailed checklist link is a finished visit too.
+            if (_push is not null)
+            {
+                var (_, zone) = await TenantTimeZone.LoadAsync(_profiles, _tenant, ct);
+                await VisitWorkAlerts.StageAsync(_push, _store, VisitWorkAlerts.Completed, form, form.EndedAtUtc ?? _clock.GetUtcNow().UtcDateTime, zone, ct);
+            }
             await _repository.SaveFormAsync(form, ct);
             return MapForm(form);
         }
@@ -334,10 +344,14 @@ public class QualityCycleHandlers
         private readonly ITenantProfileRepository? _profiles;
         private readonly ITenantContext? _tenant;
         private readonly IShiftWorkReservation _reservation;
+        private readonly IPushOutbox? _push;
+        private readonly IPartnerStore? _store;
 
         public StartQualityCycleFormCommandHandler(IShiftRepository shiftRepository, IEmployeeRepository employeeRepository, IQualityCycleRepository repository, IShiftWorkReservation reservation, TimeProvider? clock = null,
-            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null)
+            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null, IPushOutbox? push = null, IPartnerStore? store = null)
         {
+            _push = push;
+            _store = store;
             _shiftRepository = shiftRepository;
             _employeeRepository = employeeRepository;
             _repository = repository;
@@ -395,6 +409,7 @@ public class QualityCycleHandlers
                 form.Id = QualityCycleDispatcher.TaskId(shift.Id, employee.Id, start);
                 form.CompanyId = shift.CompanyId; form.BranchId = shift.BranchId;
                 form.Start(_clock.GetUtcNow().UtcDateTime);
+                await VisitWorkAlerts.StageAsync(_push, _store, VisitWorkAlerts.Started, form, form.StartedAtUtc!.Value, zone, ct);
                 await _repository.CreateStartedFormAsync(form, ct);
                 return MapForm(form);
             }
@@ -405,6 +420,7 @@ public class QualityCycleHandlers
             if (form.IsSubmitted) throw new QualityCycleConflictException("This shift task has already been completed.");
             if (form.StartedAtUtc.HasValue) return MapForm(form);
             form.Start(_clock.GetUtcNow().UtcDateTime);
+            await VisitWorkAlerts.StageAsync(_push, _store, VisitWorkAlerts.Started, form, form.StartedAtUtc!.Value, zone, ct);
             await _repository.SaveFormAsync(form, ct);
             return MapForm(form);
         }
@@ -421,15 +437,17 @@ public class QualityCycleHandlers
         private readonly IShiftWorkReservation _reservation;
         private readonly ITenantProfileRepository? _profiles;
         private readonly ITenantContext? _tenant;
+        private readonly IPushOutbox? _push;
+        private readonly IPartnerStore? _store;
         /// <summary>Required photo sections that no submitted photo answers. Matching ignores case and surrounding spaces.</summary>
         public static IReadOnlyList<string> MissingRequiredPhotos(IReadOnlyList<string> required, IReadOnlyList<QualityCyclePhoto>? photos) =>
             required.Where(label => !(photos ?? []).Any(photo => string.Equals(photo.Category?.Trim(), label.Trim(), StringComparison.OrdinalIgnoreCase))).ToArray();
 
         public EndQualityCycleFormCommandHandler(IQualityCycleRepository repository, IUploadContentValidator uploads,
             IShiftRepository shifts, IEmployeeRepository employees, IShiftWorkReservation reservation, TimeProvider? clock = null,
-            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null)
+            ITenantProfileRepository? profiles = null, ITenantContext? tenant = null, IPushOutbox? push = null, IPartnerStore? store = null)
         { _repository = repository; _uploads = uploads; _shifts = shifts; _employees = employees; _reservation = reservation;
-            _clock = clock ?? TimeProvider.System; _profiles = profiles; _tenant = tenant; }
+            _clock = clock ?? TimeProvider.System; _profiles = profiles; _tenant = tenant; _push = push; _store = store; }
 
         public async Task<QualityCycleFormDto> Handle(EndQualityCycleFormCommand request, CancellationToken ct)
         {
@@ -455,6 +473,11 @@ public class QualityCycleHandlers
 
             _uploads.ValidateQualityCyclePhotos(request.Photos, request.PhotoUrls);
             RecordActivity(form, request.Items, request.PhotoUrls, request.CleanerNotes, _clock, request.Photos);
+            if (_push is not null)
+            {
+                var (_, zone) = await TenantTimeZone.LoadAsync(_profiles, _tenant, ct);
+                await VisitWorkAlerts.StageAsync(_push, _store, VisitWorkAlerts.Completed, form, form.EndedAtUtc ?? _clock.GetUtcNow().UtcDateTime, zone, ct);
+            }
             await _repository.SaveFormAsync(form, ct);
             return MapForm(form);
         }

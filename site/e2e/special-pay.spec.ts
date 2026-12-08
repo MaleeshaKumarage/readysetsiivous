@@ -31,6 +31,11 @@ async function setup(page: Page, options: { roles?: string[]; agreements?: objec
   let agreements = [...(options.agreements ?? [NIEMEN, VISIT, ENDED])];
   await page.route('**/api/v1/admin/employees**', route => route.fulfill({ headers, json: EMPLOYEES }));
   await page.route(/\/api\/v1\/admin\/shifts(\?.*)?$/, route => route.fulfill({ headers, json: SHIFTS }));
+  // The employee page also lists the person's agreements; an unanswered read would raise an error toast over the page.
+  await page.route('**/api/v1/admin/agreements**', route => {
+    const url = new URL(route.request().url());
+    return route.fulfill({ headers, json: url.pathname.endsWith('/legacy-repairs') ? { agreements: [], companies: [] } : [] });
+  });
   await page.route(/\/api\/v1\/admin\/employees\/[^/]+\/special-pay(\/.*)?$/, route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ headers });
