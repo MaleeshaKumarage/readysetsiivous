@@ -139,6 +139,10 @@ export default function MyShiftsPage() {
       if (!ok) return;
       setOfficeTarget(isAdmin() ? { href: '/admin/', label: 'Office' } : isManager() ? { href: '/manager/', label: 'Manager' } : null);
       loadShifts();
+    }).catch(() => {
+      // A failed session check shows the signed-out prompt, rather than loading forever.
+      if (!active) return;
+      setAuthed(false); setReady(true);
     });
     return () => { active = false; loadVersion.current++; };
   }, []);
