@@ -27,6 +27,7 @@ public static class NotificationEvents
         new("StaffVisitOfferDeclined", StaffGroup, "Employee declined a visit", "An employee declined a visit offer.", false),
         new("StaffVisitStarted", StaffGroup, "Visit started", "A cleaner started a visit.", false),
         new("StaffVisitCompleted", StaffGroup, "Visit finished", "A cleaner finished a visit.", false),
+        new("StaffDailySummary", StaffGroup, "Morning summary", "Each morning: today's visits, visits without a cleaner, and what needs action.", false),
     ];
 
     public static bool IsScheduleKind(string kind) => kind is "ShiftAssigned" or "ShiftRemoved" or "ShiftUpdated" or "ScheduleChanged";

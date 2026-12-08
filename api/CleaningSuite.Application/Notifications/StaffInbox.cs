@@ -4,7 +4,7 @@ namespace CleaningSuite.Application.Notifications;
 public static class StaffAlertCopy
 {
     public static bool Knows(string kind) => kind is "StaffPartnerAccepted" or "StaffPartnerOfferDeclined" or "StaffPartnerRequestChanged" or "StaffPartnerRequestCancelled" or "StaffVisitOfferDeclined"
-        or "StaffVisitStarted" or "StaffVisitCompleted";
+        or "StaffVisitStarted" or "StaffVisitCompleted" or "StaffDailySummary";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -15,13 +15,15 @@ public static class StaffAlertCopy
         "StaffVisitOfferDeclined" => ("Employee declined a visit", "An employee declined a visit offer. Assign another employee.", "/admin/shifts/"),
         "StaffVisitStarted" => ("Visit started", "A visit has started.", "/admin/shifts/"),
         "StaffVisitCompleted" => ("Visit finished", "A visit is finished.", "/admin/shifts/"),
+        "StaffDailySummary" => ("Morning summary", "Good morning.", "/admin/work-queue/"),
         _ => ("Notification", "Open the admin app to review it.", "/admin/"),
     };
 
     /// <summary>Where an alert opens for this person. Managers cannot open the admin app, so admin pages map to the manager area.</summary>
     public static string PathFor(string link, bool manager) =>
         !manager || !link.StartsWith("/admin", StringComparison.Ordinal) ? link
-        : link.StartsWith("/admin/partner-requests", StringComparison.Ordinal) ? "/manager/partner-requests/" : "/manager/";
+        : link.StartsWith("/admin/partner-requests", StringComparison.Ordinal) ? "/manager/partner-requests/"
+        : link.StartsWith("/admin/work-queue", StringComparison.Ordinal) ? "/manager/work-queue/" : "/manager/";
 }
 
 /// <summary>The words a person sees in the in-app inbox for their own work events (employees, and admins for new partner requests).</summary>
