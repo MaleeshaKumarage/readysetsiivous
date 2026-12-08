@@ -159,9 +159,13 @@ builder.Services.AddScoped<CleaningSuite.Application.Notifications.IStaffInbox, 
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushDeliveryService, CleaningSuite.Infrastructure.Notifications.PushDeliveryService>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushDeliveryReservation, CleaningSuite.Infrastructure.Notifications.PushDeliveryReservation>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.PushReminderScheduler>();
+builder.Services.AddScoped<CleaningSuite.Infrastructure.Notifications.DailySummaryRunner>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushDeliveryEligibility>(sp => sp.GetRequiredService<CleaningSuite.Application.Notifications.PushReminderScheduler>());
 if (builder.Configuration.GetValue<bool>("PushNotifications:Enabled"))
     builder.Services.AddHostedService<CleaningSuite.Api.PushNotificationWorker>();
+// The morning summary goes to the bell, so it runs whether or not push is configured.
+if (builder.Configuration.GetValue("DailySummary:Enabled", true))
+    builder.Services.AddHostedService<CleaningSuite.Api.DailySummaryWorker>();
 
 builder.Services.AddScoped<CleaningSuite.Application.Employees.PartnerWorkforceTransitionGuard>();
 builder.Services.AddScoped<CleaningSuite.Application.Invoicing.IPartnerInvoiceSource, CleaningSuite.Infrastructure.Partners.PartnerInvoiceSource>();
