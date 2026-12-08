@@ -3,7 +3,8 @@ namespace CleaningSuite.Application.Notifications;
 /// <summary>The words an admin sees for each staff alert, in the inbox and in push.</summary>
 public static class StaffAlertCopy
 {
-    public static bool Knows(string kind) => kind is "StaffPartnerAccepted" or "StaffPartnerOfferDeclined" or "StaffPartnerRequestChanged" or "StaffPartnerRequestCancelled" or "StaffVisitOfferDeclined";
+    public static bool Knows(string kind) => kind is "StaffPartnerAccepted" or "StaffPartnerOfferDeclined" or "StaffPartnerRequestChanged" or "StaffPartnerRequestCancelled" or "StaffVisitOfferDeclined"
+        or "StaffVisitStarted" or "StaffVisitCompleted";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -12,8 +13,15 @@ public static class StaffAlertCopy
         "StaffPartnerRequestChanged" => ("Partner changed a request", "A partner changed a cleaning request. Review it in partner requests.", "/admin/partner-requests/"),
         "StaffPartnerRequestCancelled" => ("Partner cancelled a request", "A partner cancelled a cleaning request.", "/admin/partner-requests/"),
         "StaffVisitOfferDeclined" => ("Employee declined a visit", "An employee declined a visit offer. Assign another employee.", "/admin/shifts/"),
+        "StaffVisitStarted" => ("Visit started", "A visit has started.", "/admin/shifts/"),
+        "StaffVisitCompleted" => ("Visit finished", "A visit is finished.", "/admin/shifts/"),
         _ => ("Notification", "Open the admin app to review it.", "/admin/"),
     };
+
+    /// <summary>Where an alert opens for this person. Managers cannot open the admin app, so admin pages map to the manager area.</summary>
+    public static string PathFor(string link, bool manager) =>
+        !manager || !link.StartsWith("/admin", StringComparison.Ordinal) ? link
+        : link.StartsWith("/admin/partner-requests", StringComparison.Ordinal) ? "/manager/partner-requests/" : "/manager/";
 }
 
 /// <summary>The words a person sees in the in-app inbox for their own work events (employees, and admins for new partner requests).</summary>

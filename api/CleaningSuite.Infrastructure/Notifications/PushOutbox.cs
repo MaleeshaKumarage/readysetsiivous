@@ -30,9 +30,10 @@ public sealed class PushOutbox : IPushOutbox
             EventKey = $"partner-offer:{requestId}:{revision}:{offerId}:{employeeId}", OccurredUtc = occurredAt.UtcDateTime,
             DueUtc = occurredAt.UtcDateTime, ExpiresUtc = occurredAt.UtcDateTime.AddHours(24) }, ct);
 
-    public async Task StageStaffAlertAsync(IDocumentSession session, string kind, string key, DateTimeOffset occurredAt, CancellationToken ct = default, string? detail = null)
+    public async Task StageStaffAlertAsync(IDocumentSession session, string kind, string key, DateTimeOffset occurredAt, CancellationToken ct = default, string? detail = null, Guid? except = null)
     {
-        var admins = await session.Query<Employee>().Where(e => e.IsActive && !e.IdentitySyncPending && (e.Role == Employee.RoleAdmin || e.Role == Employee.RoleManager)).ToListAsync(ct);
+        var admins = (await session.Query<Employee>().Where(e => e.IsActive && !e.IdentitySyncPending && (e.Role == Employee.RoleAdmin || e.Role == Employee.RoleManager)).ToListAsync(ct))
+            .Where(e => e.Id != except).ToList();
         var copy = CleaningSuite.Application.Notifications.StaffAlertCopy.For(kind);
         var text = detail is null ? copy.Body : $"{copy.Body} {detail}";
         // One query for everyone's choices, instead of one per recipient.
@@ -53,9 +54,8 @@ public sealed class PushOutbox : IPushOutbox
         }
     }
 
-    // Managers do not use the admin partner pages; their alerts open the manager page instead, as push already does.
-    private static string LinkFor(Employee admin, string link) =>
-        admin.Role == Employee.RoleManager && link.StartsWith("/admin/partner-requests") ? "/manager/partner-requests/" : link;
+    // Managers cannot open the admin app; their alerts open the manager area instead, as push does.
+    private static string LinkFor(Employee admin, string link) => StaffAlertCopy.PathFor(link, admin.Role == Employee.RoleManager);
 
     public async Task StageAsync(IDocumentSession session, PushIntent intent, CancellationToken ct = default)
     {
