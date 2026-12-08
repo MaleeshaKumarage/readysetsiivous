@@ -19,13 +19,13 @@ Status: **new** = added in `e2e/work-order-visit-paths.spec.ts`; **covered** = a
 | WO-06 | A time change the server refuses | Its reason in the dialog; typed values kept; the request carried the original start and the Helsinki times as UTC | new |
 | WO-07 | Restoring a cancelled visit fails | A notice says so; the visit stays cancelled | new |
 | WO-08 | Undo a moved visit | Asks first; Keep new time sends nothing; Restore original time removes the change | new |
-| WO-09 | One Visits list for generated and manual visits; only manual visits can be deleted | covered: `lifecycle-visits-unified.spec.ts` | |
-| WO-10 | Cancel a visit: who cancelled and why, reason required, Keep visit sends nothing, refused cancel keeps the dialog, restore | covered: `lifecycle-visits-unified.spec.ts`, `shift-occurrences.spec.ts` | |
-| WO-11 | Move one visit in tenant local time and restore it; extra visit added and deleted; month changes reload | covered: `shift-occurrences.spec.ts` | |
-| WO-12 | Visit notes edited, cleared, or left alone | covered: `lifecycle-visits-unified.spec.ts` | |
-| WO-13 | Visit opens on the tenant-local month; reopening keeps the chosen month | covered: `shift-occurrences.spec.ts` | |
-| WO-14 | Visit price only on per-visit pricing; history; network failure is a plain sentence | covered: `lifecycle-visits-unified.spec.ts`, `shift-price-history.spec.ts` | |
-| WO-15 | Cleaning type Normal / Deep on new, finished and partner visits | covered: `lifecycle-branch-visits.spec.ts` | |
+| WO-09 | One Visits list for generated and manual visits; only manual visits can be deleted | As described | covered: `lifecycle-visits-unified.spec.ts` |
+| WO-10 | Cancel a visit: who cancelled and why, reason required, Keep visit sends nothing, refused cancel keeps the dialog, restore | As described | covered: `lifecycle-visits-unified.spec.ts`, `shift-occurrences.spec.ts` |
+| WO-11 | Move one visit in tenant local time and restore it; extra visit added and deleted; month changes reload | As described | covered: `shift-occurrences.spec.ts` |
+| WO-12 | Visit notes edited, cleared, or left alone | As described | covered: `lifecycle-visits-unified.spec.ts` |
+| WO-13 | Visit opens on the tenant-local month; reopening keeps the chosen month | As described | covered: `shift-occurrences.spec.ts` |
+| WO-14 | Visit price only on per-visit pricing; history; network failure is a plain sentence | As described | covered: `lifecycle-visits-unified.spec.ts`, `shift-price-history.spec.ts` |
+| WO-15 | Cleaning type Normal / Deep on new, finished and partner visits | As described | covered: `lifecycle-branch-visits.spec.ts` |
 
 ## Assigning employees
 
