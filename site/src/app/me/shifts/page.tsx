@@ -1,4 +1,5 @@
 'use client';
+import { errorMessage } from '@/lib/errorMessage';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -84,7 +85,7 @@ export default function MyShiftsPage() {
     const version = ++preferenceVersion.current;
     setPreferenceError('');
     try { const result = await meApi.workPreferences(); if (version === preferenceVersion.current) setAutoAcceptWork(result.autoAcceptWork); }
-    catch (error) { if (version === preferenceVersion.current) setPreferenceError(error instanceof Error ? error.message : 'Could not confirm work preferences.'); }
+    catch (error) { if (version === preferenceVersion.current) setPreferenceError(errorMessage(error, 'Could not confirm work preferences.')); }
   }
   useEffect(() => {
     if (!authed) return;

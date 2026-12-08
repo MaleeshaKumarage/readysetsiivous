@@ -4,12 +4,13 @@ import { Card } from '@/ds/Card';
 import { Button } from '@/ds/Button';
 import { Field, Input } from '@/ds/Input';
 import { offerApi, type CleanerOffer } from '@/lib/partnerApi';
+import { errorMessage } from '@/lib/errorMessage';
 
 const startFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Helsinki' });
 export function PartnerOffers({ onAccepted }: { onAccepted: () => void }) {
   const [offers, setOffers] = useState<CleanerOffer[]>([]), [error, setError] = useState(''), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false);
   const [times, setTimes] = useState<Record<string, string>>({}), [reasons, setReasons] = useState<Record<string, string>>({}), [notice, setNotice] = useState('');
-  const load = useCallback(async () => { setLoading(true); setError(''); try { setOffers(await offerApi.list()); } catch (e) { setError(e instanceof Error ? e.message : 'Could not load cleaning offers.'); } finally { setLoading(false); } }, []);
+  const load = useCallback(async () => { setLoading(true); setError(''); try { setOffers(await offerApi.list()); } catch (e) { setError(errorMessage(e, 'Could not load cleaning offers.')); } finally { setLoading(false); } }, []);
   useEffect(() => { void load(); }, [load]);
   async function decide(offer: CleanerOffer, accept: boolean) {
     if (busy) return;
@@ -28,7 +29,7 @@ export function PartnerOffers({ onAccepted }: { onAccepted: () => void }) {
       }
       await load();
     }
-    catch (e) { setError(e instanceof Error ? e.message : 'Your decision could not be confirmed. Refresh offers before retrying.'); }
+    catch (e) { setError(errorMessage(e, 'Your decision could not be confirmed. Refresh offers before retrying.')); }
     finally { setBusy(false); }
   }
   return <section aria-busy={busy || loading} aria-label="Cleaning offers" className="grid grid-cols-1 gap-4 text-gray-900 dark:text-gray-100 lg:grid-cols-2">
