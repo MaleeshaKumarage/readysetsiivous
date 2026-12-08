@@ -113,6 +113,11 @@ test('administrator prices a quote and offers work only to staff', async ({ page
   expect(writes[1]).toEqual({ path: `/requests/${request.id}/offer`, body: { version: 1, employeeId: 'employee', plannedStartLocal: `${request.fromDate}T09:00` } });
   // Offered again once the queue has refreshed: the employee it waits for is chosen first, and a tapped time is sent as the planned start.
   await expect(page.getByRole('listitem').filter({ hasText: 'Awaiting acceptance · offered to Test Employee' })).toBeVisible();
+  // On a phone the confirmations sit over the row's Offer button, and hovering one pauses its auto-close, so close them first.
+  const dismiss = page.getByRole('button', { name: 'Dismiss notification' });
+  // A confirmation can also close by itself meanwhile, so a click that finds nothing is fine.
+  while (await dismiss.count() > 0) await dismiss.first().click({ timeout: 2000 }).catch(() => {});
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
   await page.getByRole('button', { name: /^Offer cleaning/ }).click();
   await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Employee' })).toHaveValue('employee');
   const bar = page.getByRole('dialog').getByTestId('day-bar'); const box = (await bar.boundingBox())!;
