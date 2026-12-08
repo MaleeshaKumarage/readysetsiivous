@@ -42,7 +42,8 @@ export default function BookingFlow({ lang }: { lang: Language }) {
   }, [submitting, failure, errors]);
   useEffect(() => {
     let cancelled = false;
-    if (step === 'time' && service && date) {
+    // A date before today in Helsinki is refused on screen, so its times are never asked for.
+    if (step === 'time' && service && date && date >= helsinkiToday()) {
       setSlots(null); setSlotsError(false);
       fetchAvailability(date, service.id).then(data => { if (!cancelled) { setSlots(data); setSlotsError(data === null); } });
     }
