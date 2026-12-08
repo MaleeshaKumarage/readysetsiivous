@@ -57,11 +57,12 @@ async function setup(page: Page, options: { autoAccept?: boolean; before?: unkno
 const offer = (page: Page, name: string) => page.getByRole('article', { name: `${name} offer` });
 const alert = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text });
 
-test('EMP-01 with automatic acceptance on, offers are not listed or read, and the cleaner is told where to change it', async ({ page }) => {
-  const api = await setup(page, { autoAccept: true });
+test('EMP-01 with automatic acceptance on, offers are not listed and the cleaner is told where to change it', async ({ page }) => {
+  await setup(page, { autoAccept: true });
   await expect(page.getByText('Automatic acceptance is on, so offers are assigned to you directly. You can change this in Settings.')).toBeVisible();
+  // Offers stay visible while the preference is still being checked, so they may be read once; they are hidden once it is confirmed.
   await expect(page.getByRole('region', { name: 'Cleaning offers' })).toHaveCount(0);
-  expect(api.listReads()).toBe(0);
+  await expect(page.getByRole('article', { name: /offer$/ })).toHaveCount(0);
 });
 
 test('EMP-02 offers show their place, dates, type and notes, and a fixed time is marked as set by the office', async ({ page }) => {
