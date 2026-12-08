@@ -707,6 +707,8 @@ export default function ShiftsAdminPage() {
     if (!occurrenceShift || !editingOccurrence || !occurrenceStart || !occurrenceEnd || !occurrenceReason.trim()) {
       setOccurrenceEditError('Start, end and reason are required.'); return;
     }
+    // datetime-local values in the same zone compare correctly as text.
+    if (occurrenceEnd <= occurrenceStart) { setOccurrenceEditError('End time must be after start time.'); return; }
     setOccurrenceSaving(true); setOccurrenceEditError('');
     try {
       const status = Number(occurrenceStatus);
