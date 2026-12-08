@@ -1,7 +1,7 @@
 # Login scenarios
 
 The sign-in paths the web app has, what each should do, and the test that covers it. This is the first part of the
-end-to-end scenario log; other areas follow in their own files.
+end-to-end scenario log; other areas follow in their own files ([booking](booking-scenarios.md)).
 
 Sign-in uses Keycloak (PKCE, public client, token in memory). Every portal checks the session itself with `initAuth()`,
 then the office and manager areas verify the login against `GET /api/v1/me` before showing anything. `login()` always
