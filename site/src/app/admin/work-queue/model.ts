@@ -130,7 +130,9 @@ export function buildRows(data: Sources): Row[] {
     const overdue = item.stateLabel.startsWith('Overdue');
     rows.push({ id: `shift-${item.id}`, kind: 'cleaning', source: 'admin', customer: item.customerName,
       reference: [item.visit?.branchName, item.reference].filter(Boolean).join(', '), when: localText(item.scheduledLocal), sortKey: item.scheduledLocal,
-      state: item.stateLabel, alert: overdue, cleanType: cleaningTypeText(item.visit?.cleaningType) ?? 'Normal', action: 'Assign', payload: { t: 'shift', item } });
+      // An overdue visit can still have its employee; it is listed so the office can reschedule or reassign it.
+      state: item.assigneeName ? `${item.stateLabel} · ${item.assigneeName}` : item.stateLabel, alert: overdue,
+      cleanType: cleaningTypeText(item.visit?.cleaningType) ?? 'Normal', action: item.assigneeName ? 'Reschedule' : 'Assign', payload: { t: 'shift', item } });
   }
   for (const item of data.bookings) {
     rows.push({ id: `booking-${item.id}`, kind: 'cleaning', source: 'booking', customer: item.customerName, reference: item.reference,

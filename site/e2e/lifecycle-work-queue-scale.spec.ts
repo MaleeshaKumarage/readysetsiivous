@@ -34,7 +34,7 @@ async function setup(page: Page) {
 
 // The queue merges visits, bookings and partner work into one list sorted by date, so it reads every unassigned visit,
 // at most 100 a request and never more than 2,000, and shows 25 a page.
-test('a 500-row queue reads unassigned visits 100 at a time and shows one page of 25', async ({ page }) => {
+test('a 500-row queue reads its visits 100 at a time and shows one page of 25', async ({ page }) => {
   const requests = await setup(page);
   await page.goto('/admin/work-queue/');
   await expect(page.getByText('Showing 1–25 of 500')).toBeVisible();
@@ -45,7 +45,7 @@ test('a 500-row queue reads unassigned visits 100 at a time and shows one page o
   await expect(page.getByText('Showing 26–50 of 500')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Customer 025' })).toBeVisible();
   const shiftReads = requests.filter(params => params.get('source') === 'shift');
-  expect(shiftReads.every(params => Number(params.get('take')) <= 100 && params.get('view') === 'needs-action' && params.get('unassigned') === 'true')).toBe(true);
+  expect(shiftReads.every(params => Number(params.get('take')) <= 100 && params.get('view') === 'needs-action' && !params.has('unassigned'))).toBe(true);
   // Development mode mounts the page twice, so a load can run twice; each still reads the same five pages.
   expect([...new Set(shiftReads.map(params => params.get('skip')))]).toEqual(['0', '100', '200', '300', '400']);
 });
