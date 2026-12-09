@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { BarChart, CompositeChart } from '@mantine/charts';
-import '@mantine/charts/styles.css';
 import { Group, Text, UnstyledButton } from '@mantine/core';
 
 export type ChartSeries = { label: string; color: string; values: (number | null)[]; kind?: 'bar' | 'line' };

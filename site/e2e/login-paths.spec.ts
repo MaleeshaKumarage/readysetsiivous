@@ -142,6 +142,9 @@ test.describe('office (admin)', () => {
     await page.route(/\/api\/v1\/me\/notifications\/subscription\/device-1$/, route => route.fulfill({ status: 500, headers, json: { title: 'Unavailable' } }));
     await page.goto('/admin/');
     await expect(page.getByRole('heading', { name: 'Office portal' })).toBeVisible();
+    // The dashboard charts load after the first render. Under the dev server their first compile reloads the page,
+    // which would land in the middle of sign-out, so the test waits for them to settle first.
+    await expect(page.getByText(/Charts are not available right now|Visits per day/).first()).toBeVisible({ timeout: 20_000 });
 
     const asked: string[] = [];
     page.once('dialog', dialog => { asked.push(dialog.message()); void dialog.accept(); });
