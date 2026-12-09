@@ -9,7 +9,8 @@ public static class NotificationEvents
     public const string CleanerGroup = "Employee";
     public const string StaffGroup = "Staff";
 
-    public sealed record Definition(string Key, string Group, string Label, string Description, bool EmailAvailable);
+    /// <param name="AdminOnly">Office work managers do not do (public bookings, agreements): shown and sent to administrators only.</param>
+    public sealed record Definition(string Key, string Group, string Label, string Description, bool EmailAvailable, bool AdminOnly = false);
 
     public static readonly IReadOnlyList<Definition> All =
     [
@@ -27,6 +28,12 @@ public static class NotificationEvents
         new("StaffVisitOfferDeclined", StaffGroup, "Employee declined a visit", "An employee declined a visit offer.", false),
         new("StaffVisitStarted", StaffGroup, "Visit started", "A cleaner started a visit.", false),
         new("StaffVisitCompleted", StaffGroup, "Visit finished", "A cleaner finished a visit.", false),
+        new("StaffVisitOfferAccepted", StaffGroup, "Employee accepted a visit", "An employee accepted a visit offer.", false),
+        new("StaffPartnerKeyRequest", StaffGroup, "Partner asked for a key", "A partner asked for a key to be picked up or returned.", false),
+        new("StaffPartnerChangeRequested", StaffGroup, "Partner asked for a change", "A partner asked staff to change a property or a cleaning.", false),
+        new("StaffBookingNew", StaffGroup, "New booking", "A customer booked a cleaning on the website.", false, AdminOnly: true),
+        new("StaffBookingCancelled", StaffGroup, "Booking cancelled", "A customer cancelled their booking.", false, AdminOnly: true),
+        new("StaffAgreementSigned", StaffGroup, "Agreement signed", "Everyone has signed an agreement.", false, AdminOnly: true),
         new("StaffDailySummary", StaffGroup, "Morning summary", "Each morning: today's visits, visits without a cleaner, and what needs action.", false),
     ];
 
@@ -35,6 +42,9 @@ public static class NotificationEvents
     /// <summary>Alerts queued before the split were sent as "ScheduleChanged"; they count as a shift change.</summary>
     public static string Normalize(string kind) => kind == "ScheduleChanged" ? "ShiftUpdated" : kind;
 
-    public static IEnumerable<Definition> For(bool cleaner, bool staff) =>
-        All.Where(e => (cleaner && e.Group == CleanerGroup) || (staff && e.Group == StaffGroup));
+    public static IEnumerable<Definition> For(bool cleaner, bool staff, bool admin = true) =>
+        All.Where(e => (cleaner && e.Group == CleanerGroup) || (staff && e.Group == StaffGroup && (admin || !e.AdminOnly)));
+
+    /// <summary>True for alerts that go to administrators only.</summary>
+    public static bool IsAdminOnly(string kind) => All.Any(e => e.Key == kind && e.AdminOnly);
 }

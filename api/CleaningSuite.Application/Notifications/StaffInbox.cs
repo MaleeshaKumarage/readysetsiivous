@@ -4,7 +4,9 @@ namespace CleaningSuite.Application.Notifications;
 public static class StaffAlertCopy
 {
     public static bool Knows(string kind) => kind is "StaffPartnerAccepted" or "StaffPartnerOfferDeclined" or "StaffPartnerRequestChanged" or "StaffPartnerRequestCancelled" or "StaffVisitOfferDeclined"
-        or "StaffVisitStarted" or "StaffVisitCompleted" or "StaffDailySummary";
+        or "StaffVisitStarted" or "StaffVisitCompleted" or "StaffDailySummary"
+        or "StaffVisitOfferAccepted" or "StaffPartnerKeyRequest" or "StaffPartnerChangeRequested"
+        or "StaffBookingNew" or "StaffBookingCancelled" or "StaffAgreementSigned";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -16,6 +18,12 @@ public static class StaffAlertCopy
         "StaffVisitStarted" => ("Visit started", "A visit has started.", "/admin/shifts/"),
         "StaffVisitCompleted" => ("Visit finished", "A visit is finished.", "/admin/shifts/"),
         "StaffDailySummary" => ("Morning summary", "Good morning.", "/admin/work-queue/"),
+        "StaffVisitOfferAccepted" => ("Employee accepted a visit", "An employee accepted a visit offer.", "/admin/shifts/"),
+        "StaffPartnerKeyRequest" => ("Partner asked for a key", "A partner asked for a key. Assign it in the Work queue.", "/admin/work-queue/"),
+        "StaffPartnerChangeRequested" => ("Partner asked for a change", "A partner asked for a change. Answer it in the Work queue.", "/admin/work-queue/"),
+        "StaffBookingNew" => ("New booking", "A customer booked a cleaning.", "/admin/bookings/"),
+        "StaffBookingCancelled" => ("Booking cancelled", "A customer cancelled their booking.", "/admin/bookings/"),
+        "StaffAgreementSigned" => ("Agreement signed", "Everyone has signed an agreement.", "/admin/agreements/"),
         _ => ("Notification", "Open the admin app to review it.", "/admin/"),
     };
 

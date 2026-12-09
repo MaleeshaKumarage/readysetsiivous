@@ -184,13 +184,19 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         await using var lease = await reservation.AcquireAsync(ct);
         var visit = await Db.Query<ShiftOccurrenceException>().FirstOrDefaultAsync(x => x.OfferId == offerId && x.OfferedEmployeeId == actor, ct);
         if (visit is null) return null;
-        await Worker(actor, ct);
+        var worker = await Worker(actor, ct);
         if (visit.OfferRevision != version) throw new ShiftConflictException("This offer changed. Reload your offers and try again.");
         var shift = await Db.LoadAsync<Shift>(visit.ShiftId, ct);
         if (shift is not { IsActive: true, IsBranchMain: true }) throw new ShiftConflictException("This offer is no longer available.");
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
         await Assign(shift, visit, actor, zone, ct);
         visit.UpdatedUtc = DateTime.UtcNow; Db.Store(visit);
+        if (push is not null)
+        {
+            var name = $"{worker.FirstName} {worker.LastName}".Trim();
+            var detail = $"{(name.Length > 0 ? name : "An employee")} accepted. {await VisitText(shift, visit.StartUtc, zone, ct)}".Trim();
+            await push.StageStaffAlertAsync(Db, CleaningSuite.Application.Notifications.OfficeAlerts.VisitOfferAccepted, $"{visit.Id}:{version}", DateTimeOffset.UtcNow, ct, detail, except: actor);
+        }
         await Db.SaveChangesAsync(ct);
         return Map(visit, shift, zone, zoneId);
     }

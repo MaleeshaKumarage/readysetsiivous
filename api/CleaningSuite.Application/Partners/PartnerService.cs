@@ -614,6 +614,9 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
             RequestId = request?.Id, RequestedByEmployeeId = actor, Kind = property ? "Property" : "Cleaning",
             Message = body.Message.Trim() };
         Db.Store(change); Notify(company.Id, branch.Id, request?.Id, "ChangeRequested", 1, "Staff", null, change.Id);
+        if (push is not null)
+            await push.StageStaffAlertAsync(Db, CleaningSuite.Application.Notifications.OfficeAlerts.PartnerChangeRequested, change.Id.ToString("N"), DateTimeOffset.UtcNow, ct,
+                $"{branch.Name}: {CleaningSuite.Application.Notifications.OfficeAlerts.Quote(change.Message)}");
         await Db.SaveChangesAsync(ct); return MapChange(change);
     }
 

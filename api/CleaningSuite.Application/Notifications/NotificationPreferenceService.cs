@@ -45,7 +45,7 @@ public sealed class NotificationPreferenceService(IPartnerStore store)
         preference is not null && preference.AppOff.Contains(NotificationEvents.Normalize(kind));
 
     private static IEnumerable<NotificationEvents.Definition> Applicable(Employee employee) =>
-        NotificationEvents.For(cleaner: employee.IsActive, staff: employee.Role is Employee.RoleAdmin or Employee.RoleManager);
+        NotificationEvents.For(cleaner: employee.IsActive, staff: employee.Role is Employee.RoleAdmin or Employee.RoleManager, admin: employee.Role == Employee.RoleAdmin);
 
     private static NotificationPreferencesResponse Build(Employee employee, IReadOnlyCollection<string> off) =>
         new(Applicable(employee).Select(e => new NotificationEventItem(e.Key, e.Group, e.Label, e.Description, !off.Contains(e.Key), e.EmailAvailable)).ToList());
