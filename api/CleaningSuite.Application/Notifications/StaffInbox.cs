@@ -6,7 +6,8 @@ public static class StaffAlertCopy
     public static bool Knows(string kind) => kind is "StaffPartnerAccepted" or "StaffPartnerOfferDeclined" or "StaffPartnerRequestChanged" or "StaffPartnerRequestCancelled" or "StaffVisitOfferDeclined"
         or "StaffVisitStarted" or "StaffVisitCompleted" or "StaffDailySummary"
         or "StaffVisitOfferAccepted" or "StaffPartnerKeyRequest" or "StaffPartnerChangeRequested"
-        or "StaffBookingNew" or "StaffBookingCancelled" or "StaffAgreementSigned";
+        or "StaffBookingNew" or "StaffBookingCancelled" or "StaffAgreementSigned"
+        or "StaffVisitNotStarted" or "StaffVisitRunningLate";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -18,6 +19,8 @@ public static class StaffAlertCopy
         "StaffVisitStarted" => ("Visit started", "A visit has started.", "/admin/shifts/"),
         "StaffVisitCompleted" => ("Visit finished", "A visit is finished.", "/admin/shifts/"),
         "StaffDailySummary" => ("Morning summary", "Good morning.", "/admin/work-queue/"),
+        "StaffVisitNotStarted" => ("Visit not started", "A visit has not started an hour after its start time.", "/admin/shifts/"),
+        "StaffVisitRunningLate" => ("Visit still running", "A visit is still running an hour after its scheduled end.", "/admin/shifts/"),
         "StaffVisitOfferAccepted" => ("Employee accepted a visit", "An employee accepted a visit offer.", "/admin/shifts/"),
         "StaffPartnerKeyRequest" => ("Partner asked for a key", "A partner asked for a key. Assign it in the Work queue.", "/admin/work-queue/"),
         "StaffPartnerChangeRequested" => ("Partner asked for a change", "A partner asked for a change. Answer it in the Work queue.", "/admin/work-queue/"),

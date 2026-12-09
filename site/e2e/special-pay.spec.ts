@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { setupAdminMocks } from './admin-helpers';
 
@@ -54,6 +54,19 @@ async function setup(page: Page, options: { roles?: string[]; agreements?: objec
   return { sent, lists };
 }
 
+/**
+ * Opens the Work order list and picks one. The tap is retried when the list did not open, which can happen on a slow
+ * machine while the dialog is still animating in.
+ */
+async function pickWorkOrder(page: Page, dialog: Locator, name: string) {
+  const option = page.getByRole('option', { name });
+  await expect(async () => {
+    if (!(await option.isVisible())) await dialog.getByRole('textbox', { name: 'Work order', exact: true }).click();
+    await expect(option).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
+  await option.click();
+}
+
 const table = (page: Page) => page.getByRole('table', { name: 'Special pay for Niroshan' });
 
 test('the Pay tab lists special pay in force with its rate, extra, dates and reason, and ended ones apart', async ({ page }) => {
@@ -86,8 +99,7 @@ test('adding special pay for a work order previews a 2 h visit, saves the terms 
   await expect(page.getByText('No special pay. Niroshan is paid the profile rate for all work.')).toBeVisible();
   await page.getByRole('button', { name: 'Add special pay' }).click();
   const dialog = page.getByRole('dialog', { name: /Add special pay — Niroshan Perera/ });
-  await dialog.getByRole('textbox', { name: 'Work order', exact: true }).click();
-  await page.getByRole('option', { name: 'Cleaning - Niemenkatu 7 A 28' }).click();
+  await pickWorkOrder(page, dialog, 'Cleaning - Niemenkatu 7 A 28');
   await dialog.getByRole('textbox', { name: 'Hourly rate (€, before VAT)', exact: true }).fill('18');
   await dialog.getByRole('textbox', { name: 'Extra per visit (€, before VAT)', exact: true }).fill('10');
   await dialog.getByRole('textbox', { name: 'From', exact: true }).fill('2026-12-01');
@@ -110,8 +122,7 @@ test('a start date in a past month warns that its figures will change, and a mis
   await page.goto(payTab);
   await page.getByRole('button', { name: 'Add special pay' }).click();
   const dialog = page.getByRole('dialog', { name: /Add special pay/ });
-  await dialog.getByRole('textbox', { name: 'Work order', exact: true }).click();
-  await page.getByRole('option', { name: 'Cleaning - Niemenkatu 7 A 28' }).click();
+  await pickWorkOrder(page, dialog, 'Cleaning - Niemenkatu 7 A 28');
   await dialog.getByRole('button', { name: 'Save special pay' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Enter an hourly rate, an extra per visit, or both.');
   await dialog.getByRole('textbox', { name: 'Extra per visit (€, before VAT)', exact: true }).fill('10');
@@ -129,8 +140,7 @@ test('a refusal from the server is shown in the dialog and nothing closes', asyn
   await page.goto(payTab);
   await page.getByRole('button', { name: 'Add special pay' }).click();
   const dialog = page.getByRole('dialog', { name: /Add special pay/ });
-  await dialog.getByRole('textbox', { name: 'Work order', exact: true }).click();
-  await page.getByRole('option', { name: 'Cleaning - Niemenkatu 7 A 28' }).click();
+  await pickWorkOrder(page, dialog, 'Cleaning - Niemenkatu 7 A 28');
   await dialog.getByRole('textbox', { name: 'Hourly rate (€, before VAT)', exact: true }).fill('19');
   await dialog.getByRole('textbox', { name: 'Reason', exact: true }).fill('Again');
   await dialog.getByRole('button', { name: 'Save special pay' }).click();

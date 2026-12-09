@@ -109,3 +109,20 @@ test('office event alerts in the bell open the page they are about', async ({ pa
   await drawer.getByRole('link', { name: /New booking/ }).click();
   await expect(page).toHaveURL(/\/admin\/bookings\/$/, { timeout: 15_000 });
 });
+
+test('a late visit alert names the cleaner and visit and opens Work orders, and can be switched off', async ({ page }) => {
+  const late = { id: 'n1', kind: 'StaffVisitNotStarted', title: 'Visit not started', body: 'A visit has not started an hour after its start time. Cleaner: Aino Korhonen. Visit: Apartment, 9 Dec 08:00.',
+    link: '/admin/shifts/', createdUtc: '2026-12-08T07:05:00Z', read: false };
+  const state = await setup(page, [late] as (typeof started)[]);
+  state.events.push({ key: 'StaffVisitNotStarted', group: 'Staff', label: 'Visit not started', description: 'Nobody has started an assigned visit an hour after its start time.', app: true, emailAvailable: false });
+  await page.goto('/account/');
+  await page.getByRole('button', { name: 'Notifications, 1 unread', exact: true }).click();
+  const link = page.getByRole('dialog', { name: 'Notifications', exact: true }).getByRole('link', { name: /Visit not started/ });
+  await expect(link).toContainText('Cleaner: Aino Korhonen. Visit: Apartment, 9 Dec 08:00.');
+  await link.click();
+  await expect(page).toHaveURL(/\/admin\/shifts\/$/, { timeout: 15_000 });
+
+  await page.goto('/account/profile/?tenant=readysetsiivous');
+  await page.getByRole('switch', { name: 'Visit not started: in the app' }).uncheck();
+  await expect.poll(() => state.puts).toEqual([{ key: 'StaffVisitNotStarted', body: { app: false } }]);
+});

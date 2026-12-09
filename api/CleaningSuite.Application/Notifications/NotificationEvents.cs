@@ -28,6 +28,8 @@ public static class NotificationEvents
         new("StaffVisitOfferDeclined", StaffGroup, "Employee declined a visit", "An employee declined a visit offer.", false),
         new("StaffVisitStarted", StaffGroup, "Visit started", "A cleaner started a visit.", false),
         new("StaffVisitCompleted", StaffGroup, "Visit finished", "A cleaner finished a visit.", false),
+        new("StaffVisitNotStarted", StaffGroup, "Visit not started", "Nobody has started an assigned visit an hour after its start time.", false),
+        new("StaffVisitRunningLate", StaffGroup, "Visit still running", "A visit is still not finished an hour after its scheduled end.", false),
         new("StaffVisitOfferAccepted", StaffGroup, "Employee accepted a visit", "An employee accepted a visit offer.", false),
         new("StaffPartnerKeyRequest", StaffGroup, "Partner asked for a key", "A partner asked for a key to be picked up or returned.", false),
         new("StaffPartnerChangeRequested", StaffGroup, "Partner asked for a change", "A partner asked staff to change a property or a cleaning.", false),
