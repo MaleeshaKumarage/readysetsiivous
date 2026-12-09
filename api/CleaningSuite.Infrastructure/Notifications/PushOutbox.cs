@@ -33,7 +33,7 @@ public sealed class PushOutbox : IPushOutbox
     public async Task StageStaffAlertAsync(IDocumentSession session, string kind, string key, DateTimeOffset occurredAt, CancellationToken ct = default, string? detail = null, Guid? except = null)
     {
         var admins = (await session.Query<Employee>().Where(e => e.IsActive && !e.IdentitySyncPending && (e.Role == Employee.RoleAdmin || e.Role == Employee.RoleManager)).ToListAsync(ct))
-            .Where(e => e.Id != except).ToList();
+            .Where(e => e.Id != except && (e.Role == Employee.RoleAdmin || !NotificationEvents.IsAdminOnly(kind))).ToList();
         var copy = CleaningSuite.Application.Notifications.StaffAlertCopy.For(kind);
         var text = detail is null ? copy.Body : $"{copy.Body} {detail}";
         // One query for everyone's choices, instead of one per recipient.

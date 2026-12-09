@@ -91,3 +91,21 @@ test('an admin can switch the morning summary off', async ({ page }) => {
   await toggle.uncheck();
   await expect.poll(() => state.puts).toEqual([{ key: 'StaffDailySummary', body: { app: false } }]);
 });
+
+test('office event alerts in the bell open the page they are about', async ({ page }) => {
+  const booking = { id: 'b1', kind: 'StaffBookingNew', title: 'New booking', body: 'A customer booked a cleaning. RSS-2026-000042: Home cleaning, 15 Dec 12:00, Matti Virtanen.',
+    link: '/admin/bookings/', createdUtc: '2026-12-08T09:00:00Z', read: false };
+  const key = { id: 'k1', kind: 'StaffPartnerKeyRequest', title: 'Partner asked for a key', body: 'A partner asked for a key. Assign it in the Work queue. Key pickup at Apartment, 10 Dec.',
+    link: '/admin/work-queue/', createdUtc: '2026-12-08T08:00:00Z', read: false };
+  const accepted = { id: 'a1', kind: 'StaffVisitOfferAccepted', title: 'Employee accepted a visit', body: 'An employee accepted a visit offer. Aino Korhonen accepted. Visit: Apartment, 10 Dec 08:00.',
+    link: '/admin/shifts/', createdUtc: '2026-12-08T07:00:00Z', read: false };
+  await setup(page, [booking, key, accepted] as (typeof started)[]);
+  await page.goto('/account/');
+  await page.getByRole('button', { name: 'Notifications, 3 unread', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Notifications', exact: true });
+  await expect(drawer.getByRole('link', { name: /New booking/ })).toContainText('RSS-2026-000042: Home cleaning, 15 Dec 12:00, Matti Virtanen.');
+  await expect(drawer.getByRole('link', { name: /Partner asked for a key/ })).toHaveAttribute('href', '/admin/work-queue/');
+  await expect(drawer.getByRole('link', { name: /Employee accepted a visit/ })).toContainText('Aino Korhonen accepted.');
+  await drawer.getByRole('link', { name: /New booking/ }).click();
+  await expect(page).toHaveURL(/\/admin\/bookings\/$/, { timeout: 15_000 });
+});

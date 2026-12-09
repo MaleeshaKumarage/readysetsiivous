@@ -59,10 +59,13 @@ public class SignAgreementHandler : IRequestHandler<SignAgreementCommand, SignRe
     private readonly IAgreementDocumentGenerator _generator;
     private readonly IUploadContentValidator _uploads;
 
+    private readonly CleaningSuite.Application.Notifications.IStaffAlerts? _alerts;
+
     public SignAgreementHandler(ITenantContext context, IAgreementRepository repo,
-        IAgreementFileStore store, IAgreementDocumentGenerator generator, IUploadContentValidator uploads)
+        IAgreementFileStore store, IAgreementDocumentGenerator generator, IUploadContentValidator uploads,
+        CleaningSuite.Application.Notifications.IStaffAlerts? alerts = null)
     {
-        _context = context; _repo = repo; _store = store; _generator = generator; _uploads = uploads;
+        _context = context; _repo = repo; _store = store; _generator = generator; _uploads = uploads; _alerts = alerts;
     }
 
     public async Task<SignResult> Handle(SignAgreementCommand request, CancellationToken ct)
@@ -141,6 +144,9 @@ public class SignAgreementHandler : IRequestHandler<SignAgreementCommand, SignRe
                     await _repo.SaveAsync(tenantId, agreement, ct);
                     signaturePath = null;
                     signedPdfPath = null;
+                    if (agreement.Status == Agreement.StatusCompleted && _alerts is not null)
+                        await _alerts.SendAsync(CleaningSuite.Application.Notifications.OfficeAlerts.AgreementSigned, agreement.Id.ToString("N"),
+                            string.IsNullOrWhiteSpace(agreement.Title) ? null : $"{CleaningSuite.Application.Notifications.OfficeAlerts.Quote(agreement.Title)}, {total} {(total == 1 ? "signer" : "signers")}.", ct);
                     return new SignResult(agreement.Status == Agreement.StatusCompleted, total, signedCount);
                 }
                 catch (ConcurrencyException) when (attempt < 1)

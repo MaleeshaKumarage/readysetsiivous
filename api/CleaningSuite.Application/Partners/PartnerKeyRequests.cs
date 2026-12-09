@@ -37,7 +37,8 @@ public interface IKeyRequestFileStore
 
 /// <summary>Key pickup and handover requests. Shares the work reservation so requests serialize with other mutations.</summary>
 public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkReservation reservation,
-    ITenantProfileRepository profiles, ITenantContext tenant, IKeyRequestFileStore files, IUploadContentValidator uploads, TimeProvider clock)
+    ITenantProfileRepository profiles, ITenantContext tenant, IKeyRequestFileStore files, IUploadContentValidator uploads, TimeProvider clock,
+    CleaningSuite.Application.Notifications.IStaffAlerts? alerts = null)
 {
     private IDocumentSession Db => store.Session;
 
@@ -89,6 +90,9 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
             FeeNet = company.KeyRequestFeeNet ?? profile.KeyRequestFeeNet, VatRatePercent = profile.DefaultVatRatePercent };
         Db.Store(item);
         await Db.SaveChangesAsync(ct);
+        if (alerts is not null)
+            await alerts.SendAsync(CleaningSuite.Application.Notifications.OfficeAlerts.PartnerKeyRequest, item.Id.ToString("N"),
+                $"{(item.Kind == PartnerKeyRequest.KindHandover ? "Key handover" : "Key pickup")} at {branch.Name}, {item.Date.ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}.", ct);
         return await Map(item, false, ct);
     }
 

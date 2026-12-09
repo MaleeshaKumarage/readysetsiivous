@@ -66,17 +66,20 @@ public class CreatePublicBookingHandler : IRequestHandler<CreatePublicBookingCom
     private readonly IServiceRepository _services;
     private readonly IBookingRepository _bookings;
     private readonly AvailabilityEngine _availability;
+    private readonly CleaningSuite.Application.Notifications.IStaffAlerts? _alerts;
 
     public CreatePublicBookingHandler(
         ITenantContext context,
         IServiceRepository services,
         IBookingRepository bookings,
-        AvailabilityEngine availability)
+        AvailabilityEngine availability,
+        CleaningSuite.Application.Notifications.IStaffAlerts? alerts = null)
     {
         _context = context;
         _services = services;
         _bookings = bookings;
         _availability = availability;
+        _alerts = alerts;
     }
 
     public async Task<PublicBookingResult> Handle(CreatePublicBookingCommand request, CancellationToken ct)
@@ -152,6 +155,11 @@ public class CreatePublicBookingHandler : IRequestHandler<CreatePublicBookingCom
                 };
 
                 await _bookings.SaveAsync(booking, ct);
+                // Only a new booking is announced; a recovered retry returned earlier.
+                if (_alerts is not null)
+                    await _alerts.SendAsync(CleaningSuite.Application.Notifications.OfficeAlerts.BookingNew, booking.Id.ToString("N"),
+                        CleaningSuite.Application.Notifications.OfficeAlerts.BookingText(booking.BookingNumber, booking.Service.NameEn is { Length: > 0 } en ? en : booking.Service.NameFi,
+                            booking.StartLocalDate, booking.StartLocalTime, booking.Customer.Name), ct);
                 return new PublicBookingResult(booking.Id, booking.BookingNumber, booking.CustomerReference!, managementKey, booking.Total.Gross, service.Currency);
             }
             catch (Exception ex) when (IsReservationConflict(ex) || (key is not null && IsDuplicateBooking(ex)))
@@ -195,8 +203,10 @@ public record CancelPublicBookingCommand(string BookingNumber, string? Managemen
 public class CancelPublicBookingHandler : IRequestHandler<CancelPublicBookingCommand, Unit>
 {
     private readonly IBookingRepository _bookings;
+    private readonly CleaningSuite.Application.Notifications.IStaffAlerts? _alerts;
 
-    public CancelPublicBookingHandler(IBookingRepository bookings) => _bookings = bookings;
+    public CancelPublicBookingHandler(IBookingRepository bookings, CleaningSuite.Application.Notifications.IStaffAlerts? alerts = null)
+    { _bookings = bookings; _alerts = alerts; }
 
     public async Task<Unit> Handle(CancelPublicBookingCommand request, CancellationToken ct)
     {
@@ -212,6 +222,10 @@ public class CancelPublicBookingHandler : IRequestHandler<CancelPublicBookingCom
         booking.History.Add(new StatusEvent { Status = Booking.StatusCancelled, By = "customer" });
 
         await _bookings.SaveAsync(booking, ct);
+        if (_alerts is not null)
+            await _alerts.SendAsync(CleaningSuite.Application.Notifications.OfficeAlerts.BookingCancelled, booking.Id.ToString("N"),
+                CleaningSuite.Application.Notifications.OfficeAlerts.BookingText(booking.BookingNumber, booking.Service.NameEn is { Length: > 0 } en ? en : booking.Service.NameFi,
+                    booking.StartLocalDate, booking.StartLocalTime, booking.Customer.Name), ct);
         return Unit.Value;
     }
 }
