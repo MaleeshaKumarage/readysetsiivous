@@ -4,6 +4,11 @@ import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' };
 
 async function setup(page: Page) {
+  // Anything the queue reads that this spec does not answer below gets an empty reply, so no request reaches the real API.
+  // Unanswered, partner key requests and branches went to the network, and a slow reply held the queue on its loader.
+  await page.route(/\/api\/v1\//, route => route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 200, headers })
+    : route.fulfill({ headers, json: /key-requests/.test(route.request().url()) ? { items: [], total: 0 } : /\/me\/inbox$/.test(route.request().url()) ? { unread: 0, items: [] } : [] }));
   await setupAdminMocks(page, { authenticated: true });
   const queries: URLSearchParams[] = [];
   await page.route('**/api/v1/admin/work-queue**', route => {
