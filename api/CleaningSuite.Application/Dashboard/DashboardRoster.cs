@@ -11,10 +11,11 @@ public static class DashboardRoster
 {
     /// <summary>
     /// Loads each shift's records for the window in one bulk query, then resolves the rosters in memory.
-    /// Shifts keep their history: deactivated shifts are included.
+    /// Shifts keep their history: a deactivated shift's past visits are included. Its visits from now on are cancelled,
+    /// as in the Work queue and the Scheduler, so they add no scheduled hours.
     /// </summary>
     public static async Task<(List<DashboardRosterVisit> Visits, Dictionary<Guid, Guid> ShiftCompany)> LoadAsync(
-        IShiftRepository shifts, DateTime fromUtc, DateTime toUtc, TimeZoneInfo zone, CancellationToken ct)
+        IShiftRepository shifts, DateTime fromUtc, DateTime toUtc, TimeZoneInfo zone, DateTime nowUtc, CancellationToken ct)
     {
         var all = await shifts.ListAllAsync(ct);
         var inputs = await shifts.ListRosterInputsAsync(all.Select(s => s.Id).ToArray(), fromUtc, toUtc, ct);
@@ -27,7 +28,8 @@ public static class DashboardRoster
             var history = inputs.History.TryGetValue(shift.Id, out var h) ? h : Array.Empty<ShiftAssignment>();
             var overrides = inputs.Overrides.TryGetValue(shift.Id, out var o) ? o : Array.Empty<ShiftOccurrenceAssignment>();
             foreach (var entry in ShiftRosterReader.ResolveRoster(shift, fromUtc, toUtc, zone, exceptions, history, overrides))
-                visits.Add(new(shift.CompanyId, entry.EmployeeIds, entry.Occurrence.StartUtc, entry.Occurrence.EndUtc, entry.IsCancelled));
+                visits.Add(new(shift.CompanyId, entry.EmployeeIds, entry.Occurrence.StartUtc, entry.Occurrence.EndUtc,
+                    entry.IsCancelled || (!shift.IsActive && entry.Occurrence.StartUtc >= nowUtc)));
         }
         return (visits, shiftCompany);
     }
