@@ -59,14 +59,15 @@ public class GetAdminDashboardEmployeeHoursHandler(IShiftRepository shifts, IEmp
     public async Task<DashboardEmployeeWeek> Handle(GetAdminDashboardEmployeeHoursQuery request, CancellationToken ct)
     {
         var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
-        var today = TenantTimeZone.LocalDate((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime, zone);
+        var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        var today = TenantTimeZone.LocalDate(now, zone);
         // A week runs Monday to Sunday in the tenant's time zone; any day given is moved back to its Monday.
         var anchor = request.WeekStart ?? DateOnly.FromDateTime(today);
         var monday = anchor.AddDays(-(((int)anchor.DayOfWeek + 6) % 7));
         var fromUtc = TenantTimeZone.StartOfLocalDay(monday.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = TenantTimeZone.StartOfLocalDay(monday.AddDays(7).ToDateTime(TimeOnly.MinValue), zone);
 
-        var (roster, _) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, ct);
+        var (roster, _) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct);
         var names = new Dictionary<Guid, string>();
         foreach (var companyId in roster.Select(v => v.CompanyId).Distinct())
             names[companyId] = (await companies.GetAsync(companyId, ct))?.Name ?? "Customer";

@@ -16,13 +16,14 @@ public class GetAdminDashboardMonthlyHandler(IShiftRepository shifts, ICompanyRe
     {
         var months = Math.Clamp(request.Months, 1, 12);
         var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
-        var today = TenantTimeZone.LocalDate((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime, zone);
+        var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+        var today = TenantTimeZone.LocalDate(now, zone);
         var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-(months - 1));
         var nextAfter = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
         var fromUtc = TenantTimeZone.StartOfLocalDay(firstMonth.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = TenantTimeZone.StartOfLocalDay(nextAfter.ToDateTime(TimeOnly.MinValue), zone);
 
-        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, ct);
+        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct);
         var visits = roster.Where(v => !v.Cancelled).Select(v => new DashboardVisitInput(v.CompanyId, v.StartUtc, v.EndUtc)).ToList();
         var work = (await forms.ListFormsAsync(null, fromUtc, toUtc, ct) ?? [])
             .Where(f => f.ShiftDeletedUtc is null && shiftCompany.ContainsKey(f.ShiftId))
