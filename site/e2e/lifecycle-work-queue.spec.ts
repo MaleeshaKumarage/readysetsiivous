@@ -53,16 +53,18 @@ async function setup(page: Page) {
   return state;
 }
 
-// The Work queue lists only unassigned work, merged from bookings, company visits and partner requests, and every
-// item is handled in its side panel. Assigned work is in the Scheduler; finished bookings are on the Bookings page.
+// The Work queue lists the work that needs action (unassigned work, and assigned visits not started on time), merged from
+// bookings, company visits and partner requests, and every item is handled in its side panel. Other assigned work is in
+// the Scheduler; finished bookings are on the Bookings page.
 const toast = (page: Page, text: string | RegExp) => page.locator('.mantine-Notification-root').filter({ hasText: text });
 
-test('the queue asks only for unassigned needs-action work, has no status tabs, and searches in place', async ({ page }) => {
+test('the queue asks for all needs-action work, has no status tabs, and searches in place', async ({ page }) => {
   const state = await setup(page);
   await page.goto('/admin/work-queue/');
   await expect(page.getByRole('listitem').filter({ hasText: 'Anna Virtanen' })).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(0);
-  expect(state.queries.every(query => query.get('view') === 'needs-action' && query.get('unassigned') === 'true')).toBe(true);
+  // Not only unassigned work: an assigned visit that was not started on time needs action too, as the dashboard counts it.
+  expect(state.queries.every(query => query.get('view') === 'needs-action' && !query.has('unassigned'))).toBe(true);
   const before = state.queries.length;
   await page.getByRole('searchbox', { name: 'Search' }).fill('nobody');
   await expect(page.getByText('Nothing waiting matches “nobody”.')).toBeVisible();

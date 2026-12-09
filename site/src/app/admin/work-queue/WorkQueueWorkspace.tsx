@@ -19,11 +19,15 @@ type Sort = 'asc' | 'desc';
 const SOURCE_VALUES = SOURCES.map(s => s.value);
 const TYPE_VALUES = TYPES.map(t => t.value);
 
-/** Every unassigned visit or booking of one source, read page by page (the server serves at most 100 a page). */
-async function unassigned(wq: WorkQueueApi, source: 'booking' | 'shift'): Promise<WorkQueueItem[]> {
+/**
+ * Every visit or booking of one source that needs action, read page by page (the server serves at most 100 a page):
+ * unassigned work, and assigned visits whose time has passed without being started. These are the same items the
+ * dashboard counts as needing action, so its number matches this list.
+ */
+async function needingAction(wq: WorkQueueApi, source: 'booking' | 'shift'): Promise<WorkQueueItem[]> {
   const items: WorkQueueItem[] = [];
   for (let skip = 0; skip < 2000; skip += 100) {
-    const page = await wq.page({ view: 'needs-action', source, assignee: 'unassigned', skip, take: 100 });
+    const page = await wq.page({ view: 'needs-action', source, skip, take: 100 });
     if (!page) throw new Error('The work queue could not be loaded.');
     items.push(...page.items);
     if (page.items.length < 100 || items.length >= page.total) break;
@@ -57,7 +61,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
     setLoading(true); setLoadError('');
     const api = wq.partner;
     const [tenant, shifts, bookings, requests, quotes, changes, keys, branches, employees, companies] = await Promise.allSettled([
-      wq.timeZone(), unassigned(wq, 'shift'), wq.bookings ? unassigned(wq, 'booking') : Promise.resolve([] as WorkQueueItem[]), api.requests(), api.quotes(), api.changes(), api.keyRequests(), api.branches(),
+      wq.timeZone(), needingAction(wq, 'shift'), wq.bookings ? needingAction(wq, 'booking') : Promise.resolve([] as WorkQueueItem[]), api.requests(), api.quotes(), api.changes(), api.keyRequests(), api.branches(),
       wq.employees(), wq.companies(),
     ]);
     if (version !== generation.current) return;
@@ -162,8 +166,8 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
       <header>
         <h1>Work queue</h1>
         {wq.scheduler
-          ? <p className="lede">Everything waiting for the office: visits without an assignee, partner cleaning requests, quote requests, change requests and key requests. Assigned visits are in the <Link href={wq.scheduler.href}>Scheduler</Link>.</p>
-          : <p className="lede">Everything waiting for you: visits without an assignee, partner cleaning requests, quote requests, change requests and key requests.</p>}
+          ? <p className="lede">Everything waiting for the office: visits without an assignee, assigned visits that were not started on time, partner cleaning requests, quote requests, change requests and key requests. Other assigned visits are in the <Link href={wq.scheduler.href}>Scheduler</Link>.</p>
+          : <p className="lede">Everything waiting for you: visits without an assignee, assigned visits that were not started on time, partner cleaning requests, quote requests, change requests and key requests.</p>}
       </header>
 
       <div className="filters">

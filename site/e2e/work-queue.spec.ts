@@ -547,3 +547,25 @@ test('an administrator without an employee profile is told how to get the key fe
   await expect(form.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'The key request fee could not be loaded.' })).toHaveCount(0);
 });
+
+test('an assigned visit that was not started on time is listed with its employee, as the dashboard counts it', async ({ page }) => {
+  await setupWorkQueue(page);
+  const asked: string[] = [];
+  const overdue = { source: 'shift', id: 'occ-overdue', reference: 'Kallio weekly', customerName: 'Korhonen household', scheduledLocal: '2030-01-13 08:00', status: 'needs-action',
+    stateLabel: 'Overdue · not started', assigneeName: 'Aino Korhonen', href: '/admin/shifts/scheduler/',
+    visit: { shiftId: 'shift-overdue', startUtc: '2030-01-13T06:00:00Z', endUtc: '2030-01-13T08:00:00Z', originalStartUtc: null, exceptionId: null, extraExceptionId: null, status: null,
+      visitEmployeeId: 'aino', rosterVersion: 'roster-1', assignmentVersion: null, isBranchMain: false, branchName: 'Kallio flat', cleaningType: null, notes: null, offeredEmployeeId: null, offerRevision: 0 } };
+  // Answers like the server: an "unassigned" filter leaves the assigned visit out.
+  await page.route(/\/api\/v1\/admin\/work-queue\?/, route => {
+    const url = new URL(route.request().url()); asked.push(url.search);
+    const items = url.searchParams.get('source') === 'shift' && url.searchParams.get('assignee') !== 'unassigned' ? [overdue] : [];
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { view: 'needs-action', source: url.searchParams.get('source'), items, total: items.length,
+      counts: { 'needs-action': items.length, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } } });
+  });
+  await openQueue(page);
+  const row = rowOf(page, 'Korhonen household');
+  await expect(row).toContainText('Overdue · not started · Aino Korhonen');
+  await expect(row.getByRole('button', { name: /^Reschedule/ })).toBeVisible();
+  expect(asked.every(search => !search.includes('assignee='))).toBe(true);
+  await expect(page.getByText('assigned visits that were not started on time')).toBeVisible();
+});

@@ -15,15 +15,16 @@ async function setup(page: Page) {
   return { queries, last: () => queries.at(-1) };
 }
 
-// The queue no longer has a date window or an assignee filter: it always shows all unassigned work (design: "always should show all").
-test('the queue always asks for all unassigned work, with no date window and no assignee', async ({ page }) => {
+// The queue has no date window or assignee filter: it always shows all work that needs action (design: "always should show all"),
+// including assigned visits not started on time, so it lists what the dashboard counts.
+test('the queue always asks for all work that needs action, with no date window and no assignee', async ({ page }) => {
   const { queries } = await setup(page);
   await page.goto('/admin/work-queue/');
   await expect(page.getByRole('status').filter({ hasText: 'Nothing is waiting.' })).toBeVisible();
   await expect.poll(() => queries.length).toBeGreaterThanOrEqual(2);
   for (const query of queries) {
     expect(query.get('view')).toBe('needs-action');
-    expect(query.get('unassigned')).toBe('true');
+    expect(query.has('unassigned')).toBe(false);
     expect(query.has('from')).toBe(false);
     expect(query.has('to')).toBe(false);
     expect(query.has('assignee')).toBe(false);
