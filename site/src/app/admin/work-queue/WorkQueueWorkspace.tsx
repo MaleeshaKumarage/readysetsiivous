@@ -170,6 +170,12 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
           : <p className="lede">Everything waiting for you: visits without an assignee, assigned visits that were not started on time, partner cleaning requests, quote requests, change requests and key requests.</p>}
       </header>
 
+      {/* On a phone the error toast sits at the bottom of the screen, so Retry goes at the top, clear of it. */}
+      {!loading && loadError && <div className="row" role="group" aria-label="Work queue not loaded">
+        <p className="note">The work queue could not be loaded.</p>
+        <button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button>
+      </div>}
+
       <div className="filters">
         <label className="field">Source<select className="input" value={source} onChange={event => filter({ source: event.target.value as SourceFilter })}>{sources.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
         <label className="field">Type<select className="input" value={type} onChange={event => filter({ type: event.target.value as TypeFilter })}>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
@@ -177,9 +183,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
         <label className="field">Sort<select className="input" value={sort} onChange={event => filter({ sort: event.target.value as Sort })}><option value="asc">Date, earliest first</option><option value="desc">Date, latest first</option></select></label>
       </div>
 
-      {loading && !data ? <Loader aria-label="Loading the work queue" /> : loadError ? (
-        <div className="row"><button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button></div>
-      ) : <>
+      {loading && !data ? <Loader aria-label="Loading the work queue" /> : loadError ? null : <>
         <strong role="status">{list.length === 0 ? 'Nothing is waiting.' : `${list.length} ${list.length === 1 ? 'item is' : 'items are'} waiting${overdue ? `, ${overdue} overdue.` : '.'}`}</strong>
         {pageRows.length === 0 && <p className="note">{q ? `Nothing waiting matches “${query.trim()}”.` : (wq.bookings ? 'New visits, bookings and partner requests appear here when they need the office.' : 'New visits and partner requests appear here when they need you.')}</p>}
         <div role="list" aria-label="Work waiting for the office" className="list">

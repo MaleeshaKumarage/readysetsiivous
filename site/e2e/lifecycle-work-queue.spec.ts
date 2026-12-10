@@ -16,6 +16,11 @@ type QueueItem = { source: 'booking' | 'partner' | 'shift'; id: string; referenc
 const bookingItem: QueueItem = { source: 'booking', id: 'booking-1', reference: 'BK-1001', customerName: 'Anna Virtanen', scheduledLocal: '2026-11-10 09:00', status: 'New', stateLabel: 'New booking', assigneeName: null, href: '/admin/work-queue/?booking=booking-1' };
 
 async function setup(page: Page) {
+  // Anything the queue reads that this spec does not answer below gets an empty reply, so no request reaches the real API;
+  // a slow real reply held the queue on its loader past the 5 second expect timeout.
+  await page.route(/\/api\/v1\//, route => route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 200, headers })
+    : route.fulfill({ headers, json: /key-requests/.test(route.request().url()) ? { items: [], total: 0 } : /\/me\/inbox$/.test(route.request().url()) ? { unread: 0, items: [] } : [] }));
   await setupAdminMocks(page, { authenticated: true });
   const state = {
     bookings: { 'booking-1': booking() } as Record<string, ReturnType<typeof booking>>,
@@ -92,8 +97,16 @@ test('queue failure shows a retry that recovers the list', async ({ page }) => {
   await page.route('**/api/v1/admin/partner/**', route => route.fulfill({ headers, status: 503, json: {} }));
   await page.goto('/admin/work-queue/');
   await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toBeVisible();
+  // On a phone the error toast sits at the bottom of the screen; Retry is at the top of the queue, so the toast never covers it.
+  const retry = page.getByRole('group', { name: 'Work queue not loaded' }).getByRole('button', { name: 'Retry' });
+  const error = toast(page, 'The work queue could not be loaded.');
+  await expect(error).toBeVisible();
+  await expect.poll(async () => {
+    const [a, b] = [await error.boundingBox(), await retry.boundingBox()];
+    return !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  }).toBe(false);
   state.listFails = false;
-  await page.getByRole('button', { name: 'Retry' }).click();
+  await retry.click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Anna Virtanen' })).toBeVisible();
 });
 
