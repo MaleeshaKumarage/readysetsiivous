@@ -40,7 +40,7 @@ public static class DashboardDailyRules
 }
 
 public class GetAdminDashboardDailyHandler(IShiftRepository shifts, ICompanyRepository companies, IQualityCycleRepository forms,
-    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null)
+    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null, CleaningSuite.Application.Partners.IPartnerStore? partners = null)
     : IRequestHandler<GetAdminDashboardDailyQuery, DashboardDailyMonth>
 {
     public async Task<DashboardDailyMonth> Handle(GetAdminDashboardDailyQuery request, CancellationToken ct)
@@ -52,7 +52,7 @@ public class GetAdminDashboardDailyHandler(IShiftRepository shifts, ICompanyRepo
         var fromUtc = TenantTimeZone.StartOfLocalDay(firstDay.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = TenantTimeZone.StartOfLocalDay(nextMonth.ToDateTime(TimeOnly.MinValue), zone);
 
-        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime, ct);
+        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime, ct, partners);
         var visits = roster.Where(v => !v.Cancelled).Select(v => new DashboardVisitInput(v.CompanyId, v.StartUtc, v.EndUtc)).ToList();
         var work = (await forms.ListFormsAsync(null, fromUtc, toUtc, ct) ?? [])
             .Where(f => f.ShiftDeletedUtc is null && shiftCompany.ContainsKey(f.ShiftId))

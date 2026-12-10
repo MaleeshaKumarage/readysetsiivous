@@ -9,7 +9,7 @@ namespace CleaningSuite.Application.Dashboard;
 public record GetAdminDashboardMonthlyQuery(int Months) : IRequest<IReadOnlyList<DashboardMonth>>;
 
 public class GetAdminDashboardMonthlyHandler(IShiftRepository shifts, ICompanyRepository companies, IQualityCycleRepository forms,
-    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null)
+    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null, CleaningSuite.Application.Partners.IPartnerStore? partners = null)
     : IRequestHandler<GetAdminDashboardMonthlyQuery, IReadOnlyList<DashboardMonth>>
 {
     public async Task<IReadOnlyList<DashboardMonth>> Handle(GetAdminDashboardMonthlyQuery request, CancellationToken ct)
@@ -23,7 +23,7 @@ public class GetAdminDashboardMonthlyHandler(IShiftRepository shifts, ICompanyRe
         var fromUtc = TenantTimeZone.StartOfLocalDay(firstMonth.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = TenantTimeZone.StartOfLocalDay(nextAfter.ToDateTime(TimeOnly.MinValue), zone);
 
-        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct);
+        var (roster, shiftCompany) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct, partners);
         var visits = roster.Where(v => !v.Cancelled).Select(v => new DashboardVisitInput(v.CompanyId, v.StartUtc, v.EndUtc)).ToList();
         var work = (await forms.ListFormsAsync(null, fromUtc, toUtc, ct) ?? [])
             .Where(f => f.ShiftDeletedUtc is null && shiftCompany.ContainsKey(f.ShiftId))
