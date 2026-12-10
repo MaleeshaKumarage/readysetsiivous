@@ -1,6 +1,7 @@
 'use client';
 
 import '@mantine/core/styles.css';
+import '@mantine/charts/styles.css';
 import '@mantine/notifications/styles.css';
 import { ToastHost } from '@/components/ToastHost';
 import { NotificationBell } from '@/components/NotificationBell';

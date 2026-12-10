@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// Dashboard charts: visits and hours per day of a chosen month, sortable customers, and each employee's weekly donut split by customer.
+// Dashboard charts: visits and hours per day of a chosen month, sortable customers, and each employee's weekly bar split by customer.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 
 // A day list for the requested month: Alpha Oy has visits on the 3rd and 9th, Beta Ltd on the 9th.
@@ -48,7 +48,20 @@ test('the visits and hours charts plot each day of the month, and customers foll
   expect(legend).toEqual(['Alpha Oy', 'Beta Ltd']);
 });
 
-test('clicking a legend entry hides its line and clicking again shows it', async ({ page }) => {
+test('the hours chart sums the month and compares actual with scheduled hours for the days that have passed', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-20T12:00:00'));
+  await setup(page);
+  await page.goto('/admin/');
+  await expect(page.getByRole('img', { name: /^Scheduled and actual hours per day/ })).toBeVisible();
+  // Scheduled 10 h on the 3rd and 6 h on the 9th; 9 h were worked on the 3rd and none on the 9th.
+  await expect(page.getByText('16.0 h scheduled')).toBeVisible();
+  await expect(page.getByText('9.0 h actual')).toBeVisible();
+  await expect(page.getByText('-44% vs scheduled so far')).toBeVisible();
+  await expect(page.getByText('1 day under 90%')).toBeVisible();
+  await expect(page.getByText(/^8 visits · busiest day 3 Nov \(5\)/)).toBeVisible();
+});
+
+test('clicking a legend entry hides its bars and clicking again shows it', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/');
   const visits = page.getByRole('img', { name: /^Visits per day/ });
@@ -71,7 +84,7 @@ test('the month buttons move the charts to another month', async ({ page }) => {
   await expect(page.getByText(/Visits per day|No visits in/).first()).toBeVisible();
 });
 
-test('each employee has a donut split by customer against the 37.5 hour full week, in a scrollable list', async ({ page }) => {
+test('each employee has a bar split by customer against the 37.5 hour full week, busiest first', async ({ page }) => {
   await setup(page);
   const people = Array.from({ length: 9 }, (_, index) => ({ employeeId: `e${index}`, name: `Employee ${index + 1}`, scheduledHours: index === 1 ? 40 : 30 - index,
     companies: [{ companyId: 'c1', customerName: 'Alpha Oy', scheduledHours: 20 }, { companyId: 'c2', customerName: 'Beta Ltd', scheduledHours: index === 1 ? 20 : 10 - index }] }));
@@ -83,9 +96,12 @@ test('each employee has a donut split by customer against the 37.5 hour full wee
   await expect(page.getByText('40.0 of 37.5 h · over')).toBeVisible();
   const list = page.getByRole('region', { name: "Employees' weekly hours" });
   await expect(list).toBeVisible();
-  // One row: the donuts sit side by side and the row scrolls sideways when there are more employees than fit.
-  const scrollable = await list.evaluate(el => getComputedStyle(el).overflowX === 'auto' && el.scrollWidth > el.clientWidth && el.scrollHeight <= el.clientHeight + 1);
-  expect(scrollable).toBe(true);
+  // Busiest first: Employee 2 is over the full week, so it leads the list and the header counts it.
+  const rows = await list.getByRole('img').evaluateAll(els => els.map(el => (el.getAttribute('aria-label') ?? '').split(':')[0]));
+  expect(rows.slice(0, 3)).toEqual(['Employee 2', 'Employee 1', 'Employee 3']);
+  await expect(page.getByText('1 over 37.5 h')).toBeVisible();
+  // A customer keeps one colour across rows, named once in the legend above them.
+  await expect(page.getByRole('list', { name: 'Customers' }).getByRole('listitem')).toHaveText(['Alpha Oy', 'Beta Ltd']);
 });
 
 // The Work queue holds only waiting work; scheduled visits are in the Scheduler.

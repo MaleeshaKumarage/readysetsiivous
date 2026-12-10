@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Group, Paper, Select, Stack, Text } from '@mantine/core';
+import { Badge, Button, Group, Paper, Select, Stack, Text } from '@mantine/core';
 import { authorizedFetch } from '@/lib/adminApi';
-import { LineChart, type LineSeries } from '@/components/admin/LineChart';
-import { CleanerWeekDonuts } from '@/components/admin/CleanerWeekDonuts';
+import { DailyChart, type ChartSeries } from '@/components/admin/DailyChart';
+import { EmployeeWeekHours } from '@/components/admin/EmployeeWeekHours';
 import { useErrorToast } from '@/lib/useErrorToast';
 
 type CompanyDay = { companyId: string; customerName: string; scheduledVisits: number; scheduledHours: number };
@@ -17,8 +17,8 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: 'hours', label: 'Most scheduled hours' },
   { value: 'name', label: 'Customer name' },
 ];
-const CUSTOMER_COLORS = ['#c9a24a', '#0891b2', '#db2777', '#65a30d'];
-/** How many customers get their own line in the visits chart. */
+const CUSTOMER_COLORS = ['#14214d', '#c9a24a', '#0891b2', '#db2777'];
+/** How many customers get their own colour in the visits chart; the rest stack as "Other customers". */
 const SHOWN_CUSTOMERS = 4;
 
 function currentMonth() {
@@ -74,17 +74,31 @@ export function DashboardCharts() {
       : sort === 'hours' ? b.hours - a.hours || a.name.localeCompare(b.name) : b.visits - a.visits || a.name.localeCompare(b.name));
   }, [days, sort]);
 
-  const visitSeries: LineSeries[] = [
-    { label: 'All customers', color: '#14214d', strong: true, values: days.map(d => d.scheduledVisits) },
-    ...customers.slice(0, SHOWN_CUSTOMERS).map((customer, index) => ({
+  const shownCustomers = customers.slice(0, SHOWN_CUSTOMERS);
+  const visitSeries: ChartSeries[] = [
+    ...shownCustomers.map((customer, index) => ({
       label: customer.name, color: CUSTOMER_COLORS[index % CUSTOMER_COLORS.length],
       values: days.map(d => customer.perDay.get(d.date)?.scheduledVisits ?? 0),
     })),
+    ...(customers.length > SHOWN_CUSTOMERS ? [{
+      label: 'Other customers', color: '#cbd5e1',
+      values: days.map(d => d.scheduledVisits - shownCustomers.reduce((sum, c) => sum + (c.perDay.get(d.date)?.scheduledVisits ?? 0), 0)),
+    }] : []),
   ];
-  const hourSeries: LineSeries[] = [
-    { label: 'Scheduled hours', color: '#94a3b8', strong: true, values: days.map(d => d.scheduledHours) },
-    { label: 'Actual hours', color: '#16a34a', strong: true, values: days.map(d => d.actualHours) },
+  // Only days that have passed can have actual hours, so the gap is measured against those.
+  const today = new Date().toLocaleDateString('en-CA');
+  const hourSeries: ChartSeries[] = [
+    { label: 'Scheduled hours', color: '#adb5d4', kind: 'bar', values: days.map(d => d.scheduledHours) },
+    { label: 'Actual hours', color: '#16a34a', kind: 'line', values: days.map(d => (d.date <= today ? d.actualHours : null)) },
   ];
+  const totalVisits = days.reduce((sum, d) => sum + d.scheduledVisits, 0);
+  const busiest = days.reduce<Day | null>((best, d) => (!best || d.scheduledVisits > best.scheduledVisits ? d : best), null);
+  const scheduledTotal = days.reduce((sum, d) => sum + d.scheduledHours, 0);
+  const actualTotal = days.reduce((sum, d) => sum + d.actualHours, 0);
+  const pastScheduled = days.filter(d => d.date < today).reduce((sum, d) => sum + d.scheduledHours, 0);
+  const pastActual = days.filter(d => d.date < today).reduce((sum, d) => sum + d.actualHours, 0);
+  const gap = pastScheduled > 0 ? Math.round(((pastActual - pastScheduled) / pastScheduled) * 100) : null;
+  const shortDays = days.filter(d => d.date < today && d.scheduledHours > 0 && d.actualHours < d.scheduledHours * 0.9).length;
   const hasData = days.some(d => d.scheduledVisits > 0 || d.actualHours > 0);
 
   const monthSwitcher = <Group gap="xs" wrap="nowrap">
@@ -95,7 +109,7 @@ export function DashboardCharts() {
 
   if (failed) return <Stack gap="md">
     <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Charts are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
-    <CleanerWeekDonuts />
+    <EmployeeWeekHours />
   </Stack>;
   if (!data) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading charts…</Text></Paper>;
 
@@ -104,7 +118,7 @@ export function DashboardCharts() {
       <Group justify="space-between" mb="sm" wrap="wrap">
         <div>
           <Text fw={650}>Visits per day</Text>
-          <Text size="xs" c="dimmed">The bold line is all customers. Lines below are the top customers for the chosen sort.</Text>
+          <Text size="xs" c="dimmed">{totalVisits} visits{busiest && busiest.scheduledVisits > 0 ? ` · busiest day ${Number(busiest.date.slice(8))} ${monthTitle(month).split(' ')[0].slice(0, 3)} (${busiest.scheduledVisits})` : ''} · bars stack the top customers for the chosen sort</Text>
         </div>
         <Group gap="sm" wrap="wrap">
           {monthSwitcher}
@@ -112,23 +126,29 @@ export function DashboardCharts() {
         </Group>
       </Group>
       {!hasData ? <Text c="dimmed" size="sm">No visits in {monthTitle(month)}.</Text>
-        : <LineChart labels={labels} labelEvery={days.length > 20 ? 5 : 1} series={visitSeries}
-          label={`Visits per day in ${monthTitle(month)}. ${visitSeries.map(s => `${s.label}: ${s.values.reduce((a, b) => a + b, 0)} in total`).join('. ')}`} />}
+        : <DailyChart labels={labels} series={visitSeries}
+          label={`Visits per day in ${monthTitle(month)}. All customers: ${totalVisits} in total. ${visitSeries.map(s => `${s.label}: ${s.values.reduce<number>((a, b) => a + (b ?? 0), 0)} in total`).join('. ')}`} />}
     </Paper>
 
     <Paper withBorder p="md" radius="md" className="office-card">
       <Group justify="space-between" mb={4} wrap="wrap">
         <div>
           <Text fw={650}>Scheduled hours vs actual hours per day</Text>
-          <Text size="xs" c="dimmed">Scheduled: visit length. Actual: submitted employee time. A visit without a valid submitted time adds no actual hours.</Text>
+          <Text size="xs" c="dimmed">Bars: scheduled visit length. Line: submitted employee time. A visit without a valid submitted time adds no actual hours.</Text>
+          {hasData && <Group gap="xs" mt={6}>
+            <Badge tt="none" variant="light" color="brand">{scheduledTotal.toFixed(1)} h scheduled</Badge>
+            <Badge tt="none" variant="light" color="green">{actualTotal.toFixed(1)} h actual</Badge>
+            {gap !== null && <Badge tt="none" variant="light" color={gap < -10 ? 'red' : gap < 0 ? 'orange' : 'green'}>{gap > 0 ? '+' : ''}{gap}% vs scheduled so far</Badge>}
+            {shortDays > 0 && <Badge tt="none" variant="light" color="orange">{shortDays} {shortDays === 1 ? 'day' : 'days'} under 90%</Badge>}
+          </Group>}
         </div>
         {monthSwitcher}
       </Group>
       {!hasData ? <Text c="dimmed" size="sm">No hours in {monthTitle(month)}.</Text>
-        : <LineChart labels={labels} labelEvery={days.length > 20 ? 5 : 1} series={hourSeries}
-          label={`Scheduled and actual hours per day in ${monthTitle(month)}. Scheduled hours in total: ${hourSeries[0].values.reduce((a, b) => a + b, 0).toFixed(1)}. Actual hours in total: ${hourSeries[1].values.reduce((a, b) => a + b, 0).toFixed(1)}.`} />}
+        : <DailyChart labels={labels} series={hourSeries} unit=" h"
+          label={`Scheduled and actual hours per day in ${monthTitle(month)}. Scheduled hours in total: ${scheduledTotal.toFixed(1)}. Actual hours in total: ${actualTotal.toFixed(1)}.`} />}
     </Paper>
 
-    <CleanerWeekDonuts />
+    <EmployeeWeekHours />
   </Stack>;
 }
