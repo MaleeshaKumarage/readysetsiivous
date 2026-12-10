@@ -53,7 +53,7 @@ public static class DashboardEmployeeHoursRules
 }
 
 public class GetAdminDashboardEmployeeHoursHandler(IShiftRepository shifts, IEmployeeRepository employees, ICompanyRepository companies,
-    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null)
+    ITenantProfileRepository profiles, ITenantContext tenant, TimeProvider? clock = null, CleaningSuite.Application.Partners.IPartnerStore? partners = null)
     : IRequestHandler<GetAdminDashboardEmployeeHoursQuery, DashboardEmployeeWeek>
 {
     public async Task<DashboardEmployeeWeek> Handle(GetAdminDashboardEmployeeHoursQuery request, CancellationToken ct)
@@ -67,7 +67,7 @@ public class GetAdminDashboardEmployeeHoursHandler(IShiftRepository shifts, IEmp
         var fromUtc = TenantTimeZone.StartOfLocalDay(monday.ToDateTime(TimeOnly.MinValue), zone);
         var toUtc = TenantTimeZone.StartOfLocalDay(monday.AddDays(7).ToDateTime(TimeOnly.MinValue), zone);
 
-        var (roster, _) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct);
+        var (roster, _) = await DashboardRoster.LoadAsync(shifts, fromUtc, toUtc, zone, now, ct, partners);
         var names = new Dictionary<Guid, string>();
         foreach (var companyId in roster.Select(v => v.CompanyId).Distinct())
             names[companyId] = (await companies.GetAsync(companyId, ct))?.Name ?? "Customer";
