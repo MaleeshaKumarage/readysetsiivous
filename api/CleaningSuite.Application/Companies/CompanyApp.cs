@@ -358,7 +358,7 @@ public class CompanyHandlers
             await using var lease = reservation is null ? null : await reservation.AcquireAsync(ct);
             var company = await companies.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
 
-            var companyShifts = await shifts.ListAsync(company.Id, null, ct);
+            var companyShifts = await CompanyShifts.ListAllAsync(shifts, company.Id, ct);
             var companyBranches = await branches.ListByCompanyAsync(company.Id, true, ct);
             var branchIds = companyBranches.Select(b => b.Id).ToArray();
             var openInvoices = invoices is null ? [] : (await invoices.ListAsync(null, null, ct))
