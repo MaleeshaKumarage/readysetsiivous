@@ -46,7 +46,7 @@ public static class CompanyRemoval
             var session = partnerStore.Session;
             var companyBranches = await branches.ListByCompanyAsync(company.Id, true, ct);
             var branchIds = companyBranches.Select(b => b.Id).ToArray();
-            var companyShifts = await shifts.ListAsync(company.Id, null, ct);
+            var companyShifts = await CompanyShifts.ListAllAsync(shifts, company.Id, ct);
             var shiftIds = companyShifts.Select(s => s.Id).ToArray();
             var companyInvoices = await partnerStore.Session.Query<Invoice>().Where(x => x.CompanyId == company.Id).ToListAsync(ct);
             var companyAgreements = (await agreements.ListAsync(tenant.TenantId, ct)).Where(a => a.CompanyId == company.Id).ToArray();
@@ -101,7 +101,7 @@ public static class CompanyRemoval
 
             // Refusals are decided before anything is staged.
             if (company.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the company before deleting it.");
-            var companyShifts = await shifts.ListAsync(company.Id, null, ct);
+            var companyShifts = await CompanyShifts.ListAllAsync(shifts, company.Id, ct);
             if (request.Branches && !request.Shifts && companyShifts.Count > 0)
                 throw new InactiveRecordDeleteConflictException("Places can only be removed together with their shifts. Tick shifts as well.");
             var companyBranches = await branches.ListByCompanyAsync(company.Id, true, ct);

@@ -13,6 +13,18 @@ public static class PartnerShiftGuard
             throw new ShiftConflictException(UsePartnerRequests);
     }
 
+    /// <summary>
+    /// Deleting a partner work order goes through its partner request, like every other change. When that request no longer
+    /// exists (its company was removed), nothing can manage the work order any more, so an inactive one may be deleted directly.
+    /// </summary>
+    public static async Task EnsureDeletableAsync(Shift shift, IPartnerStore? partnerStore, CancellationToken ct)
+    {
+        if (shift.PartnerRequestId is not { } requestId) return;
+        if (partnerStore is not null && await partnerStore.Session.LoadAsync<CleaningSuite.Domain.Partners.PartnerCleaningRequest>(requestId, ct) is null)
+            return;
+        throw new ShiftConflictException(UsePartnerRequests);
+    }
+
     /// <summary>A partner booking's visit on a branch main shift is changed only through its request.</summary>
     public static void EnsureOrdinary(ShiftOccurrenceException? visit)
     {

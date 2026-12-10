@@ -164,6 +164,27 @@ public class CompanyRemovalDatabaseTests
         Assert.NotNull(await read.LoadAsync<Employee>(seeded.PartnerAccountId));
     }
 
+    // Production case: a deactivated partner work order stayed behind with no company once the company was removed, and
+    // with its partner request gone nothing could delete it. Removing the company now takes inactive work orders too.
+    [QualityCycleDatabaseFact]
+    public async Task Removing_the_company_also_removes_its_inactive_work_orders()
+    {
+        var (store, context, provider) = await Start(); using var _ = provider as IDisposable;
+        var seeded = await Seed(store, context);
+        var inactive = new Shift { Id = Guid.NewGuid(), CompanyId = seeded.Company.Id, BranchId = seeded.Branch.Id, Name = "Cleaning — QA Offer",
+            IsActive = false, PartnerRequestId = seeded.PartnerRequestId, Schedule = new() { Type = ShiftScheduleType.OnCallFlexible } };
+        using (var writer = store.LightweightSession(seeded.Tenant)) { writer.Store(inactive); await writer.SaveChangesAsync(); }
+        var handler = Remover(store, seeded.Tenant, out var session); using var disposeSession = session;
+
+        var result = await handler.Handle(new(seeded.Company.Id, true, true, true, ConfirmPaidInvoices: true), default);
+
+        Assert.True(result.CompanyRemoved);
+        Assert.Equal(2, result.ShiftsRemoved);
+        using var read = store.QuerySession(seeded.Tenant);
+        Assert.Null(await read.LoadAsync<Shift>(inactive.Id));
+        Assert.Null(await read.LoadAsync<Shift>(seeded.Shift.Id));
+    }
+
     [QualityCycleDatabaseFact]
     public async Task Ticking_all_three_removes_the_company_and_everything_linked_to_it()
     {

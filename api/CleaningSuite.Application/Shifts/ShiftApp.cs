@@ -463,13 +463,14 @@ public class ShiftHandlers
     }
 
     // Required: a missing started-visit check would let a shift with uninvoiced work be deleted without any error.
-    public sealed class DeleteShiftCommandHandler(IShiftRepository shifts, IQualityCycleRepository forms)
+    public sealed class DeleteShiftCommandHandler(IShiftRepository shifts, IQualityCycleRepository forms,
+        CleaningSuite.Application.Partners.IPartnerStore? partnerStore = null)
         : IRequestHandler<DeleteShiftCommand>
     {
         public async Task Handle(DeleteShiftCommand request, CancellationToken ct)
         {
             var shift = await shifts.GetAsync(request.Id, ct) ?? throw new NotFoundException("Shift", request.Id);
-            CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
+            await CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureDeletableAsync(shift, partnerStore, ct);
             await CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureNoBookingsAsync(shifts, shift, ct);
             if (shift.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the shift before deleting it.");
             // Started or submitted visit records carry completed work that may not be invoiced yet; deleting the shift would remove it.

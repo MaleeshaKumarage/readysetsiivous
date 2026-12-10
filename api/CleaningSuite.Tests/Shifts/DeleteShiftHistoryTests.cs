@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using CleaningSuite.Application.Common;
+using CleaningSuite.Application.Partners;
 using CleaningSuite.Application.QualityCycle;
 using CleaningSuite.Application.Shifts;
+using CleaningSuite.Domain.Partners;
 using CleaningSuite.Domain.QualityCycle;
 using CleaningSuite.Domain.Shifts;
+using Marten;
 using Moq;
 using Xunit;
 
@@ -49,5 +52,35 @@ public class DeleteShiftHistoryTests
         var (shifts, shift, forms) = Setup([new QualityCycleForm { ShiftId = Guid.NewGuid(), IsSubmitted = false }]);
         await new ShiftHandlers.DeleteShiftCommandHandler(shifts.Object, forms.Object).Handle(new(shift.Id), default);
         shifts.Verify(x => x.DeleteAsync(shift.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private static Mock<IPartnerStore> Partners(PartnerCleaningRequest? request)
+    {
+        var session = new Mock<IDocumentSession>();
+        session.Setup(x => x.LoadAsync<PartnerCleaningRequest>(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(request);
+        var store = new Mock<IPartnerStore>();
+        store.SetupGet(x => x.Session).Returns(session.Object);
+        return store;
+    }
+
+    [Fact]
+    public async Task Inactive_partner_work_order_whose_request_is_gone_can_be_deleted()
+    {
+        var (shifts, shift, forms) = Setup([]);
+        shift.PartnerRequestId = Guid.NewGuid();
+        await new ShiftHandlers.DeleteShiftCommandHandler(shifts.Object, forms.Object, Partners(null).Object).Handle(new(shift.Id), default);
+        shifts.Verify(x => x.DeleteAsync(shift.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Partner_work_order_with_its_request_is_managed_through_partner_requests()
+    {
+        var (shifts, shift, forms) = Setup([]);
+        shift.PartnerRequestId = Guid.NewGuid();
+        var ex = await Assert.ThrowsAsync<ShiftConflictException>(() =>
+            new ShiftHandlers.DeleteShiftCommandHandler(shifts.Object, forms.Object, Partners(new PartnerCleaningRequest { Id = shift.PartnerRequestId.Value }).Object)
+                .Handle(new(shift.Id), default));
+        Assert.StartsWith("Manage this visit through Partner requests", ex.Message);
+        shifts.Verify(x => x.DeleteAsync(shift.Id, It.IsAny<CancellationToken>()), Times.Never);
     }
 }
