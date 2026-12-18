@@ -38,6 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: sh -n scripts/deploy-api.sh
       - run: python3 scripts/tests/test_deploy_api.py
 
