@@ -83,6 +83,10 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton(sp => new TenantKeycloakClients(
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("KeycloakAdmin"), sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<IKeycloakProvisioner, KeycloakProvisioner>();
+// New tenants' web clients accept the plain-HTTP localhost origin only in Development.
+builder.Services.AddSingleton(builder.Environment.IsDevelopment()
+    ? CleaningSuite.Application.Tenants.Commands.TenantClientRedirectUris.Development
+    : CleaningSuite.Application.Tenants.Commands.TenantClientRedirectUris.Production);
 builder.Services.AddSingleton<CleaningSuite.Application.Employees.IEmployeeIdentityProvider, KeycloakEmployeeIdentityProvider>();
 builder.Services.AddSingleton<CleaningSuite.Application.Employees.IEmployeeIdentityLock, EmployeeIdentityLock>();
 builder.Services.AddScoped<CleaningSuite.Api.Auth.EmployeeAccessGuard>();

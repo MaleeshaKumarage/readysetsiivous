@@ -16,10 +16,20 @@ public class DiskAgreementFileStore : IAgreementFileStore
 
     private string Dir(string tenantId, Guid agreementId)
     {
-        var dir = Path.Combine(_root, "agreements", tenantId, agreementId.ToString("N"));
+        // The tenant id becomes a folder name: refuse anything that could leave the agreements root.
+        if (!IsSafeTenantId(tenantId))
+            throw new ArgumentException("Tenant id is not a valid folder name.", nameof(tenantId));
+        var agreementsRoot = Path.Combine(_root, "agreements") + Path.DirectorySeparatorChar;
+        var dir = Path.GetFullPath(Path.Combine(agreementsRoot, tenantId, agreementId.ToString("N")));
+        if (!dir.StartsWith(agreementsRoot, StringComparison.Ordinal))
+            throw new ArgumentException("Tenant id resolves outside the agreements folder.", nameof(tenantId));
         Directory.CreateDirectory(dir);
         return dir;
     }
+
+    private static bool IsSafeTenantId(string tenantId) =>
+        !string.IsNullOrEmpty(tenantId) && tenantId.Length <= 128 &&
+        tenantId.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && tenantId.Any(char.IsAsciiLetterOrDigit);
 
     public async Task<string> SaveOriginalAsync(string tenantId, Guid agreementId, Stream pdf, CancellationToken ct = default)
     {
