@@ -31,23 +31,34 @@ public class ProvisionTenantValidator : AbstractValidator<ProvisionTenantCommand
     }
 }
 
+/// <summary>Redirect URIs a new tenant's Keycloak web client accepts. Production allows only the HTTPS site;
+/// the local development origin is added only when the API runs in Development.</summary>
+public sealed record TenantClientRedirectUris(IReadOnlyList<string> Uris)
+{
+    public static TenantClientRedirectUris Production { get; } = new(["https://readysetsiivous.fi/*"]);
+    public static TenantClientRedirectUris Development { get; } = new(["http://localhost:3000/*", "https://readysetsiivous.fi/*"]);
+}
+
 public class ProvisionTenantHandler : IRequestHandler<ProvisionTenantCommand, ProvisionTenantResult>
 {
     private readonly IKeycloakProvisioner _keycloak;
     private readonly ITenantRegistry _registry;
     private readonly ITenantProfileRepository _profiles;
     private readonly ILogger<ProvisionTenantHandler> _logger;
+    private readonly TenantClientRedirectUris _redirectUris;
 
     public ProvisionTenantHandler(
         IKeycloakProvisioner keycloak,
         ITenantRegistry registry,
         ITenantProfileRepository profiles,
-        ILogger<ProvisionTenantHandler> logger)
+        ILogger<ProvisionTenantHandler> logger,
+        TenantClientRedirectUris? redirectUris = null)
     {
         _keycloak = keycloak;
         _registry = registry;
         _profiles = profiles;
         _logger = logger;
+        _redirectUris = redirectUris ?? TenantClientRedirectUris.Production;
     }
 
     public async Task<ProvisionTenantResult> Handle(ProvisionTenantCommand request, CancellationToken ct)
@@ -66,7 +77,7 @@ public class ProvisionTenantHandler : IRequestHandler<ProvisionTenantCommand, Pr
             request.OwnerEmail,
             request.OwnerFirstName,
             request.OwnerLastName,
-            ["http://localhost:3000/*", "https://readysetsiivous.fi/*"],
+            _redirectUris.Uris.ToArray(),
             ct);
 
         var registration = new TenantRegistration
