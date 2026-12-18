@@ -28,6 +28,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Verify setup check and secret output safety
         run: |
           python3 -B api/deploy/test_keycloak_employee_setup.py

@@ -27,6 +27,8 @@ jobs:
       GAME_GEMINI_RPD: ${{ vars.GAME_GEMINI_RPD || '15' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate configured Gemini key
         run: |
           if [ -z "${GEMINI_KEY_1}${GEMINI_KEY_2}${GEMINI_KEY_3}${GEMINI_KEY_4}${GEMINI_KEY_5}${GEMINI_KEY_6}${GEMINI_KEY_7}${GEMINI_KEY_8}${GEMINI_KEY_9}${GEMINI_KEY_10}${GAME_GEMINI_API_KEY}" ]; then
