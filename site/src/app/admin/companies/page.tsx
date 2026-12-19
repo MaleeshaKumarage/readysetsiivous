@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { ListPager } from '@/components/ListPager';
+import { FilterBar } from '@/components/admin/FilterBar';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -364,8 +365,10 @@ export default function CompaniesAdminPage() {
       <PageHeader title="Companies" description="Manage customer companies and branch locations."
         actions={<Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>} />
 
-      <form role="search" onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }} style={{ marginBottom: 12 }}>
-        <TextInput label="Search companies" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />
+      <form onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }}>
+        <FilterBar label="Find companies">
+          <TextInput label="Search companies" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />
+        </FilterBar>
       </form>
       <LifecycleTabs value={status} onChange={next => { setStatus(next); setPage(1); setExpanded(null); branchGeneration.current++; setBranchLoading(null); setBranchLoadError(''); }} label="Company activity"
         activeCount={loading || listError ? undefined : counts?.active}
