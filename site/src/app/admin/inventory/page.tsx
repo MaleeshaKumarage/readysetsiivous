@@ -17,6 +17,7 @@ import {
   type InventoryUsage,
 } from '@/lib/inventoryApi';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { LoadError } from '@/components/admin/LoadError';
 
 const PAGE_SIZE = 100;
 
@@ -59,10 +60,12 @@ function LogTab() {
   // Each request gets a sequence number. Only the latest request may update the table, so a slow response
   // for an older filter cannot overwrite the results of a newer one.
   const latestRequest = useRef(0);
+  // A failed read is said once, in the log, with Retry; the rows already shown stay.
+  const [logFailed, setLogFailed] = useState<{ skip: number } | null>(null);
 
   async function load(filters: Filters, skip: number) {
     const request = ++latestRequest.current;
-    setLoading(true);
+    setLoading(true); setLogFailed(null);
     try {
       const page = await adminInventory.usage({ ...toFilterParams(filters), skip, take: PAGE_SIZE });
       if (request !== latestRequest.current) return;
@@ -81,7 +84,7 @@ function LogTab() {
       setRows(prev => (skip === 0 || !prev ? page : [...prev, ...page]));
       setHasMore(page.length === PAGE_SIZE);
     } catch (err) {
-      if (request === latestRequest.current) showError(err instanceof Error ? err.message : 'Could not load the inventory log.');
+      if (request === latestRequest.current) setLogFailed({ skip });
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
@@ -138,7 +141,8 @@ function LogTab() {
         <Button variant="light" leftSection={<Download size={16} aria-hidden="true" />} onClick={exportCsv}>Export CSV</Button>
       </Group>
 
-      {rows === null && loading && <Loader size="sm" />}
+      {rows === null && loading && <Loader size="sm" aria-label="Loading the inventory log" />}
+      {logFailed && !loading && <LoadError title={logFailed.skip ? 'More entries could not be loaded.' : 'The inventory log could not be loaded.'} onRetry={() => void load(applied, logFailed.skip)} />}
       {rows !== null && rows.length === 0 && <Text c="dimmed">No entries match these filters.</Text>}
       {rows !== null && rows.length > 0 && (
         <Table.ScrollContainer minWidth={720}>
@@ -250,6 +254,7 @@ type EditState = { mode: 'create' } | { mode: 'edit'; id: string; version: strin
 
 function LocationsTab() {
   const [rows, setRows] = useState<InventoryLocation[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<EditState>(null);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -258,8 +263,9 @@ function LocationsTab() {
   useEffect(() => { refresh(); }, []);
 
   async function refresh() {
+    setFailed(false);
     try { setRows(await adminInventory.locations(true)); }
-    catch (err) { showError(err instanceof Error ? err.message : 'Could not load locations.'); }
+    catch { setFailed(true); }
   }
 
   function openCreate() { setName(''); setIsActive(true); setEditing({ mode: 'create' }); }
@@ -284,7 +290,8 @@ function LocationsTab() {
   return (
     <Stack>
       <Group><Button onClick={openCreate}>Add location</Button></Group>
-      {rows === null && <Loader size="sm" />}
+      {failed && <LoadError title="Locations could not be loaded." onRetry={() => void refresh()} />}
+      {rows === null && !failed && <Loader size="sm" aria-label="Loading locations" />}
       {rows !== null && (
         <Table.ScrollContainer minWidth={420}>
           <Table className="admin-card-table" striped withTableBorder>
@@ -319,6 +326,7 @@ function LocationsTab() {
 
 function ItemsTab() {
   const [rows, setRows] = useState<InventoryItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<EditState>(null);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('');
@@ -328,8 +336,9 @@ function ItemsTab() {
   useEffect(() => { refresh(); }, []);
 
   async function refresh() {
+    setFailed(false);
     try { setRows(await adminInventory.items(true)); }
-    catch (err) { showError(err instanceof Error ? err.message : 'Could not load items.'); }
+    catch { setFailed(true); }
   }
 
   function openCreate() { setName(''); setUnit(''); setIsActive(true); setEditing({ mode: 'create' }); }
@@ -367,7 +376,8 @@ function ItemsTab() {
   return (
     <Stack>
       <Group><Button onClick={openCreate}>Add item</Button></Group>
-      {rows === null && <Loader size="sm" />}
+      {failed && <LoadError title="Items could not be loaded." onRetry={() => void refresh()} />}
+      {rows === null && !failed && <Loader size="sm" aria-label="Loading items" />}
       {rows !== null && (
         <Table.ScrollContainer minWidth={520}>
           <Table className="admin-card-table" striped withTableBorder>

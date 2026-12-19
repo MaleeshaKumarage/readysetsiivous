@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loginReturnPath, PORTAL_HOME } from './loginReturn.ts';
+import { currentPage, loginReturnPath, PORTAL_HOME } from './loginReturn.ts';
 
 test('sign-in lands on the portal screen when nothing else is asked for', () => {
   assert.equal(loginReturnPath(), PORTAL_HOME);
@@ -21,4 +21,15 @@ test('anything that could leave the site falls back to the portal screen', () =>
   // A tab or newline is stripped by the browser URL parser, which would make '/\t/' protocol-relative.
   assert.equal(loginReturnPath('/\t/evil.example'), '/account/');
   assert.equal(loginReturnPath('/\n/evil.example'), '/account/');
+});
+
+test('the open page, with its query and anchor, is where sign-in comes back to', () => {
+  const g = globalThis as { window?: unknown };
+  try {
+    g.window = { location: { pathname: '/admin/work-queue/', search: '?booking=b1', hash: '#top' } };
+    assert.equal(currentPage(), '/admin/work-queue/?booking=b1#top');
+    g.window = { location: { pathname: '//evil.example/', search: '', hash: '' } };
+    assert.equal(currentPage(), PORTAL_HOME);
+  } finally { delete g.window; }
+  assert.equal(currentPage(), PORTAL_HOME);
 });
