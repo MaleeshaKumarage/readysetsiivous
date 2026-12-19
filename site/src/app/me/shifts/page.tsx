@@ -18,7 +18,8 @@ import { LogOut,
 import { initAuth, isAuthenticated, authTenant, login, logout, isAdmin, isManager } from '@/lib/auth';
 import { meApi, MyShiftOccurrence, QualityCycleFormItem, type ShiftCalendarView } from '@/lib/meApi';
 import ShiftCalendar from './ShiftCalendar';
-import { EmployeeTabs, InventorySection, OffersSection, SettingsSection, type EmployeeSection } from '@/components/EmployeeSections';
+import { EmployeeTabs, InventorySection, OffersSection, SettingsSection, isEmployeeSection, type EmployeeSection } from '@/components/EmployeeSections';
+import { ExpensesSection } from '@/components/EmployeeExpenses';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PortalSwitch } from '@/components/PortalSwitch';
 import { KeyRequestsSection } from '@/components/MyKeyRequests';
@@ -80,6 +81,11 @@ export default function MyShiftsPage() {
   const [autoAcceptWork, setAutoAcceptWork] = useState<boolean | null>(null);
   const [preferenceError, setPreferenceError] = useState('');
   const [section, setSection] = useState<EmployeeSection>('schedules');
+  // A notification can open a section directly, for example ?section=expenses.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('section');
+    if (isEmployeeSection(wanted)) setSection(wanted);
+  }, []);
   const preferenceVersion = useRef(0);
   async function loadPreference() {
     const version = ++preferenceVersion.current;
@@ -488,6 +494,7 @@ export default function MyShiftsPage() {
         {section === 'offers' && <OffersSection autoAcceptWork={autoAcceptWork} preferenceError={preferenceError} onRetryPreference={() => void loadPreference()} onAccepted={() => void loadShifts()} />}
         {section === 'keys' && <KeyRequestsSection />}
         {section === 'inventory' && <InventorySection />}
+        {section === 'expenses' && <ExpensesSection />}
         {section === 'settings' && <SettingsSection autoAcceptWork={autoAcceptWork} />}
         {section === 'schedules' && <div id="employee-panel-schedules" role="tabpanel" aria-labelledby="employee-tab-schedules" className="space-y-6">
         {error && (

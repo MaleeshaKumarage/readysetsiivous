@@ -1,6 +1,7 @@
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Notifications;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Domain.Expenses;
@@ -51,8 +52,11 @@ public sealed record ExpenseDto(Guid Id, Guid? EmployeeId, string? EmployeeName,
 /// </summary>
 public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptStore receipts, IUploadContentValidator uploads,
     IEmployeeRepository employees, ICompanyRepository companies, IBranchRepository branches, ITenantProfileRepository profiles,
-    ITenantContext tenant, TimeProvider clock)
+    ITenantContext tenant, TimeProvider clock, IStaffAlerts? staffAlerts = null, IEmployeeAlerts? employeeAlerts = null)
 {
+    /// <summary>The alert kind an employee gets when an expense of theirs is approved, rejected, reimbursed or added for them.</summary>
+    public const string DecidedAlert = "ExpenseDecided";
+
     public const int MaxReceipts = 5;
     public const long MaxReceiptBytes = 10L * 1024 * 1024;
     public const int MaxDescriptionLength = 500;
@@ -71,6 +75,8 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         await ApplyAsync(expense, input, ct);
         expense.History.Add(new(Now, actor.Name, "Submitted"));
         await StoreWithReceiptsAsync(expense, files, ct);
+        if (staffAlerts is not null)
+            await staffAlerts.SendAsync(OfficeAlerts.ExpenseSubmitted, expense.Id.ToString("N"), $"{actor.Name}: {Summary(expense)}", ct);
         return ToDto(expense);
     }
 
@@ -130,6 +136,7 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         await ApplyAsync(expense, input, ct);
         expense.History.Add(new(Now, adminName, "Added and approved"));
         await StoreWithReceiptsAsync(expense, files, ct);
+        await TellEmployeeAsync(expense, "Added and approved", ct);
         return ToDto(expense);
     }
 
@@ -160,6 +167,7 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         Decide(expense, adminName, ExpenseStatus.Approved, Note(note, required: false));
         expense.History.Add(new(Now, adminName, "Approved"));
         await expenses.SaveAsync(expense, ct);
+        await TellEmployeeAsync(expense, corrected ? $"Approved as {Describe(expense.Kind, expense.PaidBy)}" : "Approved", ct);
         return ToDto(expense);
     }
 
@@ -170,6 +178,7 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         Decide(expense, adminName, ExpenseStatus.Rejected, Note(reason, required: true));
         expense.History.Add(new(Now, adminName, "Rejected"));
         await expenses.SaveAsync(expense, ct);
+        await TellEmployeeAsync(expense, $"Rejected: {expense.DecisionNote}", ct);
         return ToDto(expense);
     }
 
@@ -187,6 +196,7 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         expense.UpdatedUtc = Now;
         expense.History.Add(new(Now, adminName, $"Reimbursed on {reimbursedOn:yyyy-MM-dd}"));
         await expenses.SaveAsync(expense, ct);
+        await TellEmployeeAsync(expense, $"Reimbursed on {reimbursedOn.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}", ct);
         return ToDto(expense);
     }
 
@@ -208,6 +218,19 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         expense.History.Add(new(Now, adminName, $"Reopened: {why}"));
         await expenses.SaveAsync(expense, ct);
         return ToDto(expense);
+    }
+
+    // ---- Alerts ----
+
+    /// <summary>"Microfibre cloths, 12.55 € paid 14 Oct 2026."</summary>
+    private static string Summary(Expense e) =>
+        $"{e.Description}, {e.AmountGross.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} € paid {e.PaidOn.ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}.";
+
+    /// <summary>Tells the employee what happened to their expense. Each decision is its own event, so a reopened and re-decided expense alerts again.</summary>
+    private async Task TellEmployeeAsync(Expense expense, string what, CancellationToken ct)
+    {
+        if (employeeAlerts is null || expense.EmployeeId is not { } employeeId) return;
+        await employeeAlerts.SendAsync(employeeId, DecidedAlert, $"{expense.Id:N}:{expense.History.Count}", $"{what}. {Summary(expense)}", ct);
     }
 
     // ---- Rules ----

@@ -10,13 +10,18 @@ import { PartnerOffers } from '@/components/PartnerOffers';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { InventoryPanel } from '@/components/InventoryPanel';
 
-export type EmployeeSection = 'schedules' | 'offers' | 'keys' | 'inventory' | 'settings';
+export type EmployeeSection = 'schedules' | 'offers' | 'keys' | 'inventory' | 'expenses' | 'settings';
+
+/** Sections a link can open directly with ?section=. */
+export const isEmployeeSection = (value: string | null): value is EmployeeSection =>
+  value === 'schedules' || value === 'offers' || value === 'keys' || value === 'inventory' || value === 'expenses' || value === 'settings';
 
 const SECTIONS: { id: EmployeeSection; label: string }[] = [
   { id: 'schedules', label: 'Schedules' },
   { id: 'offers', label: 'Offers' },
   { id: 'keys', label: 'Keys' },
   { id: 'inventory', label: 'Inventory' },
+  { id: 'expenses', label: 'Expenses' },
   { id: 'settings', label: 'Settings' },
 ];
 

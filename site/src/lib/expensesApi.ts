@@ -103,3 +103,29 @@ export const STATUS_LABELS: Record<ExpenseStatus, string> = {
 export const STATUS_COLORS: Record<ExpenseStatus, string> = {
   Submitted: 'yellow', Approved: 'green', Rejected: 'red', Reimbursed: 'blue',
 };
+
+async function readJson<T>(response: Response, fallback: string): Promise<T> {
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(failureMessage(response.status, problem, fallback));
+  }
+  return response.json() as Promise<T>;
+}
+
+/** An employee's own expenses. Only their own are ever listed or changed. */
+export const myExpenses = {
+  list: async (): Promise<Expense[]> =>
+    readJson<Expense[]>(await authorizedFetch('/api/v1/me/expenses', { cache: 'no-store' }), 'Your expenses could not be loaded.'),
+  submit: async (fields: ExpenseFields, receipts: File[]): Promise<Expense> =>
+    readJson<Expense>(await authorizedFetch('/api/v1/me/expenses', { method: 'POST', body: expenseForm(fields, receipts) }),
+      'The expense was not sent. Check the details and try again.'),
+  withdraw: async (expense: Expense): Promise<void> => {
+    const response = await authorizedFetch(`/api/v1/me/expenses/${expense.id}?version=${encodeURIComponent(expense.version)}`, { method: 'DELETE' });
+    if (!response.ok && response.status !== 204) {
+      const problem = await response.json().catch(() => null);
+      throw new Error(failureMessage(response.status, problem, 'The expense could not be withdrawn. Refresh and try again.'));
+    }
+  },
+  downloadReceipt: (expense: Expense, receipt: ExpenseReceipt) =>
+    downloadReceipt(`/api/v1/me/expenses/${expense.id}/receipts/${receipt.id}`, receipt.fileName),
+};

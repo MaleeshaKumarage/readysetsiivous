@@ -163,6 +163,7 @@ builder.Services.AddSingleton<CleaningSuite.Application.Notifications.IPushTrans
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushSubscriptions, CleaningSuite.Infrastructure.Notifications.PushSubscriptions>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushOutbox, CleaningSuite.Infrastructure.Notifications.PushOutbox>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IStaffAlerts, CleaningSuite.Infrastructure.Notifications.StaffAlerts>();
+builder.Services.AddScoped<CleaningSuite.Application.Notifications.IEmployeeAlerts, CleaningSuite.Infrastructure.Notifications.EmployeeAlerts>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IStaffInbox, CleaningSuite.Infrastructure.Notifications.StaffInbox>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushDeliveryService, CleaningSuite.Infrastructure.Notifications.PushDeliveryService>();
 builder.Services.AddScoped<CleaningSuite.Application.Notifications.IPushDeliveryReservation, CleaningSuite.Infrastructure.Notifications.PushDeliveryReservation>();

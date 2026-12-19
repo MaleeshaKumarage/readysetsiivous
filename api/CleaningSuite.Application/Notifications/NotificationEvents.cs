@@ -20,6 +20,7 @@ public static class NotificationEvents
         new("VisitOffer", CleanerGroup, "Visit offer", "A visit is offered to you to accept or decline.", false),
         new("PartnerOffer", CleanerGroup, "Partner cleaning offer", "A partner cleaning is offered to you to approve.", false),
         new("WorkAutoAccepted", CleanerGroup, "Work accepted automatically", "Work was accepted for you because automatic acceptance is on.", false),
+        new("ExpenseDecided", CleanerGroup, "Expense decided", "An expense you added was approved, rejected or reimbursed.", false),
         new("PartnerRequest", StaffGroup, "New partner request", "A partner has sent a cleaning request to review.", false),
         new("StaffPartnerAccepted", StaffGroup, "Employee accepted partner work", "An employee accepted a partner cleaning.", false),
         new("StaffPartnerOfferDeclined", StaffGroup, "Employee declined partner offer", "An employee declined a partner cleaning offer.", false),
@@ -36,6 +37,7 @@ public static class NotificationEvents
         new("StaffBookingNew", StaffGroup, "New booking", "A customer booked a cleaning on the website.", false, AdminOnly: true),
         new("StaffBookingCancelled", StaffGroup, "Booking cancelled", "A customer cancelled their booking.", false, AdminOnly: true),
         new("StaffAgreementSigned", StaffGroup, "Agreement signed", "Everyone has signed an agreement.", false, AdminOnly: true),
+        new("StaffExpenseSubmitted", StaffGroup, "Expense to review", "An employee added an expense for the office to review.", false, AdminOnly: true),
         new("StaffDailySummary", StaffGroup, "Morning summary", "Each morning: today's visits, visits without a cleaner, and what needs action.", false),
     ];
 

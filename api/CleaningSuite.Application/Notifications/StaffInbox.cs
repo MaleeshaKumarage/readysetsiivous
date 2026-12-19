@@ -7,7 +7,7 @@ public static class StaffAlertCopy
         or "StaffVisitStarted" or "StaffVisitCompleted" or "StaffDailySummary"
         or "StaffVisitOfferAccepted" or "StaffPartnerKeyRequest" or "StaffPartnerChangeRequested"
         or "StaffBookingNew" or "StaffBookingCancelled" or "StaffAgreementSigned"
-        or "StaffVisitNotStarted" or "StaffVisitRunningLate";
+        or "StaffVisitNotStarted" or "StaffVisitRunningLate" or "StaffExpenseSubmitted";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -27,6 +27,7 @@ public static class StaffAlertCopy
         "StaffBookingNew" => ("New booking", "A customer booked a cleaning.", "/admin/bookings/"),
         "StaffBookingCancelled" => ("Booking cancelled", "A customer cancelled their booking.", "/admin/bookings/"),
         "StaffAgreementSigned" => ("Agreement signed", "Everyone has signed an agreement.", "/admin/agreements/"),
+        "StaffExpenseSubmitted" => ("Expense to review", "An employee added an expense to review.", "/admin/expenses/"),
         _ => ("Notification", "Open the admin app to review it.", "/admin/"),
     };
 
@@ -42,7 +43,7 @@ public static class WorkAlertCopy
 {
     /// <summary>Events kept in the inbox. Visit reminders are time-bound push nudges and are not kept.</summary>
     public static bool Knows(string kind) => kind is "ShiftAssigned" or "ShiftRemoved" or "ShiftUpdated" or "ScheduleChanged"
-        or "VisitOffer" or "PartnerOffer" or "WorkAutoAccepted" or "PartnerRequest";
+        or "VisitOffer" or "PartnerOffer" or "WorkAutoAccepted" or "PartnerRequest" or "ExpenseDecided";
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
@@ -52,6 +53,7 @@ public static class WorkAlertCopy
         "PartnerOffer" => ("Partner cleaning offer", "A partner cleaning is offered to you. Open your account to review it.", "/account/"),
         "WorkAutoAccepted" => ("Work accepted automatically", "Cleaning was automatically accepted for you. Open My shifts for details.", "/me/shifts/"),
         "PartnerRequest" => ("New partner request", "A new partner cleaning request is ready for review.", "/admin/partner-requests/"),
+        "ExpenseDecided" => ("Expense decided", "An expense you added has been decided. Open Expenses in My shifts for details.", "/me/shifts/?section=expenses"),
         _ => ("Shift changed", "A shift you are on has changed. Open My shifts for details.", "/me/shifts/"),
     };
 }

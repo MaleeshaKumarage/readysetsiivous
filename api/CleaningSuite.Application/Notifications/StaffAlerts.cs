@@ -10,6 +10,15 @@ public interface IStaffAlerts
     Task SendAsync(string kind, string key, string? detail, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Sends one employee an alert about their own records (bell and push), in its own transaction after the action is saved.
+/// Never throws; the person's notification settings are respected.
+/// </summary>
+public interface IEmployeeAlerts
+{
+    Task SendAsync(Guid employeeId, string kind, string key, string? detail, CancellationToken ct = default);
+}
+
 /// <summary>Office alert kinds raised by events outside the visit work itself.</summary>
 public static class OfficeAlerts
 {
@@ -19,6 +28,7 @@ public static class OfficeAlerts
     public const string VisitOfferAccepted = "StaffVisitOfferAccepted";
     public const string PartnerKeyRequest = "StaffPartnerKeyRequest";
     public const string PartnerChangeRequested = "StaffPartnerChangeRequested";
+    public const string ExpenseSubmitted = "StaffExpenseSubmitted";
 
     /// <summary>Example: "RSS-2026-000042: Home cleaning, 15 Dec 12:00, Matti Virtanen."</summary>
     public static string BookingText(string number, string? service, string localDate, string localTime, string? customer)
