@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
@@ -225,7 +226,7 @@ test('Back returns to the filtered companies list page', async ({ page }) => {
   await mockWorkspace(page);
   await page.goto('/admin/companies/?status=active&page=1&size=25');
   await expect(page.getByRole('cell', { name: 'Acme Oy', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Open Acme Oy' }).click();
+  await rowAction(page, 'Open');
   await expect(page.getByRole('heading', { name: 'Acme Oy' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/admin\/companies\/\?status=active/);
@@ -236,7 +237,7 @@ test('opening a customer keeps the list filter in the back link', async ({ page 
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto('/admin/companies/?status=active&page=1&size=50&q=Acme');
-  await page.getByRole('link', { name: 'Open Acme Oy' }).click();
+  await rowAction(page, 'Open');
   await expect(page.getByRole('link', { name: 'Back to customers' })).toHaveAttribute('href', '/admin/companies/?page=1&size=50&q=Acme');
 });
 

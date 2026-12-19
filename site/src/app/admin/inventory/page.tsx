@@ -18,6 +18,7 @@ import {
 } from '@/lib/inventoryApi';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { LoadError } from '@/components/admin/LoadError';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 const PAGE_SIZE = 100;
 
@@ -301,7 +302,7 @@ function LocationsTab() {
                 <Table.Tr key={row.id}>
                   <Table.Td>{row.name}</Table.Td>
                   <Table.Td><Badge color={row.isActive ? 'green' : 'gray'}>{row.isActive ? 'Active' : 'Inactive'}</Badge></Table.Td>
-                  <Table.Td><Button size="xs" variant="light" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button></Table.Td>
+                  <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={row.name} actions={[{ label: 'Edit', onClick: () => openEdit(row) }]} /></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -393,11 +394,11 @@ function ItemsTab() {
                       {!row.isVerified && <Badge color="yellow">Needs review</Badge>}
                     </Group>
                   </Table.Td>
-                  <Table.Td>
-                    <Group gap={4} wrap="nowrap">
-                      {!row.isVerified && <Button size="xs" variant="light" onClick={() => verify(row)} aria-label={`Verify ${row.name}`}>Verify</Button>}
-                      <Button size="xs" variant="light" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button>
-                    </Group>
+                  <Table.Td className="admin-card-actions" aria-label="Actions">
+                    <RowMenu label={row.name} actions={[
+                      !row.isVerified && { label: 'Verify', onClick: () => void verify(row) },
+                      { label: 'Edit', onClick: () => openEdit(row) },
+                    ]} />
                   </Table.Td>
                 </Table.Tr>
               ))}

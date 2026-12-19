@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 test('service reactivation settles failed request and uses status-only commands', async ({ page }) => {
@@ -30,14 +31,15 @@ test('service reactivation settles failed request and uses status-only commands'
   await page.goto('/admin/services/');
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await rowAction(page, 'Reactivate');
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Could not reactivate service. Please retry.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Reactivate', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await expect(await rowMenuItem(page, 'Reactivate')).toBeEnabled();
+  await closeRowMenu(page);
+  await rowAction(page, 'Reactivate');
   await expect(page.getByRole('cell', { name: 'Retained service' })).toHaveCount(0);
   await page.getByRole('tab', { name: /^Active/ }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toBeVisible();
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await rowAction(page, 'Deactivate');
   await expect(page.getByRole('cell', { name: 'Retained service' })).toHaveCount(0);
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toBeVisible();

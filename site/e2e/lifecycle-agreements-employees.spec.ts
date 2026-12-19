@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { answerConfirm } from './confirm-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = {
@@ -78,17 +79,17 @@ test('agreement lifecycle preserves completed and partial documents independentl
   await expect(page.getByText('Inactive completed', { exact: true })).toBeVisible();
   const historic = page.getByRole('row').filter({ hasText: 'Inactive completed' });
   const download = page.waitForEvent('download');
-  await historic.getByRole('button', { name: 'PDF', exact: true }).click();
+  await rowAction(historic, 'PDF');
   expect((await download).suggestedFilename()).toBe('agreement-historic.pdf');
-  await historic.getByRole('button', { name: 'Signers' }).click();
+  await rowAction(historic, 'Signers');
   await expect(page.getByRole('dialog').getByText('Signed employee', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog').getByText('Signed', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   const partial = page.getByRole('row').filter({ hasText: 'Inactive partial' });
   const partialDownload = page.waitForEvent('download');
-  await partial.getByRole('button', { name: 'PDF', exact: true }).click();
+  await rowAction(partial, 'PDF');
   expect((await partialDownload).suggestedFilename()).toBe('agreement-partial.pdf');
-  await partial.getByRole('button', { name: 'Signers' }).click();
+  await rowAction(partial, 'Signers');
   await expect(page.getByRole('dialog').getByText('Signed employee', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Active (2)', exact: true }).click();
@@ -117,10 +118,13 @@ test('employees request all lifecycle records and inactive employees offer react
   await page.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
   const retired = page.getByRole('row').filter({ hasText: 'Retired Employee' });
   await expect(retired).toBeVisible();
-  await expect(retired.getByRole('button', { name: 'Reactivate' })).toBeVisible();
-  await expect(retired.getByRole('button', { name: 'Invite', exact: true })).toHaveCount(0);
+  await expect(await rowMenuItem(retired, 'Reactivate')).toBeVisible();
+  await closeRowMenu(page);
+  await expect(await rowMenuItem(retired, 'Invite')).toHaveCount(0);
+  await closeRowMenu(page);
   await page.getByRole('tab', { name: 'Active (1)', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'Active Employee' }).getByRole('button', { name: 'Invite', exact: true })).toBeVisible();
+  await expect(await rowMenuItem(page.getByRole('row').filter({ hasText: 'Active Employee' }), 'Invite')).toBeVisible();
+  await closeRowMenu(page);
   expect(listRequests).toBe(initialListRequests);
 });
 
@@ -170,27 +174,28 @@ test('inactive agreements support signed deletion confirmation, cancellation and
   await page.goto('/admin/agreements/');
   await page.getByRole('tab', { name: 'Inactive (2)', exact: true }).click();
   const signed = page.getByRole('row').filter({ hasText: 'Inactive partially signed' });
-  await expect(signed.getByRole('button', { name: 'Delete' })).toBeEnabled();
+  await expect(await rowMenuItem(signed, 'Delete')).toBeEnabled();
+  await closeRowMenu(page);
 
   const unsigned = page.getByRole('row').filter({ hasText: 'Inactive unsigned' });
-  await unsigned.getByRole('button', { name: 'Delete' }).click();
+  await rowAction(unsigned, 'Delete');
   await answerConfirm(page, true, 'Permanently delete inactive agreement');
   await expect(page.getByText('This agreement contains signed evidence. Explicitly confirm deletion of the signed agreement.', { exact: true }).first()).toBeVisible();
   expect(deleteCalls).toBe(1);
 
   retainOnDelete = false;
-  await unsigned.getByRole('button', { name: 'Delete' }).click();
+  await rowAction(unsigned, 'Delete');
   // The list was refreshed after the refusal, so the agreement now counts as signed and the warning says so.
   await answerConfirm(page, true, 'Permanently delete signed agreement');
   await expect(page.getByText('Inactive unsigned', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Inactive partially signed', { exact: true })).toBeVisible();
   expect(deleteCalls).toBe(2);
   expect(refreshedConfirmation).toBe('true');
-  await signed.getByRole('button', { name: 'Delete' }).click();
+  await rowAction(signed, 'Delete');
   await answerConfirm(page, false);
   expect(deleteCalls).toBe(2);
   await expect(signed).toBeVisible();
-  await signed.getByRole('button', { name: 'Delete' }).click();
+  await rowAction(signed, 'Delete');
   await answerConfirm(page, true, 'This cannot be undone.');
   await expect(signed).toHaveCount(0);
   expect(deleteCalls).toBe(3);

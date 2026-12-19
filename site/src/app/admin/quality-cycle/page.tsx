@@ -34,6 +34,7 @@ import { LifecycleTabs, type LifecycleStatus, inLifecycle } from '@/components/L
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 export default function AdminQualityCyclePage() {
   const [activeTab, setActiveTab] = useState<'templates' | 'submissions'>('templates');
@@ -229,22 +230,12 @@ export default function AdminQualityCyclePage() {
                               </Text>
                             )}
                           </div>
-                          <Group gap="xs">
-                            <Button
-                              size="xs"
-                              variant="light"
-                              leftSection={<Edit3 size={12} />}
-                              onClick={() => handleEditTemplate(t)}
-                            >
-                              Edit
-                            </Button>
-                            <Button size="xs" variant="light" color={t.isActive ? 'red' : undefined}
-                              loading={activityBusy === t.id} disabled={activityBusy !== null && activityBusy !== t.id}
-                              onClick={() => void handleTemplateActivity(t)}>
-                              {t.isActive ? 'Deactivate' : 'Reactivate'}
-                            </Button>
-                            {!t.isActive && <Button size="xs" variant="subtle" color="red" loading={activityBusy === t.id} disabled={activityBusy !== null && activityBusy !== t.id} onClick={() => void handleDeleteTemplate(t)}>Delete</Button>}
-                          </Group>
+                          <RowMenu label={`template ${t.title}`} busy={activityBusy === t.id} actions={[
+                            { label: 'Edit', onClick: () => handleEditTemplate(t) },
+                            !t.isActive && { label: 'Reactivate', disabled: activityBusy !== null && activityBusy !== t.id, onClick: () => void handleTemplateActivity(t) },
+                            t.isActive && { label: 'Deactivate', danger: true, disabled: activityBusy !== null && activityBusy !== t.id, onClick: () => void handleTemplateActivity(t) },
+                            !t.isActive && { label: 'Delete', danger: true, disabled: activityBusy !== null && activityBusy !== t.id, onClick: () => void handleDeleteTemplate(t) },
+                          ]} />
                         </Group>
 
                         <Stack gap={4} mt="xs">

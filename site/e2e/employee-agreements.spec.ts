@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { answerConfirm } from './confirm-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // An employee's agreements (freelancer contracts) live on the employee's own page, Agreements tab, opened from the
@@ -76,13 +77,15 @@ test('an employee page lists only that employee\'s agreements, with the Agreemen
   expect([...new Set(lists)]).toEqual([`?employeeId=${AINO}`]);
 });
 
-test('an employee row has an Open button like a company row, and the name is not a link', async ({ page }) => {
+test('an employee row opens from Open in its menu, like a company row, and the name is not a link', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/employees/');
   await expect(page.getByRole('heading', { name: 'Employees', level: 1 })).toBeVisible({ timeout: 15000 });
   const row = page.getByRole('row', { name: /Aino Korhonen/ });
-  await expect(row.getByRole('link', { name: 'Open Aino Korhonen' })).toBeVisible();
   await expect(row.getByRole('link', { name: 'Aino Korhonen', exact: true })).toHaveCount(0);
+  const open = await rowMenuItem(row, 'Open');
+  await expect(open).toHaveAttribute('href', /\/admin\/employees\/person\/\?id=/);
+  await closeRowMenu(page);
 });
 
 test('the Employee agreements menu item is gone; agreements open from the employee', async ({ page }) => {
@@ -91,7 +94,7 @@ test('the Employee agreements menu item is gone; agreements open from the employ
   await expect(page.getByRole('heading', { name: 'Employees', level: 1 })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Employee agreements' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Agreements', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Open Aino Korhonen' }).click();
+  await rowAction(page, 'Open');
   await expect(page).toHaveURL(new RegExp(`/admin/employees/person/\\?id=${AINO}$`), { timeout: 15000 });
   await page.getByRole('tab', { name: 'Agreements' }).click();
   await expect(page.getByRole('row', { name: /Freelancer contract 2026/ })).toBeVisible();
@@ -125,7 +128,7 @@ test('a new agreement on an employee is with that employee, who is the first sig
 test('the signers dialog of an employee agreement offers the same signing links and changes', async ({ page }) => {
   await setup(page);
   await page.goto(personPage(AINO));
-  await page.getByRole('row', { name: /Freelancer contract 2026/ }).getByRole('button', { name: 'Signers' }).click({ timeout: 15000 });
+  await rowAction(page.getByRole('row', { name: /Freelancer contract 2026/ }), 'Signers');
   const dialog = page.getByRole('dialog', { name: 'Freelancer contract 2026' });
   await expect(dialog).toContainText('Signers (1/2 signed)');
   await expect(dialog.getByRole('button', { name: 'Copy link' })).toHaveCount(2);
@@ -137,7 +140,7 @@ test('the signers dialog of an employee agreement offers the same signing links 
 
 const openCompanyAgreement = async (page: Page) => {
   await page.goto('/admin/agreements/');
-  await page.getByRole('row', { name: /Service agreement/ }).getByRole('button', { name: 'Signers' }).click({ timeout: 15000 });
+  await rowAction(page.getByRole('row', { name: /Service agreement/ }), 'Signers');
   return page.getByRole('dialog', { name: 'Service agreement' });
 };
 

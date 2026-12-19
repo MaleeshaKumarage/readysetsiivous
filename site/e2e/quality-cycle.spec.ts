@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { shiftAction } from './shift-actions';
 import { confirmDialog } from './confirm-helpers';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 
 const CORS_HEADERS = {
@@ -204,7 +205,7 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
 
     // Edit template
     const templateCard = page.locator('.mantine-Card-root').filter({ has: page.getByText('Daily Office Checklist', { exact: true }) });
-    await templateCard.getByRole('button', { name: 'Edit', exact: true }).click();
+    await rowAction(templateCard, 'Edit');
     await expect(page.getByText('Edit Template', { exact: true })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Template Title', exact: true })).toHaveValue('Daily Office Checklist');
     await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toHaveValue('Standard office cleaning routines');
@@ -216,7 +217,7 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     await expect(page.getByText('Updated Office Checklist', { exact: true })).toBeVisible();
 
     // Deactivate while retaining the original template and its edited metadata.
-    await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+    await rowAction(page, 'Deactivate');
     await expect(page.getByText('Updated Office Checklist', { exact: true })).not.toBeVisible();
     await page.getByRole('tab', { name: /^Inactive/ }).click();
     await expect(page.getByText('Updated Office Checklist', { exact: true })).toBeVisible();

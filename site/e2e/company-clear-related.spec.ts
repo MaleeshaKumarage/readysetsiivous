@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { answerConfirm } from './confirm-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -39,7 +40,7 @@ test('clearing a refused deactivation deletes the shifts and places, then deacti
   });
   await routeCompanies(page, activeCompany);
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
   await expect(dialog).toBeVisible();
@@ -67,7 +68,7 @@ test('skip deletion leaves the shifts, places and the company untouched', async 
   });
   await routeCompanies(page, activeCompany);
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
   await expect(dialog).toBeVisible();
@@ -75,7 +76,8 @@ test('skip deletion leaves the shifts, places and the company untouched', async 
   await expect(dialog).toBeHidden();
   expect(clearCalls).toEqual([]);
   expect(deactivateCalls).toBe(1);
-  await expect(page.getByRole('button', { name: 'Deactivate', exact: true }).first()).toBeVisible();
+  await expect(await rowMenuItem(page, 'Deactivate')).toBeVisible();
+  await closeRowMenu(page);
 });
 
 test('when the clear is refused for paid invoices nothing changes and the reason is shown', async ({ page }) => {
@@ -92,7 +94,7 @@ test('when the clear is refused for paid invoices nothing changes and the reason
   });
   await routeCompanies(page, activeCompany);
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
   await dialog.getByRole('button', { name: CLEAR_BUTTON }).click();
@@ -132,7 +134,7 @@ async function routeRefusedDelete(page: Page, reason: string) {
 
 async function openRemovalFromDelete(page: Page) {
   await page.getByRole('tab', { name: /inactive/i }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
+  await rowAction(page, 'Delete');
   await answerConfirm(page, true);
   const dialog = page.getByRole('dialog', { name: 'Remove company' });
   await expect(dialog).toBeVisible();
@@ -224,7 +226,8 @@ test('skip on a refused delete changes nothing and the company stays', async ({ 
   await expect(dialog).toBeHidden();
   expect(bodies).toEqual([]);
   expect(deleteCalls()).toBe(1);
-  await expect(page.getByRole('button', { name: 'Delete', exact: true }).first()).toBeVisible();
+  await expect(await rowMenuItem(page, 'Delete')).toBeVisible();
+  await closeRowMenu(page);
 });
 
 test('a refused removal shows the reason and keeps the dialog open', async ({ page }) => {
@@ -320,7 +323,7 @@ test('when the removal summary cannot be loaded, the page says so and no dialog 
   await page.goto('/admin/companies/');
 
   await page.getByRole('tab', { name: /inactive/i }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
+  await rowAction(page, 'Delete');
   await answerConfirm(page, true);
 
   await expect(page.getByText('Could not load what would be removed. Please retry.')).toBeVisible();
@@ -396,7 +399,7 @@ test('the signed-agreements box is off by default and sends its choice with the 
   });
   await routeCompanies(page, activeCompany);
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
   await expect(dialog.getByRole('checkbox', { name: 'Also delete this company\'s signed agreements' })).not.toBeChecked();

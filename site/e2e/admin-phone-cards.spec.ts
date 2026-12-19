@@ -23,7 +23,7 @@ test('work orders: each row is a card on a phone, with its warnings and actions 
   await expect(table).toBeVisible({ timeout: 15000 });
   const firstRow = table.locator('tbody tr').first();
   const missing = firstRow.getByText('Missing price');
-  const visits = firstRow.getByRole('button', { name: 'Visits' });
+  const visits = firstRow.getByRole('button', { name: /^Actions for / });
   if (info.project.name === 'chromium-desktop') {
     await expect(table.locator('thead')).toBeVisible();
     return;
