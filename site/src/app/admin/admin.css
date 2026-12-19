@@ -244,6 +244,16 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
   .admin-stat-value[data-loading='true'] { animation: none; }
   .admin-content .mantine-Table-tbody .mantine-Table-tr, .admin-content .mantine-Table-tbody .mantine-Table-td { transition: none; }
 }
+
+/* ---- Consistency: every office page starts the same way ---- */
+/* One title size and weight on every page, whether it is a Mantine Title (order 1 or 2) or a plain h1 (Work queue,
+   Scheduler): 28px on a desktop, 26px on a phone, weight 600. */
+.admin-content .admin-page h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -.025em; color: var(--brand-navy); }
+@media (max-width: 47.99em) { .admin-content .admin-page h1 { font-size: 26px; } }
+.admin-page-header-text { min-width: 0; flex: 1 1 320px; }
+.admin-page-header-description { max-width: 72ch; }
+.admin-page-header-actions { flex: 0 0 auto; }
+@media (max-width: 47.99em) { .admin-page-header-actions { width: 100%; } }
 /* A failed load: dark, readable text on white with a red edge, not red text on pink. */
 .admin-load-error.mantine-Alert-root { background: white; border-color: #f1c4c4; border-left: 4px solid #c92a2a; }
 .admin-load-error .mantine-Alert-title { color: #8a1c1c; font-weight: 650; }

@@ -3,7 +3,7 @@
 import { showError } from '@/lib/toast';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  Title, Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, Checkbox, NumberInput, Pagination, Select,
+  Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, Checkbox, NumberInput, Pagination, Select,
 } from '@mantine/core';
 import { Plus, ChevronDown, Pencil } from 'lucide-react';
 import Link from 'next/link';
@@ -16,6 +16,7 @@ import { currentPriceMode, priceUnit } from '@/lib/priceUnit';
 import { adminQualityCycle, type QualityCycleTemplate } from '@/lib/qualityCycleApi';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -358,10 +359,8 @@ export default function CompaniesAdminPage() {
 
   return (
     <>
-      <Group justify="space-between" align="center" mb="md" wrap="wrap" gap="sm">
-        <Title order={2} component="h1">Companies</Title>
-        <Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>
-      </Group>
+      <PageHeader title="Companies" description="Manage customer companies and branch locations."
+        actions={<Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>} />
 
       <form role="search" onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }} style={{ marginBottom: 12 }}>
         <TextInput label="Search companies" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />

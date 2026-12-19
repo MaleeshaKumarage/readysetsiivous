@@ -180,7 +180,7 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     await page.goto('/admin/quality-cycle/');
 
     // Page header checks
-    await expect(page.getByRole('heading', { name: 'Quality Cycle Management' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Quality cycle' })).toBeVisible();
     await expect(page.getByText('No quality cycle templates created yet.')).toBeVisible();
 
     // Open the template dialog, then fill it

@@ -60,7 +60,7 @@ test('template lifecycle tabs filter locally and remain independent of submissio
   await expect(tabs).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Quality reports', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load report', exact: true })).toBeDisabled();
-  await page.getByText('Checklist Templates', { exact: true }).click();
+  await page.getByText('Checklist templates', { exact: true }).click();
   await expect(page.getByText('Archived checklist', { exact: true })).toBeVisible();
   expect(requests.loads()).toBe(initialLoads);
 });

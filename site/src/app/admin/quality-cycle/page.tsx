@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import {
-  Title,
   Button,
   TextInput,
   Textarea,
@@ -33,6 +32,7 @@ import ReportWorkspace from './ReportWorkspace';
 import { isAdmin } from '@/lib/auth';
 import { LifecycleTabs, type LifecycleStatus, inLifecycle } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 export default function AdminQualityCyclePage() {
   const [activeTab, setActiveTab] = useState<'templates' | 'submissions'>('templates');
@@ -174,23 +174,16 @@ export default function AdminQualityCyclePage() {
   if (!allowed) return <Text role="alert">Only admins can manage checklist templates and view reports.</Text>;
 
   return (
-    <Stack gap="lg" p="md" style={{ color: 'var(--mantine-color-text)', background: 'var(--mantine-color-body)', borderRadius: 12 }}>
-      <Group justify="space-between" align="flex-start" wrap="wrap">
-        <div>
-          <Title order={2} component="h1">Quality Cycle Management</Title>
-          <Text size="sm" c="dimmed" mt={2}>
-            Create checklist templates and prepare, export or share client quality reports.
-          </Text>
-        </div>
-        <SegmentedControl
+    <Stack gap="lg">
+      <PageHeader title="Quality cycle" description="Create checklist templates and prepare, export or share client quality reports."
+        actions={<SegmentedControl
           value={activeTab}
           onChange={(val) => setActiveTab(val as 'templates' | 'submissions')}
           data={[
-            { label: 'Checklist Templates', value: 'templates' },
+            { label: 'Checklist templates', value: 'templates' },
             { label: 'Reports', value: 'submissions' },
           ]}
-        />
-      </Group>
+        />} />
 
       {activeTab === 'templates' && (
         <Stack gap="md">
@@ -200,7 +193,7 @@ export default function AdminQualityCyclePage() {
           <Paper p="md" radius="md" withBorder>
               <Stack gap="md">
                 <Text fw={600} size="lg">
-                  Existing Templates
+                  Existing templates
                 </Text>
                 <LifecycleTabs value={templateStatus} onChange={setTemplateStatus} label="Checklist template activity"
                   activeCount={loadingTemplates ? undefined : templates.filter(template => template.isActive).length}
@@ -213,11 +206,11 @@ export default function AdminQualityCyclePage() {
                     </Text>
                   </Group>
                 ) : templates.length === 0 ? (
-                  <Text size="sm" c="dimmed" fs="italic">
+                  <Text size="sm" c="dimmed">
                     No quality cycle templates created yet.
                   </Text>
                 ) : visibleTemplates.length === 0 ? (
-                  <Text size="sm" c="dimmed" fs="italic">
+                  <Text size="sm" c="dimmed">
                     No {templateStatus} checklist templates. Select {templateStatus === 'active' ? 'Inactive' : 'Active'} to view your other templates.
                   </Text>
                 ) : (

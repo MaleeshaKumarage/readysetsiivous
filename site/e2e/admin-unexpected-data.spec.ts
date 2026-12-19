@@ -8,7 +8,7 @@ const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Head
 const pages: [string, string][] = [
   ['/admin/agreements/', 'Agreements'], ['/admin/bookings/', 'Bookings'], ['/admin/employees/', 'Employees'],
   ['/admin/invoices/', 'Invoices'], ['/admin/services/', 'Services'], ['/admin/shifts/', 'Work orders'],
-  ['/admin/quality-cycle/', 'Quality Cycle Management'], ['/admin/work-queue/', 'Work queue'],
+  ['/admin/quality-cycle/', 'Quality cycle'], ['/admin/work-queue/', 'Work queue'],
 ];
 
 for (const [url, heading] of pages) test(`${url} survives a list response in an unexpected shape`, async ({ page }) => {
