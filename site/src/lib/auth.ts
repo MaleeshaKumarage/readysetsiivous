@@ -74,16 +74,19 @@ export function initAuth(): Promise<boolean> {
   return initPromise;
 }
 
-export async function login(): Promise<void> {
+/** Starts sign-in. `returnTo` is a same-site path to land on afterwards; without one it is the portal screen. */
+export async function login(returnTo?: string): Promise<void> {
   if (isMockAllowed() && typeof window !== 'undefined') {
     sessionStorage.removeItem('__MOCK_LOGGED_OUT__');
   }
   if (isMockAllowed() && typeof window !== 'undefined' && (window as any).__MOCK_AUTHED__ !== undefined) {
+    // Tests read where sign-in would have returned to.
+    sessionStorage.setItem('__MOCK_LOGIN_RETURN__', loginReturnPath(returnTo));
     (window as any).__MOCK_AUTHED__ = true;
     window.location.reload();
     return;
   }
-  await getKeycloak().login({ redirectUri: new URL(loginReturnPath(), window.location.origin).toString() });
+  await getKeycloak().login({ redirectUri: new URL(loginReturnPath(returnTo), window.location.origin).toString() });
 }
 
 
