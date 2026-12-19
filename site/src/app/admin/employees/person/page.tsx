@@ -58,7 +58,7 @@ export default function EmployeePersonPage() {
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Table.ScrollContainer minWidth={320}>
-            <Table withTableBorder>
+            <Table className="admin-card-table" withTableBorder>
               <Table.Tbody>
                 <Table.Tr><Table.Th w={180}>Name</Table.Th><Table.Td>{name}</Table.Td></Table.Tr>
                 <Table.Tr><Table.Th>Email</Table.Th><Table.Td>{employee.email}</Table.Td></Table.Tr>

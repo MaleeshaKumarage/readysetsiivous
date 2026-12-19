@@ -204,7 +204,7 @@ export default function BookingsAdminPage() {
             <Text c="dimmed">No bookings for this employee on {dayDate}.</Text>
           ) : (
             <Table.ScrollContainer minWidth={500}>
-              <Table striped withTableBorder>
+              <Table className="admin-card-table" striped withTableBorder>
                 <Table.Thead>
                   <Table.Tr><Table.Th>Time</Table.Th><Table.Th>Booking</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Service</Table.Th><Table.Th>Status</Table.Th></Table.Tr>
                 </Table.Thead>
@@ -233,7 +233,7 @@ export default function BookingsAdminPage() {
         <Text c="dimmed">No bookings{statusFilter ? ` with status ${statusFilter}` : ''}.</Text>
       ) : (
         <Table.ScrollContainer minWidth={600}>
-          <Table striped highlightOnHover withTableBorder>
+          <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr><Table.Th>Booking</Table.Th><Table.Th>When</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Service</Table.Th><Table.Th>Status</Table.Th><Table.Th>Employee</Table.Th><Table.Th w={110}></Table.Th></Table.Tr>
             </Table.Thead>

@@ -113,7 +113,7 @@ export default function ExpensesPage() {
           </SimpleGrid>
           {items.length === 0 ? <Text>No expenses paid in {monthName(month)}{status ? ' with this status' : ''}.</Text> : (
             <Table.ScrollContainer minWidth={760}>
-              <Table aria-label={`Expenses paid in ${monthName(month)}`} highlightOnHover>
+              <Table className="admin-card-table" aria-label={`Expenses paid in ${monthName(month)}`} highlightOnHover>
                 <Table.Thead><Table.Tr><Table.Th>Paid on</Table.Th><Table.Th>For</Table.Th><Table.Th>What</Table.Th><Table.Th>Type</Table.Th>
                   <Table.Th ta="right">Amount</Table.Th><Table.Th>Status</Table.Th><Table.Th /></Table.Tr></Table.Thead>
                 <Table.Tbody>

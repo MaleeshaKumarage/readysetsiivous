@@ -888,9 +888,8 @@ export default function ShiftsAdminPage() {
       {loading ? <Loader /> : pageTotal === 0 ? (
         <Text c="dimmed">{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</Text>
       ) : (<>
-        <Text size="xs" c="dimmed" hiddenFrom="sm" mb={6}>Scroll sideways to see all columns.</Text>
         <Table.ScrollContainer minWidth={600} tabIndex={0} role="region" aria-label="Work orders table">
-          <Table striped highlightOnHover withTableBorder>
+          <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             {/* Headers take the shared quiet table style (admin.css): cream step, muted text. */}
             <Table.Thead>
               <Table.Tr><Table.Th>Property</Table.Th><Table.Th>Missing details</Table.Th><Table.Th>Visits</Table.Th><Table.Th w={200}><span className="sr-only">Actions</span></Table.Th></Table.Tr>
@@ -1179,7 +1178,7 @@ export default function ShiftsAdminPage() {
           const versions = [...(branch.priceVersions ?? [])].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
           if (versions.length === 0) return <Text c="dimmed">No price history yet.</Text>;
           return (
-            <Table.ScrollContainer minWidth={560}><Table striped withTableBorder>
+            <Table.ScrollContainer minWidth={560}><Table className="admin-card-table" striped withTableBorder>
               <Table.Thead><Table.Tr><Table.Th>From</Table.Th><Table.Th>Pricing basis</Table.Th><Table.Th>Price before VAT</Table.Th><Table.Th>VAT</Table.Th><Table.Th>Duration</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>{versions.map(v => (
                 <Table.Tr key={v.effectiveFrom}><Table.Td>{v.effectiveFrom}</Table.Td><Table.Td>{modeLabel[v.mode] ?? v.mode}</Table.Td><Table.Td>€{v.priceNet.toFixed(2)}</Table.Td><Table.Td>{v.vatRatePercent}%</Table.Td><Table.Td>{v.durationMinutes} min</Table.Td></Table.Tr>
