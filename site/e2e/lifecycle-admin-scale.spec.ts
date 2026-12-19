@@ -45,8 +45,8 @@ test('shifts list pages through every generated active shift', async ({ page }) 
   await page.goto('/admin/shifts/');
   const pager = page.getByRole('navigation', { name: 'Work orders pages' });
   await expect(pager.getByText(`Showing 1–25 of ${active}`)).toBeVisible({ timeout: 15000 });
-  await expect(pager.getByText(`Page 1 of ${Math.ceil(active / 25)}`)).toBeVisible();
-  await pager.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(pager.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
+  await pager.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(pager.getByText(`Showing 26–50 of ${active}`)).toBeVisible();
 });
 

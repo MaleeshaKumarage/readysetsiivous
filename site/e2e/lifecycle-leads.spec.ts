@@ -115,9 +115,9 @@ test('lead stale save preserves input and inactive records can edit reactivate a
 });
 test('lead list and detail failures retry without showing a new-lead form and pagination sends correct filters', async ({ page }) => {
   const state = await setup(page); state.listError = true; await page.goto('/admin/leads/'); await expect(page.getByRole('alert').filter({ hasText: 'Lead list unavailable' })).toBeVisible();
-  state.listError = false; state.total = 26; await page.getByRole('button', { name: 'Retry loading leads' }).click(); await page.getByRole('button', { name: 'Next', exact: true }).click();
+  state.listError = false; state.total = 26; await page.getByRole('button', { name: 'Retry loading leads' }).click(); await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('25');
-  await page.getByRole('button', { name: 'Previous', exact: true }).click(); await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('0');
+  await page.getByRole('button', { name: 'Previous page', exact: true }).click(); await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('0');
   await page.getByRole('textbox', { name: 'Search leads' }).fill('one@example.test'); await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('0'); await expect.poll(() => state.queries.at(-1)?.get('search')).toBe('one@example.test');
   state.detailError = true; await page.getByRole('button', { name: 'View lead', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Lead detail unavailable' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save lead', exact: true })).toHaveCount(0); state.detailError = false; await page.getByRole('button', { name: 'Retry loading lead' }).click(); await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Prospect Oy');

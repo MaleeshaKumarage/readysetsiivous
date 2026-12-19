@@ -12,6 +12,7 @@ import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { ListPager } from '@/components/ListPager';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -236,8 +237,8 @@ export default function EmployeesAdminPage() {
                   <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
-                  <Table.Td><Group gap="xs" wrap="wrap">
-                    <Button size="xs" variant="subtle" component={Link} href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`} aria-label={`Open ${e.firstName} ${e.lastName}`}>Open</Button>
+                  <Table.Td className="admin-card-actions"><Group gap={6} wrap="wrap" className="admin-row-actions">
+                    <Button size="xs" variant="light" component={Link} href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`} aria-label={`Open ${e.firstName} ${e.lastName}`}>Open</Button>
                     {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar'}</Button>}
                     {isAdmin() && <Button size="xs" variant="light" onClick={() => openEdit(e)}>Edit</Button>}
                     {isAdmin() && e.isActive && <Button size="xs" variant="light" loading={inviteBusy === e.id} disabled={Boolean(inviteBusy && inviteBusy !== e.id)} onClick={() => invite(e)}>{e.keycloakUserId ? 'Resend setup email' : 'Invite'}</Button>}
@@ -252,16 +253,7 @@ export default function EmployeesAdminPage() {
           </Table>
         </Table.ScrollContainer>
       )}
-      {visibleEmployees.length > EMPLOYEE_PAGE_SIZE && (
-        <Group justify="space-between" mt="sm" wrap="wrap" gap="sm" role="navigation" aria-label="Employee pages">
-          <Text size="sm">Showing {pageStart + 1}–{Math.min(pageStart + EMPLOYEE_PAGE_SIZE, visibleEmployees.length)} of {visibleEmployees.length} employees</Text>
-          <Group gap="xs">
-            <Button size="xs" variant="default" disabled={currentEmployeePage <= 1} onClick={() => setEmployeePage(currentEmployeePage - 1)}>Previous page</Button>
-            <Text size="sm">Page {currentEmployeePage} of {employeePageCount}</Text>
-            <Button size="xs" variant="default" disabled={currentEmployeePage >= employeePageCount} onClick={() => setEmployeePage(currentEmployeePage + 1)}>Next page</Button>
-          </Group>
-        </Group>
-      )}
+      <ListPager label="Employee" total={visibleEmployees.length} page={currentEmployeePage} pageCount={employeePageCount} onPage={setEmployeePage} pageSize={EMPLOYEE_PAGE_SIZE} />
       </LifecycleTabs>
 
       <Modal opened={modalOpen} onClose={() => { setModalOpen(false); setEditingEmployee(null); }} title={editingEmployee ? 'Edit employee' : 'Add employee'} radius="md">

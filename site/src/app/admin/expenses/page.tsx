@@ -9,6 +9,7 @@ import {
   type Expense, type ExpenseFields, type ExpenseKind, type ExpensePaidBy, type ExpenseStatus,
 } from '@/lib/expensesApi';
 import { showError, showSuccess } from '@/lib/toast';
+import { MonthSwitcher } from '@/components/admin/MonthSwitcher';
 import { LoadError } from '@/components/admin/LoadError';
 
 // Expenses for the office. Each expense counts in the month its payment was made, so the list is by payment month.
@@ -85,20 +86,14 @@ export default function ExpensesPage() {
           <Text size="sm" c="dimmed">Each expense counts in the month its payment was made. Approved company expenses come off profit in the ledger; personal ones are kept as a record only.</Text>
         </div>
         <Group gap="sm" wrap="wrap">
-          <Group gap={4} role="group" aria-label="Payment month">
-            <Button variant="subtle" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={18} /></Button>
-            <Text fw={700} miw={130} ta="center" aria-live="polite">{monthName(month)}</Text>
-            <Button variant="subtle" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={18} /></Button>
-          </Group>
+          <MonthSwitcher label="Payment month" title={monthName(month)} onPrevious={() => setMonth(shiftMonth(month, -1))} onNext={() => setMonth(shiftMonth(month, 1))} />
           <Button leftSection={<Plus size={16} />} onClick={() => setEditing('new')}>Add expense</Button>
         </Group>
       </Group>
 
-      <Group gap="sm" wrap="wrap" role="group" aria-label="Status">
-        {STATUS_FILTERS.map(f => (
-          <Button key={f.value || 'all'} size="compact-md" variant={status === f.value ? 'filled' : 'light'} aria-pressed={status === f.value}
-            onClick={() => setStatus(f.value)}>{f.label}</Button>
-        ))}
+      <Group gap="sm" wrap="wrap" align="flex-end">
+        <Select className="admin-filter-field" label="Status" data={STATUS_FILTERS.map(f => ({ value: f.value || 'all', label: f.label }))}
+          value={status || 'all'} onChange={value => setStatus(!value || value === 'all' ? '' : value)} allowDeselect={false} w={220} />
       </Group>
 
       {loading && !items ? <Loader aria-label="Loading expenses" /> : failed ? (

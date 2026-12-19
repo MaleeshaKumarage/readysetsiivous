@@ -18,6 +18,7 @@ import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { ListPager } from '@/components/ListPager';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -404,10 +405,10 @@ export default function CompaniesAdminPage() {
                           {isExpanded ? currentBranches.length : 'Branches'} <ChevronDown size={14} />
                         </Button>
                       </Table.Td>
-                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'subtle' : 'light'}
+                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'subtle' : 'light'} color={c.isActive ? 'red' : undefined}
                         loading={actionBusy === c.id} disabled={actionBusy !== null && actionBusy !== c.id}
                         onClick={() => void changeActivity(c.id, c.isActive)}>{c.isActive ? 'Deactivate' : 'Reactivate'}</Button></Table.Td>
-                      <Table.Td className="admin-card-actions"><Group gap={4} wrap="nowrap"><Button size="xs" variant="subtle" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>
+                      <Table.Td className="admin-card-actions"><Group gap={4} wrap="nowrap"><Button size="xs" variant="light" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="light" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>
                     </Table.Tr>
                     {isExpanded && (
                       <Table.Tr>
@@ -429,8 +430,8 @@ export default function CompaniesAdminPage() {
                                 <Group key={b.id} role="group" aria-label={'Branch ' + b.name} justify="space-between" wrap="wrap" gap="xs">
                                   <Stack gap={4}><Text size="sm">{b.name}{b.city ? ` · ${b.city}` : ''}{b.priceNet != null && <Text component="span" size="xs" data-testid="branch-price"> · €{b.priceNet.toFixed(2)}{priceUnit(currentPriceMode(b)) ? ` ${priceUnit(currentPriceMode(b))}` : ''} excl. VAT</Text>}{b.pricingReady && <Badge size="xs" ml="xs">Partner booking ready</Badge>}</Text><QuoteRequestedBadge branch={b} /></Stack>
                                   <Group gap="xs">{!b.isActive && <Badge color="gray" size="xs">Inactive</Badge>}
-                                    <Button size="xs" variant="subtle" leftSection={<Pencil size={13} />} onClick={() => openBranchEdit(b)}>Edit</Button>
-                                    <Button size="xs" variant={b.isActive ? 'default' : 'light'}
+                                    <Button size="xs" variant="light" leftSection={<Pencil size={13} />} onClick={() => openBranchEdit(b)}>Edit</Button>
+                                    <Button size="xs" variant={b.isActive ? 'subtle' : 'light'} color={b.isActive ? 'red' : undefined}
                                       loading={actionBusy === b.id} disabled={actionBusy !== null && actionBusy !== b.id}
                                       onClick={() => void changeActivity(b.id, b.isActive, c.id)}>{b.isActive ? 'Deactivate' : 'Reactivate'}</Button>
                                     {!b.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === b.id} disabled={!!actionBusy} onClick={() => void deleteBranch(b, c.id)}>Delete</Button>}
@@ -451,12 +452,9 @@ export default function CompaniesAdminPage() {
         </Table.ScrollContainer></Stack>
       )}
       {!loading && !listError && total > 0 && (
-        <Group justify="space-between" mt="sm" wrap="wrap" gap="sm">
-          <Select aria-label="Companies per page" data={['25', '50', '100']} value={String(pageSize)} allowDeselect={false} w={120}
-            onChange={value => { if (value) { setPageSize(Number(value)); setPage(1); } }} />
-          <Pagination total={Math.max(1, Math.ceil(total / pageSize))} value={page} onChange={setPage}
-            getControlProps={control => ({ 'aria-label': control === 'next' ? 'Next page' : control === 'previous' ? 'Previous page' : control === 'first' ? 'First page' : 'Last page' })} />
-        </Group>
+        <ListPager label="Company" total={total} page={page} pageCount={Math.max(1, Math.ceil(total / pageSize))} onPage={setPage} pageSize={pageSize}
+          extra={total > 25 ? <Select aria-label="Companies per page" data={['25', '50', '100']} value={String(pageSize)} allowDeselect={false} w={120}
+            onChange={value => { if (value) { setPageSize(Number(value)); setPage(1); } }} /> : undefined} />
       )}
       </LifecycleTabs>
 

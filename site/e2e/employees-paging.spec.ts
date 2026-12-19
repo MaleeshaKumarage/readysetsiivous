@@ -16,7 +16,7 @@ async function setup(page: Page) {
     return route.fulfill({ headers, json: employees });
   });
   await page.goto('/admin/employees/');
-  await expect(page.getByText('Showing 1–25 of 60 employees')).toBeVisible();
+  await expect(page.getByText('Showing 1–25 of 60')).toBeVisible();
 }
 
 test('the active list shows 25 employees a page with Previous and Next controls', async ({ page }) => {
@@ -27,24 +27,24 @@ test('the active list shows 25 employees a page with Previous and Next controls'
   await expect(page.getByText('Active25', { exact: false })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   await nav.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByText('Showing 26–50 of 60 employees')).toBeVisible();
-  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+  await expect(page.getByText('Showing 26–50 of 60')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Active25', { exact: false }).first()).toBeVisible();
   await nav.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByText('Showing 51–60 of 60 employees')).toBeVisible();
+  await expect(page.getByText('Showing 51–60 of 60')).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Next page' })).toBeDisabled();
   await nav.getByRole('button', { name: 'Previous page' }).click();
-  await expect(page.getByText('Page 2 of 3')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('switching tabs returns to the first page of the new list', async ({ page }) => {
   await setup(page);
   await page.getByRole('navigation', { name: 'Employee pages' }).getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByText('Showing 26–50 of 60 employees')).toBeVisible();
+  await expect(page.getByText('Showing 26–50 of 60')).toBeVisible();
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   // Five inactive employees fit on one page, so the pager is hidden and the list starts at the top.
   await expect(page.getByRole('navigation', { name: 'Employee pages' })).toHaveCount(0);
   await expect(page.getByText('Former0', { exact: false }).first()).toBeVisible();
   await page.getByRole('tab', { name: /^Active/ }).click();
-  await expect(page.getByText('Showing 1–25 of 60 employees')).toBeVisible();
+  await expect(page.getByText('Showing 1–25 of 60')).toBeVisible();
 });
