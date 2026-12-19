@@ -13,8 +13,11 @@ test('Work orders has the shared header and its search and filters on one bar; t
   const bar = page.getByRole('search', { name: 'Find work orders' });
   for (const name of ['Search work orders', 'Filter by company', 'Filter by type']) await expect(bar.getByRole('textbox', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Work orders pages' })).toContainText('Showing 1–25 of');
-  await bar.getByRole('textbox', { name: 'Search work orders', exact: true }).fill('Street 2,');
-  await expect(page.locator('tbody tr').first()).toContainText('Street 2,');
+  // The search covers the address and the company, as its placeholder says.
+  await bar.getByRole('textbox', { name: 'Search work orders', exact: true }).fill('00020');
+  await expect(page.locator('tbody tr').first()).toContainText('00020');
+  await bar.getByRole('textbox', { name: 'Search work orders', exact: true }).fill('Company 02');
+  await expect(page.locator('tbody tr').first()).toContainText('Company 02');
 });
 
 test('Companies and Leads put their search on the same bar', async ({ page }) => {
