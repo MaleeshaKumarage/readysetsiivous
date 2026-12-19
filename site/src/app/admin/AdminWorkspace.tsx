@@ -22,6 +22,7 @@ import {
   BookOpenCheck, Wallet,
 } from 'lucide-react';
 import { initAuth, isAuthenticated, isAdmin, authTenant, refreshToken, login, logout } from '@/lib/auth';
+import { currentPage } from '@/lib/loginReturn';
 import { showError } from '@/lib/toast';
 import { labelPhoneCards } from '@/lib/phoneCards';
 import { API_URL } from '@/lib/api';
@@ -216,7 +217,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <Text c="dimmed" size="sm" ta="center">
                 Sign in with your ReadySetSiivous admin account.
               </Text>
-              <Button fullWidth leftSection={<LogIn size={16} />} onClick={() => login()}>
+              <Button fullWidth leftSection={<LogIn size={16} />} onClick={() => login(currentPage())}>
                 Sign in
               </Button>
             </Stack>
