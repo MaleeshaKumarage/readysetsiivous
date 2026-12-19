@@ -17,12 +17,14 @@ const completed = { startUtc: at(2), endUtc: at(2, 8), assigneeIds: ['employee']
 const cancelled = { exceptionId: 'manual-c', status: 4, startUtc: at(4), endUtc: at(4, 8), assigneeIds: [], isCancelledManualVisit: true, canAssign: false, reason: 'Office closed' };
 const moved = { exceptionId: 'moved-1', status: 1, originalStartUtc: at(16), startUtc: at(17), endUtc: at(17, 8), assigneeIds: ['employee'], reason: 'Customer asked' };
 
-type Options = { visits?: object[]; listFails?: boolean; saveRefusal?: string; restoreRefusal?: boolean };
+type Options = { visits?: object[]; listFails?: boolean | { on: boolean }; saveRefusal?: string; restoreRefusal?: boolean };
 
 async function setup(page: Page, options: Options = {}) {
   await page.clock.setFixedTime(new Date('2026-12-08T10:00:00Z'));
   await setupAdminMocks(page);
   const writes: { method: string; path: string; body: unknown }[] = [];
+  // `listFails: { on }` fails visit list reads while `on` is true, so a test can let a retry succeed.
+  const listFails = () => options.listFails === true || (typeof options.listFails === 'object' && options.listFails.on);
   await page.route(/\/api\/v1\/admin\//, async route => {
     const request = route.request(); const path = new URL(request.url()).pathname;
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
@@ -32,7 +34,7 @@ async function setup(page: Page, options: Options = {}) {
       if (path.endsWith('/restore') && options.restoreRefusal) return route.fulfill({ status: 503, headers, json: {} });
       return route.fulfill({ status: request.method() === 'DELETE' ? 204 : 200, headers, json: {} });
     }
-    if (path.endsWith('/occurrences')) return options.listFails ? route.fulfill({ status: 503, headers, json: {} }) : route.fulfill({ headers, json: options.visits ?? [scheduled] });
+    if (path.endsWith('/occurrences')) return listFails() ? route.fulfill({ status: 503, headers, json: {} }) : route.fulfill({ headers, json: options.visits ?? [scheduled] });
     const json = isShiftsRoute(path) ? shiftsResponse(shifts, request.url())
       : path.endsWith('/employees') ? [{ id: 'employee', firstName: 'Aino', lastName: 'Korhonen', role: 'employee', isActive: true }]
       : path.endsWith('/companies') ? { items: [], total: 0 }
@@ -76,10 +78,18 @@ test('WO-01 ongoing, completed and cancelled visits offer only what each state a
   await expect(menu).toContainText('Cancelled: restore it to change employees or time.');
 });
 
-test('WO-02 a visit list that fails to load says so (as a notice) instead of showing no visits', async ({ page }) => {
-  await setup(page, { listFails: true });
-  await expect(page.getByText('The visits could not be loaded. Close this window and open it again to retry.')).toBeVisible();
+test('WO-02 a visit list that fails to load says so in the list with Retry, instead of showing no visits', async ({ page }) => {
+  const failing = { on: true };
+  await setup(page, { listFails: failing });
+  const alert = panel(page).getByRole('alert');
+  await expect(alert).toContainText('The visits could not be loaded. Check your connection, then retry.');
   await expect(panel(page).getByText('No visits match.', { exact: false })).toHaveCount(0);
+  // Said once, in place: no toast as well.
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
+  failing.on = false;
+  await alert.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(row(page, 'Dec')).toHaveCount(1);
+  await expect(panel(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('WO-03 a filter that matches nothing says so, and All shows the visits again', async ({ page }) => {
