@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks, setNavOpen } from './admin-helpers';
 
 // Work times, review flags and photos from the shift calendar, recorded in the Scheduler's visit panel.
@@ -231,11 +232,13 @@ test('employee page grants and revokes calendar access for admins; the Scheduler
   await page.goto('/admin/employees/');
   const schedulerLink = page.locator('a[href="/admin/shifts/scheduler/"]');
   await setNavOpen(page, true); await expect(schedulerLink).toHaveCount(1); await setNavOpen(page, false);
-  await expect(page.getByRole('button', { name: 'Enable shift calendar' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Enable shift calendar' }).click();
-  await page.getByRole('button', { name: 'Disable shift calendar' }).click();
+  await expect(await rowMenuItem(page, 'Enable shift calendar')).toHaveCount(1);
+  await closeRowMenu(page);
+  await rowAction(page, 'Enable shift calendar');
+  await rowAction(page, 'Disable shift calendar');
   await setNavOpen(page, true); await expect(schedulerLink).toHaveCount(1); await setNavOpen(page, false);
-  await expect(page.getByRole('button', { name: 'Enable shift calendar' })).toBeVisible();
+  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await closeRowMenu(page);
   expect(updates).toEqual([true, false]);
 });
 
@@ -257,13 +260,15 @@ test('returning to Employees reloads grants changed by another admin', async ({ 
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => { reads++; return route.fulfill({ headers, json: [person] }); });
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({ headers, json: { items: [], total: 0 } }));
   await page.goto('/admin/employees/');
-  await expect(page.getByRole('button', { name: 'Enable shift calendar' })).toBeVisible();
+  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await closeRowMenu(page);
   const initialReads = reads;
   await page.getByRole('link', { name: 'Scheduler', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Scheduler', exact: true })).toBeVisible();
   person.shiftCalendarEnabled = true;
   await page.getByRole('link', { name: 'Employees', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Disable shift calendar' })).toBeVisible();
+  await expect(await rowMenuItem(page, 'Disable shift calendar')).toBeVisible();
+  await closeRowMenu(page);
   expect(reads).toBeGreaterThan(initialReads);
 });
 
@@ -293,13 +298,16 @@ test('failed permission changes retain the toggle and show a retryable error', a
     return route.fulfill({ headers, status: failing ? 500 : 200, json: failing ? {} : { enabled: true } });
   });
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Enable shift calendar' }).click();
+  await rowAction(page, 'Enable shift calendar');
   await expect(page.getByRole('alert').filter({ hasText: 'Could not change calendar access' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Enable shift calendar' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Disable shift calendar' })).toHaveCount(0);
+  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await closeRowMenu(page);
+  await expect(await rowMenuItem(page, 'Disable shift calendar')).toHaveCount(0);
+  await closeRowMenu(page);
   failing = false;
-  await page.getByRole('button', { name: 'Enable shift calendar' }).click();
-  await expect(page.getByRole('button', { name: 'Disable shift calendar' })).toBeVisible();
+  await rowAction(page, 'Enable shift calendar');
+  await expect(await rowMenuItem(page, 'Disable shift calendar')).toBeVisible();
+  await closeRowMenu(page);
 });
 
 test('a started-but-not-ended visit shows Missing completion with the Started, not ended label', async ({ page }) => {

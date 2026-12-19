@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { answerConfirm } from './confirm-helpers';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
@@ -78,7 +79,7 @@ const draft = (): Fixture => ({ id: 'agr-1', title: 'Cleaning contract', status:
 
 async function openSigners(page: Page, firstSigner = 'Anna Pending') {
   await page.goto('/admin/agreements/');
-  await page.getByRole('button', { name: 'Signers', exact: true }).first().click();
+  await rowAction(page, 'Signers');
   await expect(page.getByRole('dialog').getByText(firstSigner).first()).toBeVisible();
 }
 
@@ -216,7 +217,7 @@ test('an agreement that cannot be loaded shows a message in the dialog instead o
   const { control } = await setup(page, draft());
   control.failDetailReads = true;
   await page.goto('/admin/agreements/');
-  await page.getByRole('button', { name: 'Signers', exact: true }).first().click();
+  await rowAction(page, 'Signers');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('alert')).toHaveText('This agreement could not be loaded. Close it and try again.');
   await expect(dialog.locator('.mantine-Loader-root')).toHaveCount(0);

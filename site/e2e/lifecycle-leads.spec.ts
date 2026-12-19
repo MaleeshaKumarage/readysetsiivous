@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { answerConfirm, confirmDialog } from './confirm-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 const fields = () => ({ branches: undefined as { id: string; name: string; street: string; postalCode: string; city: string; country: string; contactPhone: string; contactEmail: string }[] | undefined, name: 'Prospect Oy', businessId: '1234567-8', contactName: 'Anna', contactPhone: '123', notes: 'Company note', description: 'Cleaning requirements', emails: ['one@example.test', 'two@example.test'], primaryEmail: 'one@example.test', status: 'New', branchName: 'Office', street: 'Street 1', postalCode: '00100', city: 'Helsinki', country: 'FI', branchPhone: '456', branchEmail: 'office@example.test' });
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jGZkAAAAASUVORK5CYII=', 'base64');
@@ -42,7 +43,7 @@ async function setup(page: Page) {
   });
   return state;
 }
-async function open(page: Page) { await page.goto('/admin/leads/'); await page.getByRole('button', { name: 'View lead', exact: true }).click(); await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Prospect Oy'); }
+async function open(page: Page) { await page.goto('/admin/leads/'); await rowAction(page, 'Open'); await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Prospect Oy'); }
 
 test('lead create and edit preserves multiple emails, primary contact and description', async ({ page }) => {
   const state = await setup(page); await page.goto('/admin/leads/'); await page.getByRole('button', { name: 'New lead' }).click();
@@ -96,7 +97,7 @@ test('lead conversion retains snapshot, handles conflict, supports cancel and li
 test('lead stale save preserves input and inactive records can edit reactivate and delete', async ({ page }) => {
   const state = await setup(page); state.lead.isActive = false; await page.goto('/admin/leads/');
   await page.getByRole('textbox', { name: 'Lead filter' }).click(); await page.getByRole('option', { name: 'Inactive', exact: true }).click();
-  await page.getByRole('button', { name: 'View lead', exact: true }).click();
+  await rowAction(page, 'Open');
   await page.getByRole('tab', { name: 'Manage images', exact: true }).click();
   await expect(page.getByText('Reactivate this lead before managing images.')).toBeVisible();
   await expect(page.getByLabel('Add images', { exact: true })).toHaveCount(0);
@@ -119,13 +120,13 @@ test('lead list and detail failures retry without showing a new-lead form and pa
   await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('25');
   await page.getByRole('button', { name: 'Previous page', exact: true }).click(); await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('0');
   await page.getByRole('textbox', { name: 'Search leads' }).fill('one@example.test'); await expect.poll(() => state.queries.at(-1)?.get('skip')).toBe('0'); await expect.poll(() => state.queries.at(-1)?.get('search')).toBe('one@example.test');
-  state.detailError = true; await page.getByRole('button', { name: 'View lead', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Lead detail unavailable' })).toBeVisible();
+  state.detailError = true; await rowAction(page, 'Open'); await expect(page.getByRole('alert').filter({ hasText: 'Lead detail unavailable' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save lead', exact: true })).toHaveCount(0); state.detailError = false; await page.getByRole('button', { name: 'Retry loading lead' }).click(); await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Prospect Oy');
 });
 
 test('converted lead retains private images and handles deleted customer and image retry', async ({ page }) => {
   const state = await setup(page); state.lead.companyId = 'deleted-customer'; state.lead.branchId = 'deleted-branch'; state.lead.status = 'Converted'; state.images = [{ id: 'photo-1', extension: '.png' }]; state.lead.imageCount = 1; state.imageError = true;
-  await page.goto('/admin/leads/'); await page.getByRole('textbox', { name: 'Lead filter' }).click(); await page.getByRole('option', { name: 'Converted', exact: true }).click(); await page.getByRole('button', { name: 'View lead', exact: true }).click();
+  await page.goto('/admin/leads/'); await page.getByRole('textbox', { name: 'Lead filter' }).click(); await page.getByRole('option', { name: 'Converted', exact: true }).click(); await rowAction(page, 'Open');
   await expect(page.getByText('The converted customer or branch is no longer available.')).toBeVisible(); await expect(page.getByRole('link', { name: 'Open customer' })).toHaveCount(0);
   await expect(page.getByRole('alert').filter({ hasText: 'Image could not be loaded.' })).toBeVisible(); state.imageError = false; await page.getByRole('button', { name: 'Retry image' }).click(); await expect(page.getByAltText('Lead image')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open lead image' })).toHaveAttribute('href', /^blob:/); await expect(page.getByRole('button', { name: 'Remove image', exact: true })).toHaveCount(0);
@@ -134,7 +135,8 @@ test('customer deep link expands the converted company and branch including inac
   await setupAdminMocks(page, { authenticated: true });
   const company = { id: 'customer-1', businessId: '123', name: 'Converted customer', isActive: false };
   await page.route('**/api/v1/admin/companies**', route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: new URL(route.request().url()).pathname.endsWith('/customer-1') ? { company, branches: [{ id: 'branch-1', companyId: company.id, name: 'Converted office', isActive: true, city: 'Helsinki' }] } : { items: [company], total: 1 } }));
-  await page.goto('/admin/companies/?company=customer-1'); await expect(page.getByText('Converted office · Helsinki', { exact: true })).toBeVisible(); await expect(page.getByRole('row').filter({ hasText: 'Converted customer' }).getByRole('button', { name: 'Reactivate', exact: true })).toBeVisible();
+  await page.goto('/admin/companies/?company=customer-1'); await expect(page.getByText('Converted office · Helsinki', { exact: true })).toBeVisible(); await expect(await rowMenuItem(page.getByRole('row').filter({ hasText: 'Converted customer' }), 'Reactivate')).toBeVisible();
+  await closeRowMenu(page);
 });
 
 test('lead reload confirms discarded edits and status persists after saving', async ({ page }) => {

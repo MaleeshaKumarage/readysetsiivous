@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -37,7 +38,7 @@ test('a refused service update says it was not updated and keeps the edited name
     return route.continue();
   });
   await page.goto('/admin/services/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await rowAction(page, 'Edit');
   const dialog = page.getByRole('dialog', { name: 'Edit service', exact: true });
   await dialog.getByLabel('Name (Finnish)').fill('Syväsiivous 2');
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();

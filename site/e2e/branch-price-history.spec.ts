@@ -1,6 +1,7 @@
 import { selectDailyScheduleIfEmpty } from './admin-helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks, isShiftsRoute, shiftsResponse } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 import { shiftAction, visitActionAt } from './shift-actions';
 
 // Branch price history: the company form writes dated prices, the shift form picks a version,
@@ -51,7 +52,7 @@ test('branch price is saved with its effective date and basis, and history shows
   const { writes } = await setupCompany(page, 'Main', [version('2020-01-01', 100)]);
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
-  await page.getByRole('group', { name: 'Branch Main' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Main' }), 'Edit');
   await expect(page.getByRole('dialog', { name: 'Edit branch' })).toBeVisible();
   // The edit form starts from the price and basis in force.
   await expect(page.getByRole('textbox', { name: 'Pricing basis', exact: true })).toHaveValue('Fixed monthly fee');
@@ -66,7 +67,7 @@ test('branch price is saved with its effective date and basis, and history shows
   expect(writes).toEqual([expect.objectContaining({ priceNet: 120, priceEffectiveFrom: '2020-06-01', priceMode: 'Hourly' })]);
 
   // Reopening shows the saved basis and the price history table under the form.
-  await page.getByRole('group', { name: 'Branch Main' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Main' }), 'Edit');
   await expect(page.getByRole('textbox', { name: 'Pricing basis', exact: true })).toHaveValue('Per scheduled hour');
   // U2: each price carries its unit.
   await expectPriceHistory(page, 'Main', [['01/06/2020 - Present', 'EUR 120.00 / hour'], ['01/01/2020 - 01/06/2020', 'EUR 100.00 / month']]);
@@ -76,7 +77,7 @@ test('editing only the name keeps the billing basis and adds no price version', 
   const { writes } = await setupCompany(page, 'Main', [version('2020-01-01', 100)]);
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
-  await page.getByRole('group', { name: 'Branch Main' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Main' }), 'Edit');
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Main renamed');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Edit branch' })).toHaveCount(0);
@@ -84,7 +85,7 @@ test('editing only the name keeps the billing basis and adds no price version', 
   expect(writes).toEqual([expect.objectContaining({ name: 'Main renamed', priceNet: 100, priceMode: 'Monthly' })]);
   expect(writes[0].priceEffectiveFrom).toBeUndefined();
   // Single version: one open-ended row, and the stored basis is still Monthly.
-  await page.getByRole('group', { name: 'Branch Main renamed' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Main renamed' }), 'Edit');
   await expect(page.getByRole('textbox', { name: 'Pricing basis', exact: true })).toHaveValue('Fixed monthly fee');
   await expectPriceHistory(page, 'Main renamed', [['01/01/2020 - Present', 'EUR 100.00 / month']]);
 });

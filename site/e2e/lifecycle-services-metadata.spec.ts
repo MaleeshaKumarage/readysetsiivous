@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
@@ -34,7 +35,7 @@ async function mockServices(page: Page) {
 test('editing the price keeps every stored translation, image, icon, order and featured flag', async ({ page }) => {
   const writes = await mockServices(page);
   await page.goto('/admin/services/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Price (€)').fill('150');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => writes.length).toBe(1);
@@ -54,7 +55,7 @@ test('editing the price keeps every stored translation, image, icon, order and f
 test('a zero VAT rate is saved as zero, not the 25.5% default', async ({ page }) => {
   const writes = await mockServices(page);
   await page.goto('/admin/services/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('VAT %').fill('0');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => writes.length).toBe(1);
@@ -64,7 +65,7 @@ test('a zero VAT rate is saved as zero, not the 25.5% default', async ({ page })
 test('clearing the English name removes only that translation', async ({ page }) => {
   const writes = await mockServices(page);
   await page.goto('/admin/services/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Name (English)').fill('');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => writes.length).toBe(1);

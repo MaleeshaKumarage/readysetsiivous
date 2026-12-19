@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 import type { QualityCycleTemplate } from '../src/lib/qualityCycleApi';
 
 const headers = {
@@ -71,7 +72,7 @@ test('editing inactive templates preserves lifecycle and scope; creation returns
   await expect(page.getByText('No active checklist templates. Select Inactive to view your other templates.')).toBeVisible();
   const tabs = page.getByRole('tablist', { name: 'Checklist template activity' });
   await tabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await page.getByPlaceholder('e.g. Daily Office Cleaning Checklist').fill('Updated archived checklist');
   await page.getByRole('button', { name: 'Update Template', exact: true }).click();
   await expect(page.getByText('Updated archived checklist', { exact: true })).toBeVisible();
