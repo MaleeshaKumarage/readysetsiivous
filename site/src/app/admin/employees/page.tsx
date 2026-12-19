@@ -237,7 +237,7 @@ export default function EmployeesAdminPage() {
                   <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
-                  <Table.Td className="admin-card-actions"><Group gap={6} wrap="nowrap" className="admin-row-actions">
+                  <Table.Td className="admin-card-actions"><Group gap={6} wrap="wrap" className="admin-row-actions">
                     <Button size="xs" variant="light" component={Link} href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`} aria-label={`Open ${e.firstName} ${e.lastName}`}>Open</Button>
                     {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar'}</Button>}
                     {isAdmin() && <Button size="xs" variant="light" onClick={() => openEdit(e)}>Edit</Button>}

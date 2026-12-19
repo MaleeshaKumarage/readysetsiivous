@@ -1,12 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// The office pages behave and look alike: status labels in sentence case, a row's actions on one line in one style,
+// The office pages behave and look alike: status labels in sentence case and never cut short, a row's actions in one
+// style (on one line when there is room, never spilling out of the table),
 // the same numbered pager on every list, and the same month switcher and status filter on Ledger and Expenses.
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS' };
 const employees = Array.from({ length: 30 }, (_, i) => ({ id: `e-${i}`, firstName: `Person${String(i).padStart(2, '0')}`, lastName: 'Employee',
-  email: `p${i}@example.test`, role: 'employee', isActive: true, identitySyncPending: false, skills: [], serviceAreas: [], defaultHours: {} }));
+  email: `p${i}@example.test`, role: i === 1 ? 'admin' : 'employee', keycloakUserId: i === 1 ? 'kc-1' : undefined,
+  isActive: true, identitySyncPending: false, skills: [], serviceAreas: [], defaultHours: {} }));
 
 async function employeesPage(page: Page) {
   await setupAdminMocks(page);
@@ -22,7 +24,7 @@ test('status labels read in sentence case, not capitals', async ({ page }) => {
   expect(await badge.evaluate(el => getComputedStyle(el).textTransform)).toBe('none');
 });
 
-test('a row keeps its actions on one line in one style on a desktop: neutral ones light, Deactivate in red text', async ({ page }, info) => {
+test('a row keeps its actions in one style and on one line when there is room: neutral ones light, Deactivate red', async ({ page }, info) => {
   test.skip(info.project.name !== 'chromium-desktop', 'Phones show each row as a card whose buttons may wrap.');
   await employeesPage(page);
   const row = page.getByRole('row').filter({ hasText: 'Person00' });
@@ -61,4 +63,17 @@ test('Ledger and Expenses use the same month switcher, and Expenses filters stat
   await expect(page.getByRole('textbox', { name: 'Status', exact: true })).toHaveValue('All');
   await page.goto('/admin/finance/');
   await expect(page.getByRole('group', { name: 'Month' })).toHaveClass(/admin-month-switcher/);
+});
+
+test('status labels are never cut short and a row with many actions stays inside the table', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'Phones show each row as a card.');
+  await employeesPage(page);
+  const clipped = await page.locator('tbody .mantine-Badge-label').evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+  expect(clipped).toEqual([]);
+  // The admin row has five actions (shift calendar and setup email as well); none of them spills past the table.
+  const admin = page.getByRole('row').filter({ hasText: 'Person01' });
+  await expect(admin.getByRole('button', { name: 'Resend setup email' })).toBeVisible();
+  const container = (await page.locator('.mantine-TableScrollContainer-scrollContainer').first().boundingBox())!;
+  for (const box of await admin.locator('.admin-row-actions .mantine-Button-root').evaluateAll(els => els.map(el => el.getBoundingClientRect().right)))
+    expect(box).toBeLessThanOrEqual(container.x + container.width + 1);
 });
