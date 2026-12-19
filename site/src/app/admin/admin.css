@@ -258,9 +258,12 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 /* ---- Consistency: rows, labels ---- */
 /* Status labels read like the rest of the office: sentence case, normal letter spacing. */
 .admin-content .mantine-Badge-root, .mantine-Modal-content .mantine-Badge-root { text-transform: none; letter-spacing: 0; font-weight: 600; }
-/* A row's actions sit on one line on a desktop, all the same height; phone cards let them wrap. */
-.admin-row-actions { flex-wrap: nowrap; }
+/* A row's actions share one height and style and sit on one line when the row has room; with many actions they
+   wrap as a group rather than squeezing the other columns. Status labels are never cut short. */
+.admin-row-actions { flex-wrap: wrap; row-gap: 6px; }
+@media (min-width: 48em) { .admin-row-actions { min-width: 300px; } }
+.admin-content .mantine-Table-td .mantine-Badge-root { max-width: none; flex-shrink: 0; }
+.admin-content .mantine-Table-td .mantine-Badge-label { overflow: visible; text-overflow: clip; }
 @media (min-width: 48em) { .admin-content .mantine-Table-td .mantine-Button-root[data-size='xs'] { min-height: 32px; border-radius: 8px; } }
-@media (max-width: 640px) { .admin-row-actions { flex-wrap: wrap; } }
 /* Ledger and Expenses share one month switcher: previous, the month, next, in a bordered box. */
 .admin-month-switcher { background: var(--brand-white); border: 1px solid var(--brand-border-strong); border-radius: 10px; padding: 0 2px; }
