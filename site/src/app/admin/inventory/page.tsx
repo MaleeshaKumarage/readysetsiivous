@@ -141,7 +141,7 @@ function LogTab() {
       {rows !== null && rows.length === 0 && <Text c="dimmed">No entries match these filters.</Text>}
       {rows !== null && rows.length > 0 && (
         <Table.ScrollContainer minWidth={720}>
-          <Table striped withTableBorder>
+          <Table className="admin-card-table" striped withTableBorder>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Select</Table.Th>
@@ -286,7 +286,7 @@ function LocationsTab() {
       {rows === null && <Loader size="sm" />}
       {rows !== null && (
         <Table.ScrollContainer minWidth={420}>
-          <Table striped withTableBorder>
+          <Table className="admin-card-table" striped withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Status</Table.Th><Table.Th aria-label="Actions" /></Table.Tr></Table.Thead>
             <Table.Tbody>
               {rows.map(row => (
@@ -369,7 +369,7 @@ function ItemsTab() {
       {rows === null && <Loader size="sm" />}
       {rows !== null && (
         <Table.ScrollContainer minWidth={520}>
-          <Table striped withTableBorder>
+          <Table className="admin-card-table" striped withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Unit</Table.Th><Table.Th>Status</Table.Th><Table.Th aria-label="Actions" /></Table.Tr></Table.Thead>
             <Table.Tbody>
               {rows.map(row => (

@@ -126,7 +126,7 @@ export default function ServicesAdminPage() {
         <Text c="dimmed">{services.length === 0 ? 'No services yet.' : `No ${status} services.`}</Text>
       ) : (
         <Table.ScrollContainer minWidth={550}>
-          <Table striped highlightOnHover withTableBorder>
+          <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr><Table.Th>Name</Table.Th><Table.Th>Price</Table.Th><Table.Th>Duration</Table.Th><Table.Th>Status</Table.Th><Table.Th w={120}></Table.Th></Table.Tr>
             </Table.Thead>
