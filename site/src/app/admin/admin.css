@@ -192,6 +192,7 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 }
 @media (prefers-reduced-motion: reduce) {
   .admin-content :is(.work-queue, .scheduler) .btn:active:not(:disabled) { transform: none; }
+}
 
 /* ---- Shared polish: page entrance, table surfaces, dashboard tiles, empty lists ---- */
 
