@@ -2,6 +2,8 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { setupAdminMocks, isShiftsRoute, shiftsResponse } from './admin-helpers';
 import { shiftAction } from './shift-actions';
 
+const hasFocusWithin = (locator: Locator) => locator.evaluate(el => el.contains(document.activeElement)).catch(() => false);
+
 /** The visit rows are found by their date and start time; the visit number is not shown in the table. */
 const VISIT_KEYS: Record<string, [string, string]> = { '#1 ·': ['Nov 10', '8:00 AM'], '#2 ·': ['Nov 10', '12:00 PM'], '#3 ·': ['Nov 12', '8:00 AM'] };
 function byKey(list: Locator, key: string) {
@@ -318,6 +320,8 @@ test('a main shift assigns a default employee from its row; other shifts keep wh
   await expect(page.getByRole('menuitem', { name: 'Add visit', exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Assign employees', exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Pricing', exact: true })).toHaveCount(0);
+  // Mantine closes a menu on Escape only once focus has moved into it, which happens just after it opens.
+  await expect.poll(() => hasFocusWithin(page.getByRole('menu'))).toBe(true);
   await page.keyboard.press('Escape');
   // The first menu must be gone before the next one opens, or its closing layer swallows the click.
   await expect(page.getByRole('menu')).toHaveCount(0);
@@ -344,6 +348,8 @@ test('the details of a main shift explain visits, and its row menu has no whole-
   await expect(workspace.getByRole('status')).toHaveText('Next step: Admin: add a visit. It is offered to the default employee, or to the employee you choose.');
   await expect(workspace).toContainText('Every booking and every added visit for this property is a numbered visit on this shift.');
   await expect(workspace).toContainText('Each visit uses the property price in force on its date.');
+  // As with menus, Escape closes the dialog once focus is inside it.
+  await expect.poll(() => hasFocusWithin(workspace)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(workspace).toHaveCount(0);
   await page.getByRole('button', { name: `Actions for ${MAIN}`, exact: true }).click();
@@ -487,6 +493,8 @@ test('assign employees on a main shift saves the default employee that new visit
   await page.getByRole('button', { name: `Actions for ${MAIN}`, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Assign employees', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: `Assign employees — ${MAIN}`, exact: true });
+  // The dialog moves focus inside once it has opened; a drop-down opened before that is closed by that move.
+  await expect.poll(() => hasFocusWithin(dialog)).toBe(true);
   await dialog.getByLabel('Default employee', { exact: true }).click();
   await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();

@@ -32,7 +32,12 @@ test('service reactivation settles failed request and uses status-only commands'
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Retained service' })).toBeVisible();
   await rowAction(page, 'Reactivate');
-  await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Could not reactivate service. Please retry.' })).toBeVisible();
+  const failure = page.locator('.mantine-Notification-root').filter({ hasText: 'Could not reactivate service. Please retry.' });
+  await expect(failure).toBeVisible();
+  // On a phone the toast sits at the bottom, over the card, and a pointer resting on it pauses its timer.
+  // Dismiss it as a person would before trying again.
+  await failure.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(failure).toHaveCount(0);
   await expect(await rowMenuItem(page, 'Reactivate')).toBeEnabled();
   await closeRowMenu(page);
   await rowAction(page, 'Reactivate');
