@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CleaningSuite.Api;
 using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Expenses;
+using CleaningSuite.Domain.Expenses;
 using CleaningSuite.Application.Finance;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
@@ -37,6 +39,30 @@ public class FinanceLedgerAuthorizationTests
         Assert.Equal("2026-10", body.GetProperty("month").GetString());
         Assert.Equal(33m, body.GetProperty("payNet").GetDecimal());
         Assert.Equal(16.5m, body.GetProperty("people")[0].GetProperty("lines")[0].GetProperty("rate").GetDecimal());
+    }
+
+    // Everyone's expenses, receipts and reimbursements are for the admin; employees reach only their own under /me/expenses.
+    [Theory]
+    [InlineData("", 401)] [InlineData("employee", 403)] [InlineData("manager", 403)] [InlineData("partner", 403)] [InlineData("admin", 200)]
+    public async Task Expense_review_is_admin_only(string role, int expected)
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        var expense = new Expense { EmployeeId = f.Aino.Id, EmployeeName = "Aino Korhonen", PaidOn = new(2026, 10, 14), AmountGross = 12.55m,
+            Category = ExpenseCategories.Supplies, Description = "Cloths" };
+        using var factory = Factory(f, services => {
+            var repo = new Mock<IExpenseRepository>();
+            repo.Setup(x => x.ListAsync(It.IsAny<ExpenseQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync([expense]);
+            services.RemoveAll<IExpenseRepository>(); services.AddSingleton(repo.Object);
+        });
+        using var client = factory.CreateClient(); if (role.Length > 0) client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        var response = await client.GetAsync("/api/v1/admin/expenses?month=2026-10");
+
+        Assert.Equal((HttpStatusCode)expected, response.StatusCode);
+        if (role != "admin") { Assert.DoesNotContain("Cloths", await response.Content.ReadAsStringAsync()); return; }
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Cloths", body[0].GetProperty("description").GetString());
+        Assert.Equal("2026-10-14", body[0].GetProperty("paidOn").GetString());
     }
 
     [Theory]
