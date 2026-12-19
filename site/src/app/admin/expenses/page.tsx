@@ -11,6 +11,8 @@ import {
 import { showError, showSuccess } from '@/lib/toast';
 import { MonthSwitcher } from '@/components/admin/MonthSwitcher';
 import { LoadError } from '@/components/admin/LoadError';
+import { FilterBar } from '@/components/admin/FilterBar';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 // Expenses for the office. Each expense counts in the month its payment was made, so the list is by payment month.
 // Employees add their own from the employee portal and choose Company or Personal; the office approves or rejects them,
@@ -91,10 +93,10 @@ export default function ExpensesPage() {
         </Group>
       </Group>
 
-      <Group gap="sm" wrap="wrap" align="flex-end">
+      <FilterBar label="Filter expenses">
         <Select className="admin-filter-field" label="Status" data={STATUS_FILTERS.map(f => ({ value: f.value || 'all', label: f.label }))}
-          value={status || 'all'} onChange={value => setStatus(!value || value === 'all' ? '' : value)} allowDeselect={false} w={220} />
-      </Group>
+          value={status || 'all'} onChange={value => setStatus(!value || value === 'all' ? '' : value)} allowDeselect={false} maw={320} />
+      </FilterBar>
 
       {loading && !items ? <Loader aria-label="Loading expenses" /> : failed ? (
         <LoadError title="Expenses could not be loaded." onRetry={() => void load()} />
@@ -107,9 +109,9 @@ export default function ExpensesPage() {
           </SimpleGrid>
           {items.length === 0 ? <Text>No expenses paid in {monthName(month)}{status ? ' with this status' : ''}.</Text> : (
             <Table.ScrollContainer minWidth={760}>
-              <Table className="admin-card-table" aria-label={`Expenses paid in ${monthName(month)}`} highlightOnHover>
+              <Table className="admin-card-table" aria-label={`Expenses paid in ${monthName(month)}`} highlightOnHover withTableBorder>
                 <Table.Thead><Table.Tr><Table.Th>Paid on</Table.Th><Table.Th>For</Table.Th><Table.Th>What</Table.Th><Table.Th>Type</Table.Th>
-                  <Table.Th ta="right">Amount</Table.Th><Table.Th>Status</Table.Th><Table.Th /></Table.Tr></Table.Thead>
+                  <Table.Th ta="right">Amount</Table.Th><Table.Th>Status</Table.Th><Table.Th><span className="admin-visually-hidden">Actions</span></Table.Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {items.map(e => (
                     <Table.Tr key={e.id}>
@@ -119,7 +121,7 @@ export default function ExpensesPage() {
                       <Table.Td>{expenseTypeLabel(e)}</Table.Td>
                       <Table.Td ta="right">{money(e.amountGross)}</Table.Td>
                       <Table.Td><Badge color={STATUS_COLORS[e.status]} variant="light">{STATUS_LABELS[e.status]}</Badge></Table.Td>
-                      <Table.Td><Button size="compact-sm" variant="light" aria-label={`Open ${e.description}, ${money(e.amountGross)}`} onClick={() => setOpen(e)}>Open</Button></Table.Td>
+                      <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${e.description}, ${money(e.amountGross)}`} actions={[{ label: 'Open', onClick: () => setOpen(e) }]} /></Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 
 // Finance → Expenses in the office portal. Each expense counts in the month its payment was made, so the list is by
 // payment month. The office approves (and may correct Company/Personal), rejects with a reason, records reimbursements,
@@ -117,7 +118,7 @@ test('the status filter asks only for that status', async ({ page }) => {
 test('approving can correct the employee\'s choice from a company expense to a personal one', async ({ page }) => {
   const calls = await setup(page);
   await page.goto('/admin/expenses/');
-  await page.getByRole('button', { name: 'Open Microfibre cloths, €12.55' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Actions for Microfibre cloths, €12.55', exact: true }) }), 'Open');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('radio', { name: 'Company expense' })).toBeChecked();
   await expect(dialog.getByRole('radio', { name: 'The employee (reimburse them)' })).toBeChecked();
@@ -135,7 +136,7 @@ test('approving can correct the employee\'s choice from a company expense to a p
 test('rejecting needs a reason, which is sent with the rejection', async ({ page }) => {
   const calls = await setup(page);
   await page.goto('/admin/expenses/');
-  await page.getByRole('button', { name: 'Open Microfibre cloths, €12.55' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Actions for Microfibre cloths, €12.55', exact: true }) }), 'Open');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Reject' })).toBeDisabled();
   await dialog.getByLabel('Reason for rejecting').fill('The receipt is not readable');
@@ -147,7 +148,7 @@ test('rejecting needs a reason, which is sent with the rejection', async ({ page
 test('an approved expense the employee paid is marked reimbursed with the date it was paid back', async ({ page }) => {
   const calls = await setup(page);
   await page.goto('/admin/expenses/');
-  await page.getByRole('button', { name: 'Open Parking at Järvenpää, €6.00' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Actions for Parking at Järvenpää, €6.00', exact: true }) }), 'Open');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Reimbursed on').fill('2026-12-15');
   await dialog.getByRole('button', { name: 'Mark reimbursed' }).click();
