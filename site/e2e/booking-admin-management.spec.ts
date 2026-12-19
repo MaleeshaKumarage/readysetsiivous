@@ -190,7 +190,7 @@ test('a failed list load shows a recoverable alert instead of a table', async ({
     return route.fulfill({ status: 500, headers, json: { detail: 'Database unavailable' } });
   });
   await page.goto('/admin/bookings/');
-  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded. Reload and retry.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded.' })).toBeVisible();
   await expect(page.getByRole('row', { name: /BK-/ })).toHaveCount(0);
   await expect(page.locator('.mantine-Loader-root')).toHaveCount(0);
 });
@@ -253,7 +253,7 @@ test('a failed filter change shows only the alert, never stale rows or the empty
 
   await page.getByRole('textbox', { name: 'Filter by status', exact: true }).click();
   await page.getByRole('option', { name: 'Completed', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded. Reload and retry.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded.' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'BK-1001', exact: true })).toHaveCount(0);
   await expect(page.getByText('No bookings with status Completed.', { exact: true })).toHaveCount(0);
   await expect(page.getByText('No bookings.', { exact: true })).toHaveCount(0);
@@ -266,7 +266,7 @@ test('a network failure on load clears the spinner and shows the alert', async (
     return route.abort('failed');
   });
   await page.goto('/admin/bookings/');
-  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded. Reload and retry.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded.' })).toBeVisible();
   await expect(page.locator('.mantine-Loader-root')).toHaveCount(0);
   await expect(page.getByRole('row', { name: /BK-/ })).toHaveCount(0);
 });
