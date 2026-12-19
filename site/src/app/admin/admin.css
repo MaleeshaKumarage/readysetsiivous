@@ -194,6 +194,56 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
   .admin-content :is(.work-queue, .scheduler) .btn:active:not(:disabled) { transform: none; }
 }
 
+/* ---- Shared polish: page entrance, table surfaces, dashboard tiles, empty lists ---- */
+
+/* Each page fades in when it opens (none with reduce motion). Opacity only: a moving page would shift measured sizes
+   and make fixed side panels inside it follow the movement. */
+.admin-page { animation: admin-page-in 220ms ease-out; }
+@keyframes admin-page-in { from { opacity: 0; } to { opacity: 1; } }
+/* Empty-list cards rise in slightly; they hold no fixed panels or measured controls. */
+@keyframes admin-rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Tables sit on a white card with a rounded edge and soft depth, without zebra stripes; the row under the pointer
+   is clearly highlighted. On phones the card layout (.admin-card-table) takes over. */
+@media (min-width: 641px) {
+  .admin-content .mantine-TableScrollContainer-scrollContainer:has(table[data-with-table-border]) {
+    border: 1px solid var(--brand-border); border-radius: 14px; background: white;
+    box-shadow: 0 1px 2px rgba(20, 33, 77, .05), 0 12px 32px -16px rgba(20, 33, 77, .22);
+  }
+  .admin-content .mantine-TableScrollContainer-scrollContainer:has(table[data-with-table-border]) table[data-with-table-border] { border: 0; }
+  .admin-content table.mantine-Table-table[data-with-table-border] { background: white; }
+  .admin-content .mantine-Table-tbody .mantine-Table-tr:hover { background-color: rgba(201, 162, 74, .10); }
+  .admin-content .mantine-Table-tbody .mantine-Table-tr:hover > .mantine-Table-td:first-child { box-shadow: inset 3px 0 0 var(--brand-gold); }
+}
+.admin-content .mantine-Table-table { --table-striped-color: transparent; --table-highlight-on-hover-color: rgba(201, 162, 74, .10); --table-border-color: #eee9de; }
+.admin-content .mantine-Table-tbody .mantine-Table-tr { transition: background-color 120ms ease; }
+.admin-content .mantine-Table-tbody .mantine-Table-td { transition: box-shadow 120ms ease; }
+
+/* Dashboard tiles: an icon, a gentle lift on hover and a gold edge when something is waiting. */
+.admin-stat { position: relative; overflow: hidden; }
+.admin-stat:hover { transform: translateY(-2px); }
+.admin-stat:active { transform: translateY(0) scale(.985); }
+.admin-stat-icon { flex: none; opacity: .85; }
+.admin-stat[data-attention='true'] { border-color: color-mix(in srgb, var(--brand-gold) 55%, var(--brand-border)); }
+.admin-stat[data-attention='true']::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--brand-gold); }
+.admin-stat[data-attention='true'] .admin-stat-icon { background: var(--brand-gold-soft, #fbf6ea); color: var(--brand-gold-text, #8a6d1f); }
+.admin-stat-value { font-variant-numeric: tabular-nums; }
+.admin-stat-value[data-loading='true'] {
+  color: transparent; width: 2.5ch; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(20, 33, 77, .06) 25%, rgba(20, 33, 77, .12) 50%, rgba(20, 33, 77, .06) 75%) 0 0 / 200% 100%;
+  animation: admin-shimmer 1.2s linear infinite;
+}
+@keyframes admin-shimmer { to { background-position: -200% 0; } }
+
+/* An empty list is a calm dashed card with an icon, not a stray line of text. */
+.admin-empty { padding: 32px 16px; border: 1px dashed var(--brand-border-strong); border-radius: 14px; background: rgba(255, 255, 255, .6); animation: admin-rise-in 260ms cubic-bezier(.2, .8, .2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-page, .admin-empty { animation: none; }
+  .admin-stat:hover, .admin-stat:active { transform: none; }
+  .admin-stat-value[data-loading='true'] { animation: none; }
+  .admin-content .mantine-Table-tbody .mantine-Table-tr, .admin-content .mantine-Table-tbody .mantine-Table-td { transition: none; }
+}
 /* A failed load: dark, readable text on white with a red edge, not red text on pink. */
 .admin-load-error.mantine-Alert-root { background: white; border-color: #f1c4c4; border-left: 4px solid #c92a2a; }
 .admin-load-error .mantine-Alert-title { color: #8a1c1c; font-weight: 650; }

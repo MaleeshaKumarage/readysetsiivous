@@ -297,7 +297,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {desktop && <AppShell.Navbar id="admin-navigation" className="admin-sidebar" p="md" aria-label="Administration">
           {navigationContent}
         </AppShell.Navbar>}
-        <AppShell.Main><div className="admin-content"><QuoteRequestBanner />{children}</div></AppShell.Main>
+        <AppShell.Main><div className="admin-content"><QuoteRequestBanner /><div key={pathname} className="admin-page">{children}</div></div></AppShell.Main>
       </AppShell>
       {!desktop && <Drawer opened={opened} onClose={close} size={256} padding="md" title="Administration" position="left" className="admin-sidebar">
         <nav id="admin-navigation" aria-label="Administration" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>{navigationContent}</nav>

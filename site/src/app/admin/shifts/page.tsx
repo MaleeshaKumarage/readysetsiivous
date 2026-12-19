@@ -28,6 +28,7 @@ import { deepPriceNote } from '@/lib/cleaningPricing';
 import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { visitProgressWindow, type VisitProgressWindow } from '@/lib/visitProgressWindow';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 // The price version in force today (or the earliest when all start later): the default billing price for a new shift.
 const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
@@ -886,7 +887,7 @@ export default function ShiftsAdminPage() {
         onChange={(e) => setPropertySearch(e.currentTarget.value)} />
       {!loading && pageTotal > 0 && visibleRows.length === 0 && <Text c="dimmed" mb="sm">No work orders match this view.</Text>}
       {loading ? <Loader /> : pageTotal === 0 ? (
-        <Text c="dimmed">{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</Text>
+        <EmptyState>{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</EmptyState>
       ) : (<>
         <Table.ScrollContainer minWidth={600} tabIndex={0} role="region" aria-label="Work orders table">
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>

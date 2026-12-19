@@ -15,6 +15,7 @@ import { BranchPriceHistory } from '@/components/admin/BranchPriceHistory';
 import { currentPriceMode, priceUnit } from '@/lib/priceUnit';
 import { adminQualityCycle, type QualityCycleTemplate } from '@/lib/qualityCycleApi';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -373,7 +374,7 @@ export default function CompaniesAdminPage() {
       ) : listError ? (
         <Button variant="light" onClick={() => void reload()}>Refresh companies</Button>
       ) : tableRows.length === 0 ? (
-        <Text c="dimmed">{counts !== null && counts.all === 0 && !query ? 'No companies yet. Add one to get started.' : query ? 'No companies match this search.' : `No ${status} companies.`}</Text>
+        <EmptyState>{counts !== null && counts.all === 0 && !query ? 'No companies yet. Add one to get started.' : query ? 'No companies match this search.' : `No ${status} companies.`}</EmptyState>
       ) : (
         <Stack gap={6}>
         <Table.ScrollContainer minWidth={550} tabIndex={0} role="region" aria-label="Companies table" className="admin-card-table">

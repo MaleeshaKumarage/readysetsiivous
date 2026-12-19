@@ -10,6 +10,7 @@ import { setServiceActivity } from '@/lib/serviceLifecycleApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { KeyRequestFee } from '@/components/admin/KeyRequestFee';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -123,7 +124,7 @@ export default function ServicesAdminPage() {
         activeCount={loading ? undefined : services.filter(s => s.isActive).length}
         inactiveCount={loading ? undefined : services.filter(s => !s.isActive).length}>
       {loading ? <Loader /> : visibleServices.length === 0 ? (
-        <Text c="dimmed">{services.length === 0 ? 'No services yet.' : `No ${status} services.`}</Text>
+        <EmptyState>{services.length === 0 ? 'No services yet.' : `No ${status} services.`}</EmptyState>
       ) : (
         <Table.ScrollContainer minWidth={550}>
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
