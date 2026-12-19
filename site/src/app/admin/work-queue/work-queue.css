@@ -74,3 +74,17 @@
 .work-queue .ask{padding:12px;border:2px solid var(--gold-ink);border-radius:12px;background:var(--gold-wash);display:flex;flex-direction:column;gap:8px}
 .work-queue .foot{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 @media (max-width:640px){.work-queue .drawer{width:100%}}
+/* The side panel slides in from the right and back out when closed; a new row interrupts the exit. */
+.work-queue .drawer{box-shadow:-24px 0 48px -24px rgba(15,23,42,.28);animation:wq-drawer-in 240ms cubic-bezier(.2,.8,.2,1)}
+.work-queue .drawer.leaving{animation:wq-drawer-out 180ms cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+@keyframes wq-drawer-in{from{transform:translateX(100%)}to{transform:none}}
+@keyframes wq-drawer-out{from{transform:none;opacity:1}to{transform:translateX(100%);opacity:.6}}
+/* A held time block follows the pointer exactly, then settles onto the 15-minute grid when let go. */
+.work-queue .bar .b-slot,.work-queue .bar .b-clash{transition:left 200ms cubic-bezier(.2,.8,.2,1),width 200ms cubic-bezier(.2,.8,.2,1),box-shadow 150ms ease}
+.work-queue .bar .b-end{transition:left 200ms cubic-bezier(.2,.8,.2,1)}
+.work-queue .bar .held,.work-queue .bar .b-end.held{transition:box-shadow 150ms ease;cursor:grabbing}
+.work-queue .bar .b-slot.held,.work-queue .bar .b-clash.held{box-shadow:0 6px 16px -6px rgba(15,23,42,.35);z-index:2}
+@media (prefers-reduced-motion:reduce){
+  .work-queue .drawer,.work-queue .drawer.leaving{animation:none}
+  .work-queue .bar .b-slot,.work-queue .bar .b-clash,.work-queue .bar .b-end{transition:none}
+}

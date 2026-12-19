@@ -45,6 +45,8 @@ export function AssignCard(props: AssignCardProps) {
   const { plan, employees, zone, wq } = props;
   const [day, setDay] = useState(plan.day);
   const [start, setStart] = useState(plan.start);
+  // While a block is held it follows the pointer exactly; on release it settles onto the 15-minute grid.
+  const [held, setHeld] = useState<{ start: number; end: number } | null>(null);
   const [len, setLen] = useState(plan.len);
   const [pick, setPick] = useState<string | null>(null);
   const [busyMap, setBusyMap] = useState<Map<string, Busy> | null>(null);
@@ -116,10 +118,16 @@ export function AssignCard(props: AssignCardProps) {
   const onSlotMove = (event: PointerEvent<HTMLSpanElement>) => {
     const state = drag.current; if (!state || start === null) return;
     dragged.current = true;
-    if (state.mode === 'move') setStart(clamp(hourAt(event.clientX) - state.offset)); else setLen(fit(hourAt(event.clientX) - start));
+    if (state.mode === 'move') {
+      const raw = Math.max(0, Math.min(24 - len, hourAt(event.clientX) - state.offset));
+      setHeld({ start: raw, end: raw + len }); setStart(clamp(raw));
+    } else {
+      const end = Math.max(start + 0.25, Math.min(24, hourAt(event.clientX)));
+      setHeld({ start, end }); setLen(fit(end - start));
+    }
     setPick(chosenId ?? null);
   };
-  const onSlotUp = () => { drag.current = null; };
+  const onSlotUp = () => { drag.current = null; setHeld(null); };
   const onBarClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (dragged.current) { dragged.current = false; return; }
     if (!plan.canMove || start === null || event.target !== event.currentTarget) return;
@@ -168,12 +176,12 @@ export function AssignCard(props: AssignCardProps) {
           <div ref={bar} className={`bar${plan.canMove ? '' : ' fixed'}`} aria-label={`${chosen?.name ?? 'Employee'} on ${dayName(day)}, 00:00 to 24:00`} onClick={onBarClick} data-testid="day-bar">
             {chosen?.blocks.map((b, i) => <span key={i} className="b-busy" style={pos(b[0], b[1])} title={`${hh(b[0])}–${hh(b[1])} ${b[2]}`} />)}
             {hasSlot && <>
-              <span className={chosen?.hit ? 'b-clash' : 'b-slot'} style={pos(start, start + len)} role="slider" tabIndex={0}
+              <span className={`${chosen?.hit ? 'b-clash' : 'b-slot'}${held ? ' held' : ''}`} style={held ? pos(held.start, held.end) : pos(start, start + len)} role="slider" tabIndex={0}
                 aria-label={`Time for ${chosen?.name ?? 'the work'}.${plan.canMove ? ' Arrow keys move it by 15 minutes.' : ''}`} aria-valuetext={timeText}
                 aria-valuemin={0} aria-valuemax={24} aria-valuenow={start} aria-readonly={!plan.canMove} title={timeText}
                 onPointerDown={event => onSlotDown(event, 'move')} onPointerMove={onSlotMove} onPointerUp={onSlotUp} onPointerCancel={onSlotUp}
                 onKeyDown={event => nudge(event, 'move')}>{hs(start)}–{hs(start + len)}</span>
-              {plan.canResize && <span className="b-end" style={{ left: `${((start + len) / 24 * 100).toFixed(2)}%` }} role="slider" tabIndex={0}
+              {plan.canResize && <span className={`b-end${held ? ' held' : ''}`} style={{ left: `${((held ? held.end : start + len) / 24 * 100).toFixed(2)}%` }} role="slider" tabIndex={0}
                 aria-label={`End of the visit, ${chosen?.name ?? 'the employee'}. Arrow keys make it 15 minutes longer or shorter.`} aria-valuetext={lenText(len)}
                 aria-valuemin={0.25} aria-valuemax={24} aria-valuenow={len} title="Drag to change the duration"
                 onPointerDown={event => onSlotDown(event, 'end')} onPointerMove={onSlotMove} onPointerUp={onSlotUp} onPointerCancel={onSlotUp}

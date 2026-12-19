@@ -31,7 +31,7 @@ export interface DrawerProps {
 const errorText = (error: unknown) => error instanceof Error && error.message ? error.message : 'The change could not be saved. Refresh and try again.';
 
 /** The side panel for one queue item. Every action the item allows happens here. */
-export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onFail }: DrawerProps) {
+export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onFail, leaving = false }: DrawerProps & { leaving?: boolean }) {
   const api = wq.partner;
   // Where assigned work shows. Managers have no Scheduler, so their messages name the employee's schedule.
   const where = wq.scheduler?.name ?? "the employee's schedule";
@@ -54,9 +54,10 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
 
   useEffect(() => { closeButton.current?.focus(); }, [row.id]);
   useEffect(() => {
+    if (leaving) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, leaving]);
   useEffect(() => {
     if (p.t !== 'booking') return;
     let live = true;
@@ -287,7 +288,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
   const keyAssigned = p.t === 'key' && !!p.key.assignedEmployeeId;
 
   return (
-    <aside className="drawer" role="dialog" aria-modal="true" aria-label={title} aria-busy={busy}>
+    <aside className={`drawer${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label={title} aria-busy={busy} aria-hidden={leaving || undefined} {...(leaving ? { inert: '' } as Record<string, string> : {})}>
       <div className="drawer-head">
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span className="tags" style={{ gap: 6 }}><span className={SOURCE_CHIP[row.source]}>{SOURCE_LABEL[row.source]}</span><span className="chip chip-type">{TYPE_LABEL[row.kind]}</span>{row.cleanType && <span className="chip chip-sub">{row.cleanType}</span>}</span>
