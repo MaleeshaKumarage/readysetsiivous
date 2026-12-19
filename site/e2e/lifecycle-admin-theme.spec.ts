@@ -76,8 +76,23 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   await page.goto('/admin/');
   await expect(page.getByRole('heading', { name: 'Office portal', exact: true })).toBeVisible();
   const header = page.getByRole('banner');
-  await expect(header.getByText('Tenant administration', { exact: true })).toBeVisible();
-  await expect(header.getByText('Dashboard', { exact: true })).toBeVisible();
+  // Phones name the page once, in its large heading; the header takes the name once that heading scrolls away.
+  const pageNameInHeader = async (name: string) => {
+    if (width >= 768) {
+      await expect(header.getByText('Tenant administration', { exact: true })).toBeVisible();
+      await expect(header.getByText(name, { exact: true })).toBeVisible();
+      return;
+    }
+    await expect(header.getByText('Tenant administration', { exact: true })).toHaveCount(0);
+    await expect(header.getByText(name, { exact: true })).toHaveCount(0);
+    // A short page cannot scroll its heading away, so the header keeps no name there.
+    if (!(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 300))) return;
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(header.getByText(name, { exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(header.getByText(name, { exact: true })).toHaveCount(0);
+  };
+  await pageNameInHeader('Dashboard');
   // The shared legacy helper hides the mobile sidebar; exercise the real shell.
   await page.locator('#mock-test-style').evaluate(element => element.remove());
   const main = page.getByRole('main');
@@ -97,8 +112,7 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await navigation.getByRole('link', { name: 'Leads', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toBeVisible();
-  await expect(header.getByText('Tenant administration', { exact: true })).toBeVisible();
-  await expect(header.getByText('Leads', { exact: true })).toBeVisible();
+  await pageNameInHeader('Leads');
   if (width < 768) { await expect(burger).toHaveAttribute('aria-expanded', 'false'); await expect(navigation).toBeHidden(); }
   // The phone drawer closes after navigating; reopen it to check the active entry.
   if (width < 768) await burger.click();

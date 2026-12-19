@@ -97,14 +97,10 @@ test('queue failure shows a retry that recovers the list', async ({ page }) => {
   await page.route('**/api/v1/admin/partner/**', route => route.fulfill({ headers, status: 503, json: {} }));
   await page.goto('/admin/work-queue/');
   await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toBeVisible();
-  // On a phone the error toast sits at the bottom of the screen; Retry is at the top of the queue, so the toast never covers it.
+  // A failed load is said once, inline with its Retry at the top of the queue; no toast repeats it.
   const retry = page.getByRole('group', { name: 'Work queue not loaded' }).getByRole('button', { name: 'Retry' });
-  const error = toast(page, 'The work queue could not be loaded.');
-  await expect(error).toBeVisible();
-  await expect.poll(async () => {
-    const [a, b] = [await error.boundingBox(), await retry.boundingBox()];
-    return !!a && !!b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  }).toBe(false);
+  await expect(retry).toBeVisible();
+  await expect(toast(page, 'The work queue could not be loaded.')).toHaveCount(0);
   state.listFails = false;
   await retry.click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Anna Virtanen' })).toBeVisible();

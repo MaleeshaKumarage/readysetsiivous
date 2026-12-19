@@ -35,7 +35,7 @@ html[data-admin-theme='light'] .mantine-TableScrollContainer-root .mantine-Table
 html[data-admin-theme='light'] .mantine-Modal-content, html[data-admin-theme='light'] .mantine-Modal-header, html[data-admin-theme='light'] .mantine-Popover-dropdown, html[data-admin-theme='light'] .mantine-Combobox-dropdown, html[data-admin-theme='light'] .mantine-Menu-dropdown { color-scheme: light; background: white; color: var(--mantine-color-text); }
 .admin-filter-field { flex: 1 1 220px; min-width: 0; max-width: 420px; }
 .admin-invoice-fields > * { flex: 1 1 180px; min-width: 0; }
-@media (max-width: 47.99em) { .admin-header { padding: 12px; } .admin-eyebrow { font-size: 10px; } .admin-content h1 { font-size: 26px; } }
+@media (max-width: 47.99em) { .admin-header { padding: 12px; } .admin-content h1 { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .admin-destination { transition: none; } }
 /* Phone: touch targets at least 44px, and tab strips scroll sideways instead of wrapping. */
 @media (max-width: 47.99em) {
@@ -57,7 +57,7 @@ html[data-admin-theme='light'] .mantine-Modal-content, html[data-admin-theme='li
   padding-left: env(safe-area-inset-left, 0px);
   padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
 }
-.admin-content h1 { letter-spacing: -.025em; line-height: 1.25; }
+.admin-content h1 { letter-spacing: -.025em; line-height: 1.15; }
 .admin-content :is(p, h1, h2, h3), .admin-context { overflow-wrap: anywhere; }
 .admin-destination { border-radius: 14px; }
 .admin-sidebar .mantine-NavLink-root { margin-block: 0; }
@@ -117,4 +117,34 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
   html[data-admin-theme='light'] .admin-card-table tbody td.admin-card-title { display: block; padding-bottom: 8px; font-size: 16px; text-align: left; }
   html[data-admin-theme='light'] .admin-card-table tbody td.admin-card-actions { justify-content: flex-start; flex-wrap: wrap; padding-top: 8px; text-align: left; }
   html[data-admin-theme='light'] .admin-card-table tbody td[colspan] { display: block; text-align: left; }
+}
+
+/* Phones: the page name arrives in the header once the page's large heading scrolls away, rising in from just below. */
+.admin-header-title { animation: admin-title-in 180ms ease-out both; }
+@keyframes admin-title-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Feedback on press, not on release: rows and links answer the moment they are touched. */
+.admin-sidebar .mantine-NavLink-root:active { background: var(--brand-gold-soft); }
+.admin-destination:active, .office-links .office-link:active { transform: scale(.985); transition: transform 80ms ease-out; }
+.admin-destination { transition: border-color 150ms, box-shadow 150ms, transform 160ms ease-out; }
+
+/* A sidebar with more items below fades at its lower edge instead of cutting them off. */
+.admin-nav-scroll[data-more='true'] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
+
+/* Reduce motion: no movement anywhere in the office app; colour changes stay, as they carry meaning. */
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .admin-shell *::before, .admin-shell *::after, .admin-sidebar * {
+    animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity !important; transition-duration: 1ms !important;
+  }
+  .admin-destination:active, .office-links .office-link:active, .work-queue button:active, .scheduler button:active { transform: none; }
+  /* Mantine's layers (dialogs, drawers, menus, toasts) read the setting only after they first mount, so the first
+     opening would still slide; these rules make every opening still. */
+  .mantine-Modal-content, .mantine-Modal-overlay, .mantine-Drawer-content, .mantine-Drawer-overlay, .mantine-Popover-dropdown,
+  .mantine-Menu-dropdown, .mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-Notification-root {
+    transition-duration: 1ms !important; transform: none !important;
+  }
 }

@@ -7,7 +7,7 @@ const NAV_PAGES = ['/admin/', '/admin/shifts/', '/admin/shifts/scheduler/', '/ad
 async function openAdmin(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'commit' }).catch(() => {});
   await page.getByText('Checking login…').waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
-  await expect(page.getByText('Tenant administration', { exact: true })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true })).toBeVisible({ timeout: 15000 });
 }
 
 test('header names the most specific section, and partner work lives in the Work queue entry', async ({ page }) => {

@@ -89,8 +89,13 @@ test('shell labels and headings are sentence case at a quiet weight', async ({ p
   await expect(heading).toBeVisible({ timeout: 15000 });
   expect(await heading.evaluate(el => getComputedStyle(el).fontWeight)).toBe('600');
   const eyebrow = page.getByText('Tenant administration', { exact: true });
-  expect(await eyebrow.evaluate(el => getComputedStyle(el).color)).toBe('rgb(90, 99, 131)');
-  expect(await eyebrow.evaluate(el => getComputedStyle(el).fontWeight)).toBe('400');
+  if (testInfo.project.name === 'chromium-desktop') {
+    expect(await eyebrow.evaluate(el => getComputedStyle(el).color)).toBe('rgb(90, 99, 131)');
+    expect(await eyebrow.evaluate(el => getComputedStyle(el).fontWeight)).toBe('400');
+  } else {
+    // Phones show the page name once, in the page's large heading, so the header has no eyebrow.
+    await expect(eyebrow).toHaveCount(0);
+  }
   if (testInfo.project.name !== 'chromium-desktop') {
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
     await page.getByRole('button', { name: 'Toggle navigation' }).click();

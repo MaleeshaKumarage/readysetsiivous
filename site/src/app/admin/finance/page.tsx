@@ -58,7 +58,6 @@ export default function FinancePage() {
   const [ledger, setLedger] = useState<FinanceLedger | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  useErrorToast(failed ? 'The ledger could not be loaded.' : '');
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   useErrorToast(exportFailed ? 'The PDF could not be made. Try again.' : '');
@@ -161,7 +160,9 @@ export default function FinancePage() {
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
-        <Group><Button variant="light" onClick={() => void load()}>Retry</Button></Group>
+        <Alert color="red" variant="light" icon={<TriangleAlert size={18} />} title="The ledger could not be loaded.">
+          <Group gap="sm"><Text size="sm">Check your connection, then try again.</Text><Button size="xs" variant="light" onClick={() => void load()}>Retry</Button></Group>
+        </Alert>
       ) : ledger && scope ? (
         <>
           <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">

@@ -9,7 +9,6 @@ import { showError, showSuccess } from '@/lib/toast';
 import { SOURCES, SOURCE_CHIP, SOURCE_LABEL, TYPES, TYPE_LABEL, buildRows, type Kind, type Row, type Source, type Sources } from './model';
 import { WorkQueueDrawer } from './WorkQueueDrawer';
 import './work-queue.css';
-import { useErrorToast } from '@/lib/useErrorToast';
 
 const PAGE_SIZE = 25;
 const DEFAULT_ZONE = 'Europe/Helsinki';
@@ -45,7 +44,6 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
   const [data, setData] = useState<Sources | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  useErrorToast(loadError);
   const [source, setSource] = useState<SourceFilter>('all');
   const [type, setType] = useState<TypeFilter>('all');
   const [query, setQuery] = useState('');
@@ -172,7 +170,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
 
       {/* On a phone the error toast sits at the bottom of the screen, so Retry goes at the top, clear of it. */}
       {!loading && loadError && <div className="row" role="group" aria-label="Work queue not loaded">
-        <p className="note">The work queue could not be loaded.</p>
+        <p className="note" role="alert">The work queue could not be loaded.</p>
         <button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button>
       </div>}
 

@@ -9,7 +9,6 @@ import {
   type Expense, type ExpenseFields, type ExpenseKind, type ExpensePaidBy, type ExpenseStatus,
 } from '@/lib/expensesApi';
 import { showError, showSuccess } from '@/lib/toast';
-import { useErrorToast } from '@/lib/useErrorToast';
 
 // Expenses for the office. Each expense counts in the month its payment was made, so the list is by payment month.
 // Employees add their own from the employee portal and choose Company or Personal; the office approves or rejects them,
@@ -35,7 +34,6 @@ export default function ExpensesPage() {
   const [items, setItems] = useState<Expense[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  useErrorToast(failed ? 'Expenses could not be loaded.' : '');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [open, setOpen] = useState<Expense | null>(null);
   const [editing, setEditing] = useState<Expense | 'new' | null>(null);
@@ -103,7 +101,9 @@ export default function ExpensesPage() {
       </Group>
 
       {loading && !items ? <Loader aria-label="Loading expenses" /> : failed ? (
-        <Group><Button variant="light" onClick={() => void load()}>Retry</Button></Group>
+        <Alert color="red" variant="light" title="Expenses could not be loaded.">
+          <Group gap="sm"><Text size="sm">Check your connection, then try again.</Text><Button size="xs" variant="light" onClick={() => void load()}>Retry</Button></Group>
+        </Alert>
       ) : items ? (
         <>
           <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="md">

@@ -89,7 +89,7 @@ export async function selectDailyScheduleIfEmpty(page: Page) {
 /** Opens or closes the phone navigation drawer. The desktop sidebar has no toggle, so this is a no-op there. */
 export async function setNavOpen(page: Page, open: boolean) {
   // Wait for the admin header first, so the toggle's visibility is known before deciding.
-  await expect(page.getByText('Tenant administration', { exact: true }).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true })).toBeVisible({ timeout: 15000 });
   const toggle = page.getByRole('button', { name: 'Toggle navigation', exact: true });
   if (!(await toggle.isVisible())) return;
   if ((await toggle.getAttribute('aria-expanded')) === String(open)) return;
