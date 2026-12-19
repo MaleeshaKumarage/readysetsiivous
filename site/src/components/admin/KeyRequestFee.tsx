@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Group, NumberInput, Paper, Text } from '@mantine/core';
 import { staffPartnerApi } from '@/lib/partnerApi';
 import { showError, showSuccess } from '@/lib/toast';
-import { useErrorToast } from '@/lib/useErrorToast';
+import { LoadError } from '@/components/admin/LoadError';
 
 /** The fee charged for each partner key pickup or handover. It moved here from Partner operations. */
 export function KeyRequestFee() {
@@ -14,7 +14,6 @@ export function KeyRequestFee() {
   const [loadFailed, setLoadFailed] = useState(false);
   // Key requests need an employee record, even for an administrator. Without one, Retry cannot help, so say what can.
   const [noStaffProfile, setNoStaffProfile] = useState(false);
-  useErrorToast(loadFailed && !noStaffProfile ? 'The key request fee could not be loaded.' : '');
   // A failed read is shown in the box with a retry, not as a toast: nothing the user did failed, and a toast
   // would sit over the page (on a phone, over the navigation) until it timed out.
   const load = () => {
@@ -43,7 +42,7 @@ export function KeyRequestFee() {
       </Group>
       <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the company has its own key fee. New requests use the new fee.</Text>
       {loadFailed && noStaffProfile && <Text role="alert" size="sm" mt="xs">Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.</Text>}
-      {loadFailed && !noStaffProfile && <Group gap="xs" mt="xs"><Button size="xs" variant="subtle" onClick={load}>Retry</Button></Group>}
+      {loadFailed && !noStaffProfile && <div style={{ marginTop: 8 }}><LoadError title="The key request fee could not be loaded." onRetry={load} /></div>}
     </Paper>
   );
 }
