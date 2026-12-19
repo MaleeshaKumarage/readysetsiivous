@@ -78,7 +78,7 @@ test('an error toast stays on screen until it is closed', async ({ page }) => {
   await expect(toast).toHaveCount(0);
 });
 
-test('error toasts appear top right on desktop and bottom centre on phones', async ({ page }, info) => {
+test('error toasts appear bottom right on desktop and bottom centre on phones, clear of the header', async ({ page }, info) => {
   await setupAdminMocks(page);
   await page.route('**/api/v1/admin/employees**', route => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 200, headers }) : route.fulfill({ status: 500, headers, json: { message: 'Server error' } }));
   await page.goto('/admin/employees/');
@@ -90,7 +90,8 @@ test('error toasts appear top right on desktop and bottom centre on phones', asy
   // On phones the toast sits at the bottom, clear of the header and the page's Retry button (a dialog moves it to the top).
   if (info.project.name !== 'chromium-desktop') { expect(box!.y).toBeGreaterThan(viewport!.height / 2); expect(box!.x + box!.width / 2).toBeGreaterThan(viewport!.width * 0.4); expect(box!.x + box!.width / 2).toBeLessThan(viewport!.width * 0.6); }
   else {
-    expect(box!.y).toBeLessThan(viewport!.height / 2);
+    // Bottom right on a desktop, so it covers neither the header's bell and account buttons nor the page's main button.
+    expect(box!.y).toBeGreaterThan(viewport!.height / 2);
     expect(box!.x).toBeGreaterThan(viewport!.width / 2);
   }
 });
@@ -115,7 +116,7 @@ test('a failed employee list hides the tab counts instead of showing zero', asyn
   await expect(page.getByRole('tab', { name: /\(0\)/ })).toHaveCount(0);
 });
 
-test('a failed bookings list keeps a neutral line and Retry loads the list', async ({ page }) => {
+test('a failed bookings list says so once, in the page with Retry (no toast), and Retry loads the list', async ({ page }) => {
   await setupAdminMocks(page);
   await page.route('**/api/v1/admin/employees**', route => route.fulfill({ status: 200, headers, json: [] }));
   let recovered = false;
@@ -127,7 +128,8 @@ test('a failed bookings list keeps a neutral line and Retry loads the list', asy
   await page.goto('/admin/bookings/');
   const retry = page.getByRole('button', { name: 'Retry loading bookings' });
   await expect(retry).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('Bookings are not available right now.')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Bookings could not be loaded.' })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
   recovered = true;
   await retry.click();
   await expect(page.getByText('No bookings.')).toBeVisible();

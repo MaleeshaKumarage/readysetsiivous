@@ -267,3 +267,9 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 @media (min-width: 48em) { .admin-content .mantine-Table-td .mantine-Button-root[data-size='xs'] { min-height: 32px; border-radius: 8px; } }
 /* Ledger and Expenses share one month switcher: previous, the month, next, in a bordered box. */
 .admin-month-switcher { background: var(--brand-white); border: 1px solid var(--brand-border-strong); border-radius: 10px; padding: 0 2px; }
+
+/* A failed load: dark, readable text on white with a red edge, not red text on pink. */
+.admin-load-error.mantine-Alert-root { background: white; border-color: #f1c4c4; border-left: 4px solid #c92a2a; }
+.admin-load-error .mantine-Alert-title { color: #8a1c1c; font-weight: 650; }
+.admin-load-error .mantine-Alert-message { color: var(--brand-navy, #14214d); }
+.admin-load-error .mantine-Alert-icon { color: #c92a2a; }
