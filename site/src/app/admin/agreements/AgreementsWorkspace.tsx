@@ -323,7 +323,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
-          <Table.ScrollContainer minWidth={520}><Table withTableBorder>
+          <Table.ScrollContainer minWidth={520}><Table className="admin-card-table" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
               <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
@@ -338,7 +338,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
           {repairLoading && <Loader size="sm" />}
           {!repairLoading && repairPreview?.agreements.length === 0 && <Text size="sm" c="dimmed">No eligible legacy agreements need repair.</Text>}
           {!repairLoading && repairPreview && repairPreview.agreements.length > 0 && <>
-          <Table.ScrollContainer minWidth={650}><Table withTableBorder>
+          <Table.ScrollContainer minWidth={650}><Table className="admin-card-table" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Company</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
               <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
@@ -357,7 +357,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
         <Text c="dimmed">No {lifecycle} agreements. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
       ) : (
         <Table.ScrollContainer minWidth={600}>
-          <Table striped highlightOnHover withTableBorder>
+          <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr><Table.Th>Title</Table.Th><Table.Th>{forEmployees ? 'Employee' : 'Customer'}</Table.Th><Table.Th>Code</Table.Th><Table.Th>Signers</Table.Th><Table.Th>Status</Table.Th><Table.Th w={180}>Actions</Table.Th></Table.Tr>
             </Table.Thead>

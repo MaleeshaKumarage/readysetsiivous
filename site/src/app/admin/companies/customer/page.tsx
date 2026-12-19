@@ -210,7 +210,7 @@ export default function CustomerWorkspacePage() {
                       if (visible.length === 0) return <Text size="sm" c="dimmed">{shifts.items.length === 0 ? 'No shifts for this customer yet.' : `No ${workStatus} shifts.`}</Text>;
                       return (
                         <Table.ScrollContainer minWidth={520}>
-                          <Table striped withTableBorder>
+                          <Table className="admin-card-table" striped withTableBorder>
                             <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Property</Table.Th><Table.Th>Status</Table.Th><Table.Th>Valid from</Table.Th><Table.Th>Valid until</Table.Th></Table.Tr></Table.Thead>
                             <Table.Tbody>
                               {visible.map(shift => (
@@ -241,7 +241,7 @@ export default function CustomerWorkspacePage() {
                     <Stack align="flex-start" gap="xs"><Text size="sm" c="dimmed">Invoices are not available right now.</Text><Button variant="light" size="xs" onClick={() => void loadInvoices(company.id)}>Retry invoices</Button></Stack>
                   ) : invoices.items.length === 0 ? <Text size="sm" c="dimmed">No invoices for this customer yet.</Text> : (
                     <Table.ScrollContainer minWidth={520}>
-                      <Table striped withTableBorder>
+                      <Table className="admin-card-table" striped withTableBorder>
                         <Table.Thead><Table.Tr><Table.Th>Invoice</Table.Th><Table.Th>Issued</Table.Th><Table.Th>Due</Table.Th><Table.Th>Status</Table.Th><Table.Th>Total</Table.Th></Table.Tr></Table.Thead>
                         <Table.Tbody>
                           {invoices.items.map(invoice => (

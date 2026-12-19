@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { initAuth, isAuthenticated, isAdmin, authTenant, refreshToken, login, logout } from '@/lib/auth';
 import { showError } from '@/lib/toast';
+import { labelPhoneCards } from '@/lib/phoneCards';
 import { API_URL } from '@/lib/api';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { QuoteRequestBanner, QuoteRequestProvider, PartnerPendingBadge } from '@/components/QuoteRequests';
@@ -79,6 +80,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     find();
     return () => { seen.disconnect(); changes.disconnect(); };
   }, [desktop, pathname, access]);
+
+  // Tables that become cards on a phone get their cells labelled whenever the page's content changes.
+  useEffect(() => {
+    if (access !== 'allowed') return;
+    let frame = 0;
+    const relabel = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => labelPhoneCards()); };
+    const changes = new MutationObserver(relabel);
+    changes.observe(document.body, { childList: true, subtree: true });
+    relabel();
+    return () => { cancelAnimationFrame(frame); changes.disconnect(); };
+  }, [access]);
 
   // A sidebar that scrolls fades at the bottom while more items are below, so hidden items are not a surprise.
   useEffect(() => {
