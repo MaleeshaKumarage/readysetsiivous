@@ -2,6 +2,7 @@ using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
 using CleaningSuite.Application.Expenses;
+using CleaningSuite.Application.Notifications;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.Employees;
@@ -29,6 +30,8 @@ public sealed class ExpenseServiceTests
     private readonly Mock<IEmployeeRepository> employees = new();
     private readonly Mock<ICompanyRepository> companies = new();
     private readonly Mock<IBranchRepository> branches = new();
+    private readonly Mock<IStaffAlerts> staffAlerts = new();
+    private readonly Mock<IEmployeeAlerts> employeeAlerts = new();
 
     public ExpenseServiceTests()
     {
@@ -42,7 +45,8 @@ public sealed class ExpenseServiceTests
         var profiles = new Mock<ITenantProfileRepository>();
         profiles.Setup(x => x.GetAsync("t", It.IsAny<CancellationToken>())).ReturnsAsync(new TenantProfile { TimeZoneId = "Europe/Helsinki" });
         var tenant = new Mock<ITenantContext>(); tenant.SetupGet(x => x.TenantId).Returns("t");
-        return new(store, files, uploads.Object, employees.Object, companies.Object, branches.Object, profiles.Object, tenant.Object, new Clock(Now));
+        return new(store, files, uploads.Object, employees.Object, companies.Object, branches.Object, profiles.Object, tenant.Object, new Clock(Now),
+            staffAlerts.Object, employeeAlerts.Object);
     }
 
     private static ExpenseInput Input(DateOnly? paidOn = null, decimal amount = 12.55m, decimal vat = 25.5m, ExpenseKind kind = ExpenseKind.Company,
@@ -230,6 +234,42 @@ public sealed class ExpenseServiceTests
         await Assert.ThrowsAsync<ValidationException>(() => Submit(Input() with { CompanyId = customer.Id, BranchId = other.Id }));
         var linked = await Submit(Input() with { CompanyId = customer.Id, BranchId = own.Id });
         Assert.Equal(own.Id, linked.BranchId);
+    }
+
+    // ---- Alerts ----
+
+    [Fact]
+    public async Task A_submitted_expense_tells_the_admins_who_spent_what_and_when()
+    {
+        var dto = await Submit();
+        staffAlerts.Verify(x => x.SendAsync(OfficeAlerts.ExpenseSubmitted, dto.Id.ToString("N"),
+            "Aino Korhonen: Microfibre cloths, 12.55 € paid 14 Oct 2026.", It.IsAny<CancellationToken>()), Times.Once);
+        employeeAlerts.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task The_employee_hears_each_decision_including_a_correction_and_a_rejection_reason()
+    {
+        var mine = await Submit();
+        var approved = await Service().ApproveAsync("Office", mine.Id, mine.Version, ExpenseKind.Personal, null, null, default);
+        employeeAlerts.Verify(x => x.SendAsync(Aino.EmployeeId, ExpenseService.DecidedAlert, It.IsAny<string>(),
+            "Approved as a personal expense. Microfibre cloths, 12.55 € paid 14 Oct 2026.", It.IsAny<CancellationToken>()), Times.Once);
+
+        var reopened = await Service().ReopenAsync("Office", approved.Id, approved.Version, "Check", default);
+        await Service().RejectAsync("Office", reopened.Id, reopened.Version, "Not a work cost", default);
+        employeeAlerts.Verify(x => x.SendAsync(Aino.EmployeeId, ExpenseService.DecidedAlert, It.IsAny<string>(),
+            "Rejected: Not a work cost. Microfibre cloths, 12.55 € paid 14 Oct 2026.", It.IsAny<CancellationToken>()), Times.Once);
+        // Two decisions, two events: their keys differ so the second is not taken for a repeat of the first.
+        var keys = employeeAlerts.Invocations.Select(i => (string)i.Arguments[2]).ToArray();
+        Assert.Equal(2, keys.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task An_expense_of_the_company_itself_alerts_no_employee()
+    {
+        await Service().CreateAsync("Office", null, Input(), [], default);
+        employeeAlerts.VerifyNoOtherCalls();
+        staffAlerts.VerifyNoOtherCalls();
     }
 
     private sealed class InMemoryExpenses : IExpenseRepository

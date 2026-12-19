@@ -184,6 +184,31 @@ public class PushDeliveryDatabaseTests
         Assert.Equal("Accepted", (await q.Query<PushDelivery>().SingleAsync()).State);
     }
 
+    // A decided expense opens the Expenses section of My shifts. The link already has a query, so the tenant is added with "&".
+    [QualityCycleDatabaseFact]
+    public async Task Expense_decision_push_opens_the_expenses_section_and_keeps_the_tenant_in_the_link()
+    {
+        using var f = await Fixture.Create();
+        using (var db = f.Store.LightweightSession(f.Tenant))
+        {
+            await new PushOutbox().StageAsync(db, new PushIntent { EmployeeId = f.Employee.Id, Kind = "ExpenseDecided", Detail = "Approved. Cloths, 12.55 € paid 14 Oct 2026.",
+                EventKey = "employee:ExpenseDecided:e1:" + f.Employee.Id, OccurredUtc = f.Now.UtcDateTime, DueUtc = f.Now.UtcDateTime, ExpiresUtc = f.Now.UtcDateTime.AddHours(24) });
+            await db.SaveChangesAsync();
+        }
+        PushMessage? sent = null;
+        f.Transport.Setup(t => t.SendAsync(It.IsAny<PushDevice>(), It.IsAny<PushMessage>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback<PushDevice, PushMessage, DateTime, CancellationToken>((_, message, _, _) => sent = message)
+            .ReturnsAsync(new PushSendResult(true));
+        using var session = f.Session(); await f.Dispatcher(session).ProcessAsync();
+        Assert.NotNull(sent);
+        Assert.StartsWith("/me/shifts/?section=expenses&tenant=", sent!.Url);
+        Assert.Equal("An expense you added has been decided. Open Expenses in My shifts for details. Approved. Cloths, 12.55 € paid 14 Oct 2026.", sent.Body);
+        using var q = f.Store.QuerySession(f.Tenant);
+        var inbox = await q.Query<CleaningSuite.Domain.Notifications.StaffInboxItem>().SingleAsync();
+        Assert.Equal("Expense decided", inbox.Title);
+        Assert.Equal("/me/shifts/?section=expenses", inbox.Link);
+    }
+
     [QualityCycleDatabaseFact]
     public async Task Partner_request_push_is_never_staged_for_ordinary_employees()
     {
