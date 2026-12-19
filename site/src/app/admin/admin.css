@@ -10,7 +10,7 @@ html[data-admin-theme='light'] body { color: var(--mantine-color-text) !importan
 /* Desktop header: the brand column lines up with the 256px sidebar below it (header has 24px side padding). */
 .admin-header-brand { flex: 0 0 232px; }
 .admin-header-brand .admin-brand { padding: 0; }
-.admin-nav-scroll { overflow-y: auto; min-height: 0; padding-bottom: 8px; }
+.admin-nav-scroll { overflow-y: auto; min-height: 0; padding-bottom: 4px; }
 /* Section labels are sentence case at normal tracking; they sit closer to their own items than to the group above. */
 .admin-nav-label { padding-left: 12px; letter-spacing: 0; }
 .admin-sidebar-footer { border-top: 1px solid var(--brand-border); }

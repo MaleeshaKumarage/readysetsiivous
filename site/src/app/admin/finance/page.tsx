@@ -119,12 +119,15 @@ export default function FinancePage() {
   // The figures for the screen: the whole month, one company or location, or one person.
   const scope = (() => {
     if (!ledger) return null;
-    if (person) return { income: null, pay: person.payNet, vat: person.payVat, hours: person.hours, count: person.shifts, missing: person.missingRates, special: person.specialPayNet ?? 0 };
+    if (person) return { income: null, pay: person.payNet, vat: person.payVat, hours: person.hours, count: person.shifts, missing: person.missingRates, special: person.specialPayNet ?? 0,
+      reimbursements: person.reimbursementsGross ?? 0 };
     const branches = branch ? [branch] : company ? company.branches : ledger.companies.flatMap(c => c.branches);
     const sum = (pick: (b: LedgerBranch) => number) => branches.reduce((total, b) => total + pick(b), 0);
     const workers = branches.flatMap(b => b.visits.flatMap(v => v.workers));
     return { income: sum(b => b.incomeNet), pay: sum(b => b.payNet), vat: sum(b => b.payVat), hours: workers.reduce((t, w) => t + w.paidHours, 0),
-      count: sum(b => b.completedVisits), missing: sum(b => b.missingRates), special: workers.reduce((t, w) => t + (w.specialPayNet ?? 0), 0) };
+      count: sum(b => b.completedVisits), missing: sum(b => b.missingRates), special: workers.reduce((t, w) => t + (w.specialPayNet ?? 0), 0),
+      // Reimbursements belong to people, not locations, so only the whole month adds them.
+      reimbursements: company ? 0 : ledger.reimbursementsGross ?? 0 };
   })();
 
   return (
@@ -166,12 +169,20 @@ export default function FinancePage() {
               ? <Stat label="Income" value={money(scope.income)} note={`excl. VAT · ${scope.count} completed visits`} />
               : <Stat label="Shifts worked" value={String(scope.count)} note={`${hours(scope.hours)} scheduled`} />}
             <Stat label="Pay to cleaners" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT${scope.special ? ` · incl. ${money(scope.special)} special pay` : ''}`} />
-            <Stat label={`To pay incl. ${ledger.payVatRatePercent}% VAT`} value={money(scope.pay + scope.vat)} note={`VAT ${money(scope.vat)}`} />
+            <Stat label={`To pay incl. ${ledger.payVatRatePercent}% VAT`} value={money(scope.pay + scope.vat + scope.reimbursements)}
+              note={`VAT ${money(scope.vat)}${scope.reimbursements ? ` · incl. ${money(scope.reimbursements)} reimbursements` : ''}`} />
             {scope.income !== null
               ? <Stat label={scope.income - scope.pay < 0 ? 'Loss' : 'Profit'} value={signed(scope.income - scope.pay)} note={`${margin(scope.income - scope.pay, scope.income)} margin · income − pay`} strong={scope.income - scope.pay < 0 ? 'loss' : 'profit'} />
               : <Stat label="Pay rate on profile" value={person?.currentRate != null ? `${money(person.currentRate)}/h` : 'Not set'} note="Paid on scheduled hours" strong="profit" />}
           </SimpleGrid>
 
+          {!person && !company && (
+            <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
+              <Stat label="Expenses" value={money(ledger.expensesNet ?? 0)} note={`excl. VAT · ${(ledger.expenses ?? []).length} approved company expenses paid this month`} />
+              <Stat label={(ledger.profitAfterExpensesNet ?? 0) < 0 ? 'Loss after expenses' : 'Profit after expenses'} value={signed(ledger.profitAfterExpensesNet ?? ledger.profitNet)}
+                note="income − pay − expenses" strong={(ledger.profitAfterExpensesNet ?? 0) < 0 ? 'loss' : 'profit'} />
+            </SimpleGrid>
+          )}
           {scope.missing > 0 && (
             <Alert color="red" icon={<TriangleAlert size={18} />} title="Pay rate missing" styles={{ title: { color: '#7a1d14' } }}>
               {scope.missing} {scope.missing === 1 ? 'shift has' : 'shifts have'} no pay rate, so pay and profit are incomplete. Set the rate on the employee&apos;s profile.
@@ -191,7 +202,8 @@ export default function FinancePage() {
 }
 
 function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCompany: (id: string, branchId?: string) => void; onPerson: (id: string) => void }) {
-  if (ledger.companies.length === 0 && ledger.people.length === 0) return <Text>No completed work in this month.</Text>;
+  const expenses = ledger.expenses ?? [];
+  if (ledger.companies.length === 0 && ledger.people.length === 0 && expenses.length === 0) return <Text>No completed work in this month.</Text>;
   return (
     <>
       <Stack gap="xs">
@@ -234,6 +246,34 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
         </Table.ScrollContainer>
       </Stack>
 
+      {expenses.length > 0 && (
+        <Stack gap="xs">
+          <Group justify="space-between" align="flex-end"><Title order={3} component="h2">Expenses</Title>
+            <Anchor href={`/admin/expenses/`} size="sm">All expenses</Anchor></Group>
+          <Table.ScrollContainer minWidth={640}>
+            <Table aria-label="Expenses paid this month">
+              <Table.Thead><Table.Tr><Table.Th>Paid on</Table.Th><Table.Th>What</Table.Th><Table.Th>Paid by</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">Amount</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>
+                {expenses.map(e => (
+                  <Table.Tr key={e.id}>
+                    <Table.Td>{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${e.paidOn}T00:00:00Z`))}</Table.Td>
+                    <Table.Td>{e.description}</Table.Td>
+                    <Table.Td>{e.reimbursable ? `${e.employeeName} (${e.status === 'Reimbursed' ? 'reimbursed' : 'to reimburse'})` : 'Company'}</Table.Td>
+                    <Table.Td ta="right" className="fin-num">{money(e.netAmount)}</Table.Td>
+                    <Table.Td ta="right" className="fin-num">{money(e.vatAmount)}</Table.Td>
+                    <Table.Td ta="right" className="fin-num">{money(e.amountGross)}</Table.Td>
+                  </Table.Tr>
+                ))}
+                <Table.Tr className="fin-total-row">
+                  <Table.Td colSpan={3}>All expenses</Table.Td><Table.Td ta="right" className="fin-num">{money(ledger.expensesNet ?? 0)}</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{money(expenses.reduce((t, e) => t + e.vatAmount, 0))}</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{money(expenses.reduce((t, e) => t + e.amountGross, 0))}</Table.Td>
+                </Table.Tr>
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Stack>
+      )}
       <Stack gap="xs">
         <Title order={3} component="h2">Pay by person</Title>
         <Table.ScrollContainer minWidth={760}>
@@ -244,14 +284,14 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
                 <Table.Tr key={p.employeeId}>
                   <Table.Td>
                     <LinkButton onClick={() => onPerson(p.employeeId)}>{p.name}</LinkButton>
-                    <Text size="xs" c="dimmed">{[...new Set(p.lines.map(l => l.branchName))].join(', ')}</Text>
+                    <Text size="xs" c="dimmed">{[...new Set(p.lines.map(l => l.branchName))].join(', ')}{p.reimbursementsGross ? `${p.lines.length ? ' · ' : ''}incl. ${money(p.reimbursementsGross)} reimbursements` : ''}</Text>
                   </Table.Td>
                   <Table.Td ta="right" className="fin-num">{p.shifts}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{hours(p.hours)}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{p.currentRate != null ? `${money(p.currentRate)}/h` : <Text component="span" fw={700} className="fin-loss">Not set</Text>}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{p.missingRates === p.shifts ? 'No rate' : money(p.payNet)}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{p.missingRates === p.shifts ? '—' : money(p.payVat)}</Table.Td>
-                  <Table.Td ta="right" className="fin-num" fw={700}>{p.missingRates === p.shifts ? 'No rate' : money(p.toPay)}</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{p.shifts > 0 && p.missingRates === p.shifts ? 'No rate' : money(p.payNet)}</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{p.shifts > 0 && p.missingRates === p.shifts ? '—' : money(p.payVat)}</Table.Td>
+                  <Table.Td ta="right" className="fin-num" fw={700}>{p.shifts > 0 && p.missingRates === p.shifts ? 'No rate' : money(p.toPay)}</Table.Td>
                 </Table.Tr>
               ))}
               <Table.Tr className="fin-total-row">
@@ -371,6 +411,12 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
                   <Table.Td ta="right" className="fin-num" fw={700}>{l.payNet != null && l.payVat != null ? money(l.payNet + l.payVat) : '—'}</Table.Td>
                 </Table.Tr>
               ))}
+              {!!person.reimbursementsGross && (
+                <Table.Tr>
+                  <Table.Td colSpan={7}>Reimbursements: company expenses {person.name.split(' ')[0]} paid this month</Table.Td>
+                  <Table.Td ta="right" className="fin-num">{money(person.reimbursementsGross)}</Table.Td>
+                </Table.Tr>
+              )}
               <Table.Tr className="fin-total-row">
                 <Table.Td colSpan={3}>{person.shifts} shifts</Table.Td><Table.Td ta="right" className="fin-num">{hours(person.hours)}</Table.Td><Table.Td />
                 <Table.Td ta="right" className="fin-num">{money(person.payNet)}</Table.Td><Table.Td ta="right" className="fin-num">{money(person.payVat)}</Table.Td>

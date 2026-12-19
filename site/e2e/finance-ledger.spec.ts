@@ -50,7 +50,7 @@ const LEDGER = {
 
 const panel = (page: Page, name: string) => page.getByRole('region', { name });
 
-async function setup(page: Page, options: { fail?: () => boolean; empty?: boolean } = {}) {
+async function setup(page: Page, options: { fail?: () => boolean; empty?: boolean; ledger?: unknown } = {}) {
   await setupAdminMocks(page);
   const months: string[] = [];
   await page.route(/\/api\/v1\/admin\/finance\/ledger(\?.*)?$/, route => {
@@ -58,7 +58,7 @@ async function setup(page: Page, options: { fail?: () => boolean; empty?: boolea
     months.push(month);
     if (options.fail?.()) return route.fulfill({ status: 503, headers, json: { title: 'Unavailable' } });
     const empty = options.empty || month !== '2026-11';
-    return route.fulfill({ headers, json: empty ? { ...LEDGER, month, incomeNet: 0, payNet: 0, payVat: 0, toPay: 0, profitNet: 0, companies: [], people: [], warnings: [] } : LEDGER });
+    return route.fulfill({ headers, json: empty ? { ...LEDGER, month, incomeNet: 0, payNet: 0, payVat: 0, toPay: 0, profitNet: 0, companies: [], people: [], warnings: [] } : options.ledger ?? LEDGER });
   });
   return months;
 }
@@ -145,6 +145,50 @@ test('a person shows where they worked and every shift with rate, VAT and the am
   await page.getByRole('button', { name: /Location B1/ }).first().click();
   await expect(page).toHaveURL(/company=cb&branch=b1$/);
   await expect(page.getByRole('heading', { name: 'Location B1', level: 1 })).toBeVisible();
+});
+
+// Expenses count in the month they were paid: company expenses come off profit, and an expense an employee paid themselves is
+// owed back to them inside To pay, even for someone with no shifts that month.
+const WITH_EXPENSES = (() => {
+  const juho = { employeeId: 'juho', name: 'Juho Virtanen', currentRate: 15, shifts: 0, hours: 0, payNet: 0, payVat: 0, toPay: 24.9, missingRates: 0, lines: [], reimbursementsGross: 24.9 };
+  const aino = { ...LEDGER.people[0], toPay: LEDGER.people[0].toPay + 6, reimbursementsGross: 6 };
+  return {
+    ...LEDGER, toPay: LEDGER.toPay + 30.9, expensesNet: 46, profitAfterExpensesNet: 223, reimbursementsGross: 30.9,
+    people: [aino, juho, ...LEDGER.people.slice(1)],
+    expenses: [
+      { id: 'e1', paidOn: '2026-11-04', employeeId: null, employeeName: null, category: 'Supplies', description: 'Vacuum cleaner bags', paidBy: 'Company',
+        amountGross: 25.1, vatAmount: 5.1, netAmount: 20, companyId: null, branchId: null, reimbursable: false, status: 'Approved', reimbursedOn: null },
+      { id: 'e2', paidOn: '2026-11-12', employeeId: 'juho', employeeName: 'Juho Virtanen', category: 'Travel', description: 'Fuel to Tuusula', paidBy: 'Employee',
+        amountGross: 24.9, vatAmount: 4.9, netAmount: 20, companyId: null, branchId: null, reimbursable: true, status: 'Approved', reimbursedOn: null },
+      { id: 'e3', paidOn: '2026-11-20', employeeId: 'aino', employeeName: 'Aino Korhonen', category: 'Parking', description: 'Parking at Location A1', paidBy: 'Employee',
+        amountGross: 6, vatAmount: 0, netAmount: 6, companyId: 'ca', branchId: 'a1', reimbursable: true, status: 'Reimbursed', reimbursedOn: '2026-12-01' },
+    ],
+  };
+})();
+
+test('company expenses paid in the month come off profit, and reimbursements are inside To pay', async ({ page }) => {
+  await setup(page, { ledger: WITH_EXPENSES });
+  await page.goto('/admin/finance/?month=2026-11');
+  const stat = (label: string) => page.locator('.fin-stat', { has: page.getByText(label, { exact: true }) });
+  await expect(stat('Expenses')).toContainText('€46.00');
+  await expect(stat('Profit after expenses')).toContainText('€223.00');
+  await expect(page.getByText(/incl\. €30\.90 reimbursements/)).toBeVisible();
+
+  const expenses = page.getByRole('table', { name: 'Expenses paid this month' });
+  await expect(expenses.getByRole('row').filter({ hasText: 'Vacuum cleaner bags' })).toContainText('Company');
+  await expect(expenses.getByRole('row').filter({ hasText: 'Fuel to Tuusula' })).toContainText('Juho Virtanen (to reimburse)');
+  await expect(expenses.getByRole('row').filter({ hasText: 'Parking at Location A1' })).toContainText('Aino Korhonen (reimbursed)');
+  await expect(expenses.getByRole('row').filter({ hasText: 'All expenses' })).toContainText('€46.00');
+
+  // Juho worked no shifts this month: his row shows what he is owed, not a missing rate.
+  const pay = page.getByRole('table', { name: 'Pay by person' });
+  const juho = pay.getByRole('row').filter({ hasText: 'Juho Virtanen' });
+  await expect(juho).toContainText('incl. €24.90 reimbursements');
+  await expect(juho).not.toContainText('No rate');
+  await expect(juho).toContainText('€24.90');
+
+  await pay.getByRole('button', { name: 'Aino Korhonen' }).click();
+  await expect(page.getByRole('table', { name: 'Shifts by Aino Korhonen' }).getByRole('row').filter({ hasText: 'Reimbursements' })).toContainText('€6.00');
 });
 
 test('the month switcher reads the chosen month, and a month without work says so', async ({ page }) => {

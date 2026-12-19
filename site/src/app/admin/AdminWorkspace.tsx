@@ -19,7 +19,7 @@ import {
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import {
   LayoutDashboard, ListChecks, Sparkles, Users, Building2, CalendarClock, CalendarCheck2, CheckSquare, Receipt, LogOut, LogIn, UserRound, Package, LayoutGrid, CalendarDays,
-  BookOpenCheck,
+  BookOpenCheck, Wallet,
 } from 'lucide-react';
 import { initAuth, isAuthenticated, isAdmin, authTenant, refreshToken, login, logout } from '@/lib/auth';
 import { showError } from '@/lib/toast';
@@ -34,7 +34,7 @@ const NAV_GROUPS = [
   { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality cycle', icon: CheckSquare }] },
   { label: 'Customers', items: [{ href: 'leads', label: 'Leads', icon: Users }, { href: 'companies', label: 'Companies', icon: Building2 }, ] },
   { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }] },
-  { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },
+  { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'expenses', label: 'Expenses', icon: Wallet }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },
   { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }, { href: 'inventory', label: 'Inventory', icon: Package }] },
 ];
 
@@ -189,9 +189,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const navigationContent = (<>
     {!desktop && brandLink}
     <Box className="admin-nav-scroll" style={{ flexGrow: 1 }}>
-      <Stack gap={12}>
+      <Stack gap={6}>
         {NAV_GROUPS.map(group => <div key={group.label || 'home'}>
-          {group.label && <Text className="admin-nav-label" size="xs" fw={500} c="dimmed" mb={4}>{group.label}</Text>}
+          {group.label && <Text className="admin-nav-label" size="xs" fw={500} c="dimmed" mb={2}>{group.label}</Text>}
           <Stack gap={2}>{group.items.map(item => {
             const href = item.href ? `${base}${item.href}/` : base;
             const active = item.href === '' ? pathname === '/admin' || pathname === '/admin/' : item.href === 'shifts' ? pathname === '/admin/shifts' || pathname === '/admin/shifts/' : pathname.startsWith(base + item.href);
