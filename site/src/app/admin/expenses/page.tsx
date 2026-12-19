@@ -9,6 +9,7 @@ import {
   type Expense, type ExpenseFields, type ExpenseKind, type ExpensePaidBy, type ExpenseStatus,
 } from '@/lib/expensesApi';
 import { showError, showSuccess } from '@/lib/toast';
+import { LoadError } from '@/components/admin/LoadError';
 
 // Expenses for the office. Each expense counts in the month its payment was made, so the list is by payment month.
 // Employees add their own from the employee portal and choose Company or Personal; the office approves or rejects them,
@@ -101,9 +102,7 @@ export default function ExpensesPage() {
       </Group>
 
       {loading && !items ? <Loader aria-label="Loading expenses" /> : failed ? (
-        <Alert color="red" variant="light" title="Expenses could not be loaded.">
-          <Group gap="sm"><Text size="sm">Check your connection, then try again.</Text><Button size="xs" variant="light" onClick={() => void load()}>Retry</Button></Group>
-        </Alert>
+        <LoadError title="Expenses could not be loaded." onRetry={() => void load()} />
       ) : items ? (
         <>
           <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="md">

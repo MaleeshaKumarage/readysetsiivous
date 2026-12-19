@@ -254,3 +254,8 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 .admin-page-header-description { max-width: 72ch; }
 .admin-page-header-actions { flex: 0 0 auto; }
 @media (max-width: 47.99em) { .admin-page-header-actions { width: 100%; } }
+/* A failed load: dark, readable text on white with a red edge, not red text on pink. */
+.admin-load-error.mantine-Alert-root { background: white; border-color: #f1c4c4; border-left: 4px solid #c92a2a; }
+.admin-load-error .mantine-Alert-title { color: #8a1c1c; font-weight: 650; }
+.admin-load-error .mantine-Alert-message { color: var(--brand-navy, #14214d); }
+.admin-load-error .mantine-Alert-icon { color: #c92a2a; }

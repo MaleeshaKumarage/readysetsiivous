@@ -12,6 +12,7 @@ import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/L
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { LoadError } from '@/components/admin/LoadError';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -37,7 +38,6 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const forEmployees = party === 'employee';
   const [employees, setEmployees] = useState<Employee[] | null>(forEmployees ? null : []);
   const [listFailed, setListFailed] = useState(false);
-  useErrorToast(listFailed ? 'Agreements could not be loaded.' : '');
   const [items, setItems] = useState<AgreementListItem[] | null>(null);
   const [lifecycle, setLifecycle] = useState<LifecycleStatus>('active');
   const visibleItems = items?.filter(item => inLifecycle(item, lifecycle)) ?? [];
@@ -66,6 +66,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const [repairSelections, setRepairSelections] = useState<Record<string, string | null>>({});
   const [repairBusy, setRepairBusy] = useState<string | null>(null);
   const [repairError, setRepairError] = useState('');
+  const [repairLoadFailed, setRepairLoadFailed] = useState(false);
   useErrorToast(repairError);
 
   // Badge colours are the dark shades so white text keeps a 4.5:1 contrast.
@@ -83,12 +84,11 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
     try {
       const preview = await adminAgreements.legacyRepairPreview();
       setRepairPreview(preview);
-      if (!preview) setRepairError('Could not load legacy agreement links. Refresh and try again.');
-      else setRepairError('');
+      setRepairLoadFailed(!preview);
       setRepairSelections(Object.fromEntries((preview?.agreements ?? []).map(item => [item.agreementId, null])));
     } catch {
       setRepairPreview(null);
-      setRepairError('Could not load legacy agreement links. Refresh and try again.');
+      setRepairLoadFailed(true);
     } finally { setRepairLoading(false); }
   }, []);
   // Loads once per list (party and company or employee). Development runs effects twice; the key keeps that to one request.
@@ -323,7 +323,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
           actions={newButton} />
       )}
 
-      {embedded && listFailed && <Group gap="sm"><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
+      {listFailed && <LoadError title="Agreements could not be loaded." onRetry={() => void load()} retryLabel="Retry agreements" />}
       {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
@@ -336,10 +336,11 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
           </Table></Table.ScrollContainer>
         </Stack>
       </Paper>}
-      {!forEmployees && !embedded && (repairLoading || repairError || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
+      {!forEmployees && !embedded && (repairLoading || repairLoadFailed || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
           <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct company. Signed agreements are excluded.</Text></div>
           {repairLoading && <Loader size="sm" />}
+          {!repairLoading && repairLoadFailed && <LoadError title="Legacy agreement links could not be loaded." onRetry={() => void loadRepairPreview()} />}
           {!repairLoading && repairPreview?.agreements.length === 0 && <Text size="sm" c="dimmed">No eligible legacy agreements need repair.</Text>}
           {!repairLoading && repairPreview && repairPreview.agreements.length > 0 && <>
           <Table.ScrollContainer minWidth={650}><Table className="admin-card-table" withTableBorder>
@@ -355,7 +356,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       </Paper>}
       <LifecycleTabs value={lifecycle} onChange={setLifecycle} label="Agreement activity"
         activeCount={items?.filter(item => item.isActive).length} inactiveCount={items?.filter(item => !item.isActive).length}>
-      {items === null ? <Loader /> : items.length === 0 ? (
+      {items === null ? (listFailed ? null : <Loader aria-label="Loading agreements" />) : items.length === 0 ? (
         <EmptyState>{embedded ? `No agreements for this ${forEmployees ? 'employee' : 'customer'} yet.` : 'No agreements yet.'}</EmptyState>
       ) : visibleItems.length === 0 ? (
         <Text c="dimmed">No {lifecycle} agreements. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>

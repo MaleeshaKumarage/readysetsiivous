@@ -7,6 +7,7 @@ import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
 import './finance.css';
 import { useErrorToast } from '@/lib/useErrorToast';
+import { LoadError } from '@/components/admin/LoadError';
 
 // The office's finance ledger: what each location earns at its agreed price, what each cleaner is paid for the
 // scheduled hours of the visits they completed, and what is left. Views are kept in the URL, so links and Back work:
@@ -160,9 +161,7 @@ export default function FinancePage() {
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
-        <Alert color="red" variant="light" icon={<TriangleAlert size={18} />} title="The ledger could not be loaded.">
-          <Group gap="sm"><Text size="sm">Check your connection, then try again.</Text><Button size="xs" variant="light" onClick={() => void load()}>Retry</Button></Group>
-        </Alert>
+        <LoadError title="The ledger could not be loaded." onRetry={() => void load()} />
       ) : ledger && scope ? (
         <>
           <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
