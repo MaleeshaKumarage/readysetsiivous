@@ -50,6 +50,9 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
   const [sort, setSort] = useState<Sort>('asc');
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
+  // A closed panel slides out before it is removed. Opening another row cuts that short.
+  const [closing, setClosing] = useState<Row | null>(null);
+  const closingTimer = useRef<number | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const generation = useRef(0);
@@ -135,14 +138,21 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
   const pageRows = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const overdue = list.filter(row => row.alert).length;
   const open = openId ? rows.find(row => row.id === openId) ?? null : null;
+  const shown = open ?? closing;
+  const openIdRef = useRef(openId); openIdRef.current = openId;
+  const rowsRef = useRef(rows); rowsRef.current = rows;
+  useEffect(() => () => window.clearTimeout(closingTimer.current), []);
   // A booking link for a booking that is not waiting (it already has an employee, or is finished) opens it on the Bookings page.
   useEffect(() => {
     if (!data || !openId?.startsWith('booking-') || rows.some(row => row.id === openId)) return;
     window.location.replace(`/admin/bookings/?booking=${encodeURIComponent(openId.slice('booking-'.length))}`);
   }, [data, openId, rows]);
 
-  const openRow = (row: Row, target: HTMLElement) => { opener.current = target; setOpenId(row.id); };
+  const openRow = (row: Row, target: HTMLElement) => { window.clearTimeout(closingTimer.current); setClosing(null); opener.current = target; setOpenId(row.id); };
   const closeDrawer = useCallback(() => {
+    const leaving = openIdRef.current ? rowsRef.current.find(row => row.id === openIdRef.current) ?? null : null;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (leaving && !still) { window.clearTimeout(closingTimer.current); setClosing(leaving); closingTimer.current = window.setTimeout(() => setClosing(null), 180); }
     setOpenId(null);
     try { const params = new URLSearchParams(window.location.search); if (params.has('booking')) { params.delete('booking'); window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`); } } catch { /* ignore */ }
     const target = opener.current; opener.current = null;
@@ -207,7 +217,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
         </div>
       </>}
 
-      {open && data && <WorkQueueDrawer key={open.id} wq={wq} row={open} employees={data.employees} zone={data.zone} onClose={closeDrawer} onDone={done} onFail={failed} />}
+      {shown && data && <WorkQueueDrawer key={shown.id} leaving={!open} wq={wq} row={shown} employees={data.employees} zone={data.zone} onClose={closeDrawer} onDone={done} onFail={failed} />}
     </div>
   );
 }

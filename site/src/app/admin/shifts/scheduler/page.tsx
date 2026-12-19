@@ -140,7 +140,12 @@ export default function SchedulerPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; error?: boolean; undo?: () => Promise<void> } | null>(null);
   const dragged = useRef<Drag | null>(null);
-  const [dropHint, setDropHint] = useState<{ column: string; start: number; end: number } | null>(null);
+  const [dropHint, setDropHint] = useState<{ column: string; start: number; end: number; name?: string } | null>(null);
+  // A dropped visit sits in its new place at once while the change saves; the next schedule load takes over, and a
+  // failed save puts it back.
+  const [placed, setPlaced] = useState<{ key: string; column: string; start: number; end: number; startUtc: string; endUtc: string } | null>(null);
+  // The visit being dragged, shown lifted out of its place.
+  const [liftKey, setLiftKey] = useState<string | null>(null);
   const canDrag = useMediaQuery('(hover: hover) and (pointer: fine)', true);
   const opener = useRef<HTMLButtonElement | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -205,9 +210,9 @@ export default function SchedulerPage() {
         if (cancelled) return;
         // A missing overlap result is a failed load, not zero overlaps: a double booking must never look clear.
         if (!scheduleRows || !staff || !overlapRows) { setError('Could not load the schedule. Check your connection, then retry.'); setSchedule(null); return; }
-        setSchedule(scheduleRows); setOverlaps(overlapRows); setEmployees(staff);
+        setSchedule(scheduleRows); setOverlaps(overlapRows); setEmployees(staff); setPlaced(null);
       })
-      .catch(() => { if (!cancelled) setError('Could not load the schedule. Check your connection, then retry.'); })
+      .catch(() => { if (!cancelled) { setError('Could not load the schedule. Check your connection, then retry.'); setPlaced(null); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     // Key requests are shown next to visits; a failed read keeps the visits and says so.
     staffPartnerApi('admin').keyRequests()
@@ -416,7 +421,7 @@ export default function SchedulerPage() {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
     const next = target(drag, event);
-    if (dropHint?.column !== column.key || dropHint.start !== next.start || dropHint.end !== next.end) setDropHint({ column: column.key, ...next });
+    if (dropHint?.column !== column.key || dropHint.start !== next.start || dropHint.end !== next.end) setDropHint({ column: column.key, ...next, name: drag.block.name });
   };
   const onColumnDrop = async (column: Column, event: DragEvent<HTMLDivElement>) => {
     const drag = dragged.current;
@@ -434,6 +439,7 @@ export default function SchedulerPage() {
     const from = staff.find(employee => employee.id === block.employeeId);
     const to = staff.find(employee => employee.id === column.employeeId);
     setSaving(true); setNotice({ text: 'Saving…' }); setSelectedKey(null);
+    setPlaced({ key: block.key, column: column.key, start: drag.resize ? block.start : next.start, end: drag.resize ? next.end : next.start + (block.end - block.start), startUtc, endUtc });
     let reassigned = false;
     try {
       // Reassign first: it checks the roster version, so a stale schedule is refused before anything changes.
@@ -451,6 +457,7 @@ export default function SchedulerPage() {
         }
       } });
     } catch (failure) {
+      setPlaced(null);
       setNotice({ error: true, text: reassigned
         ? `Reassigned ${visit.shiftName} to ${nameOf(to)}, but the time could not be changed: ${failureText(failure)}`
         : failureText(failure),
@@ -599,13 +606,21 @@ export default function SchedulerPage() {
   };
 
   // ---- Rendering ----
+  /** A column's visits, with a just-dropped visit shown in its new place until the schedule reloads. */
+  const shownBlocks = (column: Column): Block[] => {
+    if (!placed) return column.blocks;
+    const moving = allBlocks.find(item => item.key === placed.key);
+    const rest = column.blocks.filter(item => item.key !== placed.key);
+    if (!moving || column.key !== placed.column) return rest;
+    return [...rest, { ...moving, day: column.day, employeeId: column.employeeId, start: placed.start, end: placed.end, startUtc: placed.startUtc, endUtc: placed.endUtc }];
+  };
   const blockButton = (block: Block, style: CSSProperties) => {
     const kind = KIND[block.kind];
     const time = `${formatTime(block.startUtc)}–${formatTime(block.endUtc)}`;
     const review = block.person?.review;
     const canMove = movable(block);
     return <button key={block.key} type="button" style={style}
-      className={`blk ${kind.block}${block.overlap ? ' blk-over' : ''}${canMove ? '' : ' locked'}`}
+      className={`blk ${kind.block}${block.overlap ? ' blk-over' : ''}${canMove ? '' : ' locked'}${liftKey === block.key ? ' blk-lifting' : ''}${placed?.key === block.key ? ' blk-placed' : ''}`}
       aria-pressed={selectedKey === block.key}
       aria-label={`${block.name}, ${time}, ${kind.text}${block.visit?.cleaningType === 'Deep' ? ', deep clean' : ''}${block.overlap ? ', overlaps another visit' : ''}${review ? ', needs review' : ''}`}
       title={!canMove && block.visit?.moveLockReason ? block.visit.moveLockReason : undefined}
@@ -616,8 +631,9 @@ export default function SchedulerPage() {
           const rect = event.currentTarget.getBoundingClientRect();
           dragged.current = { block, grab: Math.round(((event.clientY - rect.top) / HOUR_PX) * 60), resize: false };
           event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', block.key);
+          setLiftKey(block.key);
         },
-        onDragEnd: () => { dragged.current = null; setDropHint(null); },
+        onDragEnd: () => { dragged.current = null; setDropHint(null); setLiftKey(null); },
       } : {})}>
       <strong>{block.name}</strong>
       <span>{time}</span>
@@ -821,8 +837,9 @@ export default function SchedulerPage() {
                 {dropHint?.column === column.key && <div className="drop-marker" data-testid="drop-marker" aria-hidden="true"
                   style={{ top: ((dropHint.start - firstHour * 60) / 60) * HOUR_PX, height: Math.max(24, ((dropHint.end - dropHint.start) / 60) * HOUR_PX) }}>
                   <span className="chip chip-needs" style={{ margin: 4, fontSize: 11 }}>{hhmm(dropHint.start)}–{hhmm(dropHint.end)}</span>
+                  {dropHint.name && <span className="drop-name">{dropHint.name}</span>}
                 </div>}
-                {column.blocks.map(block => {
+                {shownBlocks(column).map(block => {
                   const place = layout.get(block.key) ?? { lane: 0, lanes: 1 };
                   const width = 100 / Math.max(1, place.lanes);
                   const top = ((block.start - firstHour * 60) / 60) * HOUR_PX + 2;

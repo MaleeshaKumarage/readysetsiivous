@@ -19,6 +19,8 @@ async function openQueue(page: Page, path = '/admin/work-queue/') {
 async function open(page: Page, button: RegExp) {
   await list(page).getByRole('button', { name: button }).click();
   await expect(panel(page)).toBeVisible();
+  // The panel slides in; measure positions only once it has arrived.
+  await panel(page).evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 }
 
 test.describe('Work queue list', () => {
