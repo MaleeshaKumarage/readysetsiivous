@@ -29,6 +29,8 @@ import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { visitProgressWindow, type VisitProgressWindow } from '@/lib/visitProgressWindow';
 import { EmptyState } from '@/components/admin/EmptyState';
+import { FilterBar } from '@/components/admin/FilterBar';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 // The price version in force today (or the earliest when all start later): the default billing price for a new shift.
 const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
@@ -862,29 +864,24 @@ export default function ShiftsAdminPage() {
   const shownVisits = occurrences.filter(v => visitMatchesFilter(v, expandedFilter));
   return (
     <>
-      <Group justify="space-between" align="flex-start" mb="md" wrap="wrap" gap="sm">
-        <div>
-          <Title order={2} component="h1">Work orders</Title>
-          <Text c="dimmed">One work order per property. Its visits are the cleanings. {pageRows.length} of {pageTotal} shown.</Text>
-        </div>
-        <Group gap="xs" wrap="wrap">
-          <Button variant="subtle" disabled={visibleRows.length === 0} onClick={() => exportWorkOrders()}>Export</Button>
+      <PageHeader title="Work orders" description="One work order per property. Its visits are the cleanings."
+        actions={<>
+          <Button variant="default" disabled={visibleRows.length === 0} onClick={() => exportWorkOrders()}>Export</Button>
           <Button leftSection={<Plus size={16} />} disabled={!schedulingReady} onClick={openCreate}>New work order</Button>
-        </Group>
-      </Group>
+        </>} />
 
       {shiftNotice && <Text role="status" aria-live="polite" mb="md">{shiftNotice}</Text>}
 
-      <Group grow align="flex-end" mb="sm">
+      <FilterBar label="Find work orders">
+        <TextInput label="Search work orders" placeholder="Property, address or company" value={propertySearch}
+          onChange={(e) => setPropertySearch(e.currentTarget.value)} />
         <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
           onChange={(value) => { setFilterCompany(value); setShiftPage(1); }} />
         <Select label="Filter by type" placeholder="All types" clearable data={SCHEDULE_TYPES} value={filterType}
           onChange={(value) => { setFilterType(value); setShiftPage(1); }} />
-      </Group>
+      </FilterBar>
       <LifecycleTabs value={lifecycle} onChange={changeLifecycle} label="Work order activity" disabled={assignBusy || templateSaving}
         activeCount={activeCount} inactiveCount={inactiveCount}>
-      <TextInput placeholder="Search property" aria-label="Search work orders" mb="sm" value={propertySearch}
-        onChange={(e) => setPropertySearch(e.currentTarget.value)} />
       {!loading && pageTotal > 0 && visibleRows.length === 0 && <Text c="dimmed" mb="sm">No work orders match this view.</Text>}
       {loading ? <Loader /> : pageTotal === 0 ? (
         <EmptyState>{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</EmptyState>
@@ -1026,11 +1023,11 @@ export default function ShiftsAdminPage() {
               </>}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <select aria-label="Month" value={expandedMonth} onChange={(e) => changeExpandedMonth(e.currentTarget.value)}
-                  className="min-h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                  className="admin-native-select">
                   {panelMonthChoices().map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
                 </select>
                 <select aria-label="Show visits" value={expandedFilter} onChange={(e) => setExpandedFilter(e.currentTarget.value as VisitFilter)}
-                  className="min-h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
+                  className="admin-native-select">
                   {VISIT_FILTERS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>
               </div>

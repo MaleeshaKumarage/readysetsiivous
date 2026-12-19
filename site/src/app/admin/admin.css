@@ -264,3 +264,18 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 @media (max-width: 640px) { .admin-row-actions { flex-wrap: wrap; } }
 /* Ledger and Expenses share one month switcher: previous, the month, next, in a bordered box. */
 .admin-month-switcher { background: var(--brand-white); border: 1px solid var(--brand-border-strong); border-radius: 10px; padding: 0 2px; }
+
+/* Native drop-downs outside the Work queue and Scheduler (the Visits panel's month and status) look like the office
+   fields too; they keep the device's own picker. */
+.admin-native-select {
+  min-height: 44px; padding: 0 40px 0 12px; border: 1px solid var(--brand-border-strong); border-radius: 8px;
+  background-color: var(--brand-white); color: var(--brand-navy); font: inherit; font-size: 14px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; transition: border-color 120ms ease, box-shadow 120ms ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+}
+.admin-native-select:hover:not(:disabled) { border-color: color-mix(in srgb, var(--brand-navy) 45%, var(--brand-border-strong)); }
+.admin-native-select:focus-visible { outline: none; border-color: var(--brand-navy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-navy) 18%, transparent); }
+/* A list's search and filters share one white bar; on a phone each field takes the full width. */
+.admin-filter-bar { background: var(--brand-white); }
+@media (max-width: 47.99em) { .admin-filter-bar .mantine-Group-root > * { flex-basis: 100% !important; max-width: 100% !important; } }
