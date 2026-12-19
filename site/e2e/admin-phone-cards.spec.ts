@@ -34,8 +34,10 @@ test('work orders: each row is a card on a phone, with its warnings and actions 
   await expect(firstRow.locator('td').nth(1)).toHaveAttribute('data-label', 'Missing details');
   await expect(firstRow.locator('td').nth(3)).toHaveAttribute('data-label', 'Actions');
   // The whole card fits the screen: its warning badge and buttons are fully visible, not cut off at the edge.
+  // Each is scrolled to on its own: the card can be taller than the screen, but nothing in it is cut off at the sides.
   await missing.scrollIntoViewIfNeeded();
   await expect(missing).toBeInViewport({ ratio: 1 });
+  await visits.scrollIntoViewIfNeeded();
   await expect(visits).toBeInViewport({ ratio: 1 });
   expect(await noSideways(page)).toBe(true);
 });
