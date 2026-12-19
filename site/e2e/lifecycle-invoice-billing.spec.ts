@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { shiftAction, visitActionAt } from './shift-actions';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks, isShiftsRoute, shiftsResponse } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -146,8 +147,10 @@ test('invoice PDF downloads and paid or void actions refresh status with explici
   const download = page.waitForEvent('download'); await row.getByRole('button', { name: 'PDF', exact: true }).click(); expect((await download).suggestedFilename()).toBe('invoice-invoice.pdf'); expect(downloads).toBe(1);
   const before = reads; await row.getByRole('button', { name: 'Mark paid', exact: true }).click(); await expect(row.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible(); expect(reads).toBeGreaterThan(before); expect(paid).toHaveLength(1); expect(Number.isFinite(Date.parse(paid[0].paidAtUtc))).toBe(true); await expect(row.getByRole('button', { name: 'Mark paid', exact: true })).toHaveCount(0);
   status = 'Issued'; await page.reload(); await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeVisible();
-  page.once('dialog', dialog => { expect(dialog.message()).toContain('INV-1'); return dialog.dismiss(); }); await row.getByRole('button', { name: 'Void', exact: true }).click(); expect(voids).toBe(0); await expect(row.getByRole('cell', { name: 'Issued', exact: true })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept()); await row.getByRole('button', { name: 'Void', exact: true }).click(); await expect(row.getByRole('cell', { name: 'Voided', exact: true })).toBeVisible(); expect(voids).toBe(1); await expect(row.getByRole('button', { name: 'Void', exact: true })).toHaveCount(0);
+  await row.getByRole('button', { name: 'Void', exact: true }).click();
+  await answerConfirm(page, false, 'INV-1'); expect(voids).toBe(0); await expect(row.getByRole('cell', { name: 'Issued', exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Void', exact: true }).click();
+  await answerConfirm(page, true); await expect(row.getByRole('cell', { name: 'Voided', exact: true })).toBeVisible(); expect(voids).toBe(1); await expect(row.getByRole('button', { name: 'Void', exact: true })).toHaveCount(0);
 });
 
 test('on-call occurrence price requires a reason and saves only that visit', async ({ page }) => {
@@ -270,8 +273,8 @@ test('a refused void shows the reason as a toast and the invoice stays issued', 
   });
   await page.goto('/admin/invoices/');
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'INV-1', exact: true }) });
-  page.once('dialog', dialog => dialog.accept());
   await row.getByRole('button', { name: 'Void', exact: true }).click();
+  await answerConfirm(page, true);
   await expect(page.getByText('Invoice action not completed').first()).toBeVisible();
   await expect(page.getByText(VOID_REFUSED).first()).toBeVisible();
   await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeEnabled();

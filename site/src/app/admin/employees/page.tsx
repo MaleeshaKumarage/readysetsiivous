@@ -11,6 +11,7 @@ import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/L
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -198,7 +199,7 @@ export default function EmployeesAdminPage() {
     finally { setInviteBusy(null); }
   };
   const deleteEmployee = async (employee: Employee) => {
-    if (!window.confirm(`Permanently delete ${employee.firstName} ${employee.lastName}'s inactive profile? Profiles with a login or work history are retained.`)) return;
+    if (!(await confirmAction({ title: 'Delete employee', confirmLabel: 'Delete employee', danger: true, message: `Permanently delete ${employee.firstName} ${employee.lastName}'s inactive profile? Profiles with a login or work history are retained.` }))) return;
     setRestoring(employee.id); setInviteFailure('');
     try { await adminEmployees.deleteInactive(employee.id); await load(); }
     catch (failure) { setInviteFailure(failure instanceof Error ? failure.message : 'Could not delete employee. Please retry.'); }

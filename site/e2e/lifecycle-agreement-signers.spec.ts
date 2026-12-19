@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
@@ -125,8 +126,8 @@ test('an unsigned signer can be removed from the agreement', async ({ page }) =>
   const { calls, agreement } = await setup(page, fixture);
   await openSigners(page);
   const dialog = page.getByRole('dialog');
-  page.once('dialog', d => d.accept());
   await dialog.getByRole('button', { name: 'Remove signer Ben Remove' }).click();
+  await answerConfirm(page, true);
   await expect(dialog.getByText('Ben Remove')).toHaveCount(0);
   expect(agreement.signers.map(s => s.id)).toEqual(['s1']);
   expect(calls).toEqual(['remove-signer:s2']);
@@ -145,8 +146,8 @@ test('a removal the server refuses shows the reason and keeps the signer listed'
   const { calls, agreement } = await setup(page, draft());
   await openSigners(page);
   const dialog = page.getByRole('dialog');
-  page.once('dialog', d => d.accept());
   await dialog.getByRole('button', { name: 'Remove signer Anna Pending' }).click();
+  await answerConfirm(page, true);
   await expect(dialog.getByRole('alert')).toHaveText(LAST_SIGNER);
   await expect(page.getByText('Signer not removed').first()).toBeVisible();
   await expect(dialog.getByText('Anna Pending').first()).toBeVisible();
@@ -158,8 +159,8 @@ test('cancelling an agreement after confirmation closes it to signers and to new
   const { calls, agreement } = await setup(page, draft());
   await openSigners(page);
   const dialog = page.getByRole('dialog');
-  page.once('dialog', d => d.accept());
   await dialog.getByRole('button', { name: 'Cancel agreement', exact: true }).click();
+  await answerConfirm(page, true);
   await expect(dialog.getByText('Signers cannot be changed on a cancelled agreement.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add signer', exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Cancel agreement', exact: true })).toHaveCount(0);
@@ -174,8 +175,8 @@ test('dismissing the cancel confirmation leaves the agreement open', async ({ pa
   const { calls, agreement } = await setup(page, draft());
   await openSigners(page);
   const dialog = page.getByRole('dialog');
-  page.once('dialog', d => d.dismiss());
   await dialog.getByRole('button', { name: 'Cancel agreement', exact: true }).click();
+  await answerConfirm(page, false);
   await expect(dialog.getByRole('button', { name: 'Cancel agreement', exact: true })).toBeVisible();
   expect(agreement.status).toBe('Draft');
   expect(calls).toEqual([]);
@@ -226,8 +227,8 @@ test('cancelling an agreement that was completed meanwhile explains why it canno
   await openSigners(page);
   const dialog = page.getByRole('dialog');
   control.cancelConflict = true;
-  page.once('dialog', d => d.accept());
   await dialog.getByRole('button', { name: 'Cancel agreement', exact: true }).click();
+  await answerConfirm(page, true);
   await expect(dialog.getByRole('alert')).toHaveText(CANCEL_COMPLETED);
   await expect(page.getByText('Agreement not cancelled').first()).toBeVisible();
   // The agreement stays open for changes because the server did not cancel it.
@@ -242,8 +243,8 @@ test('dismissing the remove confirmation keeps the signer and sends no request',
   const { calls, agreement } = await setup(page, fixture);
   await openSigners(page);
   const dialog = page.getByRole('dialog');
-  page.once('dialog', d => d.dismiss());
   await dialog.getByRole('button', { name: 'Remove signer Ben Keep' }).click();
+  await answerConfirm(page, false);
   await expect(dialog.getByText('Ben Keep').first()).toBeVisible();
   expect(agreement.signers).toHaveLength(2);
   expect(calls).toEqual([]);
@@ -257,8 +258,8 @@ test('while a removal is in flight its remove control is disabled and cannot be 
   const dialog = page.getByRole('dialog');
   let release: () => void = () => {};
   control.holdDelete = new Promise<void>(resolve => { release = resolve; });
-  page.once('dialog', d => d.accept());
   await dialog.getByRole('button', { name: 'Remove signer Ben Busy' }).click();
+  await answerConfirm(page, true);
   await expect(dialog.getByRole('button', { name: 'Remove signer Ben Busy' })).toBeDisabled();
   release();
   control.holdDelete = null;

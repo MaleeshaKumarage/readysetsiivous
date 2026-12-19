@@ -12,6 +12,7 @@ import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/L
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -158,7 +159,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
     const message = signed
       ? `Permanently delete signed agreement “${agreement.title}”? Its signing and download links will stop working. This cannot be undone.`
       : `Permanently delete inactive agreement “${agreement.title}”? This cannot be undone.`;
-    if (!window.confirm(message)) return;
+    if (!(await confirmAction({ title: 'Delete agreement', confirmLabel: 'Delete agreement', danger: true, message: message }))) return;
     setLifecycleBusy(agreement.id); setLifecycleError('');
     try { await adminAgreements.deleteInactive(agreement.id, signed); await load(); }
     catch (failure) {
@@ -238,14 +239,14 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const removeDetailSigner = async (signerId: string) => {
     if (!selectedAgreement) return;
     const signer = selectedAgreement.signers.find(s => s.id === signerId);
-    if (!window.confirm(`Remove ${signer?.name ?? 'this signer'} (${signer?.email ?? ''}) from “${selectedAgreement.title}”? Their signing link will stop working.`)) return;
+    if (!(await confirmAction({ title: 'Remove signer', confirmLabel: 'Remove signer', danger: true, message: `Remove ${signer?.name ?? 'this signer'} (${signer?.email ?? ''}) from “${selectedAgreement.title}”? Their signing link will stop working.` }))) return;
     await runDetailChange('Signer not removed',
       () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/signers/${signerId}`, 'DELETE'));
   };
 
   const cancelDetailAgreement = async () => {
     if (!selectedAgreement) return;
-    if (!window.confirm(`Cancel agreement “${selectedAgreement.title}”? Signers will no longer be able to open or sign it. Signed copies stay on record.`)) return;
+    if (!(await confirmAction({ title: 'Cancel agreement', confirmLabel: 'Cancel agreement', danger: true, message: `Cancel agreement “${selectedAgreement.title}”? Signers will no longer be able to open or sign it. Signed copies stay on record.` }))) return;
     await runDetailChange('Agreement not cancelled',
       () => adminSendResult(`/api/v1/admin/agreements/${selectedAgreement.id}/cancel`, 'POST'));
   };
@@ -255,7 +256,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
     if (!selectedAgreement) return;
     const email = moveEmail.trim();
     if (!email) { setDetailError('Enter the employee\'s email address.'); return; }
-    if (!window.confirm(`Move “${selectedAgreement.title}” to the employee ${email}? It leaves this company's agreements. Signed copies, signatures and links are kept.`)) return;
+    if (!(await confirmAction({ title: 'Move agreement', confirmLabel: 'Move agreement', message: `Move “${selectedAgreement.title}” to the employee ${email}? It leaves this company's agreements. Signed copies, signatures and links are kept.` }))) return;
     setDetailBusy(true); setDetailError('');
     const result = await adminAgreements.moveToEmployee(selectedAgreement.id, email);
     setDetailBusy(false);

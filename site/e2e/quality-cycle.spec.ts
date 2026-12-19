@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { shiftAction } from './shift-actions';
+import { confirmDialog } from './confirm-helpers';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 
 const CORS_HEADERS = {
@@ -171,11 +172,6 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
       return route.continue();
     });
 
-    let deleteConfirmed = false;
-    page.on('dialog', async dialog => {
-      deleteConfirmed = true;
-      await dialog.accept();
-    });
 
     await page.goto('/admin/quality-cycle/');
 
@@ -225,7 +221,7 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     await page.getByRole('tab', { name: /^Inactive/ }).click();
     await expect(page.getByText('Updated Office Checklist', { exact: true })).toBeVisible();
     expect(templates).toHaveLength(1);
-    expect(deleteConfirmed).toBe(false);
+    await expect(confirmDialog(page)).toHaveCount(0);
   });
 
   test('selected shift export uses the loaded period and selected PDF language', async ({ page }) => {

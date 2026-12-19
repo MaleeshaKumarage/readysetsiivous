@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // An employee's agreements (freelancer contracts) live on the employee's own page, Agreements tab, opened from the
@@ -145,8 +146,8 @@ test('a signed company agreement moves to an employee and leaves the company lis
   const dialog = await openCompanyAgreement(page);
   await expect(dialog).toContainText('Signers (1/1 signed)');
   await dialog.getByRole('textbox', { name: 'Employee email' }).fill('aino@example.fi');
-  page.once('dialog', confirm => { expect(confirm.message()).toContain('Signed copies, signatures and links are kept'); void confirm.accept(); });
   await dialog.getByRole('button', { name: 'Move to employee' }).click();
+  await answerConfirm(page, true, 'Signed copies, signatures and links are kept');
 
   await expect(page.getByText('is now on the employee\'s Agreements tab')).toBeVisible();
   await expect(dialog).toBeHidden();
@@ -159,8 +160,8 @@ test('a refused move keeps the agreement and explains why', async ({ page }) => 
   Object.assign(move, { status: 400, json: { title: 'Validation failed', errors: { EmployeeEmail: ['No active employee uses this email address.'] } } });
   const dialog = await openCompanyAgreement(page);
   await dialog.getByRole('textbox', { name: 'Employee email' }).fill('nobody@example.fi');
-  page.once('dialog', confirm => void confirm.accept());
   await dialog.getByRole('button', { name: 'Move to employee' }).click();
+  await answerConfirm(page, true);
 
   await expect(dialog.getByRole('alert')).toContainText('No active employee uses this email address.');
   await expect(dialog).toBeVisible();
@@ -174,8 +175,8 @@ test('declining the move confirmation sends nothing', async ({ page }) => {
   const { moves } = await setup(page);
   const dialog = await openCompanyAgreement(page);
   await dialog.getByRole('textbox', { name: 'Employee email' }).fill('aino@example.fi');
-  page.once('dialog', confirm => void confirm.dismiss());
   await dialog.getByRole('button', { name: 'Move to employee' }).click();
+  await answerConfirm(page, false);
   await expect(dialog).toBeVisible();
   expect(moves).toHaveLength(0);
 });

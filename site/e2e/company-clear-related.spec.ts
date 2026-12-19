@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -130,9 +131,9 @@ async function routeRefusedDelete(page: Page, reason: string) {
 }
 
 async function openRemovalFromDelete(page: Page) {
-  page.once('dialog', dialog => void dialog.accept());
   await page.getByRole('tab', { name: /inactive/i }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
+  await answerConfirm(page, true);
   const dialog = page.getByRole('dialog', { name: 'Remove company' });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -318,9 +319,9 @@ test('when the removal summary cannot be loaded, the page says so and no dialog 
   await routeRefusedDelete(page, BRANCH_REASON);
   await page.goto('/admin/companies/');
 
-  page.once('dialog', dialog => void dialog.accept());
   await page.getByRole('tab', { name: /inactive/i }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
+  await answerConfirm(page, true);
 
   await expect(page.getByText('Could not load what would be removed. Please retry.')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Remove company' })).toBeHidden();

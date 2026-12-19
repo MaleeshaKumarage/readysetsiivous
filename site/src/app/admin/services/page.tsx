@@ -12,6 +12,7 @@ import { KeyRequestFee } from '@/components/admin/KeyRequestFee';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -104,7 +105,7 @@ export default function ServicesAdminPage() {
   };
 
   const deleteService = async (service: ServiceRowLocal) => {
-    if (!window.confirm(`Permanently delete inactive service “${service.name?.values?.fi ?? service.slug}”? Services used by bookings are retained.`)) return;
+    if (!(await confirmAction({ title: 'Delete service', confirmLabel: 'Delete service', danger: true, message: `Permanently delete inactive service “${service.name?.values?.fi ?? service.slug}”? Services used by bookings are retained.` }))) return;
     setActivityBusy(service.id); setActivityError('');
     try { await adminServices.deleteInactive(service.id); await load(); }
     catch (failure) { setActivityError(failure instanceof Error ? failure.message : 'Could not delete service. Please retry.'); }

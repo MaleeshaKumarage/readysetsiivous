@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
@@ -34,10 +35,10 @@ test('a refused reactivation explains the next step as a toast and keeps the agr
 
 test('a refused delete explains the next step as a toast and keeps the agreement listed', async ({ page }) => {
   const calls = await setup(page);
-  page.once('dialog', dialog => dialog.accept());
   await page.goto('/admin/agreements/');
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await answerConfirm(page, true);
   await expect(page.getByText('Agreement not deleted').first()).toBeVisible();
   await expect(page.getByText(DELETE_REFUSED).first()).toBeVisible();
   await expect(page.getByText('Old contract').first()).toBeVisible();
