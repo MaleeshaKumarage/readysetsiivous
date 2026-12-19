@@ -859,7 +859,8 @@ export default function ShiftsAdminPage() {
     const q = propertySearch.trim().toLowerCase();
     if (!q) return true;
     const branch = propertyById[s.branchId];
-    return [s.name, branch?.name, branch?.street, branch?.city].some(v => (v ?? '').toLowerCase().includes(q));
+    const company = companyChoices.find(c => c.value === s.companyId)?.label;
+    return [s.name, branch?.name, branch?.street, branch?.postalCode, branch?.city, company].some(v => (v ?? '').toLowerCase().includes(q));
   });
   const shownVisits = occurrences.filter(v => visitMatchesFilter(v, expandedFilter));
   return (
