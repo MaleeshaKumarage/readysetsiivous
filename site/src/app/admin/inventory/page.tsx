@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Title, Tabs, Table, Button, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, Switch, Checkbox, Alert } from '@mantine/core';
+import { Tabs, Table, Button, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, Switch, Checkbox, Alert } from '@mantine/core';
 import { inventoryAcknowledgments, type InventoryAcknowledgment } from '@/lib/inventoryAcknowledgmentApi';
 import { AdminInventoryAcknowledgmentRequest } from '@/components/AdminInventoryAcknowledgmentRequest';
 import { AdminSupplyRequests } from '@/components/AdminSupplyRequests';
@@ -16,6 +16,7 @@ import {
   type InventoryLocation,
   type InventoryUsage,
 } from '@/lib/inventoryApi';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 const PAGE_SIZE = 100;
 
@@ -438,7 +439,7 @@ function EditModal(props: {
 export default function InventoryAdminPage() {
   return (
     <Stack>
-      <Title order={1}>Inventory</Title>
+      <PageHeader title="Inventory" description="Supplies used by staff at each location, the places and items they choose from, and their supply requests." />
       <Tabs defaultValue="log" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="log">Take log</Tabs.Tab>

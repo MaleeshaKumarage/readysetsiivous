@@ -2,7 +2,7 @@
 
 import { showError } from '@/lib/toast';
 import { useEffect, useState } from 'react';
-import { Title, Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
+import { Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
 import { Plus } from 'lucide-react';
 import { serviceFieldsFromForm } from '@/lib/serviceFields';
 import { adminServices } from '@/lib/adminApi';
@@ -11,6 +11,7 @@ import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/L
 import { KeyRequestFee } from '@/components/admin/KeyRequestFee';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -112,10 +113,8 @@ export default function ServicesAdminPage() {
 
   return (
     <>
-      <Group justify="space-between" align="center" mb="md" wrap="wrap" gap="sm">
-        <Title order={2} component="h1">Services</Title>
-        <Button leftSection={<Plus size={16} />} onClick={openAdd}>Add service</Button>
-      </Group>
+      <PageHeader title="Services" description="Manage cleaning services, prices and descriptions."
+        actions={<Button leftSection={<Plus size={16} />} onClick={openAdd}>Add service</Button>} />
 
 
       <KeyRequestFee />

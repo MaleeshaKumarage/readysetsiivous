@@ -2,7 +2,7 @@
 
 import { showError, showSuccess } from '@/lib/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Title, Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
+import { Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
 import { Plus, Trash2, Copy, Mail, Check, Eye } from 'lucide-react';
 import { adminAgreements, adminEmployees, adminSendResult, authorizedFetch, invalidateAdminCache, type AgreementListItem, type AgreementDetail, type Employee, type LegacyAgreementRepairPreview } from '@/lib/adminApi';
 import { AgreementEmailCopyButton } from '@/components/AgreementEmailCopyButton';
@@ -11,6 +11,7 @@ import { CompanyPicker } from '@/components/admin/CompanyPicker';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -313,12 +314,14 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
     );
   };
 
+  const newButton = <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>{forEmployees ? 'New employee agreement' : 'New agreement'}</Button>;
   return (
     <>
-      <Group justify={embedded ? 'flex-end' : 'space-between'} align="center" mb="md" wrap="wrap" gap="sm">
-        {!embedded && <Title order={2} component="h1">{forEmployees ? 'Employee agreements' : 'Agreements'}</Title>}
-        <Button leftSection={<Plus size={16} />} onClick={() => setOpen(true)}>{forEmployees ? 'New employee agreement' : 'New agreement'}</Button>
-      </Group>
+      {embedded ? <Group justify="flex-end" mb="md">{newButton}</Group> : (
+        <PageHeader title={forEmployees ? 'Employee agreements' : 'Agreements'}
+          description={forEmployees ? 'Agreements sent to employees to sign, and who has signed.' : 'Customer agreements sent to sign, and who has signed.'}
+          actions={newButton} />
+      )}
 
       {embedded && listFailed && <Group gap="sm"><Button variant="light" size="xs" onClick={() => void load()}>Retry agreements</Button></Group>}
       {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">

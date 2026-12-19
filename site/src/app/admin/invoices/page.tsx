@@ -7,6 +7,7 @@ import { adminCompanies, adminShifts, adminTenant, type Company, type Shift } fr
 import { invoiceBillingApi, InvoiceRequestError, type BillingAddress, type InvoiceIssuer, type MonthlyOverride, type ShiftInvoice, type ShiftInvoiceInput, type ManualInvoiceInput, type UnstartedVisit, type InvoiceExtraLine } from '@/lib/invoiceBillingApi';
 import ManualInvoiceRows, { newInvoiceRow, type EditableInvoiceRow } from './ManualInvoiceRows';
 import { EmptyState } from '@/components/admin/EmptyState';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 const unstartedKey = (visit: Pick<UnstartedVisit, 'shiftId' | 'startUtc'>) => `${visit.shiftId}|${visit.startUtc}`;
 const emptyAddress: BillingAddress = { street: '', postalCode: '', city: '', country: 'FI' };
@@ -165,7 +166,7 @@ export default function InvoicesPage() {
   const dialogOpen = createOpen || Boolean(preview) || showIssuer;
   const closePreview = () => { if (!previewLocked) invalidate(); };
   return <Stack>
-    <Group justify="space-between"><Title order={1}>Invoices</Title><Group gap="xs"><Button disabled={busy || issuing || uncertain} onClick={() => setCreateOpen(true)}>New invoice</Button><Button variant="default" onClick={() => (showIssuer ? closeIssuer() : setShowIssuer(true))}>Company and payment details</Button></Group></Group>
+    <PageHeader title="Invoices" description="Preview billing, issue invoices and manage payment status." actions={<><Button variant="default" onClick={() => (showIssuer ? closeIssuer() : setShowIssuer(true))}>Company and payment details</Button><Button disabled={busy || issuing || uncertain} onClick={() => setCreateOpen(true)}>New invoice</Button></>} />
 {loadFailed && <Button variant="light" onClick={() => setLoadAttempt(current => current + 1)}>Retry loading invoice data</Button>}{status && !dialogOpen && <Text role="status" c="green">{status}</Text>}
     {uncertain && !dialogOpen && <Text role="alert" c="orange">The issue result could not be confirmed. Open the invoice preview and retry issuing to retrieve the same invoice safely before editing or starting another invoice.</Text>}
     <Stack>

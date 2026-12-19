@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Title, Button, Table, Modal, Group, Stack, Text, Loader, Badge, Select, SegmentedControl, TextInput } from '@mantine/core';
+import { Button, Table, Modal, Group, Stack, Text, Loader, Badge, Select, SegmentedControl, TextInput } from '@mantine/core';
 import { isAdmin } from '@/lib/auth';
 import { adminBookings, adminEmployees, type Booking } from '@/lib/adminApi';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -184,10 +185,8 @@ export default function BookingsAdminPage() {
 
   return (
     <>
-      <Group justify="space-between" align="center" mb="md" wrap="wrap" gap="sm">
-        <Title order={2} component="h1">Bookings</Title>
-        <Select aria-label="Filter by status" data={STATUS_OPTIONS} value={statusFilter} onChange={value => setStatusFilter(value ?? '')} allowDeselect={false} w={200} />
-      </Group>
+      <PageHeader title="Bookings" description="Cleanings booked by customers, their status and who does them."
+        actions={<Select aria-label="Filter by status" data={STATUS_OPTIONS} value={statusFilter} onChange={value => setStatusFilter(value ?? '')} allowDeselect={false} w={200} />} />
 
       <SegmentedControl mb="md" value={view} onChange={value => setView(value as 'bookings' | 'day')} data={[{ value: 'bookings', label: 'Bookings' }, { value: 'day', label: 'Day view' }]} />
 

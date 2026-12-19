@@ -131,7 +131,7 @@ test('quality cycle template list uses the full content width on desktop', async
   await page.setViewportSize({ width: 1440, height: 900 });
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
   await openAdmin(page, '/admin/quality-cycle/');
-  const list = page.getByText('Existing Templates', { exact: true });
+  const list = page.getByText('Existing templates', { exact: true });
   await expect(list).toBeVisible();
   const card = list.locator('xpath=ancestor::*[contains(@class,"mantine-Paper-root")][1]');
   const content = page.locator('.admin-content');
