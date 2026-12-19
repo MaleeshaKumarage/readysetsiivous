@@ -1,6 +1,7 @@
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Expenses;
 using CleaningSuite.Application.Invoicing;
 using CleaningSuite.Application.QualityCycle;
 using CleaningSuite.Application.Shifts;
@@ -43,15 +44,29 @@ public record LedgerPersonLine(Guid CompanyId, string CompanyName, Guid BranchId
     DateTime StartUtc, DateTime EndUtc, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat,
     decimal ExtraNet = 0, decimal SpecialPayNet = 0, string? SpecialPay = null, string? SpecialPayReason = null);
 
+/// <summary>
+/// One person's month. ToPay is pay, pay VAT and <see cref="ReimbursementsGross"/>: the company expenses they paid themselves that
+/// were paid out (by payment date) in this month.
+/// </summary>
 public record LedgerPerson(Guid EmployeeId, string Name, decimal? CurrentRate, int Shifts, decimal Hours, decimal PayNet, decimal PayVat,
-    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines, decimal SpecialPayNet = 0);
+    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines, decimal SpecialPayNet = 0, decimal ReimbursementsGross = 0);
+
+/// <summary>An approved company expense paid in the month. Reimbursable ones were paid by the employee and are owed back to them.</summary>
+public record LedgerExpense(Guid Id, DateOnly PaidOn, Guid? EmployeeId, string? EmployeeName, string Category, string Description,
+    string PaidBy, decimal AmountGross, decimal VatAmount, decimal NetAmount, Guid? CompanyId, Guid? BranchId, bool Reimbursable,
+    string Status, DateOnly? ReimbursedOn);
 
 /// <summary>Something that keeps a figure incomplete, such as a missing pay rate or a location without a price.</summary>
 public record LedgerWarning(string Kind, string Message, Guid? ShiftId = null, Guid? EmployeeId = null);
 
+/// <summary>
+/// ProfitNet is income less pay. Company expenses paid in the month (net of VAT) come off it in ProfitAfterExpensesNet. ToPay includes
+/// the month's reimbursements owed to employees.
+/// </summary>
 public record FinanceLedger(string Month, decimal PayVatRatePercent, decimal IncomeNet, decimal PayNet, decimal PayVat, decimal ToPay,
     decimal ProfitNet, IReadOnlyList<LedgerCompany> Companies, IReadOnlyList<LedgerPerson> People, IReadOnlyList<LedgerWarning> Warnings,
-    decimal SpecialPayNet = 0);
+    decimal SpecialPayNet = 0, decimal ExpensesNet = 0, decimal ProfitAfterExpensesNet = 0, decimal ReimbursementsGross = 0,
+    IReadOnlyList<LedgerExpense>? Expenses = null);
 
 /// <summary>
 /// Monthly income and cleaner pay, location by location. Income is what invoicing bills for the month's completed
@@ -61,7 +76,8 @@ public record FinanceLedger(string Month, decimal PayVatRatePercent, decimal Inc
 /// </summary>
 public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingRepository billing, ICompanyRepository companies,
     IBranchRepository branches, IQualityCycleRepository forms, IEmployeeRepository employees, ITenantProfileRepository profiles,
-    ITenantContext tenant, IPartnerInvoiceSource? partnerSource = null, ISpecialPayRepository? specialPay = null)
+    ITenantContext tenant, IPartnerInvoiceSource? partnerSource = null, ISpecialPayRepository? specialPay = null,
+    IExpenseRepository? expenseRepository = null)
 {
     public const string WarningMissingRate = "missing-rate";
     public const string WarningMissingPrice = "missing-price";
@@ -242,9 +258,29 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
                 lines.Count(l => l.Rate is null), lines, lines.Sum(l => l.SpecialPayNet));
         }).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
 
+        // Expenses count in the month the payment was made, whenever they were entered or approved. Personal ones are records only.
+        var monthExpenses = expenseRepository is null ? []
+            : (await expenseRepository.ListAsync(new ExpenseQuery(PaidFrom: first, PaidTo: last, Take: 10_000), ct))
+                .Where(e => e.IsApproved && e.Kind == CleaningSuite.Domain.Expenses.ExpenseKind.Company)
+                .OrderBy(e => e.PaidOn).ThenBy(e => e.CreatedUtc).ThenBy(e => e.Id)
+                .Select(e => new LedgerExpense(e.Id, e.PaidOn, e.EmployeeId, e.EmployeeName, e.Category, e.Description, e.PaidBy.ToString(),
+                    e.AmountGross, e.VatAmount, e.NetAmount, e.CompanyId, e.BranchId, e.IsReimbursable, e.Status.ToString(), e.ReimbursedOn))
+                .ToArray();
+        var owed = monthExpenses.Where(e => e.Reimbursable).GroupBy(e => e.EmployeeId!.Value).ToDictionary(g => g.Key, g => (g.Sum(e => e.AmountGross), g.First().EmployeeName));
+        personList = personList.Select(p => owed.TryGetValue(p.EmployeeId, out var o) ? p with { ReimbursementsGross = o.Item1, ToPay = p.ToPay + o.Item1 } : p)
+            .Concat(owed.Where(o => personList.All(p => p.EmployeeId != o.Key)).Select(o =>
+            {
+                people.TryGetValue(o.Key, out var person);
+                return new LedgerPerson(o.Key, person is null ? o.Value.Item2 ?? "Unknown employee" : Name(person), person?.PayRate, 0, 0, 0, 0,
+                    o.Value.Item1, 0, [], 0, o.Value.Item1);
+            }))
+            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+
         var totalIncome = companyList.Sum(c => c.IncomeNet); var totalPay = companyList.Sum(c => c.PayNet); var totalVat = companyList.Sum(c => c.PayVat);
-        return new($"{year:D4}-{month:D2}", vatPercent, totalIncome, totalPay, totalVat, totalPay + totalVat, totalIncome - totalPay,
-            companyList, personList, warnings, personList.Sum(p => p.SpecialPayNet));
+        var expensesNet = monthExpenses.Sum(e => e.NetAmount); var reimbursements = monthExpenses.Where(e => e.Reimbursable).Sum(e => e.AmountGross);
+        return new($"{year:D4}-{month:D2}", vatPercent, totalIncome, totalPay, totalVat, totalPay + totalVat + reimbursements, totalIncome - totalPay,
+            companyList, personList, warnings, personList.Sum(p => p.SpecialPayNet), expensesNet, totalIncome - totalPay - expensesNet, reimbursements,
+            monthExpenses);
     }
 
     private static decimal Hours(BillableShiftVisit visit) => (decimal)(visit.EndUtc - visit.StartUtc).Ticks / TimeSpan.TicksPerHour;

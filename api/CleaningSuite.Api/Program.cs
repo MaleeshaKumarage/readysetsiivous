@@ -128,6 +128,9 @@ builder.Services.AddScoped<CleaningSuite.Application.Inventory.InventoryService>
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.InventoryAcknowledgmentService>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.ISupplyRequestRepository, CleaningSuite.Infrastructure.Persistence.SupplyRequestRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.SupplyRequestService>();
+builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseRepository, CleaningSuite.Infrastructure.Persistence.ExpenseRepository>();
+builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseReceiptStore, CleaningSuite.Infrastructure.Expenses.DiskExpenseReceiptStore>();
+builder.Services.AddScoped<CleaningSuite.Application.Expenses.ExpenseService>();
 builder.Services.AddScoped<CleaningSuite.Application.Leads.LeadService>();
 builder.Services.AddScoped<CleaningSuite.Application.Leads.ILeadCollaborationRepository, CleaningSuite.Infrastructure.Persistence.LeadCollaborationRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Leads.ILeadAudioStore, CleaningSuite.Infrastructure.Leads.DiskLeadAudioStore>();
@@ -387,6 +390,7 @@ public class DefaultExceptionHandler : IExceptionHandler
             CleaningSuite.Application.Common.SlugConflictException => (409, "Slug already exists"),
             CleaningSuite.Application.Leads.LeadConflictException => (409, "Lead conflict"),
             CleaningSuite.Application.Inventory.InventoryConflictException => (409, "Inventory conflict"),
+            CleaningSuite.Application.Expenses.ExpenseConflictException => (409, "Expense conflict"),
             CleaningSuite.Application.Companies.CompanyConflictException => (409, "Company business ID conflict"),
             CleaningSuite.Application.Companies.BranchNameConflictException => (409, "Property name conflict"),
             CleaningSuite.Application.Common.InactiveRecordDeleteConflictException => (409, "Record cannot be deleted"),

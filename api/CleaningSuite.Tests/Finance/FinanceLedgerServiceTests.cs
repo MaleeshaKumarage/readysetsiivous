@@ -1,5 +1,6 @@
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
+using CleaningSuite.Application.Expenses;
 using CleaningSuite.Application.Finance;
 using CleaningSuite.Application.Invoicing;
 using CleaningSuite.Application.QualityCycle;
@@ -7,6 +8,7 @@ using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Expenses;
 using CleaningSuite.Domain.Invoicing;
 using CleaningSuite.Domain.QualityCycle;
 using CleaningSuite.Domain.Shifts;
@@ -39,6 +41,49 @@ public class FinanceLedgerServiceTests
         var person = Assert.Single(ledger.People);
         Assert.Equal("Aino Korhonen", person.Name); Assert.Equal(10, person.Hours); Assert.Equal(165, person.PayNet); Assert.Equal(206.25m, person.ToPay);
         Assert.Equal(400, ledger.IncomeNet); Assert.Equal(235, ledger.ProfitNet); Assert.Empty(ledger.Warnings);
+    }
+
+    // Expenses count in the month the payment was made. A receipt from September entered and approved in October stays in September.
+    [Fact]
+    public async Task Company_expenses_paid_in_the_month_come_off_profit_by_their_payment_date()
+    {
+        var f = new Fixture();
+        foreach (var day in Fridays) f.Done(day, f.Aino);
+        f.Expense(new(2026, 10, 14), 125.50m, 25.50m, 100m);
+        f.Expense(new(2026, 9, 28), 62.75m, 12.75m, 50m);
+        f.Expense(new(2026, 10, 3), 30m, 0, 30m, ExpenseKind.Personal, ExpensePaidBy.Employee, f.Mika);
+        f.Expense(new(2026, 10, 5), 40m, 0, 40m, who: f.Mika, status: ExpenseStatus.Submitted);
+        f.Expense(new(2026, 10, 6), 45m, 0, 45m, who: f.Mika, status: ExpenseStatus.Rejected);
+
+        var october = await f.Service.MonthAsync(2026, 10, default);
+        var september = await f.Service.MonthAsync(2026, 9, default);
+
+        Assert.Equal(100m, october.ExpensesNet);
+        Assert.Equal(october.ProfitNet - 100m, october.ProfitAfterExpensesNet);
+        Assert.Equal(125.50m, Assert.Single(october.Expenses!).AmountGross);
+        Assert.Equal(0m, october.ReimbursementsGross);
+        Assert.Equal(50m, september.ExpensesNet);
+        Assert.Equal(-50m, september.ProfitAfterExpensesNet);
+    }
+
+    [Fact]
+    public async Task A_company_expense_the_employee_paid_is_owed_back_in_their_to_pay_even_without_work_that_month()
+    {
+        var f = new Fixture();
+        f.Done(2, f.Aino);
+        f.Expense(new(2026, 10, 7), 25.10m, 5.10m, 20m, ExpenseKind.Company, ExpensePaidBy.Employee, f.Aino);
+        f.Expense(new(2026, 10, 8), 12.55m, 2.55m, 10m, ExpenseKind.Company, ExpensePaidBy.Employee, f.Mika, ExpenseStatus.Reimbursed);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var aino = ledger.People.Single(p => p.EmployeeId == f.Aino.Id);
+        Assert.Equal(25.10m, aino.ReimbursementsGross);
+        Assert.Equal(aino.PayNet + aino.PayVat + 25.10m, aino.ToPay);
+        var mika = ledger.People.Single(p => p.EmployeeId == f.Mika.Id);
+        Assert.Equal(0, mika.Shifts); Assert.Equal(12.55m, mika.ReimbursementsGross); Assert.Equal(12.55m, mika.ToPay);
+        Assert.Equal(37.65m, ledger.ReimbursementsGross);
+        Assert.Equal(ledger.PayNet + ledger.PayVat + 37.65m, ledger.ToPay);
+        Assert.Equal(30m, ledger.ExpensesNet);
     }
 
     [Fact]
@@ -306,6 +351,16 @@ public class FinanceLedgerServiceTests
         public readonly List<QualityCycleForm> Forms = [];
         public readonly List<VisitCleaningChoice> Cleaning = [];
         public readonly List<SpecialPayAgreement> SpecialPay = [];
+        public readonly List<Expense> Expenses = [];
+
+        public Expense Expense(DateOnly paidOn, decimal gross, decimal vat, decimal net, ExpenseKind kind = ExpenseKind.Company,
+            ExpensePaidBy paidBy = ExpensePaidBy.Company, Employee? who = null, ExpenseStatus status = ExpenseStatus.Approved)
+        {
+            var expense = new Expense { PaidOn = paidOn, AmountGross = gross, VatAmount = vat, NetAmount = net, Kind = kind, PaidBy = paidBy,
+                EmployeeId = who?.Id, EmployeeName = who is null ? null : $"{who.FirstName} {who.LastName}", Status = status,
+                Category = ExpenseCategories.Supplies, Description = "Cloths" };
+            Expenses.Add(expense); return expense;
+        }
 
         public SpecialPayAgreement WorkOrderPay(Employee who, DateOnly from, decimal? rate, decimal? extra, DateOnly? endsOn = null)
         {
@@ -347,8 +402,11 @@ public class FinanceLedgerServiceTests
             var profiles = new Mock<ITenantProfileRepository>(); profiles.Setup(x => x.GetAsync("test", It.IsAny<CancellationToken>())).ReturnsAsync(Profile);
             var tenant = new Mock<ITenantContext>(); tenant.SetupGet(x => x.TenantId).Returns("test");
             var specialPay = new Mock<ISpecialPayRepository>(); specialPay.Setup(x => x.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => SpecialPay);
+            var expenses = new Mock<IExpenseRepository>();
+            expenses.Setup(x => x.ListAsync(It.IsAny<ExpenseQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync((ExpenseQuery q, CancellationToken _) =>
+                Expenses.Where(e => (q.PaidFrom is not { } from || e.PaidOn >= from) && (q.PaidTo is not { } to || e.PaidOn <= to)).ToList());
             Service = new(shifts.Object, billing.Object, companies.Object, branches.Object, forms.Object, employees.Object, profiles.Object, tenant.Object,
-                specialPay: specialPay.Object);
+                specialPay: specialPay.Object, expenseRepository: expenses.Object);
         }
     }
 }
