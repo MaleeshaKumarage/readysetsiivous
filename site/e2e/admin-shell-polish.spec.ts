@@ -58,7 +58,7 @@ test('the whole office navigation is reachable without scrolling and keeps touch
     await page.getByRole('button', { name: 'Toggle navigation' }).click();
   }
   const sidebar = desktop ? page.getByRole('navigation', { name: 'Administration' }) : page.getByRole('dialog', { name: 'Administration' });
-  const labels = ['Dashboard', 'Work orders', 'Bookings', 'Scheduler', 'Work queue', 'Quality cycle', 'Leads', 'Companies', 'Employees', 'Ledger', 'Invoices', 'Services', 'Inventory'];
+  const labels = ['Dashboard', 'Work orders', 'Bookings', 'Scheduler', 'Work queue', 'Quality cycle', 'Leads', 'Companies', 'Employees', 'Ledger', 'Expenses', 'Invoices', 'Services', 'Inventory'];
   await expect(sidebar.getByRole('link', { name: 'Inventory', exact: true })).toBeVisible();
   for (const label of labels) {
     const box = (await sidebar.getByRole('link', { name: label, exact: true }).boundingBox())!;

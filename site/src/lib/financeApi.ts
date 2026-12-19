@@ -19,10 +19,18 @@ export interface LedgerPersonLine { companyId: string; companyName: string; bran
   startUtc: string; endUtc: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null;
   extraNet?: number; specialPayNet?: number; specialPay?: SpecialPayScope | null; specialPayReason?: string | null }
 export interface LedgerPerson { employeeId: string; name: string; currentRate: number | null; shifts: number; hours: number; payNet: number; payVat: number;
-  toPay: number; missingRates: number; lines: LedgerPersonLine[]; specialPayNet?: number }
+  toPay: number; missingRates: number; lines: LedgerPersonLine[]; specialPayNet?: number;
+  /** Company expenses this person paid themselves in the month, owed back to them; already inside toPay. */
+  reimbursementsGross?: number }
+/** An approved company expense paid in the month. reimbursable: the employee paid it and is owed it back. */
+export interface LedgerExpense { id: string; paidOn: string; employeeId: string | null; employeeName: string | null; category: string; description: string;
+  paidBy: string; amountGross: number; vatAmount: number; netAmount: number; companyId: string | null; branchId: string | null; reimbursable: boolean;
+  status: string; reimbursedOn: string | null }
 export interface LedgerWarning { kind: string; message: string; shiftId?: string | null; employeeId?: string | null }
 export interface FinanceLedger { month: string; payVatRatePercent: number; incomeNet: number; payNet: number; payVat: number; toPay: number; profitNet: number;
-  companies: LedgerCompany[]; people: LedgerPerson[]; warnings: LedgerWarning[]; specialPayNet?: number }
+  companies: LedgerCompany[]; people: LedgerPerson[]; warnings: LedgerWarning[]; specialPayNet?: number;
+  /** Company expenses paid in the month, excl. VAT; profitAfterExpensesNet = profitNet − expensesNet. reimbursementsGross is inside toPay. */
+  expensesNet?: number; profitAfterExpensesNet?: number; reimbursementsGross?: number; expenses?: LedgerExpense[] | null }
 
 const isLedger = (value: unknown): value is FinanceLedger => {
   const v = value as FinanceLedger | null;
