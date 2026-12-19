@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { adminEmployees, adminCompanies, authorizedFetch, invalidateAdminCache, type Company, type Employee } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -218,7 +219,7 @@ export default function EmployeesAdminPage() {
       {loading ? <Loader /> : employees.length === 0 && listError ? (
         <Stack align="flex-start" gap="sm"><Text c="dimmed">Employees are not available right now.</Text><Button variant="light" onClick={() => void load()}>Retry loading employees</Button></Stack>
       ) : employees.length === 0 ? (
-        <Text c="dimmed">No employees yet.</Text>
+        <EmptyState>No employees yet.</EmptyState>
       ) : visibleEmployees.length === 0 ? (
         <Text c="dimmed">No {lifecycle} employees. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
       ) : (

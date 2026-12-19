@@ -10,6 +10,7 @@ import { agreementEmail } from '@/lib/agreementEmail';
 import { CompanyPicker } from '@/components/admin/CompanyPicker';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -352,7 +353,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       <LifecycleTabs value={lifecycle} onChange={setLifecycle} label="Agreement activity"
         activeCount={items?.filter(item => item.isActive).length} inactiveCount={items?.filter(item => !item.isActive).length}>
       {items === null ? <Loader /> : items.length === 0 ? (
-        <Text c="dimmed">{embedded ? `No agreements for this ${forEmployees ? 'employee' : 'customer'} yet.` : 'No agreements yet.'}</Text>
+        <EmptyState>{embedded ? `No agreements for this ${forEmployees ? 'employee' : 'customer'} yet.` : 'No agreements yet.'}</EmptyState>
       ) : visibleItems.length === 0 ? (
         <Text c="dimmed">No {lifecycle} agreements. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
       ) : (
