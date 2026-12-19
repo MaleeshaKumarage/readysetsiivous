@@ -47,16 +47,16 @@ test('large shift lists page 25 rows at a time', async ({ page }) => {
   await page.goto('/admin/shifts/');
   await expect(page.getByRole('row').filter({ hasText: 'Team' })).toHaveCount(25);
   await expect(page.getByText('Showing 1–25 of 30', { exact: true })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Work orders pages' }).getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Work orders pages' }).getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Team' })).toHaveCount(5);
-  await expect(page.getByText('Page 2 of 2', { exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
   const pager = page.getByRole('navigation', { name: 'Work orders pages' });
-  await expect(pager.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
-  await pager.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(pager.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Previous page', exact: true }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Team' })).toHaveCount(25);
   await expect(page.getByText('Showing 1–25 of 30', { exact: true })).toBeVisible();
-  await expect(page.getByText('Page 1 of 2', { exact: true })).toBeVisible();
-  await expect(pager.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(pager.getByRole('button', { name: 'Previous page', exact: true })).toBeDisabled();
 });
 
 test('short shift lists show no pager', async ({ page }) => {
@@ -119,8 +119,8 @@ test('the shift page is clamped when the list shrinks, so later growth does not 
   });
   await page.goto('/admin/shifts/');
   const pager = page.getByRole('navigation', { name: 'Work orders pages' });
-  await pager.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByText('Page 2 of 2', { exact: true })).toBeVisible();
+  await pager.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
   // Deactivating the only row on page 2 leaves 25 active shifts: one page, no pager.
   await shiftRowAction(page, page.getByRole('row').filter({ hasText: 'Team 25' }), 'Deactivate'); await confirmShiftPopup(page, 'Deactivate');
   await expect(pager).toHaveCount(0);
@@ -128,19 +128,19 @@ test('the shift page is clamped when the list shrinks, so later growth does not 
   // The list grows past one page again; the user stays on page 1 instead of jumping to the old page 2.
   await shiftRowAction(page, page.getByRole('row').filter({ hasText: 'Team 00' }), 'Deactivate'); await confirmShiftPopup(page, 'Deactivate');
   await expect(page.getByText('Showing 1–25 of 30', { exact: true })).toBeVisible();
-  await expect(page.getByText('Page 1 of 2', { exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('switching to Inactive and back to Active returns the list to page 1', async ({ page }) => {
   await setup(page, [...Array.from({ length: 30 }, (_, index) => weekly(`Team ${String(index).padStart(2, '0')}`, `s-${index}`)), oneTime('Archived visit', 's-archived', false, false)]);
   await page.goto('/admin/shifts/');
-  await page.getByRole('navigation', { name: 'Work orders pages' }).getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByText('Page 2 of 2', { exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Work orders pages' }).getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('tab', { name: /^Inactive \(1\)/ }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Archived visit' })).toBeVisible();
   await page.getByRole('tab', { name: /^Active \(30\)/ }).click();
   await expect(page.getByRole('tab', { name: /^Active \(30\)/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('Page 1 of 2', { exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /pages$/ }).getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('row').filter({ hasText: 'Team 00' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Team' })).toHaveCount(25);
 });

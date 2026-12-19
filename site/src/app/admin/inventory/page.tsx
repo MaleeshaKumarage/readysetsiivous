@@ -174,7 +174,7 @@ function LogTab() {
                   <Table.Td>{row.note}</Table.Td>
                   <Table.Td>
                     {row.photosPurged ? <Text size="sm" c="dimmed">Deleted</Text> : (
-                      <Button size="xs" variant="subtle" onClick={() => setPhotoView(row)}>View {row.photoIds.length}</Button>
+                      <Button size="xs" variant="light" onClick={() => setPhotoView(row)}>View {row.photoIds.length}</Button>
                     )}
                   </Table.Td>
                   <Table.Td>{ackError ? <Text size="sm" c="dimmed">Status unavailable</Text> : acknowledgments[row.id] ? <Button variant="subtle" size="xs" onClick={() => setResponseView(acknowledgments[row.id])}>
@@ -301,7 +301,7 @@ function LocationsTab() {
                 <Table.Tr key={row.id}>
                   <Table.Td>{row.name}</Table.Td>
                   <Table.Td><Badge color={row.isActive ? 'green' : 'gray'}>{row.isActive ? 'Active' : 'Inactive'}</Badge></Table.Td>
-                  <Table.Td><Button size="xs" variant="subtle" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button></Table.Td>
+                  <Table.Td><Button size="xs" variant="light" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -396,7 +396,7 @@ function ItemsTab() {
                   <Table.Td>
                     <Group gap={4} wrap="nowrap">
                       {!row.isVerified && <Button size="xs" variant="light" onClick={() => verify(row)} aria-label={`Verify ${row.name}`}>Verify</Button>}
-                      <Button size="xs" variant="subtle" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button>
+                      <Button size="xs" variant="light" onClick={() => openEdit(row)} aria-label={`Edit ${row.name}`}>Edit</Button>
                     </Group>
                   </Table.Td>
                 </Table.Tr>

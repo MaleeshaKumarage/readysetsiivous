@@ -106,7 +106,9 @@ test('the status filter asks only for that status', async ({ page }) => {
   const calls = await setup(page);
   await page.goto('/admin/expenses/');
   await expect(table(page)).toBeVisible();
-  await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Waiting' }).click();
+  // The status filter is a drop-down, like the filters on the other office pages.
+  await page.getByRole('textbox', { name: 'Status', exact: true }).click();
+  await page.getByRole('option', { name: 'Waiting', exact: true }).click();
   await expect(rowOf(page, 'Parking at Järvenpää')).toHaveCount(0);
   await expect(rowOf(page, 'Microfibre cloths')).toBeVisible();
   expect(calls.some(c => c.method === 'GET' && c.path.endsWith('/admin/expenses'))).toBe(true);
