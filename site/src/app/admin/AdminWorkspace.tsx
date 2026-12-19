@@ -40,6 +40,21 @@ const NAV_GROUPS = [
   { label: 'Catalog', items: [{ href: 'services', label: 'Services', icon: Sparkles }, { href: 'inventory', label: 'Inventory', icon: Package }] },
 ];
 
+// Office pages reached from another page rather than the sidebar, so the header can still name them.
+const OTHER_PAGES: { href: string; label: string }[] = [
+  { href: 'agreements', label: 'Agreements' }, { href: 'employee-agreements', label: 'Employee agreements' },
+  { href: 'partner-requests', label: 'Partner requests' },
+];
+/** The header name of an office page: the longest sidebar or other-page path that the address starts with. */
+function pageTitle(pathname: string): string {
+  const base = '/admin/';
+  if (pathname === '/admin' || pathname === base) return 'Dashboard';
+  const match = [...NAV_GROUPS.flatMap(group => group.items), ...OTHER_PAGES]
+    .filter(item => item.href && (pathname === base + item.href || pathname.startsWith(`${base}${item.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return match?.label ?? 'Office';
+}
+
 
 
 // Sign-out that reports a failure instead of leaving the user signed in with no explanation.
@@ -268,7 +283,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               {/* On a phone the page's own large heading names the page; the header takes the name only once that heading has scrolled away. */}
               {(desktop || !pageHeadingInView) && <div style={{ minWidth: 0 }} className={desktop ? undefined : 'admin-header-title'}>
                 {desktop && <Text size="xs" c="dimmed" className="admin-eyebrow" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tenant administration</Text>}
-                <Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{NAV_GROUPS.flatMap(group => group.items).filter(item => item.href ? pathname.startsWith(base + item.href) : pathname === '/admin' || pathname === '/admin/').sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Workspace'}</Text>
+                <Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pageTitle(pathname)}</Text>
               </div>}
             </Group>
             <Group gap={4} wrap="wrap" justify="flex-end" className="admin-actions" style={{ minWidth: 0 }}>
