@@ -3,9 +3,12 @@ import { setupScheduler, column, panel, DAY, PAST } from './scheduler-fixture';
 
 // The Scheduler joins the employee schedule and the shift calendar, laid out as docs/design/office-portal/Scheduler.dc.html.
 
-test('the page matches the design: header, controls, columns, visit cards and footer note', async ({ page }) => {
+test('the page matches the design: header, controls, columns, visit cards and footer note', async ({ page, isMobile }) => {
   await setupScheduler(page);
-  await expect(page.getByText(/^Day view, Tue 15 Jan\. Assigned visits only; unassigned work is in the Work queue\. Drag a visit to change its time or assignee\./)).toBeVisible();
+  // Phones cannot drag visits, so their help says to tap instead.
+  await expect(page.getByText(isMobile
+    ? /^Day view, Tue 15 Jan\. Assigned visits only; unassigned work is in the Work queue\. Tap a visit for its details and work times/
+    : /^Day view, Tue 15 Jan\. Assigned visits only; unassigned work is in the Work queue\. Drag a visit to change its time or assignee\./)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Work queue', exact: true }).last()).toHaveAttribute('href', '/admin/work-queue/');
   for (const name of ['Previous', 'Today', 'Next']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Employees' })).toHaveValue('all');
