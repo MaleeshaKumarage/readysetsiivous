@@ -1,8 +1,8 @@
 import { test, expect, type Locator } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// Error toasts can be dismissed by name and never cover the phone header, the page's own Retry button, or an open
-// dialog's actions; a failed dashboard chart keeps a neutral line with Retry beside it.
+// A failed load is said inline with its Retry, never also as a toast. Error toasts (for actions) can be dismissed by
+// name and never cover the phone header or an open dialog's actions.
 // Runs on chromium-desktop and every phone project.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 
@@ -11,7 +11,7 @@ async function overlaps(a: Locator, b: Locator) {
   return x!.x < y!.x + y!.width && y!.x < x!.x + x!.width && x!.y < y!.y + y!.height && y!.y < x!.y + x!.height;
 }
 
-test('a failed chart load shows one dismissible toast clear of the header and retries in place', async ({ page }, testInfo) => {
+test('a failed chart load is said once, inline with Retry, without a toast, and retries in place', async ({ page }) => {
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/me\/inbox$/, route => route.fulfill({ headers, json: { unread: 0, items: [] } }));
   await page.route(/\/api\/v1\/admin\/work-queue/, route => route.fulfill({ headers, json: { view: 'needs-action', source: 'all', items: [], total: 0, counts: { 'needs-action': 0, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } } }));
@@ -26,18 +26,11 @@ test('a failed chart load shows one dismissible toast clear of the header and re
   });
   await page.goto('/admin/');
 
-  const toast = page.locator('.mantine-Notification-root').filter({ hasText: 'Charts could not be loaded.' });
-  await expect(toast).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('Charts could not be loaded.')).toHaveCount(1);
-  await expect(page.getByText('Charts are not available right now.')).toBeVisible();
-
-  // The toast never covers the Retry button it points to. On a phone it sits at the bottom, clear of the header too.
-  await expect.poll(() => overlaps(toast, page.getByRole('button', { name: 'Retry charts' }))).toBe(false);
-  if (testInfo.project.name !== 'chromium-desktop') {
-    await expect.poll(() => overlaps(toast, page.locator('.admin-header'))).toBe(false);
-    const viewport = page.viewportSize()!;
-    await expect.poll(async () => (await toast.boundingBox())!.y).toBeGreaterThan(viewport.height / 2);
-  }
+  // The failure is said once, where the charts would be, with its Retry beside it. A toast would only repeat it.
+  const inline = page.getByRole('alert').filter({ hasText: 'Charts are not available right now.' });
+  await expect(inline).toBeVisible({ timeout: 15000 });
+  await expect(inline.getByRole('button', { name: 'Retry charts' })).toBeVisible();
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
 
   recovered = true;
   await page.getByRole('button', { name: 'Retry charts' }).click();
@@ -45,8 +38,6 @@ test('a failed chart load shows one dismissible toast clear of the header and re
   await expect(page.getByText(/^No visits in /)).toBeVisible();
   expect(retried).toBe(true);
 
-  await toast.getByRole('button', { name: 'Dismiss notification' }).click();
-  await expect(toast).toHaveCount(0);
 });
 
 test('a toast raised while a dialog is open stays clear of the dialog actions', async ({ page }, testInfo) => {

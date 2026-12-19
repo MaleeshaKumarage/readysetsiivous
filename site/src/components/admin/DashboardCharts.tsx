@@ -5,7 +5,6 @@ import { Badge, Button, Group, Paper, Select, Stack, Text } from '@mantine/core'
 import { authorizedFetch } from '@/lib/adminApi';
 import { DailyChart, type ChartSeries } from '@/components/admin/DailyChart';
 import { EmployeeWeekHours } from '@/components/admin/EmployeeWeekHours';
-import { useErrorToast } from '@/lib/useErrorToast';
 
 type CompanyDay = { companyId: string; customerName: string; scheduledVisits: number; scheduledHours: number };
 type Day = { date: string; scheduledVisits: number; scheduledHours: number; actualHours: number; companies: CompanyDay[] };
@@ -42,7 +41,6 @@ export function DashboardCharts() {
   const [data, setData] = useState<Month | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  useErrorToast(failed ? 'Charts could not be loaded.' : '');
   const [sort, setSort] = useState<SortKey>('visits');
 
   useEffect(() => {
@@ -108,7 +106,7 @@ export function DashboardCharts() {
   </Group>;
 
   if (failed) return <Stack gap="md">
-    <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Charts are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
+    <Paper withBorder p="md" radius="md" className="office-card" role="alert"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Charts are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry charts</Button></Group></Paper>
     <EmployeeWeekHours />
   </Stack>;
   if (!data) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading charts…</Text></Paper>;

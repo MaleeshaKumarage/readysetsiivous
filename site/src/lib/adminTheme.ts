@@ -6,6 +6,8 @@ const brand: MantineColorsTuple = ['#eceef6', '#d6daea', '#adb5d4', '#808dbc', '
 const gold: MantineColorsTuple = ['#fbf6ea', '#f5ebd0', '#ebd9a6', '#e0c57b', '#d6b35d', '#c9a24a', '#b08b38', '#8a6d1f', '#7d6220', '#5e4914'];
 
 export const adminTheme = createTheme({
+  // Modals, drawers, menus and toasts follow the device's reduce-motion setting.
+  respectReducedMotion: true,
   colors: { brand, gold },
   primaryColor: 'brand',
   primaryShade: 7,

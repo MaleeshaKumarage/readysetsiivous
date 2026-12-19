@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Group, Paper, Stack, Text, Tooltip } from '@mantine/core';
 import { authorizedFetch } from '@/lib/adminApi';
-import { useErrorToast } from '@/lib/useErrorToast';
 
 type CompanyHours = { companyId: string; customerName: string; scheduledHours: number };
 type Person = { employeeId: string; name: string; scheduledHours: number; companies: CompanyHours[] };
@@ -53,7 +52,6 @@ export function EmployeeWeekHours() {
   const [requested, setRequested] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  useErrorToast(failed ? 'Weekly hours could not be loaded.' : '');
 
   useEffect(() => {
     let current = true;
@@ -100,7 +98,7 @@ export function EmployeeWeekHours() {
     return { legend, rows, scale: most * 1.08 || 1, overCount };
   }, [week]);
 
-  if (failed) return <Paper withBorder p="md" radius="md" className="office-card"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Weekly hours are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry weekly hours</Button></Group></Paper>;
+  if (failed) return <Paper withBorder p="md" radius="md" className="office-card" role="alert"><Group justify="space-between" wrap="wrap"><Text c="dimmed">Weekly hours are not available right now.</Text><Button variant="light" onClick={() => setAttempt(n => n + 1)}>Retry weekly hours</Button></Group></Paper>;
   if (!week || !view) return <Paper withBorder p="md" radius="md" className="office-card"><Text c="dimmed">Loading weekly hours…</Text></Paper>;
 
   return <Paper withBorder p="md" radius="md" className="office-card">

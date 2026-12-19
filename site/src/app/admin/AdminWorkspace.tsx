@@ -59,6 +59,41 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // Desktop keeps the fixed sidebar; phones get the same navigation in a drawer. Only one copy is rendered, so links stay unique.
   const desktop = useMediaQuery('(min-width: 48em)', true);
   const pathname = usePathname() ?? '';
+  // Whether the page's own large heading is on screen (phones show the page name in the header only once it is not).
+  const [pageHeadingInView, setPageHeadingInView] = useState(true);
+  useEffect(() => {
+    if (desktop) return;
+    let watched: Element | null = null;
+    const seen = new IntersectionObserver(entries => setPageHeadingInView(entries.some(e => e.isIntersecting)), { rootMargin: '-72px 0px 0px 0px' });
+    const find = () => {
+      const heading = document.querySelector('.admin-content h1');
+      if (heading === watched) return;
+      if (watched) seen.unobserve(watched);
+      watched = heading;
+      if (heading) seen.observe(heading); else setPageHeadingInView(false);
+    };
+    const content = document.querySelector('.admin-content');
+    const changes = new MutationObserver(find);
+    if (content) changes.observe(content, { childList: true, subtree: true });
+    setPageHeadingInView(true);
+    find();
+    return () => { seen.disconnect(); changes.disconnect(); };
+  }, [desktop, pathname, access]);
+
+  // A sidebar that scrolls fades at the bottom while more items are below, so hidden items are not a surprise.
+  useEffect(() => {
+    let handlers: (readonly [HTMLElement, () => void])[] = [];
+    const mark = (el: HTMLElement) => { el.dataset.more = String(el.scrollTop + el.clientHeight < el.scrollHeight - 1); };
+    const resize = () => handlers.forEach(([el]) => mark(el));
+    // The phone drawer mounts its list after this render, so look for the lists on the next frame.
+    const frame = requestAnimationFrame(() => {
+      handlers = Array.from(document.querySelectorAll<HTMLElement>('.admin-nav-scroll'))
+        .map(el => { const h = () => mark(el); el.addEventListener('scroll', h, { passive: true }); mark(el); return [el, h] as const; });
+    });
+    window.addEventListener('resize', resize);
+    return () => { cancelAnimationFrame(frame); handlers.forEach(([el, h]) => el.removeEventListener('scroll', h)); window.removeEventListener('resize', resize); };
+  }, [desktop, opened, pathname, access]);
+
 
   const verifyAccess = useCallback(async () => {
     const attempt = ++verification.current;
@@ -217,7 +252,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <Group gap="xs" wrap="nowrap" className="admin-context" style={{ minWidth: 0, flexShrink: 1 }}>
               {desktop && <div className="admin-header-brand">{brandLink}</div>}
               <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" className="admin-burger" aria-label="Toggle navigation" aria-expanded={opened} aria-controls="admin-navigation" />
-              <div style={{ minWidth: 0 }}><Text size="xs" c="dimmed" className="admin-eyebrow" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tenant administration</Text><Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{NAV_GROUPS.flatMap(group => group.items).filter(item => item.href ? pathname.startsWith(base + item.href) : pathname === '/admin' || pathname === '/admin/').sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Workspace'}</Text></div>
+              {/* On a phone the page's own large heading names the page; the header takes the name only once that heading has scrolled away. */}
+              {(desktop || !pageHeadingInView) && <div style={{ minWidth: 0 }} className={desktop ? undefined : 'admin-header-title'}>
+                {desktop && <Text size="xs" c="dimmed" className="admin-eyebrow" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Tenant administration</Text>}
+                <Text fw={600} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{NAV_GROUPS.flatMap(group => group.items).filter(item => item.href ? pathname.startsWith(base + item.href) : pathname === '/admin' || pathname === '/admin/').sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Workspace'}</Text>
+              </div>}
             </Group>
             <Group gap={4} wrap="wrap" justify="flex-end" className="admin-actions" style={{ minWidth: 0 }}>
               {hasOwnWorkIdentity && <PortalSwitch current="office" officeHref={isAdmin() ? '/admin/' : '/manager/'} officeLabel={isAdmin() ? 'Office' : 'Manager'} tenant={authTenant()} />}
