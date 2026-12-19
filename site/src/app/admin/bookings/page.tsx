@@ -5,6 +5,7 @@ import { Title, Button, Table, Modal, Group, Stack, Text, Loader, Badge, Select,
 import { isAdmin } from '@/lib/auth';
 import { adminBookings, adminEmployees, type Booking } from '@/lib/adminApi';
 import { useErrorToast } from '../../../lib/useErrorToast';
+import { LoadError } from '@/components/admin/LoadError';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -40,7 +41,6 @@ export default function BookingsAdminPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  useErrorToast(loadError);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [busy, setBusy] = useState<BookingAction | null>(null);
   const [actionError, setActionError] = useState('');
@@ -228,7 +228,7 @@ export default function BookingsAdminPage() {
       {view === 'bookings' && (<>
 
       {loading ? <Loader /> : loadError ? (
-        <Stack align="flex-start" gap="sm"><Text c="dimmed">Bookings are not available right now.</Text><Button variant="light" onClick={() => void load(statusFilter)}>Retry loading bookings</Button></Stack>
+        <LoadError title="Bookings could not be loaded." onRetry={() => void load(statusFilter)} retryLabel="Retry loading bookings" />
       ) : bookings.length === 0 ? (
         <Text c="dimmed">No bookings{statusFilter ? ` with status ${statusFilter}` : ''}.</Text>
       ) : (

@@ -74,3 +74,5 @@ html:not(.dark) :is(.manager-portal, .employee-portal, .partner-portal) :is(.bg-
   .admin-toasts[data-position='bottom-center'] { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   html:has([role='dialog'][aria-modal='true']:not(.mantine-Drawer-content)) .admin-toasts[data-position='bottom-center'] { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
+/* On a desktop the same applies to bottom-right toasts: with a dialog open they move to the top right. */
+html:has([role='dialog'][aria-modal='true']:not(.mantine-Drawer-content)) .admin-toasts[data-position='bottom-right'] { top: 16px; bottom: auto; }
