@@ -286,7 +286,6 @@ export default function ShiftsAdminPage() {
   const [occurrenceLoading, setOccurrenceLoading] = useState(false);
   const occurrenceGeneration = useRef(0);
   const [occurrenceError, setOccurrenceError] = useState('');
-  useErrorToast(occurrenceError);
   const [occurrenceEditError, setOccurrenceEditError] = useState('');
   const [highlightUtc, setHighlightUtc] = useState<string | null>(null);
   const [occurrenceFrom, setOccurrenceFrom] = useState(new Date().toISOString().slice(0, 10));
@@ -649,9 +648,9 @@ export default function ShiftsAdminPage() {
       const nextDayUtc = tenantLocalToUtc(`${addCalendarDays(toDate, 1)}T00:00`, timeZoneId);
       const toUtc = new Date(Date.parse(nextDayUtc) - 1).toISOString();
       const result = await adminShifts.occurrences(shift.id, fromUtc, toUtc);
-      if (!result) throw new Error('The visits could not be loaded. Close this window and open it again to retry.');
+      if (!result) throw new Error('The visits could not be loaded. Check your connection, then retry.');
       if (version === occurrenceGeneration.current) setOccurrences(result);
-    } catch (failure) { if (version === occurrenceGeneration.current) setOccurrenceError(errorMessage(failure, 'The visits could not be loaded. Close this window and open it again to retry.')); }
+    } catch (failure) { if (version === occurrenceGeneration.current) setOccurrenceError(errorMessage(failure, 'The visits could not be loaded. Check your connection, then retry.')); }
     finally { if (version === occurrenceGeneration.current) setOccurrenceLoading(false); }
   };
 
@@ -1034,6 +1033,10 @@ export default function ShiftsAdminPage() {
                 </select>
               </div>
               {occurrenceLoading && <p className="text-sm text-gray-500">Loading visits…</p>}
+              {!occurrenceLoading && occurrenceError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+                <span>{occurrenceError}</span>
+                <Button size="xs" variant="light" onClick={() => void loadOccurrences()}>Retry</Button>
+              </div>}
               {!occurrenceLoading && !occurrenceError && shownVisits.length === 0 && <p className="text-sm text-gray-500">No visits match. Pick another month or status, or add a visit.</p>}
               {shownVisits.length > 0 && (
                 <div className="overflow-x-auto rounded-xl border border-accent-100">
