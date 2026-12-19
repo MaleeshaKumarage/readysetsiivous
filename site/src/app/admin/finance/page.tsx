@@ -7,6 +7,7 @@ import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
 import './finance.css';
 import { useErrorToast } from '@/lib/useErrorToast';
+import { MonthSwitcher } from '@/components/admin/MonthSwitcher';
 
 // The office's finance ledger: what each location earns at its agreed price, what each cleaner is paid for the
 // scheduled hours of the visits they completed, and what is left. Views are kept in the URL, so links and Back work:
@@ -147,11 +148,7 @@ export default function FinancePage() {
             </Text>
           </div>
           <Group gap="sm" wrap="wrap">
-            <Group gap={4} role="group" aria-label="Month" className="fin-month">
-              <Button variant="subtle" aria-label="Previous month" onClick={() => go({ ...view, month: shiftMonth(view.month, -1) })}><ChevronLeft size={18} /></Button>
-              <Text fw={700} miw={130} ta="center" aria-live="polite">{monthName(view.month)}</Text>
-              <Button variant="subtle" aria-label="Next month" onClick={() => go({ ...view, month: shiftMonth(view.month, 1) })}><ChevronRight size={18} /></Button>
-            </Group>
+            <MonthSwitcher label="Month" title={monthName(view.month)} onPrevious={() => go({ ...view, month: shiftMonth(view.month, -1) })} onNext={() => go({ ...view, month: shiftMonth(view.month, 1) })} />
             <Button variant="light" leftSection={<FileDown size={16} />} aria-label={statementLabel} loading={exporting}
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>

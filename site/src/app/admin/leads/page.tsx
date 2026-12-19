@@ -10,6 +10,7 @@ import { useErrorToast } from '@/lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { ListPager } from '@/components/ListPager';
 
 function LeadPhoto({ leadId, imageId, disabled, remove }: { leadId: string; imageId: string; disabled: boolean; remove?: () => void }) {
   const [url, setUrl] = useState(''); const [error, setError] = useState(''); const [retry, setRetry] = useState(0);
@@ -74,7 +75,7 @@ export default function LeadsPage() {
     <Group align="end"><TextInput className="admin-filter-field" label="Search leads" placeholder="Company, business ID or email" maxLength={200} value={search} onChange={event => { setSearch(event.target.value); setSkip(0); }} /><Select className="admin-filter-field" label="Lead filter" value={filter} onChange={value => { setFilter(value || 'Active'); setSkip(0); }} data={['Active', 'Inactive', 'Converted', ...statuses]} /></Group>
     {listError ? <><Button onClick={reload}>Retry loading leads</Button></> : loading ? <Loader /> : <>
       {rows.length === 0 ? <EmptyState>No leads in this view.</EmptyState> : <Table.ScrollContainer minWidth={680}><Table className="admin-card-table" striped withTableBorder><Table.Thead><Table.Tr>{['Company', 'Branch', 'Contact', 'Status', 'Images', 'Actions'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{rows.map(row => <Table.Tr key={row.id}><Table.Td>{row.fields.name}<Text size="xs">{row.fields.businessId}</Text></Table.Td><Table.Td>{leadBranches(row.fields, row.id).map(b => b.name || 'Unnamed branch').join(', ') || 'No branches'}</Table.Td><Table.Td>{row.fields.primaryEmail || row.fields.contactPhone || '—'}{row.fields.emails.length > 1 && <Text size="xs">{row.fields.emails.length} email addresses</Text>}</Table.Td><Table.Td><Badge>{row.status}</Badge></Table.Td><Table.Td>{row.imageCount}/3</Table.Td><Table.Td><Button size="xs" onClick={() => void openDetail(row.id)}>View lead</Button></Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer>}
-      <Group><Button disabled={skip === 0} onClick={() => setSkip(x => Math.max(0, x - 25))}>Previous</Button><Text>{total ? `${skip + 1}–${Math.min(skip + 25, total)} of ${total}` : '0 leads'}</Text><Button disabled={skip + 25 >= total} onClick={() => setSkip(x => x + 25)}>Next</Button></Group>
+      <ListPager label="Lead" total={total} page={Math.floor(skip / 25) + 1} pageCount={Math.max(1, Math.ceil(total / 25))} onPage={next => setSkip((next - 1) * 25)} />
     </>}
     <Modal opened={opened} onClose={close} closeButtonProps={{ 'aria-label': 'Close lead' }} title={detail ? detail.lead.fields.name : 'New lead'} size="xl" closeOnClickOutside={false} withCloseButton={!busy && !detailLoading && !collaborationBusy}>
       {detailLoading ? <Loader /> : editingId && !detail ? <Stack><Button onClick={() => void openDetail(editingId)}>Retry loading lead</Button></Stack> : <Stack>

@@ -254,3 +254,13 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 .admin-page-header-description { max-width: 72ch; }
 .admin-page-header-actions { flex: 0 0 auto; }
 @media (max-width: 47.99em) { .admin-page-header-actions { width: 100%; } }
+
+/* ---- Consistency: rows, labels ---- */
+/* Status labels read like the rest of the office: sentence case, normal letter spacing. */
+.admin-content .mantine-Badge-root, .mantine-Modal-content .mantine-Badge-root { text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* A row's actions sit on one line on a desktop, all the same height; phone cards let them wrap. */
+.admin-row-actions { flex-wrap: nowrap; }
+@media (min-width: 48em) { .admin-content .mantine-Table-td .mantine-Button-root[data-size='xs'] { min-height: 32px; border-radius: 8px; } }
+@media (max-width: 640px) { .admin-row-actions { flex-wrap: wrap; } }
+/* Ledger and Expenses share one month switcher: previous, the month, next, in a bordered box. */
+.admin-month-switcher { background: var(--brand-white); border: 1px solid var(--brand-border-strong); border-radius: 10px; padding: 0 2px; }
