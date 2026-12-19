@@ -771,14 +771,16 @@ export default function SchedulerPage() {
     <div className="scheduler">
       <header>
         <h1>Scheduler</h1>
-        <p className="note" style={{ marginTop: 4, fontSize: 15 }}>{rangeLabel}. Assigned visits only; unassigned work is in the <a href="/admin/work-queue/">Work queue</a>. Drag a visit to change its time{view === 'week' ? ' or day' : ' or assignee'}. Click a visit for its details and work times. Work times can be recorded for past dates only.</p>
+        <p className="note" style={{ marginTop: 4, fontSize: 15 }}>{rangeLabel}. Assigned visits only; unassigned work is in the <a href="/admin/work-queue/">Work queue</a>. {canDrag
+          ? <>Drag a visit to change its time{view === 'week' ? ' or day' : ' or assignee'}. Click a visit for its details and work times. Work times can be recorded for past dates only.</>
+          : <>Tap a visit for its details and work times; work times can be recorded for past dates. Moving a visit by dragging needs a computer.</>}</p>
       </header>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
         <button type="button" className="btn btn-ghost" onClick={() => step(-1)} aria-label="Previous">Previous</button>
         <button type="button" className="btn btn-ghost" onClick={today}>Today</button>
         <button type="button" className="btn btn-ghost" onClick={() => step(1)} aria-label="Next">Next</button>
-        <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
+        <div className="sch-filters" style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
           {staff.length > 0 && (view === 'day'
             ? <label className="field">Employees<select className="input" aria-label="Employees" value={chosen} onChange={event => { setSelectedKey(null); setChosen(event.currentTarget.value); }}>
               <option value="all">All employees</option>

@@ -161,6 +161,38 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
   }
 }
 
+/* Work queue and Scheduler keep their own markup (native selects give phones the system picker), but their controls
+   match the Mantine fields and buttons used on every other office page: bold labels, the same chevron, radius,
+   hover, focus ring and press feedback. */
+.admin-content :is(.work-queue, .scheduler) .field { font-weight: 600; color: var(--brand-navy); gap: 6px; }
+.admin-content :is(.work-queue, .scheduler) .field > :is(.input, select, textarea) { font-weight: 400; }
+.admin-content :is(.work-queue, .scheduler) .input {
+  border-radius: 8px; border-color: var(--brand-border-strong); background-color: var(--brand-white);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.admin-content :is(.work-queue, .scheduler) .input:hover:not(:disabled) { border-color: color-mix(in srgb, var(--brand-navy) 45%, var(--brand-border-strong)); }
+.admin-content :is(.work-queue, .scheduler) .input:focus-visible {
+  outline: none; border-color: var(--brand-navy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-navy) 18%, transparent);
+}
+.admin-content :is(.work-queue, .scheduler) select.input {
+  appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+}
+.admin-content :is(.work-queue, .scheduler) .btn { transition: background-color 120ms ease, border-color 120ms ease, transform 100ms ease, box-shadow 120ms ease; }
+.admin-content :is(.work-queue, .scheduler) .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-navy) 88%, black); }
+.admin-content :is(.work-queue, .scheduler) .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-navy) 5%, transparent); border-color: color-mix(in srgb, var(--brand-navy) 35%, var(--brand-border-strong)); }
+.admin-content :is(.work-queue, .scheduler) .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.admin-content :is(.work-queue, .scheduler) .seg button { transition: background-color 150ms ease, color 150ms ease; }
+.admin-content :is(.work-queue, .scheduler) input[type='checkbox'] { accent-color: var(--brand-navy); width: 20px; height: 20px; }
+@media (max-width: 640px) {
+  .admin-content .scheduler .sch-filters { margin-left: 0 !important; width: 100%; }
+  .admin-content .scheduler .sch-filters > .field { flex: 1 1 180px; }
+  .admin-content .scheduler .sch-filters .input { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-content :is(.work-queue, .scheduler) .btn:active:not(:disabled) { transform: none; }
+}
 
 /* A failed load: dark, readable text on white with a red edge, not red text on pink. */
 .admin-load-error.mantine-Alert-root { background: white; border-color: #f1c4c4; border-left: 4px solid #c92a2a; }
