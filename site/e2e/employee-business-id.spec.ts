@@ -65,5 +65,6 @@ test('the employee page shows the business ID under Overview', async ({ page }, 
   await page.goto(`/admin/employees/person/?id=${FREELANCER.id}`);
   await expect(page.getByRole('heading', { name: 'Niroshan Nanayakkara', level: 1 })).toBeVisible({ timeout: 15000 });
   if (info.project.name !== 'chromium-desktop') await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
-  await expect(page.getByRole('row', { name: /Business ID/ })).toContainText('1234567-8');
+  // The overview is a list of label and value pairs.
+  await expect(page.locator('.admin-fact').filter({ has: page.getByRole('term').filter({ hasText: 'Business ID' }) }).getByRole('definition')).toHaveText('1234567-8');
 });

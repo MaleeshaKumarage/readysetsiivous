@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Badge, Group, Loader, Stack, Table, Tabs, Text, Title } from '@mantine/core';
+import { Badge, Group, Loader, Paper, Stack, Tabs, Text, Title } from '@mantine/core';
 import { ArrowLeft } from 'lucide-react';
 import { adminEmployees, type Employee } from '@/lib/adminApi';
 import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace';
 import { isAdmin } from '@/lib/auth';
 import { SpecialPayPanel } from './SpecialPayPanel';
+import { PersonAvatar, roleLabel } from '@/components/admin/PersonAvatar';
 
 // One employee's own page, opened from the Employees list: Overview (profile), Agreements (the same workspace as a company's)
 // and, for admins only, Pay (profile rate and special pay).
@@ -43,13 +44,18 @@ export default function EmployeePersonPage() {
   return (
     <Stack gap="md">
       <Link href="/admin/employees/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ArrowLeft size={16} aria-hidden="true" /> Employees</Link>
-      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
-        <Stack gap={2}>
-          <Title order={2} component="h1">{name}</Title>
-          <Text size="sm" c="dimmed">{employee.email} · {employee.role}{employee.payRate != null ? ` · pay rate €${employee.payRate.toFixed(2)}/h` : ''}</Text>
-        </Stack>
-        <Badge color={employee.isActive ? 'teal.9' : 'gray.7'}>{employee.isActive ? 'Active' : 'Inactive'}</Badge>
-      </Group>
+      <Paper className="admin-profile-head" withBorder radius="lg" p="lg">
+        <Group justify="space-between" align="center" wrap="wrap" gap="md">
+          <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
+            <PersonAvatar name={name} size={64} />
+            <Stack gap={2} style={{ minWidth: 0 }}>
+              <Title order={2} component="h1">{name}</Title>
+              <Text size="sm" c="dimmed">{employee.email} · {roleLabel(employee.role)}{employee.payRate != null ? ` · pay rate €${employee.payRate.toFixed(2)}/h` : ''}</Text>
+            </Stack>
+          </Group>
+          <Badge size="lg" color={employee.isActive ? 'teal.9' : 'gray.7'}>{employee.isActive ? 'Active' : 'Inactive'}</Badge>
+        </Group>
+      </Paper>
       <Tabs value={section} onChange={value => { const next = (value as Section) ?? 'overview'; setSection(next); window.history.replaceState(null, '', `/admin/employees/person/?id=${id}&section=${next}`); }}>
         <Tabs.List>
           <Tabs.Tab value="overview">Overview</Tabs.Tab>
@@ -57,18 +63,13 @@ export default function EmployeePersonPage() {
           {isAdmin() && <Tabs.Tab value="pay">Pay</Tabs.Tab>}
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
-          <Table.ScrollContainer minWidth={320}>
-            <Table className="admin-card-table" withTableBorder>
-              <Table.Tbody>
-                <Table.Tr><Table.Th w={180}>Name</Table.Th><Table.Td>{name}</Table.Td></Table.Tr>
-                <Table.Tr><Table.Th>Email</Table.Th><Table.Td>{employee.email}</Table.Td></Table.Tr>
-                <Table.Tr><Table.Th>Role</Table.Th><Table.Td>{employee.role}</Table.Td></Table.Tr>
-                <Table.Tr><Table.Th>Business ID</Table.Th><Table.Td>{employee.businessId || 'Not set'}</Table.Td></Table.Tr>
-                <Table.Tr><Table.Th>Pay rate</Table.Th><Table.Td>{employee.payRate != null ? `€${employee.payRate.toFixed(2)} per hour` : 'Not set'}</Table.Td></Table.Tr>
-                <Table.Tr><Table.Th>Status</Table.Th><Table.Td>{employee.isActive ? 'Active' : 'Inactive'}</Table.Td></Table.Tr>
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+          <Paper withBorder radius="lg" p="lg">
+            <dl className="admin-facts">
+              {([['Name', name], ['Email', employee.email], ['Role', roleLabel(employee.role)], ['Business ID', employee.businessId || 'Not set'],
+                ['Pay rate', employee.payRate != null ? `€${employee.payRate.toFixed(2)} per hour` : 'Not set'], ['Status', employee.isActive ? 'Active' : 'Inactive']] as const)
+                .map(([label, value]) => <div key={label} className="admin-fact"><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </Paper>
           <Text size="sm" c="dimmed" mt="sm">To change these details, use <Link href="/admin/employees/">Employees</Link>.</Text>
         </Tabs.Panel>
         <Tabs.Panel value="agreements" pt="md">

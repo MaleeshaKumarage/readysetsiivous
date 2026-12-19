@@ -2,7 +2,7 @@
 
 import { showError } from '@/lib/toast';
 import { useEffect, useState } from 'react';
-import { Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
+import { ThemeIcon, Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
 import { Plus } from 'lucide-react';
 import { serviceFieldsFromForm } from '@/lib/serviceFields';
 import { adminServices } from '@/lib/adminApi';
@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { RowMenu } from '@/components/admin/RowMenu';
+import { serviceIcon } from '@/lib/icons';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -135,7 +136,7 @@ export default function ServicesAdminPage() {
             <Table.Tbody>
               {visibleServices.map((s) => (
                 <Table.Tr key={s.id}>
-                  <Table.Td fw={500}>{s.name?.values?.fi ?? s.name?.values?.en ?? ''}</Table.Td>
+                  <Table.Td fw={500}><Group gap="sm" wrap="nowrap"><ServiceIcon name={s.icon} /><span>{s.name?.values?.fi ?? s.name?.values?.en ?? ''}</span></Group></Table.Td>
                   <Table.Td>{s.priceNet?.toFixed(2)} € excl. VAT{s.vatRatePercent != null ? ` (${s.vatRatePercent}%)` : ''}</Table.Td>
                   <Table.Td>{s.durationMinutes} min</Table.Td>
                   <Table.Td>
@@ -187,4 +188,10 @@ export default function ServicesAdminPage() {
       </Modal>
     </>
   );
+}
+
+/** The service's own icon (as on the website), in a soft circle. Decorative: the name beside it is what is read out. */
+function ServiceIcon({ name }: { name?: string }) {
+  const Icon = serviceIcon(name);
+  return <ThemeIcon variant="light" radius="xl" size={32} aria-hidden="true" className="admin-service-icon"><Icon size={16} strokeWidth={1.75} /></ThemeIcon>;
 }
