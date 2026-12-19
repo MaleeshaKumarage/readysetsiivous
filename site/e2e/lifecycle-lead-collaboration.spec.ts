@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { answerConfirm } from './confirm-helpers';
 import { setupAdminMocks } from './admin-helpers';
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, permissions: ['microphone'] });
 const id = '11111111-1111-4111-8111-111111111111';
@@ -60,13 +61,16 @@ test('real browser recording previews, preserves retry identity, saves attributi
   await expect(page.getByText('Admin Person', { exact: true })).toBeVisible(); expect(state.lastRecording).toBe(recordingId); expect(state.voices).toHaveLength(1);
   state.audioFailure = true; await page.getByRole('button', { name: 'Load audio', exact: true }).click(); await expect(page.getByRole('button', { name: 'Retry audio', exact: true })).toBeVisible();
   state.audioFailure = false; await page.getByRole('button', { name: 'Retry audio', exact: true }).click(); await expect(page.getByLabel('Voice note by Admin Person')).toBeVisible();
-  page.once('dialog', dialog => dialog.dismiss()); await page.getByRole('button', { name: 'Delete voice note' }).click(); expect(state.voices).toHaveLength(1);
-  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Delete voice note' }).click(); await expect(page.getByText('No voice notes yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete voice note' }).click();
+  await answerConfirm(page, false); expect(state.voices).toHaveLength(1);
+  await page.getByRole('button', { name: 'Delete voice note' }).click();
+  await answerConfirm(page, true); await expect(page.getByText('No voice notes yet.')).toBeVisible();
 });
 test('recording discard and closing a draft request confirmation, unsupported and denied microphones explain recovery', async ({ page }) => {
   await setup(page); await open(page); await page.getByRole('button', { name: 'Record voice note', exact: true }).click(); await expect(page.getByRole('button', { name: 'Stop recording', exact: true })).toBeVisible();
   await page.waitForTimeout(500); await page.getByRole('button', { name: 'Stop recording', exact: true }).click(); await expect(page.getByLabel('Preview voice recording')).toBeVisible();
-  page.once('dialog', dialog => dialog.dismiss()); await page.getByRole('dialog').getByRole('button', { name: 'Close lead', exact: true }).click(); await expect(page.getByLabel('Preview voice recording')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close lead', exact: true }).click();
+  await answerConfirm(page, false); await expect(page.getByLabel('Preview voice recording')).toBeVisible();
   await page.getByRole('button', { name: 'Discard recording', exact: true }).click(); await expect(page.getByLabel('Preview voice recording')).toHaveCount(0);
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Denied', 'NotAllowedError'); }; });
   await page.getByRole('button', { name: 'Record voice note', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Microphone permission was denied' })).toBeVisible();
@@ -201,7 +205,8 @@ test('two independent follow-ups render processing errors and admin guards prote
   await expect(page.getByRole('alert').filter({ hasText: 'Identity directory unavailable; retry scheduled' })).toBeVisible();
   await expect(page.getByText(/^Last checked:/)).toBeVisible();
   await page.getByRole('button', { name: 'Add follow-up', exact: true }).click();
-  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Discard follow-up', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard follow-up', exact: true }).click();
+  await answerConfirm(page, true);
   for (const label of ['Save lead', 'Reload lead', 'Deactivate', 'Convert to customer']) await expect(page.getByRole('button', { name: label, exact: true })).toBeEnabled();
   state.lead.isActive = false; await page.getByRole('button', { name: 'Reload lead', exact: true }).click();
   // An inactive lead cannot open new drafts; its permanent-delete action remains available.

@@ -493,6 +493,8 @@ test('assign employees on a main shift saves the default employee that new visit
   await page.getByRole('button', { name: `Actions for ${MAIN}`, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Assign employees', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: `Assign employees — ${MAIN}`, exact: true });
+  // The dialog moves focus inside once it has opened; a drop-down opened before that is closed by that move.
+  await expect.poll(() => hasFocusWithin(dialog)).toBe(true);
   await dialog.getByLabel('Default employee', { exact: true }).click();
   await page.getByRole('option', { name: 'Second Employee', exact: true }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();

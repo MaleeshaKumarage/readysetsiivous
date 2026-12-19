@@ -17,6 +17,7 @@ import { adminQualityCycle, type QualityCycleTemplate } from '@/lib/qualityCycle
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -264,7 +265,7 @@ export default function CompaniesAdminPage() {
   };
 
   const deleteCompany = async (company: Company) => {
-    if (!window.confirm(`Permanently delete inactive company “${company.name}”? Companies with branches or business history are retained.`)) return;
+    if (!(await confirmAction({ title: 'Delete company', confirmLabel: 'Delete company', danger: true, message: `Permanently delete inactive company “${company.name}”? Companies with branches or business history are retained.` }))) return;
     setActionBusy(company.id); setActionError('');
     try { await adminCompanies.deleteInactive(company.id); setExpanded(null); setPinned(null); await reload(); }
     catch (failure) {
@@ -350,7 +351,7 @@ export default function CompaniesAdminPage() {
   };
 
   const deleteBranch = async (branch: Branch, companyId: string) => {
-    if (!window.confirm(`Permanently delete inactive branch “${branch.name}”? Branches with shift or checklist history are retained.`)) return;
+    if (!(await confirmAction({ title: 'Delete branch', confirmLabel: 'Delete branch', danger: true, message: `Permanently delete inactive branch “${branch.name}”? Branches with shift or checklist history are retained.` }))) return;
     setActionBusy(branch.id); setActionError('');
     try { await adminBranches.deleteInactive(branch.id); await loadBranches(companyId); }
     catch (failure) { setActionError(failure instanceof Error ? failure.message : 'Could not delete branch. Please retry.'); }

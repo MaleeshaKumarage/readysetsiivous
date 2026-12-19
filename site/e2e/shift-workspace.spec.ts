@@ -167,7 +167,6 @@ test('workspace Deactivate and Delete move and remove the shift', async ({ page 
   await expect(page.getByRole('dialog', { name: 'Manage — Workspace staffed', exact: true })).toHaveCount(0);
   await expect(page.getByRole('row').filter({ hasText: 'Workspace staffed' })).toHaveCount(0);
   await page.getByRole('tab', { name: /^Inactive/ }).click();
-  page.once('dialog', dialog => dialog.accept());
   await shiftAction(page, 'Workspace staffed', 'Delete'); await confirmShiftPopup(page, 'Delete');
   await expect(page.getByRole('dialog', { name: 'Manage — Workspace staffed', exact: true })).toHaveCount(0);
   await expect(page.getByRole('row').filter({ hasText: 'Workspace staffed' })).toHaveCount(0);

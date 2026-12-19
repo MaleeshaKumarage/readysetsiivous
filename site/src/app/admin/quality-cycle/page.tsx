@@ -33,6 +33,7 @@ import { isAdmin } from '@/lib/auth';
 import { LifecycleTabs, type LifecycleStatus, inLifecycle } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { confirmAction } from '@/components/admin/ConfirmDialog';
 
 export default function AdminQualityCyclePage() {
   const [activeTab, setActiveTab] = useState<'templates' | 'submissions'>('templates');
@@ -160,7 +161,7 @@ export default function AdminQualityCyclePage() {
   }
 
   async function handleDeleteTemplate(t: QualityCycleTemplate) {
-    if (!window.confirm(`Permanently delete inactive checklist template “${t.title}”? Templates referenced by a shift or checklist history are retained.`)) return;
+    if (!(await confirmAction({ title: 'Delete template', confirmLabel: 'Delete template', danger: true, message: `Permanently delete inactive checklist template “${t.title}”? Templates referenced by a shift or checklist history are retained.` }))) return;
     setActivityBusy(t.id); setActivityError('');
     try {
       await adminQualityCycle.deleteTemplate(t.id);
