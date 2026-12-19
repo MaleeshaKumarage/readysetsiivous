@@ -109,6 +109,18 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
    The label is visual only (empty alt text), so a cell's spoken name is still just its value. */
 @media (max-width: 47.99em) {
   .admin-card-table { --table-min-width: 0 !important; }
+  .mantine-TableScrollContainer-scrollContainerInner:has(> table.admin-card-table) { min-width: 0 !important; }
+  /* The table, its body and rows fit the screen; a cell's content wraps instead of pushing the card wider. */
+  table.admin-card-table, .admin-card-table table, .admin-card-table tbody { display: block; width: 100%; }
+  /* Mantine's scroll area wraps the table in a box that grows to the content; on a phone it is just the screen's width. */
+  :is(.admin-card-table, .mantine-TableScrollContainer-scrollContainer:has(table.admin-card-table)) .mantine-ScrollArea-viewport > div { display: block !important; min-width: 0 !important; width: 100%; }
+  .admin-card-table tbody tr { width: 100%; }
+  html[data-admin-theme='light'] .admin-card-table tbody td { flex-wrap: wrap; min-width: 0; }
+  .admin-card-table tbody td > * { min-width: 0; max-width: 100%; }
+  .admin-card-table tbody td .mantine-Group-root { flex-wrap: wrap; }
+  /* The first cell names the row and leads its card, without a label. */
+  html[data-admin-theme='light'] .admin-card-table tbody tr > td:first-child:not([colspan]) { display: block; padding-bottom: 8px; font-size: 16px; text-align: left; }
+  .admin-card-table tbody tr > td:first-child::before { display: none; }
   .admin-card-table .mantine-Table-table { min-width: 0 !important; }
   .admin-card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .admin-card-table tbody tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--brand-border); }
@@ -148,3 +160,4 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
     transition-duration: 1ms !important; transform: none !important;
   }
 }
+

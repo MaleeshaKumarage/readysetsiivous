@@ -80,7 +80,7 @@ export function SpecialPayPanel({ employee }: { employee: Employee }) {
                 <Text size="sm" c="dimmed">{show === 'active' ? `No special pay. ${name} is paid the profile rate for all work.` : 'No ended special pay.'}</Text>
               ) : (
                 <Table.ScrollContainer minWidth={720}>
-                  <Table aria-label={`Special pay for ${name}`} verticalSpacing="sm">
+                  <Table className="admin-card-table" aria-label={`Special pay for ${name}`} verticalSpacing="sm">
                     <Table.Thead><Table.Tr><Table.Th>Applies to</Table.Th><Table.Th>Hourly rate</Table.Th><Table.Th>Extra per visit</Table.Th><Table.Th>In force</Table.Th><Table.Th>Reason</Table.Th><Table.Th><VisuallyHidden>Actions</VisuallyHidden></Table.Th></Table.Tr></Table.Thead>
                     <Table.Tbody>
                       {rows.map(a => {
@@ -242,7 +242,7 @@ function HistoryDialog({ agreement, onClose }: { agreement: SpecialPay; onClose:
   return (
     <Modal opened onClose={onClose} title={`Special pay history — ${agreement.shiftName}`} size="lg">
       <Table.ScrollContainer minWidth={520}>
-        <Table aria-label="Special pay history">
+        <Table className="admin-card-table" aria-label="Special pay history">
           <Table.Thead><Table.Tr><Table.Th>From</Table.Th><Table.Th>Hourly rate</Table.Th><Table.Th>Extra per visit</Table.Th><Table.Th>Reason</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>
             {[...agreement.versions].reverse().map(v => (

@@ -244,45 +244,23 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
   }
 });
 
-// These tables restack each row as a card on a phone (.admin-card-table), so they have no sideways scroller.
-const CARD_SECTIONS = new Set(['companies', 'invoices']);
-
+// Every one of these tables restacks each row as a card on a phone (.admin-card-table), so nothing scrolls sideways
+// and the row's actions are on screen without a sideways scroller.
 for (const [section, record, actionName] of [
   ['companies', 'Fixture company Oy', 'Edit'], ['employees', 'Active Employee', 'Edit'],
   ['agreements', 'Signed history', 'Signers'], ['services', 'Service 0', 'Edit'], ['invoices', 'INV-1', 'PDF'],
 ]) test(`populated ${section} table keeps actions reachable at 375px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 1000 }); await setupPopulatedWorkspace(page);
   await page.goto(`/admin/${section}/`);
-  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: record, exact: true }).or(page.getByRole('cell', { name: record, exact: true })) });
+  const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: record, exact: true }) });
   await expect(row).toBeVisible();
   await expectGridLaidOut(page, testInfo, `${section}-375px`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  if (CARD_SECTIONS.has(section)) {
-    const action = row.getByRole('button', { name: actionName, exact: true });
-    await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
-    await action.click({ trial: true });
-    return;
-  }
-  // The nearest scrollable ancestor of the row is the table's horizontal scroller (Mantine or AG Grid).
-  const scrollable = await row.evaluate(el => {
-    let p: HTMLElement | null = el.parentElement;
-    while (p) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.scrollWidth > p.clientWidth) return true; p = p.parentElement; }
-    return false;
-  });
-  expect(scrollable).toBe(true);
-  await row.evaluate(el => {
-    let p: HTMLElement | null = el.parentElement;
-    while (p) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.scrollWidth > p.clientWidth) { p.scrollLeft = p.scrollWidth; return; } p = p.parentElement; }
-  });
   const action = row.getByRole('button', { name: actionName, exact: true });
   await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
   await action.click({ trial: true });
-  const moved = await row.evaluate(el => {
-    let p: HTMLElement | null = el.parentElement;
-    while (p) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.scrollWidth > p.clientWidth) return p.scrollLeft; p = p.parentElement; }
-    return 0;
-  });
-  expect(moved).toBeGreaterThan(0);
+  const box = await action.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 375).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

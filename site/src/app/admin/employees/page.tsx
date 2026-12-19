@@ -223,7 +223,7 @@ export default function EmployeesAdminPage() {
         <Text c="dimmed">No {lifecycle} employees. Check the {lifecycle === 'active' ? 'Inactive' : 'Active'} tab.</Text>
       ) : (
         <Table.ScrollContainer minWidth={550}>
-          <Table striped highlightOnHover withTableBorder>
+          <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr><Table.Th>Name</Table.Th><Table.Th>Email</Table.Th><Table.Th>Role / company</Table.Th><Table.Th>Status</Table.Th><Table.Th>Registration</Table.Th><Table.Th w={120}></Table.Th></Table.Tr>
             </Table.Thead>
