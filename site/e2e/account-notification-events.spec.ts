@@ -38,7 +38,7 @@ async function setup(page: Page, roles: string[], employeeRole: string, events: 
 test('an employee sees only employee events and can switch one off in the app', async ({ page }) => {
   const state = await setup(page, ['employee'], 'employee', cleanerEvents);
   await expect(page.getByRole('heading', { name: 'For employees', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'For staff', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'For the office', exact: true })).toHaveCount(0);
 
   const removed = page.getByRole('switch', { name: 'Removed from a shift: in the app' });
   await expect(removed).toBeChecked();
@@ -56,7 +56,7 @@ test('an employee sees only employee events and can switch one off in the app', 
 test('an administrator who is also an employee sees both groups', async ({ page }) => {
   await setup(page, ['admin', 'employee'], 'admin', [...cleanerEvents, ...staffEvents]);
   await expect(page.getByRole('heading', { name: 'For employees', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'For staff', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'For the office', exact: true })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Employee declined a visit: in the app' })).toBeChecked();
 });
 

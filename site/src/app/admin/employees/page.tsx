@@ -209,7 +209,7 @@ export default function EmployeesAdminPage() {
   };
   return (
     <>
-      <PageHeader title="Employees" description="Manage staff profiles, availability, skills and certifications."
+      <PageHeader title="Employees" description="Manage employee profiles, availability, skills and certifications."
         actions={isAdmin() ? <Button leftSection={<Plus size={16} />} onClick={() => { setEditingEmployee(null); setForm({ email: '', firstName: '', lastName: '', phone: '', role: 'employee', partnerCompanyId: '' }); setProfile(emptyProfile); setError(''); setModalOpen(true); }}>Add employee</Button> : undefined} />
 
       {inviteMessage && <Text role="status" c="green" mb="sm">{inviteMessage}</Text>}

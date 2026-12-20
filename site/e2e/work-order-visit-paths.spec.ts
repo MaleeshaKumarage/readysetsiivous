@@ -74,7 +74,7 @@ test('WO-01 ongoing, completed and cancelled visits offer only what each state a
 
   menu = await menuOf(page, 'Dec 4');
   await expect(menu.getByRole('menuitem', { name: 'Restore visit' })).toBeEnabled();
-  for (const item of ['Cancel visit', 'Cleaner pay', 'Delete visit']) await expect(menu.getByRole('menuitem', { name: item })).toHaveCount(0);
+  for (const item of ['Cancel visit', 'Employee pay', 'Delete visit']) await expect(menu.getByRole('menuitem', { name: item })).toHaveCount(0);
   await expect(menu).toContainText('Cancelled: restore it to change employees or time.');
 });
 

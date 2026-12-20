@@ -87,7 +87,7 @@ function KeyRequestRow({ role, item, employees, choice, onChoice, busy, onAssign
     {open && <div className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col text-sm">Collected or handed over by
         <select className="border rounded px-3 py-2" value={choice} onChange={event => onChoice(event.target.value)}>
-          <option value="">Choose a staff member</option>
+          <option value="">Choose an employee</option>
           {employees.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
         </select>
       </label>

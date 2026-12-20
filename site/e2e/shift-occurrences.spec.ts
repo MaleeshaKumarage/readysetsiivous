@@ -199,7 +199,7 @@ for (const mode of ['Replace regular assignees', 'Add extra employees', 'Restore
     });
     await shiftAction(page, 'Morning clean', 'Visits');
     const list = page.getByRole('dialog', { name: /^Visits of/ });
-    await expect(list.getByRole('columnheader', { name: 'Cleaner' })).toBeVisible();
+    await expect(list.getByRole('columnheader', { name: 'Employee' })).toBeVisible();
     await visitActionAt(page, 'Assign employees');
     const dialog = page.getByRole('dialog', { name: 'Assign visit', exact: true });
     await dialog.getByLabel('Assignment action').click(); await page.getByRole('option', { name: mode, exact: true }).click();

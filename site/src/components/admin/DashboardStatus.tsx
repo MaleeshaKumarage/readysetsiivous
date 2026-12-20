@@ -37,7 +37,7 @@ export function DashboardStatus() {
     { label: 'Visits needing action', value: counts?.needsAction, href: '/admin/work-queue/', note: 'Unassigned, overdue or not started', icon: TriangleAlert, urgent: true },
     { label: 'Scheduled visits', value: counts?.scheduled, href: '/admin/shifts/scheduler/', note: 'Accepted or assigned', icon: CalendarCheck },
     { label: 'Partner actions', value: partner ?? undefined, href: '/admin/work-queue/?source=partner', note: 'Quotes, requests and changes to arrange', icon: Handshake, urgent: true },
-    { label: 'Unread notifications', value: counts?.inbox, href: '/account/', note: 'Staff alerts in your inbox', icon: Bell, urgent: true },
+    { label: 'Unread notifications', value: counts?.inbox, href: '/account/', note: 'Office alerts in your inbox', icon: Bell, urgent: true },
   ];
 
   return <section aria-labelledby="dashboard-status-title">

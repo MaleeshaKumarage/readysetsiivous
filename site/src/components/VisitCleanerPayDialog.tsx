@@ -84,22 +84,22 @@ export function VisitCleanerPayDialog({ shift, visit, timeZoneId, onClose }: { s
       : await specialPayApi.create(selected.employee.id, { ...terms, shiftId: shift.id, visitStartUtc: visit.startUtc });
     setBusy(false);
     if (!result.ok) { setError(result.message); return; }
-    showSuccess(`${name(selected.employee)}'s pay for this visit is saved. The finance ledger uses it.`, 'Cleaner pay saved');
+    showSuccess(`${name(selected.employee)}'s pay for this visit is saved. The finance ledger uses it.`, 'Employee pay saved');
     onClose();
   };
 
   return (
-    <Modal opened onClose={() => !busy && onClose()} title={`Cleaner pay — ${when}`} size="lg">
+    <Modal opened onClose={() => !busy && onClose()} title={`Employee pay — ${when}`} size="lg">
       <Stack gap="md">
-        <Text size="sm" c="dimmed">{shift.name} · {hoursText(visitHours)} visit{assignees.length > 1 ? `, ${assignees.length} cleaners: ${hoursText(paidHours)} each` : ''}</Text>
-        {assignees.length === 0 ? <Text size="sm">No cleaner is assigned to this visit yet. Assign one first, then set their pay here.</Text>
-          : cleaners === undefined ? <Loader size="sm" aria-label="Loading cleaner pay" />
-          : cleaners === null ? <Text role="alert" c="red" size="sm">Cleaner pay could not be loaded. Close and try again.</Text>
+        <Text size="sm" c="dimmed">{shift.name} · {hoursText(visitHours)} visit{assignees.length > 1 ? `, ${assignees.length} employees: ${hoursText(paidHours)} each` : ''}</Text>
+        {assignees.length === 0 ? <Text size="sm">No employee is assigned to this visit yet. Assign one first, then set their pay here.</Text>
+          : cleaners === undefined ? <Loader size="sm" aria-label="Loading employee pay" />
+          : cleaners === null ? <Text role="alert" c="red" size="sm">Employee pay could not be loaded. Close and try again.</Text>
           : (
             <>
               <Table.ScrollContainer minWidth={460}>
                 <Table aria-label="Pay for this visit">
-                  <Table.Thead><Table.Tr><Table.Th>Cleaner</Table.Th><Table.Th>Paid now</Table.Th><Table.Th>Special pay</Table.Th></Table.Tr></Table.Thead>
+                  <Table.Thead><Table.Tr><Table.Th>Employee</Table.Th><Table.Th>Paid now</Table.Th><Table.Th>Special pay</Table.Th></Table.Tr></Table.Thead>
                   <Table.Tbody>
                     {cleaners.map(c => {
                       const now = payNow(c);
@@ -114,7 +114,7 @@ export function VisitCleanerPayDialog({ shift, visit, timeZoneId, onClose }: { s
                   </Table.Tbody>
                 </Table>
               </Table.ScrollContainer>
-              {cleaners.length > 1 && <Select label="Cleaner" allowDeselect={false} value={chosen} onChange={setChosen} data={cleaners.map(c => ({ value: c.employee.id, label: name(c.employee) }))} />}
+              {cleaners.length > 1 && <Select label="Employee" allowDeselect={false} value={chosen} onChange={setChosen} data={cleaners.map(c => ({ value: c.employee.id, label: name(c.employee) }))} />}
               {selected && (
                 <Paper withBorder radius="md" p="md">
                   <Stack gap="sm">
@@ -125,7 +125,7 @@ export function VisitCleanerPayDialog({ shift, visit, timeZoneId, onClose }: { s
                     </Group>
                     <TextInput label="Reason" required maxLength={500} placeholder="For example: covered a colleague at short notice" value={reason} onChange={event => setReason(event.currentTarget.value)} />
                     <Text size="sm" data-testid="visit-pay-preview" style={{ background: 'var(--brand-gold-soft, #fbf6ea)', borderRadius: 8, padding: '8px 12px' }}>
-                      {preview == null ? 'Set an hourly rate: this cleaner has no profile rate.'
+                      {preview == null ? 'Set an hourly rate: this employee has no profile rate.'
                         : `${name(selected.employee)} for this visit: ${hoursText(paidHours)} × ${money(previewRate!)}${extra !== '' ? ` + ${money(Number(extra))}` : ''} = ${money(preview)}. Replaces any work order special pay for this visit only.`}
                     </Text>
                   </Stack>
@@ -136,7 +136,7 @@ export function VisitCleanerPayDialog({ shift, visit, timeZoneId, onClose }: { s
           )}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" disabled={busy} onClick={onClose}>{selected ? 'Cancel' : 'Close'}</Button>
-          {selected && <Button loading={busy} onClick={() => void save()}>Save cleaner pay</Button>}
+          {selected && <Button loading={busy} onClick={() => void save()}>Save employee pay</Button>}
         </Group>
       </Stack>
     </Modal>

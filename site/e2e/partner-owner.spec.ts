@@ -69,12 +69,12 @@ test('owner creates a property, requests its quote and sends property changes wi
   const property = page.getByRole('article', { name: 'Forest apartment', exact: true }); await expect(property).toBeVisible();
   expect(state.writes[0]).toEqual({ path: '/branches', method: 'POST', body: { name: 'Forest apartment', street: 'Forest road 9', postalCode: '90100', city: 'Oulu', country: 'FI', contactPhone: '+358401234567', contactEmail: 'property@example.invalid', roomCount: 3, bedCount: 4 } });
   await expect(property.getByRole('button', { name: 'Request cleaning', exact: true })).toBeDisabled();
-  await property.getByRole('button', { name: 'Request quote', exact: true }).click(); await expect(property.getByText('Quote requested — awaiting staff pricing')).toBeVisible(); await expect(property.getByRole('button', { name: 'Request quote', exact: true })).toBeDisabled();
+  await property.getByRole('button', { name: 'Request quote', exact: true }).click(); await expect(property.getByText('Quote requested — awaiting office pricing')).toBeVisible(); await expect(property.getByRole('button', { name: 'Request quote', exact: true })).toBeDisabled();
   expect(state.writes[1]).toEqual({ path: '/branches/new-property/quote-request', method: 'POST', body: null });
   await expect(property.getByText('Quote requested', { exact: true })).toHaveClass(/text-red-800/);
   await property.getByRole('button', { name: 'Request branch changes', exact: true }).click(); await page.getByLabel('Describe the requested change').fill('Please add one sofa bed.'); await page.getByRole('button', { name: 'Send change request', exact: true }).click();
-  await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible(); expect(state.writes[2]).toEqual({ path: '/branches/new-property/change-requests', method: 'POST', body: { message: 'Please add one sofa bed.' } });
-  await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByText('Please add one sofa bed.', { exact: true })).toBeVisible(); await expect(page.getByText('Awaiting staff response', { exact: true })).toBeVisible();
+  await expect(page.getByText('Change request sent to the office.', { exact: true })).toBeVisible(); expect(state.writes[2]).toEqual({ path: '/branches/new-property/change-requests', method: 'POST', body: { message: 'Please add one sofa bed.' } });
+  await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByText('Please add one sofa bed.', { exact: true })).toBeVisible(); await expect(page.getByText('Awaiting office response', { exact: true })).toBeVisible();
 });
 
 test('owner creates a fixed appointment with one date and immutable pricing supplied by the server', async ({ page }) => {
@@ -143,7 +143,7 @@ test('FI/EN switching preserves a draft, creates and cancels a Finnish request a
   await form.getByLabel('Loppupäivä', { exact: true }).fill('2026-12-11');
   await form.getByLabel('Siivouksen ohjeet').fill('Keep this entered text unchanged.');
   await form.getByRole('button', { name: 'Tallenna siivouspyyntö', exact: true }).click();
-  await expect(page.getByText('Siivouspyyntö tallennettu. Henkilökunta järjestää siivoojan.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Siivouspyyntö tallennettu. Toimisto järjestää työntekijän.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lake apartment · Pyydetty', exact: true })).toBeVisible();
   await expect(page.getByText('Keep this entered text unchanged.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Peruuta pyyntö', exact: true }).click();
@@ -181,10 +181,10 @@ test('Finnish property, quote, change and validation messages preserve entered c
   await property.getByRole('button', { name: 'Pyydä toimipisteen muutosta', exact: true }).click();
   await page.getByLabel('Kuvaile toivottu muutos').fill('Add one sofa bed, please.');
   await page.getByRole('button', { name: 'Lähetä muutospyyntö', exact: true }).click();
-  await expect(page.getByText('Muutospyyntö lähetetty henkilökunnalle.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Muutospyyntö lähetetty toimistolle.', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Muutospyynnöt', exact: true }).click();
   await expect(page.getByText('Add one sofa bed, please.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Odottaa henkilökunnan vastausta', { exact: true })).toBeVisible();
+  await expect(page.getByText('Odottaa toimiston vastausta', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Toimipisteet', exact: true }).click();
   await page.getByRole('article', { name: priced.name, exact: true }).getByRole('button', { name: 'Pyydä siivous', exact: true }).click();
   const cleaning = page.getByRole('dialog', { name: /siivouspyyntö/i });

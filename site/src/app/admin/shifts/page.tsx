@@ -42,7 +42,7 @@ const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** The Show visits filter of a work order's visits panel. */
 type VisitFilter = 'all' | 'scheduled' | 'ongoing' | 'completed' | 'cancelled' | 'noclean';
-const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'No cleaner']];
+const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'Unassigned']];
 /** The employees a main shift visit's employee picker starts with: its own or offered employee, then any extra employees. */
 const visitEmployeePicks = (v: ShiftOccurrence): string[] => {
   const primary = v.employeeId ?? v.offeredEmployeeId ?? null;
@@ -928,7 +928,7 @@ export default function ShiftsAdminPage() {
                       {(() => {
                         const branch = propertyById[s.branchId];
                         const missing = [
-                          assignmentCounts && assignmentCounts[s.id] === 0 ? 'Missing cleaner' : null,
+                          assignmentCounts && assignmentCounts[s.id] === 0 ? 'Missing employee' : null,
                           !s.qualityCycleTemplateId ? 'Missing checklist' : null,
                           !branch?.pricingReady && s.isBranchMain !== false ? 'Missing price' : null,
                           // A one-time shift whose day has passed still needs its completion checked.
@@ -1042,7 +1042,7 @@ export default function ShiftsAdminPage() {
                     <thead className="admin-quiet-thead">
                       <tr>
                         <th className="px-3 py-2 font-medium">Date and time</th>
-                        <th className="px-3 py-2 font-medium">Cleaner</th>
+                        <th className="px-3 py-2 font-medium">Employee</th>
                         <th className="px-3 py-2 font-medium">Type</th>
                         <th className="px-3 py-2 font-medium"><span className="sr-only">Actions</span></th>
                       </tr>
@@ -1063,7 +1063,7 @@ export default function ShiftsAdminPage() {
                                 <Menu.Item disabled={visitStatusOf(item) !== 'scheduled'} onClick={() => openOccurrenceEditor(item, '1', drawerShift)}>Change time</Menu.Item>
                                 <Menu.Item onClick={() => { setCleanerMode('type'); setCleanerVisit(item); setCleaningTypeChoice(null); setCleaningTypeError(''); }}>Change cleaning type</Menu.Item>
                                 {drawerShift.pricingMode !== 0 && (drawerShift.pricingMode === 1 || drawerShift.schedule.type === 4 || drawerShift.schedule.type === 6) && <Menu.Item onClick={() => { setPricingShift(drawerShift); setPricingOccurrence(item); }}>Visit price</Menu.Item>}
-                                {isAdmin() && !item.isCancelledManualVisit && visitStatusOf(item) !== 'cancelled' && <Menu.Item onClick={() => setCleanerPayVisit({ shift: drawerShift, visit: item })}>Cleaner pay</Menu.Item>}
+                                {isAdmin() && !item.isCancelledManualVisit && visitStatusOf(item) !== 'cancelled' && <Menu.Item onClick={() => setCleanerPayVisit({ shift: drawerShift, visit: item })}>Employee pay</Menu.Item>}
                                 {!item.isCancelledManualVisit && <Menu.Item color="red" disabled={visitStatusOf(item) === 'completed' || visitStatusOf(item) === 'ongoing'} onClick={() => openCancelVisit(item)}>Cancel visit</Menu.Item>}
                                 {item.isCancelledManualVisit && <Menu.Item onClick={() => void restoreManualVisit(item)}>Restore visit</Menu.Item>}
                                 {item.exceptionId && !item.isCancelledManualVisit && <Menu.Item color={item.status === 4 ? 'red' : undefined} onClick={() => setUndoingVisit(item)}>{undoVisitCopy(item).action}</Menu.Item>}

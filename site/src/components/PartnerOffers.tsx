@@ -25,7 +25,7 @@ export function PartnerOffers({ onAccepted }: { onAccepted: () => void }) {
         onAccepted();
       } else {
         await offerApi.decline(offer, reasons[offer.id]);
-        setNotice(`Offer declined for ${offer.branchName}. Staff have been told.`);
+        setNotice(`Offer declined for ${offer.branchName}. The office has been told.`);
       }
       await load();
     }

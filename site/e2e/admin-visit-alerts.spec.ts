@@ -62,7 +62,7 @@ test('the bell tells an admin who started and finished which visit, and opening 
 test('an admin can switch the visit started alert off and keep visit finished on', async ({ page }) => {
   const state = await setup(page);
   await page.goto('/account/profile/?tenant=readysetsiivous');
-  await expect(page.getByRole('heading', { name: 'For staff', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'For the office', exact: true })).toBeVisible();
   const startedSwitch = page.getByRole('switch', { name: 'Visit started: in the app' });
   await expect(startedSwitch).toBeChecked();
   await startedSwitch.uncheck();
@@ -110,7 +110,7 @@ test('office event alerts in the bell open the page they are about', async ({ pa
   await expect(page).toHaveURL(/\/admin\/bookings\/$/, { timeout: 15_000 });
 });
 
-test('a late visit alert names the cleaner and visit and opens Work orders, and can be switched off', async ({ page }) => {
+test('a late visit alert names the employee and visit and opens Work orders, and can be switched off', async ({ page }) => {
   const late = { id: 'n1', kind: 'StaffVisitNotStarted', title: 'Visit not started', body: 'A visit has not started an hour after its start time. Cleaner: Aino Korhonen. Visit: Apartment, 9 Dec 08:00.',
     link: '/admin/shifts/', createdUtc: '2026-12-08T07:05:00Z', read: false };
   const state = await setup(page, [late] as (typeof started)[]);

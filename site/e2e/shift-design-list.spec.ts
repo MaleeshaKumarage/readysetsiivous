@@ -3,7 +3,7 @@ import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // The Shifts list matches the design: Property, Visits and Actions columns. Visits shows a progress ring
-// whose hover/focus text counts completed, ongoing, scheduled and cancelled visits. Missing cleaner,
+// whose hover/focus text counts completed, ongoing, scheduled and cancelled visits. Missing employee,
 // Missing checklist and Missing price tags sit on the branch row.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const COMPANY = '11111111-1111-4111-8111-111111111111';
@@ -47,7 +47,7 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   await progress.hover();
   await expect(page.getByText('2 of 4 completed')).toBeVisible();
 
-  await expect(page.getByText('Missing cleaner')).toBeVisible();
+  await expect(page.getByText('Missing employee')).toBeVisible();
   await expect(page.getByText('Missing checklist')).toBeVisible();
   // With no template the warning already says so; the row does not repeat it as "Checklist template: none".
   await expect(page.getByText('Checklist template: none')).toHaveCount(0);

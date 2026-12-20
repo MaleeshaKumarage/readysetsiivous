@@ -41,7 +41,7 @@ test.describe('Work queue list', () => {
     await expect(rowOf(page, '17–18 Jan 2030').locator('.chip').first()).toHaveClass(/src-partner/);
     await expect(rowOf(page, '21 Jan 2030 07:00').locator('.chip')).toHaveText(['Partner portal', 'Cleaning', 'Deep clean', 'Awaiting acceptance · offered to Ville Rantanen']);
     await expect(rowOf(page, 'Kamppi Apartments Oy').locator('.chip')).toHaveText(['Partner portal', 'Quote', 'Quote requested']);
-    await expect(rowOf(page, 'Key pickup').locator('.chip')).toHaveText(['Partner portal', 'Key handling', 'Needs a staff member']);
+    await expect(rowOf(page, 'Key pickup').locator('.chip')).toHaveText(['Partner portal', 'Key handling', 'Needs an employee']);
     await expect(rowOf(page, 'Key handover')).toContainText('Assigned to Minna Salo · not completed');
     // Completed key requests, accepted partner visits and resolved items are not waiting.
     await expect(list(page)).not.toContainText(/· 5 Jan 2030/);
@@ -490,7 +490,7 @@ test.describe('Partner work in the queue', () => {
     const state = await setupWorkQueue(page);
     await openQueue(page);
     await open(page, /Assign key handling Kesko store/);
-    await expect(panel(page).getByText('Staff member who collects or hands over the keys')).toBeVisible();
+    await expect(panel(page).getByText('Employee who collects or hands over the keys')).toBeVisible();
     await expect(card(page).getByRole('slider')).toHaveCount(0);
     await card(page).getByLabel('Employee').selectOption('minna');
     await expect(card(page).locator('.chip-free')).toHaveText('Free all day');

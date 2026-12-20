@@ -44,7 +44,7 @@ test('owner cancels valid property, cleaning and staff-change drafts without any
   const cleaning = page.getByRole('dialog', { name: /cleaning request/i });
   await cleaning.getByLabel('From date', { exact: true }).fill('2026-12-10'); await cleaning.getByLabel('To date', { exact: true }).fill('2026-12-11'); await cleaning.getByLabel('Cleaning instructions').fill('Unsaved new cleaning'); await cancel(cleaning, state.writes);
   await branchCard.getByRole('button', { name: 'Request branch changes', exact: true }).click();
-  const staffChange = page.getByRole('dialog', { name: 'Request staff changes', exact: true }); await staffChange.getByLabel('Describe the requested change').fill('Unsaved property change'); await cancel(staffChange, state.writes);
+  const staffChange = page.getByRole('dialog', { name: 'Request office changes', exact: true }); await staffChange.getByLabel('Describe the requested change').fill('Unsaved property change'); await cancel(staffChange, state.writes);
   await page.getByRole('tab', { name: 'Cleaning requests', exact: true }).click();
   const pendingCard = page.getByRole('article', { name: `${branch.name} ${pending.fromDate}`, exact: true }); await pendingCard.getByRole('button', { name: 'Edit request', exact: true }).click();
   await cleaning.getByLabel('From date', { exact: true }).fill('2026-12-10'); await cleaning.getByLabel('To date', { exact: true }).fill('2026-12-11'); await cleaning.getByLabel('Cleaning instructions').fill('Unsaved edited instructions'); await cancel(cleaning, state.writes);

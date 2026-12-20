@@ -459,7 +459,7 @@ function EditModal(props: {
 export default function InventoryAdminPage() {
   return (
     <Stack>
-      <PageHeader title="Inventory" description="Supplies used by staff at each location, the places and items they choose from, and their supply requests." />
+      <PageHeader title="Inventory" description="Supplies used by employees at each location, the places and items they choose from, and their supply requests." />
       <Tabs defaultValue="log" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="log">Take log</Tabs.Tab>

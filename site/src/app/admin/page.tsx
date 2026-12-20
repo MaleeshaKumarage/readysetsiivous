@@ -19,7 +19,7 @@ const SECTIONS = [
     { href: 'companies', title: 'Customers', description: 'Manage customers and their branches.', icon: Building2 },
   ] },
   { title: 'Business administration', description: 'Keep your people, billing and service catalog up to date', items: [
-    { href: 'employees', title: 'Employees', description: 'Manage staff profiles, availability, skills and certifications.', icon: Users },
+    { href: 'employees', title: 'Employees', description: 'Manage employee profiles, availability, skills and certifications.', icon: Users },
     { href: 'invoices', title: 'Invoices', description: 'Preview billing, issue invoices and manage payment status.', icon: Receipt },
     { href: 'services', title: 'Services', description: 'Manage cleaning services, prices and descriptions.', icon: Sparkles },
   ] },

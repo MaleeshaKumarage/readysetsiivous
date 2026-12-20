@@ -15,6 +15,8 @@ const RETIRED: Array<[RegExp, string, RegExp?]> = [
   [/(?<!future )\boccurrences?\b/i, 'Visit'],
   // The public website speaks to home customers about their property; the app calls a customer site a branch.
   [/\bpropert(y|ies)\b|\bkohte(et|en|ita|ella|elle|eseen|esta)?\b|\bkohde(tta)?\b/i, 'Branch', /^i18n\//],
+  // People who clean are employees; "staff" meaning the office is written as "the office". The public site keeps its marketing words.
+  [/\bcleaners?\b|\bstaff\b|\bhenkilökun/i, 'Employee (or the office)', /^i18n\//],
 ];
 
 const root = join(import.meta.dirname, '..');
@@ -37,7 +39,9 @@ test('user-visible text uses the agreed product terms', () => {
       const jsxText = /^\s*[A-Za-z][^<>{}=;()'"`]*$/.test(line) && !/^\s*((type|import|export|const|let|return)\b|\w+:)/.test(line) ? [line.trim()] : [];
       // A value compared with === is an enum the API sends, not text.
       // A quoted object key ('Message from the API': translation) is a lookup key, not text.
-      const text = line.replace(/[!=]==\s*'[^']*'/g, '').replace(/'[^']*'\s*:/g, '');
+      const text = line.replace(/[!=]==\s*'[^']*'/g, '').replace(/'[^']*'\s*:/g, '')
+        // Literals in a type union ('Employee' | 'Staff') are API values.
+        .replace(/'[^']*'\s*\||\|\s*'[^']*'/g, '');
       const prose = [...jsxText, ...[...text.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
         .map(match => match.slice(1).find(part => part !== undefined) ?? '')]
         // A lone lowercase word ('shift', 'booking') is a code key, not prose.

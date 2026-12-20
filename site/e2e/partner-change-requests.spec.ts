@@ -7,7 +7,7 @@ const PROPERTY = 'Lake apartment';
 const WINDOW = { fromDate: '2026-12-01', toDate: '2026-12-02' };
 
 const requestCard = (page: Page) => page.getByRole('article', { name: `${PROPERTY} ${WINDOW.fromDate}`, exact: true });
-const changeDialog = (page: Page) => page.getByRole('dialog', { name: 'Request staff changes', exact: true });
+const changeDialog = (page: Page) => page.getByRole('dialog', { name: 'Request office changes', exact: true });
 
 async function openChangeDialog(page: Page) {
   await page.goto('/partner/');
