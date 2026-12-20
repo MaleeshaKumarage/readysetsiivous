@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { ListPager } from '@/components/ListPager';
 import { RowMenu } from '@/components/admin/RowMenu';
+import { PersonAvatar, roleLabel } from '@/components/admin/PersonAvatar';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -232,9 +233,9 @@ export default function EmployeesAdminPage() {
             <Table.Tbody>
               {pagedEmployees.map((e) => (
                 <Table.Tr key={e.id}>
-                  <Table.Td fw={500}>{e.firstName} {e.lastName}</Table.Td>
+                  <Table.Td fw={500}><Group gap="sm" wrap="nowrap"><PersonAvatar name={`${e.firstName} ${e.lastName}`} size={32} /><span>{e.firstName} {e.lastName}</span></Group></Table.Td>
                   <Table.Td>{e.email}</Table.Td>
-                  <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
+                  <Table.Td>{roleLabel(e.role)}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
                   <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${e.firstName} ${e.lastName}`} busy={calendarBusy === e.id || inviteBusy === e.id || restoring === e.id} actions={[
