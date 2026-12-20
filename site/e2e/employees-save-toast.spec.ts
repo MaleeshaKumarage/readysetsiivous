@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -14,7 +15,7 @@ test('a rejected employee edit explains the duplicate email as a toast and in th
     return r.fulfill({ headers, json: employee });
   });
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('First name').fill('Alicia');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Employee not updated').first()).toBeVisible();

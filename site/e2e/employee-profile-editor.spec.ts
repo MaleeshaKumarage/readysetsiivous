@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
@@ -33,7 +34,7 @@ test('admin edits advanced profile fields and they persist after reload', async 
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Keys in the lockbox');
   await expect(page.getByLabel('Pay rate')).toHaveValue('18.5');
   await expect(page.getByLabel('Certification 1 name')).toHaveValue('Hygiene');
@@ -55,7 +56,7 @@ test('admin edits advanced profile fields and they persist after reload', async 
   ]);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Pay rate')).toHaveValue('21');
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Gate code 4411');
   await expect(page.getByLabel('Certification 2 name')).toHaveValue('Forklift');
@@ -66,7 +67,7 @@ test('admin adds a skill and service area, removes a certification, and sees the
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
 
   await page.getByRole('textbox', { name: 'Skills', exact: true }).fill('Forklift');
   await page.getByRole('textbox', { name: 'Skills', exact: true }).press('Enter');
@@ -81,7 +82,7 @@ test('admin adds a skill and service area, removes a certification, and sees the
   expect(puts[0].fields.certifications).toEqual([]);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByText('Forklift', { exact: true })).toBeVisible();
   await expect(page.getByText('Espoo', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Certification 1 name')).toHaveCount(0);
@@ -92,7 +93,7 @@ test('admin removes a skill and service area with the tag remove buttons and the
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
 
   await page.locator('.mantine-Pill-root', { hasText: 'Windows' }).locator('.mantine-Pill-remove').click();
   await page.locator('.mantine-Pill-root', { hasText: 'Helsinki' }).locator('.mantine-Pill-remove').click();
@@ -103,7 +104,7 @@ test('admin removes a skill and service area with the tag remove buttons and the
   expect(puts[0].fields.serviceAreas).toEqual([]);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByText('Windows', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Helsinki', { exact: true })).toHaveCount(0);
 });
@@ -113,7 +114,7 @@ test('admin changes colour to a new valid value and it persists after reload', a
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Colour', { exact: true }).fill('#00ff00');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 
@@ -121,7 +122,7 @@ test('admin changes colour to a new valid value and it persists after reload', a
   expect(puts[0].fields.colorHex).toBe('#00ff00');
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('#00ff00');
 });
 
@@ -136,7 +137,7 @@ test('add employee after cancelled edit does not carry the previous profile into
     return route.fulfill({ status: 200, headers, json: { id: 'employee-new' } });
   });
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Pay rate')).toHaveValue('18.5');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
@@ -162,7 +163,7 @@ test('employee without optional profile data opens empty and saves nulls and emp
   const employee: any = { id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', phone: '', role: 'employee', isActive: true, keycloakUserId: 'user-a', defaultHours: {} };
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Pay rate')).toHaveValue('');
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('');
   await expect(page.getByLabel('Colour', { exact: true })).toHaveValue('');
@@ -179,7 +180,7 @@ test('editing an unrelated field keeps a certification timestamp and its extra f
   const employee: any = { ...baseEmployee(), certifications: [{ id: 'cert-1', name: 'Hygiene', expiresAtUtc: '2027-03-01T13:30:00Z' }] };
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Phone', { exact: true }).fill('+358 40 000 0000');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 
@@ -192,7 +193,7 @@ test('admin sets default hours, keeps unrelated stored hours, and the values per
   const employee: any = { ...baseEmployee(), defaultHours: { Legacy: { start: '09:00:00', end: '10:00:00' } } };
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Monday start', { exact: true }).fill('08:00');
   await page.getByLabel('Monday end', { exact: true }).fill('16:00');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -201,7 +202,7 @@ test('admin sets default hours, keeps unrelated stored hours, and the values per
   expect(puts[0].fields.defaultHours).toEqual({ Legacy: { start: '09:00:00', end: '10:00:00' }, Monday: { start: '08:00:00', end: '16:00:00' } });
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Monday start', { exact: true })).toHaveValue('08:00');
   await expect(page.getByLabel('Monday end', { exact: true })).toHaveValue('16:00');
   await expect(page.getByLabel('Tuesday start', { exact: true })).toHaveValue('');
@@ -234,7 +235,7 @@ test('a failed list refresh after an action keeps the rows on screen with an err
   });
   await page.goto('/admin/employees/');
   await expect(page.getByRole('cell', { name: 'Test Employee', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await rowAction(page, 'Deactivate');
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Employees could not be loaded. Reload and retry.' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Test Employee', exact: true })).toBeVisible();
 });
@@ -260,7 +261,7 @@ test('clearing an existing certification expiry sends null and the field stays e
   const employee: any = { ...baseEmployee(), certifications: [{ id: 'cert-1', name: 'Hygiene', expiresAtUtc: '2027-03-01T13:30:00Z' }] };
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Certification 1 expiry', { exact: true })).toHaveValue('2027-03-01');
   await page.getByLabel('Certification 1 expiry', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -269,7 +270,7 @@ test('clearing an existing certification expiry sends null and the field stays e
   expect(puts[0].fields.certifications).toEqual([{ id: 'cert-1', name: 'Hygiene', expiresAtUtc: null }]);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Certification 1 name', { exact: true })).toHaveValue('Hygiene');
   await expect(page.getByLabel('Certification 1 expiry', { exact: true })).toHaveValue('');
 });
@@ -279,7 +280,7 @@ test('clearing a saved default-hours day removes it from the payload and keeps u
   const employee: any = { ...baseEmployee(), defaultHours: { Monday: { start: '08:00:00', end: '16:00:00' }, Legacy: { start: '09:00:00', end: '10:00:00' } } };
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Monday start', { exact: true })).toHaveValue('08:00');
   await page.getByLabel('Monday start', { exact: true }).fill('');
   await page.getByLabel('Monday end', { exact: true }).fill('');
@@ -293,7 +294,7 @@ test('incomplete or reversed default hours are blocked before saving', async ({ 
   await setupAdminMocks(page, { authenticated: true });
   const puts = await mockEmployee(page, baseEmployee());
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
 
   await page.getByLabel('Friday start', { exact: true }).fill('08:00');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -311,7 +312,7 @@ test('invalid pay rate, colour and blank certification are blocked before saving
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
 
   await page.getByLabel('Pay rate').fill('-5');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -336,11 +337,11 @@ test('admin can cancel an edit without sending changes', async ({ page }) => {
   const employee = baseEmployee();
   const puts = await mockEmployee(page, employee);
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await page.getByLabel('Pay rate').fill('99');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page, 'Edit');
   await expect(page.getByLabel('Pay rate')).toHaveValue('18.5');
   expect(puts).toHaveLength(0);
 });
@@ -351,6 +352,6 @@ test('manager is blocked from the employee profile editor', async ({ page }) => 
   await mockEmployee(page, baseEmployee());
   await page.goto('/admin/employees/');
   await expect(page.getByRole('heading', { name: 'Admin access required' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
   await expect(page.getByLabel('Pay rate')).toHaveCount(0);
 });

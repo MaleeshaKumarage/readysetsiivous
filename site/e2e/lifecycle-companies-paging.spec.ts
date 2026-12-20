@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
@@ -261,7 +262,7 @@ test('deactivating the open deep-linked company removes its branch panel', async
   await page.goto('/admin/companies/?company=company-60');
   await expect(page.getByText('Active branch', { exact: true })).toBeVisible();
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Company 60', exact: true }) });
-  await row.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await rowAction(row, 'Deactivate');
   await expect(page.getByRole('cell', { name: 'Company 60', exact: true })).not.toBeVisible();
   await expect(page.getByText('Active branch', { exact: true })).not.toBeVisible();
 });

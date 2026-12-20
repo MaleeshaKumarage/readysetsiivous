@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
@@ -162,7 +163,7 @@ test('admin verifies an employee-added item', async ({ page }) => {
   await page.getByRole('tab', { name: 'Items' }).click();
   await expect(page.getByText('Needs review')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Verify Mop heads' }).click();
+  await rowAction(page.getByRole('row').filter({ hasText: 'Mop heads' }), 'Verify');
 
   await expect(page.getByText('Mop heads verified.')).toBeVisible();
   await expect(page.getByText('Needs review')).toHaveCount(0);

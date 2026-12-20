@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -15,7 +16,7 @@ test('a dropped connection while deactivating says the change may have been save
     return route.fulfill({ status: 200, headers: CORS, json: {} });
   });
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
   await expect(page.getByText(RELOAD_GUIDANCE).first()).toBeVisible();
   expect(deactivations).toBe(1);
 });

@@ -3,7 +3,7 @@
 import { showError, showSuccess } from '@/lib/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, ActionIcon, Tooltip, CopyButton, Paper } from '@mantine/core';
-import { Plus, Trash2, Copy, Mail, Check, Eye } from 'lucide-react';
+import { Plus, Trash2, Copy, Mail, Check } from 'lucide-react';
 import { adminAgreements, adminEmployees, adminSendResult, authorizedFetch, invalidateAdminCache, type AgreementListItem, type AgreementDetail, type Employee, type LegacyAgreementRepairPreview } from '@/lib/adminApi';
 import { AgreementEmailCopyButton } from '@/components/AgreementEmailCopyButton';
 import { agreementEmail } from '@/lib/agreementEmail';
@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { LoadError } from '@/components/admin/LoadError';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 /** Who an agreement is with: a customer company, or an employee (such as a freelancer contract). Both work the same way. */
 export type AgreementParty = 'company' | 'employee';
@@ -375,14 +376,14 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
                   <Table.Td>{a.code}</Table.Td>
                   <Table.Td>{a.signedCount} / {a.signerCount}</Table.Td>
                   <Table.Td><Badge color={a.isActive ? 'teal.9' : 'gray.7'}>{a.status}</Badge></Table.Td>
-                  <Table.Td>
-                    <Group gap={6} wrap="wrap">
-                      <Button size="xs" variant="light" leftSection={<Eye size={14} />} onClick={() => openDetail(a.id)}>Signers</Button>
-                      <Button size="xs" variant="outline" onClick={() => handleDownload(a.id)}>PDF</Button>
-                      <Button size="xs" loading={lifecycleBusy === a.id} disabled={!!lifecycleBusy || (!a.isActive && a.status === 'Cancelled')} onClick={() => changeActivity(a)}>{a.isActive ? 'Deactivate' : 'Reactivate'}</Button>
-                      {!a.isActive && <Button size="xs" color="red" variant="subtle" loading={lifecycleBusy === a.id} disabled={!!lifecycleBusy} onClick={() => deleteAgreement(a)}>Delete</Button>}
-                      {!a.isActive && a.status === 'Cancelled' && <Text size="xs">Cancelled agreements cannot be reactivated.</Text>}
-                    </Group>
+                  <Table.Td className="admin-card-actions" aria-label="Actions">
+                    <RowMenu label={a.title} busy={lifecycleBusy === a.id} actions={[
+                      { label: 'Signers', onClick: () => void openDetail(a.id) },
+                      { label: 'PDF', onClick: () => void handleDownload(a.id) },
+                      a.isActive && { label: 'Deactivate', danger: true, disabled: !!lifecycleBusy, onClick: () => void changeActivity(a) },
+                      !a.isActive && { label: 'Reactivate', disabled: !!lifecycleBusy || a.status === 'Cancelled', hint: a.status === 'Cancelled' ? 'Cancelled agreements cannot be reactivated.' : undefined, onClick: () => void changeActivity(a) },
+                      !a.isActive && { label: 'Delete', danger: true, disabled: !!lifecycleBusy, onClick: () => void deleteAgreement(a) },
+                    ]} />
                   </Table.Td>
                 </Table.Tr>
               ))}
