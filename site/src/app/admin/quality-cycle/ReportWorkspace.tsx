@@ -87,7 +87,7 @@ export default function ReportWorkspace() {
   }
   return <Stack>
     <Paper withBorder p="md"><Stack>
-      <Title order={3}>Quality reports</Title>
+      <Title order={3}>Status reports</Title>
       <MultiSelect label="Shifts" placeholder="Select shifts" searchable clearable maxValues={50} data={shifts.map(s => ({ value: s.id, label: `${s.name}${s.isActive ? '' : ' (inactive)'}` }))} value={shiftIds} onChange={setShiftIds} disabled={busy || sending} />
       <SegmentedControl aria-label="Report period type" value={mode} onChange={setMode} disabled={busy || sending} data={[{ value: 'months', label: 'Months' }, { value: 'range', label: 'Date range' }]} />
       {mode === 'months' ? <Group align="flex-end">
@@ -135,7 +135,7 @@ export default function ReportWorkspace() {
         </Stack></Paper>;
       })}
     </Stack></Paper>
-    <Modal styles={{ content: { color: 'var(--mantine-color-text)' } }} opened={!!shareSelection} onClose={() => { if (!sending) { setShareSelection(null); recipientVersion.current++; } }} title="Share quality report" closeOnClickOutside={!sending} closeOnEscape={!sending} withCloseButton={!sending}>
+    <Modal styles={{ content: { color: 'var(--mantine-color-text)' } }} opened={!!shareSelection} onClose={() => { if (!sending) { setShareSelection(null); recipientVersion.current++; } }} title="Share status report" closeOnClickOutside={!sending} closeOnEscape={!sending} withCloseButton={!sending}>
       <form onSubmit={e => { e.preventDefault(); void send(); }}><Stack>
         <Text size="sm">Send {shareSelection?.shiftIds.length} selected shift(s) as one report. The link expires in 30 days.</Text>
         <Select label="Recipient source" allowDeselect={false} value={recipientChoice} disabled={sending} data={[...recipients.map(r => ({ value: r.email, label: `${r.label} — ${r.email}` })), { value: 'other', label: 'Other email address' }]} onChange={value => { setRecipientChoice(value ?? 'other'); setEmail(value === 'other' ? '' : value ?? ''); }} />
