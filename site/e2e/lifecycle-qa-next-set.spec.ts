@@ -93,7 +93,7 @@ test('my shifts on an empty Today offers past and upcoming work instead of a dea
   await page.getByRole('button', { name: 'View past work orders', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Past', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: /Week of/ }).first().click();
-  await expect(page.getByRole('button', { name: /16\/10\/2026 Friday.*1 shift/ })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: /16\/10\/2026 Friday.*1 work order/ })).toBeVisible({ timeout: 30000 });
   // Opening the week also opens its first day, so the occurrence is listed without clicking the day.
   await expect(page.getByRole('heading', { name: 'Past gym' })).toBeVisible({ timeout: 30000 });
   await page.goto('/me/shifts/');

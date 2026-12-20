@@ -62,7 +62,7 @@ test('workspace sections show schedule, assignees, visits, checklist and pricing
   await setup(page); await page.goto('/admin/shifts/');
   await openShiftWorkspace(page, 'Workspace shift');
   const dialog = page.getByRole('dialog', { name: 'Manage — Workspace shift', exact: true });
-  await expect(dialog.getByText('Next step: Admin: assign employees to this shift.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Next step: Admin: assign employees to this work order.', { exact: true })).toBeVisible();
   for (const section of ['Schedule', 'Assignees', 'Visits', 'Checklist', 'Pricing']) {
     await expect(dialog.getByRole('heading', { name: section, exact: true })).toBeVisible();
   }
@@ -75,7 +75,7 @@ test('workspace next step reports assigned employees when a shift is staffed', a
   await openShiftWorkspace(page, 'Workspace staffed');
   const dialog = page.getByRole('dialog', { name: 'Manage — Workspace staffed', exact: true });
   await expect(dialog.getByText('1 assigned', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('Next step: Assigned employees see visits in My shifts. Admin: review visit changes under Occurrences.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Next step: Assigned employees see visits in My work orders. Admin: review visit changes under Occurrences.', { exact: true })).toBeVisible();
 });
 
 test('workspace assign action closes the workspace and opens the existing assignment panel', async ({ page }) => {
@@ -108,7 +108,7 @@ test('workspace Pricing opens the existing shift pricing dialog for that shift',
   await setup(page); await page.goto('/admin/shifts/');
   await shiftAction(page, 'Workspace shift', 'Pricing');
   await expect(page.getByRole('dialog', { name: 'Manage — Workspace shift', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('dialog').filter({ hasText: 'Shift pricing — Workspace shift' })).toBeVisible();
+  await expect(page.getByRole('dialog').filter({ hasText: 'Work order pricing — Workspace shift' })).toBeVisible();
 });
 
 test('workspace Occurrences opens the existing occurrences dialog for that shift', async ({ page }) => {

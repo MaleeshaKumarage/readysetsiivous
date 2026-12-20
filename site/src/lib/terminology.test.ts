@@ -28,8 +28,10 @@ test('user-visible text uses the agreed product terms', () => {
     readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
       if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
       // Only string contents and JSX text are prose; identifiers, paths and slugs are not.
-      const prose = [...line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
-        .map(match => match.slice(1).find(part => part !== undefined) ?? '')
+      // A line holding only words is JSX text that wraps onto its own line.
+      const jsxText = /^\s*[A-Za-z][^<>{}=;()'"`]*$/.test(line) && !/^\s*((type|import|export|const|let|return)\b|\w+:)/.test(line) ? [line.trim()] : [];
+      const prose = [...jsxText, ...[...line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
+        .map(match => match.slice(1).find(part => part !== undefined) ?? '')]
         // A lone lowercase word ('shift', 'booking') is a code key, not prose.
         .filter(text => !/^[a-z]+$/.test(text))
         .join(' | ')

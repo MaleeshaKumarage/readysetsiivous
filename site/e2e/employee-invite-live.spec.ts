@@ -50,7 +50,7 @@ test('real employee and tenant manager login, clocking, isolation, reinvite and 
   await shiftCard.getByRole('button', { name: 'Start', exact: true }).click();
   await shiftCard.getByRole('button', { name: 'Add work order photos', exact: true }).click();
   await shiftCard.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
-  await shiftCard.getByRole('button', { name: 'End shift', exact: true }).click();
+  await shiftCard.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(shiftCard.getByText('Done', { exact: true })).toBeVisible();
   const ownShifts = await request.get(`${api}/api/v1/me/shifts`, { headers: { Authorization: `Bearer ${employeeJwt}` } });
   expect(ownShifts.status()).toBe(200);

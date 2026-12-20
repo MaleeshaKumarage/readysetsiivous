@@ -278,7 +278,7 @@ test('work tab shows inactive shifts only on the Inactive tab', async ({ page })
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page, { shiftsList: [shifts[1]] });
   await page.goto(ws(CUSTOMER, 'work'));
-  await expect(page.getByText('No active shifts.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No active work orders.', { exact: true })).toBeVisible();
   await page.getByRole('tablist', { name: 'Work order activity' }).getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Closed route', exact: true })).toBeVisible();
 });
@@ -337,7 +337,7 @@ test('work tab shows the no-shifts empty state for a customer with none', async 
   await mockWorkspace(page, { shiftsList: [] });
   await page.goto(ws(CUSTOMER, 'work'));
   await expect(page.getByText('No work orders for this customer yet.', { exact: true })).toBeVisible();
-  await expect(page.getByText('No active shifts.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No active work orders.', { exact: true })).toHaveCount(0);
 });
 
 test('work tab lists only this customer’s shifts and requests them by company', async ({ page }) => {

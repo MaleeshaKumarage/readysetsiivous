@@ -43,18 +43,18 @@ test('Today is default; past weeks show daily counts while folded, with only one
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
   const recent = page.getByTestId('shift-week-2026-10-12'); const older = page.getByTestId('shift-week-2026-10-05');
   await expect(recent.getByRole('button', { name: /Week of/ })).toHaveAttribute('aria-expanded', 'false');
-  await expect(recent.getByRole('button', { name: /16\/10\/2026 Friday.*2 shifts/ })).toBeVisible();
+  await expect(recent.getByRole('button', { name: /16\/10\/2026 Friday.*2 work orders/ })).toBeVisible();
   expect(await page.locator('[data-testid^="shift-week-"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-testid'))))
     .toEqual(['shift-week-2026-10-12', 'shift-week-2026-10-05']);
-  await recent.getByRole('button', { name: /16\/10\/2026 Friday.*2 shifts/ }).click();
+  await recent.getByRole('button', { name: /16\/10\/2026 Friday.*2 work orders/ }).click();
   await expect(page.getByRole('heading', { name: 'Past gym' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Past corridor' })).toBeVisible();
   await expect(recent.getByText('Deleted work order · historical record')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('past-calendar.png'), fullPage: true });
-  await recent.getByRole('button', { name: /15\/10\/2026 Thursday.*1 shift/ }).click();
+  await recent.getByRole('button', { name: /15\/10\/2026 Thursday.*1 work order/ }).click();
   await expect(page.getByRole('heading', { name: 'Past corridor' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Previous day' })).toBeVisible();
-  const olderDay = older.getByRole('button', { name: /08\/10\/2026 Thursday.*1 shift/ });
+  const olderDay = older.getByRole('button', { name: /08\/10\/2026 Thursday.*1 work order/ });
   // The newer week is still settling after its expansion, so the older day can move under the pointer.
   // Scroll it into view, then wait until its box is unchanged between two checks before clicking.
   await olderDay.scrollIntoViewIfNeeded();
@@ -88,21 +88,21 @@ test('Today is default; past weeks show daily counts while folded, with only one
     throw failure;
   }
   await expect(recent.getByRole('button', { name: /Week of/ })).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('region', { name: /^Shifts on / })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: /^Work orders on / })).toHaveCount(1);
   await expect(page.getByText('In progress', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add work order photos' })).toHaveCount(0);
   await older.getByRole('button', { name: /Week of/ }).click();
-  await expect(page.getByRole('region', { name: /^Shifts on / })).toHaveCount(0);
-  await expect(older.getByRole('button', { name: /08\/10\/2026 Thursday.*1 shift/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^Work orders on / })).toHaveCount(0);
+  await expect(older.getByRole('button', { name: /08\/10\/2026 Thursday.*1 work order/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
   await expect.poll(() => page.locator('[data-testid^="shift-week-"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-testid'))))
     .toEqual(['shift-week-2026-10-19', 'shift-week-2026-11-02']);
-  const upcoming = page.getByRole('button', { name: /20\/10\/2026 Tuesday.*1 shift/ });
+  const upcoming = page.getByRole('button', { name: /20\/10\/2026 Tuesday.*1 work order/ });
   await expect(upcoming.getByText('20/10/2026 Tuesday', { exact: true })).toBeVisible();
   await expect(upcoming.getByText('1 shift', { exact: true })).toBeVisible();
   const future = page.getByTestId('shift-week-2026-11-02');
-  await future.getByRole('button', { name: /03\/11\/2026 Tuesday.*1 shift/ }).click();
+  await future.getByRole('button', { name: /03\/11\/2026 Tuesday.*1 work order/ }).click();
   await expect(page.getByRole('heading', { name: 'Next month cleaning' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
 });
@@ -112,7 +112,7 @@ test('calendar loads earlier and later pages, retains history on failure, and re
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
   state.failEarlier = true;
   await page.getByRole('button', { name: 'Load earlier work orders' }).click();
-  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not load your shifts.');
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not load your work orders.');
   await expect(page.getByTestId('shift-week-2026-10-12')).toBeVisible();
   state.failEarlier = false;
   await page.getByRole('button', { name: 'Load earlier work orders' }).click();

@@ -150,7 +150,7 @@ test('a refused delete opens the removal dialog with what it will remove', async
   const dialog = await openRemovalFromDelete(page);
   await expect(dialog.getByText(BRANCH_REASON)).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Places \(1\)/ })).toBeVisible();
-  await expect(dialog.getByRole('checkbox', { name: /^Shifts \(2, 1 with completed checklists\)/ })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /^Work orders \(2, 1 with completed checklists\)/ })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Invoices \(3, 1 paid\)/ })).toBeVisible();
   expect(bodies).toEqual([]);
 });

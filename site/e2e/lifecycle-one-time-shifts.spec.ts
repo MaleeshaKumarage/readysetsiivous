@@ -223,7 +223,7 @@ test('one-time shift can be priced per completed visit from the pricing dialog',
   });
   await page.goto('/admin/shifts/');
   await shiftAction(page, 'Past visit', 'Pricing');
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Shift pricing — Past visit' });
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Work order pricing — Past visit' });
   await expect(dialog.getByRole('button', { name: 'Save price', exact: true })).toBeEnabled();
   await dialog.getByLabel('Pricing basis', { exact: true }).click();
   await page.getByRole('option', { name: 'Per completed visit', exact: true }).click();

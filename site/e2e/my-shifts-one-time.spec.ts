@@ -58,14 +58,14 @@ test('an assigned past one-time visit appears under Past and can be started and 
   const counts = await setupEmployee(page, visits);
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
-  await page.getByRole('button', { name: /01\/10\/2026 Thursday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /01\/10\/2026 Thursday.*1 work order/ }).click();
   const card = page.getByRole('group', { name: /Past visit/ });
   await expect(card).toBeVisible();
   await expect(card.getByText(/Scheduled:.*Oct 1, 2026/)).toBeVisible();
   await card.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(card.getByText(/^Actual start: /)).toBeVisible();
   await card.getByRole('button', { name: 'Add work order photos' }).click();
-  await card.getByRole('button', { name: 'End shift', exact: true }).click();
+  await card.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(card.getByText('Done', { exact: true })).toBeVisible();
   expect(counts).toEqual({ starts: 1, ends: 1 });
 });
@@ -74,7 +74,7 @@ test('a future one-time visit is listed under Future but cannot be started early
   const counts = await setupEmployee(page, [{ ...futureVisit }]);
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
-  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 work order/ }).click();
   const card = page.getByRole('group', { name: /Future visit/ });
   await expect(card).toBeVisible();
   await expect(card.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
@@ -93,7 +93,7 @@ test('a one-time visit on today is startable and can be ended on the same day', 
   await card.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(card.getByText(/^Actual start: /)).toBeVisible();
   await card.getByRole('button', { name: 'Add work order photos' }).click();
-  await card.getByRole('button', { name: 'End shift', exact: true }).click();
+  await card.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(card.getByText('Done', { exact: true })).toBeVisible();
   expect(counts).toEqual({ starts: 1, ends: 1 });
 });

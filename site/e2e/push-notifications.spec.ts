@@ -181,5 +181,5 @@ for(const installMode of ['ios','desktop','installed'])test(`My shifts install a
  await page.route(/\/api\/v1\/me\/shifts(?:\?.*)?$/,r=>r.fulfill({json:[]}));await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/,r=>r.fulfill({json:[]}));await page.goto('/me/shifts/');
  await chooseEmployeeSection(page, 'Settings');
  if(installMode==='installed'){await expect(page.getByText('My work orders app installed',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Install My work orders',exact:true})).toHaveCount(0);return;}
- await page.getByRole('button',{name:'Install My work orders',exact:true}).click();await expect(page.getByText(installMode==='ios'?'In Safari, tap Share, then Add to Home Screen and Add. Open My work orders from your Home Screen.':'Use your browser’s Install app or Add to Home Screen menu to install My shifts.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Install My work orders',exact:true}).click();await expect(page.getByText(installMode==='ios'?'In Safari, tap Share, then Add to Home Screen and Add. Open My work orders from your Home Screen.':'Use your browser’s Install app or Add to Home Screen menu to install My work orders.',{exact:true})).toBeVisible();
 });

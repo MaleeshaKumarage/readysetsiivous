@@ -223,7 +223,7 @@ test('the ledger shows special pay worked out per line, tagged with its source, 
   await page.goto(`/admin/finance/?month=2026-12&person=${NIRO}`);
   await expect(page.getByRole('heading', { name: 'Niroshan Perera', level: 1 })).toBeVisible();
   await expect(page.getByText(/incl\. €13\.00 special pay/)).toBeVisible();
-  const shifts = page.getByRole('table', { name: 'Shifts by Niroshan Perera' });
+  const shifts = page.getByRole('table', { name: 'Work orders by Niroshan Perera' });
   const special = shifts.getByRole('row').filter({ hasText: 'Wed 2 Dec' });
   await expect(special).toContainText('2 h × €18.00 + €10.00');
   await expect(special).toContainText('€46.00');

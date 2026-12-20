@@ -53,7 +53,7 @@ test('admin discovers deactivated shift, sees restore failure and reactivates it
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toBeVisible();
   await shiftAction(page, 'Restorable shift', 'Reactivate'); await confirmShiftPopup(page, 'Reactivate');
-  await expect(page.getByText('Could not reactivate shift. Check that its company and branch are active, then retry.')).toBeVisible();
+  await expect(page.getByText('Could not reactivate work order. Check that its company and branch are active, then retry.')).toBeVisible();
   await shiftAction(page, 'Restorable shift', 'Reactivate'); await confirmShiftPopup(page, 'Reactivate');
   await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toHaveCount(0);
   await expect(page.getByText('No inactive work orders. Check the Active tab.')).toBeVisible();

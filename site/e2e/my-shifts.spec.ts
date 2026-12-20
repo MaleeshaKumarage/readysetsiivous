@@ -60,7 +60,7 @@ for (const selected of ['none', 'subset', 'all']) {
     await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked({ checked: selected !== 'none' });
     // The phone pointer check reports the photo-note help text over this button after scrolling, although the
     // button is the top element in a plain screenshot. Activate it from the keyboard so the flow itself is tested.
-    const endShift = page.getByRole('button', { name: 'End shift', exact: true });
+    const endShift = page.getByRole('button', { name: 'End work order', exact: true });
     await endShift.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Done', { exact: true })).toBeVisible();
@@ -112,15 +112,15 @@ test('changing calendar days preserves activity selections, shift notes and phot
     ], timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-09-16', toLocalDate: '2026-10-17',
   } }));
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
-  await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 work order/ }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
   await page.getByRole('textbox', { name: 'Work order note' }).fill('Preserve day draft');
   await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor evidence');
-  await page.getByRole('button', { name: /15\/10\/2026 Thursday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /15\/10\/2026 Thursday.*1 work order/ }).click();
   await expect(page.getByRole('heading', { name: 'Other day' })).toBeVisible();
-  await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 work order/ }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Work order note' })).toHaveValue('Preserve day draft');
@@ -169,7 +169,7 @@ test('a partner visit cannot end until each required photo section has a photo',
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   const group = page.getByRole('group', { name: 'Required photos' });
-  const end = page.getByRole('button', { name: 'End shift', exact: true });
+  const end = page.getByRole('button', { name: 'End work order', exact: true });
   await expect(group.getByText('Needed')).toHaveCount(2);
   await expect(end).toBeDisabled();
   await page.getByLabel('Attach Before photo').setInputFiles(evidencePhoto);
@@ -187,7 +187,7 @@ test('employee can start and end a shift without an assigned checklist', async (
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   await expect(page.getByText('No checklist assigned. You can end this work order without recording activities.')).toBeVisible();
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.submitted.items).toEqual([]);
 });
 
@@ -202,16 +202,16 @@ test('photos require their own note even with a general note and retry keeps evi
   const note = page.getByRole('textbox', { name: 'Photo 1 note' });
   await expect(note).toHaveAttribute('aria-required', 'true');
   await note.fill('  \n  ');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Add a separate note for each photo.');
   await expect(note).toBeFocused(); expect(work.endCalls).toBe(0);
   await note.fill('Corridor cleaned; entrance stain removed.');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
-  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not end shift.');
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not end work order.');
   await expect(note).toHaveValue('Corridor cleaned; entrance stain removed.');
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
   expect(work.submitted.photos).toHaveLength(1); expect(work.submitted.photos[0].url).toMatch(/^data:image\/png;base64,/);
   expect(work.submitted.photos[0].note).toBe('Corridor cleaned; entrance stain removed.');
@@ -227,7 +227,7 @@ test('removing the last photo removes the note requirement and notes alone remai
   const note = page.getByRole('textbox', { name: 'Work order note' });
   await expect(note).toHaveAttribute('aria-required', 'false');
   await note.fill('Gym was closed today.');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
   expect(work.submitted.photos).toEqual([]); expect(work.submitted.cleanerNotes).toBe('Gym was closed today.');
 });
@@ -238,13 +238,13 @@ test('each photo needs its own note and removing one preserves the other note', 
   await page.getByLabel('Add work order photos').setInputFiles([evidencePhoto, { ...evidencePhoto, name: 'gym.png' }]);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor cleaned');
   await page.getByRole('textbox', { name: 'Work order note' }).fill('General shift note');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Photo 2 note' })).toBeFocused(); expect(work.endCalls).toBe(0);
   await page.getByRole('textbox', { name: 'Photo 2 note' }).fill('Gym floor cleaned');
   await page.getByRole('button', { name: 'Remove photo' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Photo 1 note' })).toHaveValue('Gym floor cleaned');
   await expect(page.getByRole('textbox', { name: 'Photo 2 note' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'End shift', exact: true }).click(); await expect(page.getByText('Done', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click(); await expect(page.getByText('Done', { exact: true })).toBeVisible();
   expect(work.submitted.photos.map((p: any) => p.note)).toEqual(['Gym floor cleaned']);
 });
 
@@ -259,10 +259,10 @@ test('shift cannot end while a selected photo is still being read', async ({ pag
   await page.getByRole('textbox', { name: 'Work order note' }).fill('Photo evidence of corridor cleaning.');
   await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await expect(page.getByRole('status').filter({ hasText: 'Reading photos...' })).toHaveText('Reading photos...');
-  await expect(page.getByRole('button', { name: 'End shift', exact: true })).toBeDisabled(); expect(work.endCalls).toBe(0);
+  await expect(page.getByRole('button', { name: 'End work order', exact: true })).toBeDisabled(); expect(work.endCalls).toBe(0);
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor photo');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.submitted.photos).toHaveLength(1);
 });
 
@@ -279,23 +279,23 @@ test('failed photo reads and unsupported files are visible and do not stop note-
   await page.getByLabel('Add work order photos').setInputFiles({ name: 'document.txt', mimeType: 'text/plain', buffer: Buffer.from('not a photo') });
   await expect(page.getByRole('alert', { name: 'Work order error' })).toHaveText('Choose a PNG, JPEG, WebP or BMP photo.');
   await page.getByRole('textbox', { name: 'Work order note' }).fill('No usable photo today.');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.submitted.photos).toEqual([]);
 });
 
 test('failed start and end retries retain selected activities and notes', async ({ page }) => {
   const work = await setupWork(page, { failStart: true, failEnd: true });
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByText('Could not start shift. Please retry.')).toBeVisible();
+  await expect(page.getByText('Could not start work order. Please retry.')).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
   await page.getByPlaceholder('Notes (optional)').fill('Gym was not done today.');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
-  await expect(page.getByText('Could not end shift. Your selections are kept; please retry.')).toBeVisible();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
+  await expect(page.getByText('Could not end work order. Your selections are kept; please retry.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
   await expect(page.getByPlaceholder('Notes (optional)')).toHaveValue('Gym was not done today.');
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.startCalls).toBe(2); expect(work.endCalls).toBe(2);
 });
 
@@ -304,14 +304,14 @@ test('lost start and end responses recover the already saved shift state', async
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Gym', exact: true }).check();
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
   expect(work.startCalls).toBe(1); expect(work.endCalls).toBe(1); expect(work.submitted.items[1].isChecked).toBe(true);
 });
 
 test('failed work read is an error, not an empty schedule, and can be retried', async ({ page }) => {
   await setupWork(page, { loadFailure: true }); await page.goto('/me/shifts/');
-  await expect(page.getByText('Failed to load your shifts.')).toBeVisible();
+  await expect(page.getByText('Failed to load your work orders.')).toBeVisible();
   await expect(page.getByText('No work orders scheduled.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Retry loading work orders' }).click();
   await expect(page.getByRole('heading', { name: 'AAA1 weekday shift' })).toBeVisible();
@@ -355,7 +355,7 @@ test('clock start displays the actual API rejection reason', async ({ page }) =>
   await setupWork(page);
   await page.route(new RegExp(`/api/v1/me/shifts/${shiftId}/start$`), route => route.fulfill({ status: 409, headers, json: { detail: 'Choose an actual scheduled shift occurrence.' } }));
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByText('Could not start shift. Choose an actual scheduled shift occurrence.')).toBeVisible();
+  await expect(page.getByText('Could not start work order. Choose an actual scheduled shift occurrence.')).toBeVisible();
 });
 
 for (const role of ['admin', 'manager'] as const) {
@@ -372,7 +372,7 @@ for (const role of ['admin', 'manager'] as const) {
     await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
     // The phone pointer check reports the photo-note help text over this button after scrolling, although the
     // button is the top element in a plain screenshot. Activate it from the keyboard so the flow itself is tested.
-    const endShift = page.getByRole('button', { name: 'End shift', exact: true });
+    const endShift = page.getByRole('button', { name: 'End work order', exact: true });
     await endShift.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Done', { exact: true })).toBeVisible();
@@ -405,13 +405,13 @@ test('a past visit can be started and ended with actual times recorded today', a
   });
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
-  await page.getByRole('button', { name: /01\/10\/2026 Thursday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /01\/10\/2026 Thursday.*1 work order/ }).click();
   await expect(page.getByText(/Scheduled:.*Oct 1, 2026/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText(/^Actual start: /)).toBeVisible();
   await page.getByRole('button', { name: 'Add work order photos' }).click();
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
   await expect(page.getByText(/Scheduled:.*Oct 1, 2026/)).toBeVisible();
   await expect(page.getByText(/^Actual start:.*Oct 17, 2026/)).toBeVisible();
@@ -442,7 +442,7 @@ test('A01 verified automatic preference hides approval section while assigned wo
   await chooseEmployeeSection(page, 'Schedules');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: 'Add work order photos', exact: true }).click();
-  await page.getByRole('button', { name: 'End shift', exact: true }).click();
+  await page.getByRole('button', { name: 'End work order', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.endCalls).toBe(1);
   automatic = false; await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await chooseEmployeeSection(page, 'Offers');
@@ -527,6 +527,6 @@ test('the My shifts header stays on one row and Start is a regular control', asy
 test('the signed-out My shifts screen has no gradient background', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: false });
   await page.goto('/me/shifts/');
-  await expect(page.getByText('Sign in to view your shifts.')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Sign in to view your work orders.')).toBeVisible({ timeout: 15000 });
   expect(await page.locator('.employee-signin').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
 });

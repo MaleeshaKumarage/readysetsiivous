@@ -234,6 +234,6 @@ test('a history photo that fails to load shows the unavailable fallback', async 
 test('an unauthenticated employee sees the sign-in prompt', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: false });
   await page.goto('/me/shifts/');
-  await expect(page.getByText('Sign in to view your shifts.')).toBeVisible();
+  await expect(page.getByText('Sign in to view your work orders.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

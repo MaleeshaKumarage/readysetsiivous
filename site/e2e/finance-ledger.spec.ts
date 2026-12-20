@@ -77,7 +77,7 @@ test('the Finance menu opens the ledger: profit and loss by company and location
   await expect(page.getByText('November 2026', { exact: true })).toBeVisible();
   await expect(page.getByText('€430.00', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('€269.00', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('alert', { name: 'Pay rate missing' })).toContainText('1 shift has no pay rate');
+  await expect(page.getByRole('alert', { name: 'Pay rate missing' })).toContainText('1 work order has no pay rate');
 
   const pl = page.getByRole('table', { name: 'Profit and loss by company and location' });
   await expect(pl.getByRole('row')).toHaveCount(8);
@@ -139,7 +139,7 @@ test('a person shows where they worked and every shift with rate, VAT and the am
   await page.getByRole('table', { name: 'Pay by person' }).getByRole('button', { name: 'Aino Korhonen' }).click();
   await expect(page.getByRole('heading', { name: 'Aino Korhonen', level: 1 })).toBeVisible();
   await expect(page.getByText('€16.50/h', { exact: true }).first()).toBeVisible();
-  const shifts = page.getByRole('table', { name: 'Shifts by Aino Korhonen' });
+  const shifts = page.getByRole('table', { name: 'Work orders by Aino Korhonen' });
   await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€41.25');
   await expect(shifts.getByRole('row').filter({ hasText: 'Sat 7 Nov' })).toContainText('1.25 h');
   await page.getByRole('button', { name: /Location B1/ }).first().click();
@@ -188,7 +188,7 @@ test('company expenses paid in the month come off profit, and reimbursements are
   await expect(juho).toContainText('€24.90');
 
   await pay.getByRole('button', { name: 'Aino Korhonen' }).click();
-  await expect(page.getByRole('table', { name: 'Shifts by Aino Korhonen' }).getByRole('row').filter({ hasText: 'Reimbursements' })).toContainText('€6.00');
+  await expect(page.getByRole('table', { name: 'Work orders by Aino Korhonen' }).getByRole('row').filter({ hasText: 'Reimbursements' })).toContainText('€6.00');
 });
 
 test('the month switcher reads the chosen month, and a month without work says so', async ({ page }) => {

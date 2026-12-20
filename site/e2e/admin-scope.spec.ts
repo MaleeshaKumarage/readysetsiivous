@@ -80,7 +80,7 @@ test('unbound tenant owner keeps administration without a personal shift shortcu
   await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('link', { name: 'Back to your account' }).click();
   await expect(page).toHaveURL(/account\/\?tenant=readysetsiivous/);
-  await expect(page.getByText('To receive shifts, add an Administrator profile', { exact: false })).toBeVisible();
+  await expect(page.getByText('To receive work orders, add an Administrator profile', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Office portal' }).click();
   await expect(page.getByRole('heading', { name: 'Office portal' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Portals', exact: true })).toHaveCount(0);

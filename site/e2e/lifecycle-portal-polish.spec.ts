@@ -192,7 +192,7 @@ test('employee PWA preserves native prompt dismissal, iOS instructions and insta
     window.dispatchEvent(event);
   });
   await install.click(); await expect(install).toBeVisible();
-  await expect(page.getByText('Use your browser’s Install app or Add to Home Screen menu to install My shifts.')).toBeVisible();
+  await expect(page.getByText('Use your browser’s Install app or Add to Home Screen menu to install My work orders.')).toBeVisible();
   await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
   await expect(page.getByText('My work orders app installed',{exact:true})).toBeVisible(); await expect(install).toHaveCount(0);
   // Same user-initiated iOS guidance; browser emulation does not prove physical-device install.

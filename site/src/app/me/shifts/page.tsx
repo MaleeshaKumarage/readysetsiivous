@@ -351,7 +351,7 @@ export default function MyShiftsPage() {
                     {status === 'in-progress' && !o.isDeleted && (
                       <Button variant="outline" size="sm" disabled={photoReading || submitting} onClick={() => openForm(o)} className="min-h-11 w-full gap-1.5 sm:w-auto">
                         {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                        Add shift photos
+                        Add work order photos
                       </Button>
                     )}
 
@@ -444,7 +444,7 @@ export default function MyShiftsPage() {
                         )}
                         <Button size="sm" onClick={() => handleEnd(o)} disabled={submitting || photoReading || (o.requiredPhotoLabels ?? []).some(label => !photos.some(p => p.category === label))} fullWidth className="gap-1.5">
                           {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                          End shift
+                          End work order
                         </Button>
                       </div>
                     )}

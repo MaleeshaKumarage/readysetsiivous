@@ -59,7 +59,7 @@ test.describe('account page', () => {
     await expect(portals.first()).toHaveAccessibleName('Office portal');
     await expect(portals.first()).toHaveAttribute('href', '/admin/');
     // An administrator without an employee profile is told how to receive shifts.
-    await expect(page.getByText('To receive shifts, add an Administrator profile in Employees')).toBeVisible();
+    await expect(page.getByText('To receive work orders, add an Administrator profile in Employees')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     expect(await signedOut(page)).toBeNull();
   });
@@ -174,7 +174,7 @@ test.describe('manager, employee and partner portals', () => {
     await page.addInitScript(() => { (window as any).__MOCK_AUTH_ERROR__ = true; });
     await page.goto('/me/shifts/');
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
-    await expect(page.getByText('Sign in to view your shifts.')).toBeVisible();
+    await expect(page.getByText('Sign in to view your work orders.')).toBeVisible();
     expect(api.reads.filter(path => path.startsWith('/api/v1/me/'))).toEqual([]);
   });
 
