@@ -541,7 +541,7 @@ test('a company without a deep price says so, and the refused save shows where t
   await column(page, 'Ville Rantanen').getByRole('button', { name: /^Kallio, Ville R\./ }).click();
   const details = panel(page);
   await details.getByLabel('Cleaning type for this visit').selectOption('Deep');
-  await expect(details.getByTestId('visit-deep-price')).toHaveText("This company has no deep cleaning price yet. Set it on the company's page before choosing Deep.");
+  await expect(details.getByTestId('visit-deep-price')).toHaveText("This customer has no deep cleaning price yet. Set it on the customer's page before choosing Deep.");
   await details.getByRole('button', { name: 'Save cleaning type' }).click();
   await expect(details.getByRole('alert')).toHaveText("Virtanen Oy has no deep cleaning price yet. Set it on the company's page under Deep cleaning price, then mark the visit Deep.");
   expect(state.cleaning['kallio-ville']).toBeUndefined();
