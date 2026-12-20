@@ -40,7 +40,7 @@ public class MeInventoryController(InventoryService inventory) : ControllerBase
         var actor = Actor();
         var form = await Request.ReadFormAsync(ct);
         if (!Guid.TryParse(form["LocationId"].ToString(), out var locationId) || !Guid.TryParse(form["ItemId"].ToString(), out var itemId))
-            throw new FluentValidation.ValidationException("Choose a location and an item.");
+            throw new FluentValidation.ValidationException("Choose a branch and an item.");
         if (!int.TryParse(form["Quantity"].ToString(), out var quantity))
             throw new FluentValidation.ValidationException("Quantity must be a whole number.");
         var files = form.Files.GetFiles("Photos");

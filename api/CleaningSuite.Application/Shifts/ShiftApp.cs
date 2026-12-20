@@ -224,7 +224,7 @@ public class ShiftHandlers
         if (repository is null || !templateId.HasValue) return;
         var template = await repository.GetTemplateAsync(templateId.Value, ct) ?? throw new NotFoundException("QualityCycleTemplate", templateId.Value);
         if (!template.IsActive || (template.CompanyId.HasValue && template.CompanyId != companyId) || (template.BranchId.HasValue && template.BranchId != branchId))
-            throw new ShiftConflictException("Choose an active template belonging to this company/branch.");
+            throw new ShiftConflictException("Choose an active template belonging to this customer/branch.");
     }
     public class CreateShiftCommandHandler : IRequestHandler<CreateShiftCommand, ShiftDto>
     {
@@ -288,10 +288,10 @@ public class ShiftHandlers
                 var mainId = Shift.BranchMainId(branch.Id);
                 if (await _repository.GetAsync(mainId, ct) is { } existing)
                     throw new ShiftConflictException(existing.IsActive
-                        ? "This property already has a work order. Add visits to it instead."
-                        : "This property's work order is deactivated. Reactivate it instead of creating a new one.");
+                        ? "This branch already has a work order. Add visits to it instead."
+                        : "This branch's work order is deactivated. Reactivate it instead of creating a new one.");
                 if (request.PricingMode is not null)
-                    throw new ShiftConflictException("An on-call work order bills each visit at the property price. Choose the property price, or change the property price.");
+                    throw new ShiftConflictException("An on-call work order bills each visit at the branch price. Choose the branch price, or change the branch price.");
                 shift.Id = mainId; shift.IsBranchMain = true;
             }
             shift.EnsureQualityCycleHistory();
@@ -450,7 +450,7 @@ public class ShiftHandlers
             var company = await companies.GetAsync(shift.CompanyId, ct) ?? throw new NotFoundException("Company", shift.CompanyId);
             var branch = await branches.GetAsync(shift.BranchId, ct) ?? throw new NotFoundException("Branch", shift.BranchId);
             if (branch.CompanyId != company.Id) throw new NotFoundException("Branch", shift.BranchId);
-            if (!company.IsActive || !branch.IsActive) throw new ShiftConflictException("The company and branch must be active before reactivating this shift.");
+            if (!company.IsActive || !branch.IsActive) throw new ShiftConflictException("The customer and branch must be active before reactivating this work order.");
             if (shift.IsActive) return MapShift(shift);
             shift.EnsureQualityCycleHistory();
             shift.Update(shift.CompanyId, shift.BranchId, shift.Name, shift.Schedule, shift.Notes, true,
@@ -472,10 +472,10 @@ public class ShiftHandlers
             var shift = await shifts.GetAsync(request.Id, ct) ?? throw new NotFoundException("Shift", request.Id);
             await CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureDeletableAsync(shift, partnerStore, ct);
             await CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureNoBookingsAsync(shifts, shift, ct);
-            if (shift.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the shift before deleting it.");
+            if (shift.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the work order before deleting it.");
             // Started or submitted visit records carry completed work that may not be invoiced yet; deleting the shift would remove it.
             if ((await forms.ListFormsAsync(shift.Id, null, null, ct)).Any(f => f.IsSubmitted || f.StartedAtUtc.HasValue))
-                throw new InactiveRecordDeleteConflictException("This shift has started or completed visits that may not be invoiced yet. Keep it deactivated so its work and billing stay available.");
+                throw new InactiveRecordDeleteConflictException("This work order has started or completed visits that may not be invoiced yet. Keep it deactivated so its work and billing stay available.");
             await shifts.DeleteAsync(shift.Id, ct);
         }
     }
@@ -611,10 +611,10 @@ public class ShiftHandlers
             var shift = await shifts.GetAsync(request.ShiftId, ct)
                 ?? throw new NotFoundException("Shift", request.ShiftId);
             CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
-            if (!shift.IsActive) throw new ShiftConflictException("Activate the shift before changing its occurrences.");
+            if (!shift.IsActive) throw new ShiftConflictException("Activate the work order before changing its visits.");
             // A main shift's visits are numbered and offered to an employee, which only Add visit does.
             if (shift.IsBranchMain && request.Status == ShiftOccurrenceExceptionStatus.Extra && !request.Id.HasValue)
-                throw new ShiftConflictException("Add visits to this shift with Add visit, so each one gets its number and its employee's offer.");
+                throw new ShiftConflictException("Add visits to this work order with Add visit, so each one gets its number and its employee's offer.");
 
             var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
             var start = NormalizeUtc(request.StartUtc); var end = NormalizeUtc(request.EndUtc);
@@ -624,7 +624,7 @@ public class ShiftHandlers
                 var localDate = TenantTimeZone.LocalDate(original!.Value, zone);
                 var scheduled = ShiftScheduleCalculator.GenerateOccurrences(shift, localDate, localDate, zone)
                     .SingleOrDefault(x => NormalizeUtc(x.StartUtc) == original.Value);
-                if (scheduled is null) throw new ShiftConflictException("The selected scheduled occurrence no longer exists.");
+                if (scheduled is null) throw new ShiftConflictException("The selected scheduled visit no longer exists.");
             }
 
             if (request.EmployeeId.HasValue)
@@ -654,7 +654,7 @@ public class ShiftHandlers
                 // Two visits of a main shift never share a start: work records and invoice lines find a visit by it.
                 if (shift.IsBranchMain && (await shifts.ListOccurrenceExceptionsAsync(shift.Id, start, start.AddSeconds(1), ct) ?? [])
                     .Any(x => x.Id != item.Id && x.StartUtc == start))
-                    throw new ShiftConflictException("Another visit on this shift starts at the same time. Choose a different start time.");
+                    throw new ShiftConflictException("Another visit on this work order starts at the same time. Choose a different start time.");
                 // On a main shift the employee is set through the visit's offer, so a time change keeps whoever holds it.
                 item.Update(shift.Id, original, start, end, request.Status, request.Reason, shift.IsBranchMain ? item.EmployeeId : request.EmployeeId);
             }
@@ -746,16 +746,16 @@ public class ShiftHandlers
             await using var lease = reservation is null ? null : await reservation.AcquireAsync(ct);
             var shift = await shifts.GetAsync(request.ShiftId, ct) ?? throw new NotFoundException("Shift", request.ShiftId);
             CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
-            if (!shift.IsActive) throw new ShiftConflictException("Activate the shift before restoring its visits.");
+            if (!shift.IsActive) throw new ShiftConflictException("Activate the work order before restoring its visits.");
             var cancelled = await shifts.GetCancelledVisitAsync(request.VisitId, ct);
             if (cancelled is null || cancelled.ShiftId != shift.Id) throw new NotFoundException("Visit", request.VisitId);
             var visit = cancelled.Visit;
             if (await shifts.GetOccurrenceExceptionAsync(visit.Id, ct) is not null)
-                throw new ShiftConflictException("This visit is already on the shift. Reload the visits.");
+                throw new ShiftConflictException("This visit is already on the work order. Reload the visits.");
             // Two visits of a main shift never share a start: work records and invoice lines find a visit by it.
             if (shift.IsBranchMain && (await shifts.ListOccurrenceExceptionsAsync(shift.Id, visit.StartUtc, visit.StartUtc.AddSeconds(1), ct) ?? [])
                 .Any(x => x.StartUtc == visit.StartUtc))
-                throw new ShiftConflictException("Another visit on this shift starts at the same time. Move that visit first.");
+                throw new ShiftConflictException("Another visit on this work order starts at the same time. Move that visit first.");
             var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
             var (rangeFrom, rangeTo) = TenantTimeZone.LocalDatesForUtcRange(visit.StartUtc, visit.EndUtc, zone);
             var changes = (await shifts.ListOccurrenceExceptionsAsync(shift.Id,
@@ -825,7 +825,7 @@ public class ShiftHandlers
                 ?? throw new NotFoundException("Shift", request.ShiftId);
             CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
             // A whole-shift assignment would give every unanswered visit of a main shift to this employee, skipping its offer.
-            if (shift.IsBranchMain) throw new ShiftConflictException("This is the property's main visit shift. Set its default employee under Occurrences, or choose an employee on each visit.");
+            if (shift.IsBranchMain) throw new ShiftConflictException("This is the branch's main visit work order. Set its default employee under Visits, or choose an employee on each visit.");
 
             // Resolve the employee before doing anything else, so a typo or stale id fails fast
             // instead of persisting a ShiftAssignment that points at a non-existent employee.
@@ -833,7 +833,7 @@ public class ShiftHandlers
                 ?? throw new NotFoundException("Employee", request.EmployeeId);
 
             if (!shift.IsActive || !employee.IsActive || !CleaningSuite.Domain.Employees.Employee.IsWorkRole(employee.Role))
-                throw new ShiftConflictException("Only active shifts and employees can be assigned.");
+                throw new ShiftConflictException("Only active work orders and employees can be assigned.");
             // Capture "now" inside Handle (not in a field initializer) so it stays correct
             // regardless of handler lifetime and is anchored to UTC rather than server-local time.
             var utcNow = DateTime.UtcNow;
@@ -989,14 +989,14 @@ public class ShiftValidators
         public CreateShiftCommandValidator()
         {
             // One-time visits derive their validity from OneTimeDate, so the recurring date fields are not required.
-            RuleFor(x => x.ValidFrom).NotNull().WithMessage("Shift start date is required.")
+            RuleFor(x => x.ValidFrom).NotNull().WithMessage("Work order start date is required.")
                 .When(x => x.Schedule is null || !x.Schedule.IsOneTime);
             RuleFor(x => x.ValidUntil).Must((command, end) => !end.HasValue || !command.ValidFrom.HasValue
                 || end.Value.Date >= command.ValidFrom.Value.Date).WithMessage("End date must be on or after the start date.")
                 .When(x => x.Schedule is null || !x.Schedule.IsOneTime);
             RuleFor(x => x.CompanyId).NotEqual(Guid.Empty);
             RuleFor(x => x.BranchId).NotEqual(Guid.Empty);
-            RuleFor(x => x.Name).NotEmpty().WithMessage("Shift name is mandatory.");
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Work order name is mandatory.");
             RuleFor(x => x.Schedule).NotNull().Custom((schedule, context) =>
             {
                 if (schedule is null) return;
@@ -1019,7 +1019,7 @@ public class ShiftValidators
             RuleFor(x => x.Id).NotEqual(Guid.Empty);
             RuleFor(x => x.CompanyId).NotEqual(Guid.Empty);
             RuleFor(x => x.BranchId).NotEqual(Guid.Empty);
-            RuleFor(x => x.Name).NotEmpty().WithMessage("Shift name is mandatory.");
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Work order name is mandatory.");
             RuleFor(x => x.Schedule).NotNull().Custom((schedule, context) =>
             {
                 if (schedule is null) return;
@@ -1051,7 +1051,7 @@ public class ShiftValidators
             RuleFor(x => x.ShiftId).NotEqual(Guid.Empty);
             RuleFor(x => x.VisitId).NotEqual(Guid.Empty);
             RuleFor(x => x.Status).Must(x => x is ShiftOccurrenceExceptionStatus.CustomerCancelled or ShiftOccurrenceExceptionStatus.CompanyCancelled)
-                .WithMessage("Choose customer cancelled or company cancelled.");
+                .WithMessage("Choose company cancelled or customer cancelled.");
             RuleFor(x => x.Reason).NotEmpty().MaximumLength(500);
         }
     }
@@ -1067,10 +1067,10 @@ public class ShiftValidators
             RuleFor(x => x.EndUtc).GreaterThan(x => x.StartUtc).WithMessage("End time must be after start time.");
             RuleFor(x => x.OriginalStartUtc).NotNull()
                 .When(x => x.Status != ShiftOccurrenceExceptionStatus.Extra)
-                .WithMessage("Choose the scheduled occurrence to change.");
+                .WithMessage("Choose the scheduled visit to change.");
             RuleFor(x => x.OriginalStartUtc).Null()
                 .When(x => x.Status == ShiftOccurrenceExceptionStatus.Extra)
-                .WithMessage("An extra visit cannot replace a scheduled occurrence.");
+                .WithMessage("An extra visit cannot replace a scheduled visit.");
         }
     }
 }

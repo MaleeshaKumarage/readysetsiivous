@@ -20,7 +20,7 @@ public sealed class ShiftOccurrenceAssignment : BaseDocument
     {
         if (shiftId == Guid.Empty || originalStartUtc.HasValue == extraExceptionId.HasValue
             || extraExceptionId == Guid.Empty)
-            throw new ArgumentException("Choose one scheduled occurrence or extra visit.");
+            throw new ArgumentException("Choose one scheduled visit or extra visit.");
         var key = originalStartUtc.HasValue ? $"scheduled:{Utc(originalStartUtc.Value).Ticks}"
             : $"extra:{extraExceptionId:N}";
         return new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"roster:{shiftId:N}:{key}"))[..16]);

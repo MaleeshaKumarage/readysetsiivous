@@ -393,7 +393,7 @@ public class QualityCycleTests
         await handler.Handle(command, CancellationToken.None);
         var error = await Assert.ThrowsAsync<QualityCycleConflictException>(() => handler.Handle(command with { CleanerNotes = "Second" }, CancellationToken.None));
 
-        Assert.Equal("This shift task has already been completed.", error.Message);
+        Assert.Equal("This work order task has already been completed.", error.Message);
         Assert.Equal("First", form.CleanerNotes);
         repoMock.Verify(x => x.SaveFormAsync(It.IsAny<QualityCycleForm>(), It.IsAny<CancellationToken>()), Times.Once);
     }

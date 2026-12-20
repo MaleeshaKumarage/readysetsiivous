@@ -66,18 +66,18 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
     {
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
-        if (shift.IsBranchMain) throw new ShiftConflictException("This is the property's main visit shift. Each visit uses the property price in force on its date. Change the property price instead.");
+        if (shift.IsBranchMain) throw new ShiftConflictException("This is the branch's main visit work order. Each visit uses the branch price in force on its date. Change the branch price instead.");
         if (shift.PartnerRequestId.HasValue) throw new ShiftConflictException("Partner visit pricing is frozen when requested. Update branch pricing for future requests instead.");
-        if (shift.PricingMode is not null) throw new ShiftConflictException("This shift has its own contract price. Change the price on the shift instead.");
-        if (plan.Mode is not ("Monthly" or "Hourly" or "PerOccurrence")) Invalid("Choose monthly, hourly or per-occurrence pricing.");
-        if (plan.Mode == "PerOccurrence" && !shift.Schedule.IsVisitPriced) Invalid("Per-occurrence pricing is for on-call and one-time shifts.");
+        if (shift.PricingMode is not null) throw new ShiftConflictException("This work order has its own contract price. Change the price on the work order instead.");
+        if (plan.Mode is not ("Monthly" or "Hourly" or "PerOccurrence")) Invalid("Choose monthly, hourly or per-visit pricing.");
+        if (plan.Mode == "PerOccurrence" && !shift.Schedule.IsVisitPriced) Invalid("Per-occurrence pricing is for on-call and one-time work orders.");
         Rate(plan.RateNet, plan.VatRatePercent);
         if (plan.EffectiveFrom.Year is < 2000 or > 2100) Invalid("Enter a valid effective date between 2000 and 2100.");
         if ((await invoices.ListAsync(null, null, ct)).Any(i => Billed(i, id) && i.PeriodTo >= plan.EffectiveFrom))
             throw new ShiftConflictException("This price would change an invoiced period. Start after the last invoiced date, or void the affected invoice first.");
         var profile = await billing.GetAsync(id, ct) ?? new() { Id = id, ShiftId = id };
         if (profile.BranchPriceEffectiveFrom is not null)
-            throw new ShiftConflictException("This shift is priced from its branch. Choose a branch price version instead of entering a separate price.");
+            throw new ShiftConflictException("This work order is priced from its branch. Choose a branch price version instead of entering a separate price.");
         profile.Plans.RemoveAll(p => p.EffectiveFrom == plan.EffectiveFrom);
         profile.Plans.Add(plan);
         profile.Plans = profile.Plans.OrderBy(p => p.EffectiveFrom).ToList();
@@ -90,14 +90,14 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
     {
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
-        if (shift.IsBranchMain) throw new ShiftConflictException("This is the property's main visit shift. Each visit uses the property price in force on its date. Change the property price instead.");
+        if (shift.IsBranchMain) throw new ShiftConflictException("This is the branch's main visit work order. Each visit uses the branch price in force on its date. Change the branch price instead.");
         if (shift.PartnerRequestId.HasValue) throw new ShiftConflictException("Partner visit pricing is frozen when requested. Update branch pricing for future requests instead.");
-        if (shift.PricingMode is not null) throw new ShiftConflictException("This shift has its own contract price. Change the price on the shift instead.");
+        if (shift.PricingMode is not null) throw new ShiftConflictException("This work order has its own contract price. Change the price on the work order instead.");
         if (branches is null) Invalid("Branch prices are unavailable right now. Reload the page and try again.");
         var branch = await branches!.GetAsync(shift.BranchId, ct) ?? throw new NotFoundException("Branch", shift.BranchId);
-        if (branch.VersionFrom(effectiveFrom) is null) Invalid("Choose a price version from this shift's branch.");
+        if (branch.VersionFrom(effectiveFrom) is null) Invalid("Choose a price version from this work order's branch.");
         if ((await invoices.ListAsync(null, null, ct)).Any(i => Billed(i, id)))
-            throw new ShiftConflictException("This shift already has an issued invoice, so its price cannot change. Void the invoice first.");
+            throw new ShiftConflictException("This work order already has an issued invoice, so its price cannot change. Void the invoice first.");
         var profile = await billing.GetAsync(id, ct) ?? new() { Id = id, ShiftId = id };
         profile.BranchPriceEffectiveFrom = effectiveFrom; profile.Plans = []; profile.UpdatedUtc = DateTime.UtcNow;
         await billing.SaveAsync(profile, ct);
@@ -113,12 +113,12 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
         var versions = branch.Versions;
         if (versions.Count == 0)
         {
-            if (requested is not null) Invalid("This property has no cleaning price yet. Set a price before choosing one for the shift.");
+            if (requested is not null) Invalid("This branch has no cleaning price yet. Set a price before choosing one for the work order.");
             return null;
         }
         if (requested is { } date)
             return branch.VersionFrom(date)
-                ?? throw new ValidationException([new ValidationFailure("Billing", "Choose a price version from this property.")]);
+                ?? throw new ValidationException([new ValidationFailure("Billing", "Choose a price version from this branch.")]);
         return branch.PriceOn(today) ?? versions[0];
     }
 
@@ -130,9 +130,9 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
         // A shift's own price decides: a monthly fee is shared across the month, so a single visit has no price of its own;
         // a per-visit price can be changed for one visit, whatever the schedule.
         if (shift.PricingMode == ShiftPricingMode.Monthly)
-            Invalid("This shift is billed by a monthly fee, so a single visit cannot have its own price. Change the shift to a per-visit price first.");
+            Invalid("This work order is billed by a monthly fee, so a single visit cannot have its own price. Change the work order to a per-visit price first.");
         var contractPerVisit = shift.PricingMode == ShiftPricingMode.PerVisit && shift.RateNet is not null;
-        if (!contractPerVisit && !shift.Schedule.IsVisitPriced) Invalid("Visit price overrides are for on-call and one-time shifts.");
+        if (!contractPerVisit && !shift.Schedule.IsVisitPriced) Invalid("Visit price overrides are for on-call and one-time work orders.");
         Rate(price.RateNet, 0);
         if (price.OccurrenceStartUtc.Kind != DateTimeKind.Utc || string.IsNullOrWhiteSpace(price.Reason) || price.Reason.Length > 1000)
             Invalid("Provide a UTC visit start and an override reason of at most 1,000 characters.");
@@ -144,7 +144,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
         var mainVisit = await BranchMainVisits.FindAsync(shifts, shift, price.OccurrenceStartUtc, ct);
         if (shift.IsBranchMain)
         {
-            if (mainVisit is null) Invalid("The selected visit no longer exists or was cancelled. Reload occurrences.");
+            if (mainVisit is null) Invalid("The selected visit no longer exists or was cancelled. Reload visits.");
             // A partner booking keeps the price frozen on its request.
             if (mainVisit!.PartnerRequestId is not null)
                 throw new ShiftConflictException("Partner visit pricing is frozen when requested. Update branch pricing for future requests instead.");
@@ -153,7 +153,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
         {
             var visits = await CleaningSuite.Application.QualityCycle.QualityCycleOccurrences.ResolvedInWindowAsync(shifts, ShiftContractSchedule.Snapshot(shift, zone),
                 price.OccurrenceStartUtc, price.OccurrenceStartUtc.AddTicks(1), zone, ct, true);
-            if (!visits.Any(v => v.Occurrence.StartUtc == price.OccurrenceStartUtc)) Invalid("The selected visit no longer exists or was cancelled. Reload occurrences.");
+            if (!visits.Any(v => v.Occurrence.StartUtc == price.OccurrenceStartUtc)) Invalid("The selected visit no longer exists or was cancelled. Reload visits.");
         }
         var profile = await billing.GetAsync(id, ct) ?? new() { Id = id, ShiftId = id };
         if (shift.IsBranchMain)
@@ -161,7 +161,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
             // A main shift's visits are priced from the property.
             var versions = branches is null ? [] : (await branches.GetAsync(shift.BranchId, ct))?.Versions ?? [];
             if ((versions.LastOrDefault(v => v.EffectiveFrom <= date) ?? versions.FirstOrDefault())?.Mode != "PerOccurrence")
-                Invalid("Set a per-visit price on the property before adding a visit price override.");
+                Invalid("Set a per-visit price on the branch before adding a visit price override.");
         }
         else if (!contractPerVisit && profile.Plans.Where(p => p.EffectiveFrom <= date).OrderByDescending(p => p.EffectiveFrom).FirstOrDefault()?.Mode != "PerOccurrence")
             Invalid("Configure per-completed-visit pricing effective on this visit's date before adding a visit price override.");

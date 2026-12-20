@@ -99,7 +99,7 @@ public class VisitAssignmentTests
     {
         var inactive = new Setup(); inactive.Shift.IsActive = false;
         var inactiveError = await Assert.ThrowsAsync<ShiftConflictException>(() => inactive.Run(inactive.Command()));
-        Assert.Equal("Activate the shift before assigning visits.", inactiveError.Message);
+        Assert.Equal("Activate the work order before assigning visits.", inactiveError.Message);
         Assert.Empty(inactive.History.Where(x => x.EmployeeId == inactive.B));
 
         var outside = new Setup();

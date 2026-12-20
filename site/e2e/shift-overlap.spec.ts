@@ -33,7 +33,7 @@ async function setup(page: Page, clashHolders: string[] = ['employee'], options:
     writes.push({ path, employeeIds: body.employeeIds, preview: body.preview, mode: body.mode, body: body as unknown as Record<string, unknown> });
     if (path.includes('/shifts/other/')) { clashCleared = true; return route.fulfill({ headers, json: { employeeIds: [], preview: false, message: 'Overlapping visit updated.' } }); }
     if (!clashCleared) return route.fulfill({ status: 409, headers, json: {
-      title: 'Shift conflict',
+      title: 'Work order conflict',
       detail: 'Test Employee is already on Evening deep clean for an overlapping visit. Choose another employee or time, or remove the employee from the other visit first.',
       conflicts: [{ shiftId: 'other', shiftName: 'Evening deep clean', startUtc: clashStart, endUtc: clashEnd, recurrence: 'Every other Friday (week parity 1)', openEnded: true }],
     } });
@@ -132,7 +132,7 @@ test('overlap refusal on save shows the server message that names the clashing v
     if (body.preview) return route.fulfill({ headers, json: { employeeIds: ['employee'], preview: true, message: 'Only this visit changes.' } });
     saves++;
     return route.fulfill({ status: 409, headers, json: {
-      title: 'Shift conflict',
+      title: 'Work order conflict',
       detail: 'This employee already has a visit that overlaps the visit starting 2 Nov 2026 08:00. It clashes with "Evening deep clean", 2 Nov 2026 08:30 to 2 Nov 2026 10:30. No assignments were saved. Choose another employee or time, or remove the employee from the other visit first.',
       conflicts: [{ shiftId: 'other', shiftName: 'Evening deep clean', startUtc: clashStart, endUtc: clashEnd }],
     } });
@@ -193,7 +193,7 @@ test('the clashing-shift link is also offered when the save itself is refused fo
     const body = route.request().postDataJSON() as { preview: boolean };
     if (body.preview) return route.fulfill({ headers, json: { employeeIds: ['employee'], preview: true, message: 'Only this visit changes.' } });
     return route.fulfill({ status: 409, headers, json: {
-      title: 'Shift conflict',
+      title: 'Work order conflict',
       detail: 'This employee already has a visit that overlaps the visit starting 2 Nov 2026 08:00. It clashes with "Evening deep clean", 2 Nov 2026 08:30 to 2 Nov 2026 10:30. No assignments were saved. Choose another employee or time, or remove the employee from the other visit first.',
       conflicts: [{ shiftId: 'other', shiftName: 'Evening deep clean', startUtc: clashStart, endUtc: clashEnd }],
     } });

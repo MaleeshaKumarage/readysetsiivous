@@ -38,7 +38,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         // Unbound tenant-owner administration is verified by middleware; partner operations require a real profile.
         var person = await Db.LoadAsync<Employee>(actor, ct);
         if (person is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(person.Role))
-            throw new UnauthorizedAccessException("An active staff account is required.");
+            throw new UnauthorizedAccessException("An active employee account is required.");
         return person;
     }
 
@@ -55,7 +55,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     {
         var branch = await Db.LoadAsync<Branch>(id, ct);
         if (branch is null || branch.CompanyId != companyId) throw new NotFoundException("Branch", id);
-        if (active && !branch.IsActive) throw new ShiftConflictException("This property is inactive.");
+        if (active && !branch.IsActive) throw new ShiftConflictException("This branch is inactive.");
         return branch;
     }
 
@@ -86,7 +86,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     {
         var employee = await Staff(actor, ct);
         if (string.IsNullOrWhiteSpace(employee.KeycloakUserId))
-            throw new UnauthorizedAccessException("An active linked staff account is required.");
+            throw new UnauthorizedAccessException("An active linked employee account is required.");
         return employee;
     }
 
@@ -181,7 +181,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         ValidateText(body.Reason, 1000, "Rejection reason");
         var branch = await Db.LoadAsync<Branch>(id, ct) ?? throw new NotFoundException("Branch", id);
         await ActiveCompany(branch.CompanyId, ct);
-        if (!branch.HasPendingQuote) throw new ShiftConflictException("This property has no pending quote request.");
+        if (!branch.HasPendingQuote) throw new ShiftConflictException("This branch has no pending quote request.");
         branch.RejectQuote(body.Reason, DateTime.UtcNow);
         Db.Store(branch);
         await Db.SaveChangesAsync(ct);
@@ -217,7 +217,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         await RequireManager(actor, ct);
         var branch = await Db.LoadAsync<Branch>(id, ct) ?? throw new NotFoundException("Branch", id);
         await ActiveCompany(branch.CompanyId, ct);
-        if (!branch.IsActive) throw new ShiftConflictException("Reactivate the property before pricing it.");
+        if (!branch.IsActive) throw new ShiftConflictException("Reactivate the branch before pricing it.");
         bool changed;
         try { changed = branch.SetPricing(body.PriceNet, body.VatRatePercent, body.EstimatedDurationMinutes); }
         catch (ArgumentException ex) { throw new ValidationException(ex.Message); }
@@ -239,7 +239,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         // Name every missing field, so the caller sees all of them at once rather than the first one.
         var missing = new List<FluentValidation.Results.ValidationFailure>();
         if (body.ClientRequestId == Guid.Empty) missing.Add(new("ClientRequestId", "A request identifier is required."));
-        if (body.BranchId == Guid.Empty) missing.Add(new("BranchId", "Choose the property for this cleaning."));
+        if (body.BranchId == Guid.Empty) missing.Add(new("BranchId", "Choose the branch for this cleaning."));
         if (body.FromDate == default) missing.Add(new("FromDate", "Choose the first day of the cleaning."));
         if (body.ToDate == default) missing.Add(new("ToDate", "Choose the last day of the cleaning."));
         if (missing.Count > 0) throw new ValidationException(missing);
@@ -251,11 +251,11 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
             return await Map(existing, false, ct);
         }
         var branch = await Branch(body.BranchId, company.Id, ct);
-        if (!branch.PricingReady) throw new ShiftConflictException("Request a quote before booking this property.");
+        if (!branch.PricingReady) throw new ShiftConflictException("Request a quote before booking this branch.");
         // The agreed price is for one cleaning: an hourly rate is charged for the estimated hours. A monthly fee covers
         // the scheduled visits only, so an extra cleaning there is priced by the office.
         var cleaningPrice = branch.CurrentCleaningPriceNet
-            ?? throw new ShiftConflictException("This property is billed by a monthly fee. Ask the office for the price of an extra cleaning.");
+            ?? throw new ShiftConflictException("This branch is billed by a monthly fee. Ask the office for the price of an extra cleaning.");
         var request = new PartnerCleaningRequest { Id = id, ClientRequestId = body.ClientRequestId,
             CompanyId = company.Id, BranchId = branch.Id, RequestedByEmployeeId = actor,
             PriceNet = cleaningPrice, VatRatePercent = branch.CurrentVatRatePercent!.Value,
@@ -811,7 +811,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
             return;
         }
         if (await Db.Query<QualityCycleForm>().AnyAsync(x => x.ShiftId == id && x.ShiftDeletedUtc == null && (x.StartedAtUtc != null || x.IsSubmitted), ct))
-            throw new ShiftConflictException("Work has started. Use a separate staff correction process; this visit cannot be reassigned, moved or cancelled.");
+            throw new ShiftConflictException("Work has started. Use a separate office correction process; this visit cannot be reassigned, moved or cancelled.");
         if (invoices.Any(x => x.Status is "Issued" or "Paid" && x.Lines.Any(l => l.ShiftId == id)))
             throw new ShiftConflictException("This visit has already been invoiced and cannot be changed.");
     }
@@ -860,7 +860,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     {
         if (from.Year < 2000 || to.Year > 2099 || to < from || to.DayNumber - from.DayNumber > 366)
             throw new ValidationException("Choose a supported inclusive date range of at most 367 days.");
-        if (duration is < 1 or > 1440) throw new ValidationException("The property needs an estimated cleaning duration.");
+        if (duration is < 1 or > 1440) throw new ValidationException("The branch needs an estimated cleaning duration.");
         if (!string.IsNullOrWhiteSpace(exact))
         {
             if (from != to || !TimeOnly.TryParseExact(exact, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
@@ -951,16 +951,16 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     // Shared by owner property creation and owner property edits, so both accept exactly the same details.
     private static void ValidateBranchDetails(CreatePartnerBranch body)
     {
-        ValidateText(body.Name, 200, "Property name");
+        ValidateText(body.Name, 200, "Branch name");
         if (body.ContactEmail?.Length > 254 || body.ContactEmail is { Length: > 0 } && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(body.ContactEmail))
-            throw new ValidationException("Enter a valid property contact email.");
+            throw new ValidationException("Enter a valid branch contact email.");
     }
     private static void ValidateText(string? value, int max, string name)
     { if (string.IsNullOrWhiteSpace(value) || value.Length > max) throw new ValidationException($"{name} is required and must be at most {max} characters."); }
     private static void CheckVersion(PartnerCleaningRequest request, int version)
     { if (request.Revision != version) throw new ShiftConflictException("This request changed. Reload it before making another change."); }
     private static void EnsurePartnerEditable(PartnerCleaningRequest request)
-    { if (request.FirstAcceptedAtUtc.HasValue || request.Status == "Cancelled") throw new ShiftConflictException("This request can no longer be edited directly. Ask staff for a change."); }
+    { if (request.FirstAcceptedAtUtc.HasValue || request.Status == "Cancelled") throw new ShiftConflictException("This request can no longer be edited directly. Ask the office for a change."); }
     private static void InvalidateOffer(PartnerCleaningRequest request)
     { request.OfferId = null; request.OfferedEmployeeId = null; request.OfferPlannedStartUtc = null; }
     private static void Touch(PartnerCleaningRequest request) { request.Revision++; request.UpdatedUtc = DateTime.UtcNow; }

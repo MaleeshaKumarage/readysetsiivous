@@ -13,7 +13,7 @@ public record QualityCycleReportSelection(IReadOnlyList<Guid> ShiftIds, IReadOnl
     {
         void Invalid(string reason) => throw new ValidationException([new FluentValidation.Results.ValidationFailure("Selection", reason)]);
         if (ShiftIds is null || ShiftIds.Count == 0 || ShiftIds.Count > 50 || ShiftIds.Any(id => id == Guid.Empty))
-            Invalid("Select between 1 and 50 shifts.");
+            Invalid("Select between 1 and 50 work orders.");
         if (Language is not ("en" or "fi" or "sv")) Invalid("Select English, Finnish or Swedish.");
         var periods = new List<QualityCycleReportPeriod>();
         if (Months is { Count: > 0 })

@@ -67,7 +67,7 @@ public class QualityCycleDispatcher : IQualityCycleDispatcher
         if (template is null || !template.IsActive) return 0;
         if ((template.CompanyId.HasValue && template.CompanyId != shift.CompanyId)
             || (template.BranchId.HasValue && template.BranchId != shift.BranchId))
-            throw new ShiftConflictException("The checklist template does not belong to this shift's company/branch.");
+            throw new ShiftConflictException("The checklist template does not belong to this work order's customer/branch.");
         var assignments = await _shifts.ListAssignmentsByShiftAsync(shift.Id, ct) ?? [];
         var history = await _shifts.ListAssignmentHistoryAsync(shift.Id, ct) ?? [];
         var overrides = await _shifts.ListOccurrenceAssignmentsAsync(shift.Id, ct) ?? [];

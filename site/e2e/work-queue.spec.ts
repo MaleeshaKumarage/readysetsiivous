@@ -542,7 +542,7 @@ test('a key request fee that cannot be loaded says so once, in its box with Retr
 test('an administrator without an employee profile is told how to get the key fee, not offered Retry', async ({ page }) => {
   await setupWorkQueue(page);
   await page.route(/\/api\/v1\/admin\/services(?:\?.*)?$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [] }));
-  await page.route(/\/api\/v1\/admin\/partner\/key-requests(?:\?.*)?$/, route => route.fulfill({ status: 403, headers: { 'Access-Control-Allow-Origin': '*' }, json: { title: 'Forbidden', detail: 'An active staff account is required.' } }));
+  await page.route(/\/api\/v1\/admin\/partner\/key-requests(?:\?.*)?$/, route => route.fulfill({ status: 403, headers: { 'Access-Control-Allow-Origin': '*' }, json: { title: 'Forbidden', detail: 'An active employee account is required.' } }));
   await page.goto('/admin/services/');
   const form = page.getByRole('form', { name: 'Key request fee' });
   await expect(form.getByRole('alert')).toHaveText('Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.');

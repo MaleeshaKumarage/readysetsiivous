@@ -115,7 +115,7 @@ public class SpecialPayService(ISpecialPayRepository agreements, IEmployeeReposi
             if (request.EndsOn.HasValue) Invalid("A one-visit agreement has no end date.");
             var exceptions = await ExceptionsAsync(shift.Id, ct);
             var key = VisitKey.Resolver(exceptions)(start);
-            if (existing.Any(a => a.IsVisit && key.Matches(a))) Invalid("This visit already has special pay for this cleaner. Change it instead.");
+            if (existing.Any(a => a.IsVisit && key.Matches(a))) Invalid("This visit already has special pay for this employee. Change it instead.");
             agreement.Scope = SpecialPayAgreement.ScopeVisit;
             agreement.VisitOriginalStartUtc = key.OriginalStartUtc;
             agreement.VisitExceptionId = key.ExceptionId;
@@ -128,7 +128,7 @@ public class SpecialPayService(ISpecialPayRepository agreements, IEmployeeReposi
             if (request.EndsOn is { } end && end < from) Invalid("The end date cannot be before the start date.");
             // One work order agreement per cleaner at a time: a new rate is a change from a date on the agreement in force.
             if (existing.Any(a => !a.IsVisit && (a.EndsOn is null || a.EndsOn >= from)))
-                Invalid("This cleaner already has special pay for this work order. Change it from a date instead.");
+                Invalid("This employee already has special pay for this work order. Change it from a date instead.");
             agreement.EndsOn = request.EndsOn;
             agreement.Versions.Add(terms with { EffectiveFrom = from });
         }

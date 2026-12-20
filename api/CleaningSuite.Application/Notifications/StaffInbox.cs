@@ -47,14 +47,14 @@ public static class WorkAlertCopy
 
     public static (string Title, string Body, string Link) For(string kind) => kind switch
     {
-        "ShiftAssigned" => ("Assigned to a shift", "You have been given a shift. Open My shifts for details.", "/me/shifts/"),
-        "ShiftRemoved" => ("Removed from a shift", "A shift was taken off your schedule.", "/me/shifts/"),
+        "ShiftAssigned" => ("Assigned to a work order", "You have been given a work order. Open My work orders for details.", "/me/shifts/"),
+        "ShiftRemoved" => ("Removed from a work order", "A work order was taken off your schedule.", "/me/shifts/"),
         "VisitOffer" => ("Visit offer", "A visit is offered to you. Open your account to accept or decline it.", "/account/"),
         "PartnerOffer" => ("Partner cleaning offer", "A partner cleaning is offered to you. Open your account to review it.", "/account/"),
-        "WorkAutoAccepted" => ("Work accepted automatically", "Cleaning was automatically accepted for you. Open My shifts for details.", "/me/shifts/"),
+        "WorkAutoAccepted" => ("Work accepted automatically", "Cleaning was automatically accepted for you. Open My work orders for details.", "/me/shifts/"),
         "PartnerRequest" => ("New partner request", "A new partner cleaning request is ready for review.", "/admin/partner-requests/"),
-        "ExpenseDecided" => ("Expense decided", "An expense you added has been decided. Open Expenses in My shifts for details.", "/me/shifts/?section=expenses"),
-        _ => ("Shift changed", "A shift you are on has changed. Open My shifts for details.", "/me/shifts/"),
+        "ExpenseDecided" => ("Expense decided", "An expense you added has been decided. Open Expenses in My work orders for details.", "/me/shifts/?section=expenses"),
+        _ => ("Work order changed", "A work order you are on has changed. Open My work orders for details.", "/me/shifts/"),
     };
 }
 

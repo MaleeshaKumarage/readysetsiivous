@@ -202,7 +202,7 @@ public class PushDeliveryDatabaseTests
         using var session = f.Session(); await f.Dispatcher(session).ProcessAsync();
         Assert.NotNull(sent);
         Assert.StartsWith("/me/shifts/?section=expenses&tenant=", sent!.Url);
-        Assert.Equal("An expense you added has been decided. Open Expenses in My shifts for details. Approved. Cloths, 12.55 € paid 14 Oct 2026.", sent.Body);
+        Assert.Equal("An expense you added has been decided. Open Expenses in My work orders for details. Approved. Cloths, 12.55 € paid 14 Oct 2026.", sent.Body);
         using var q = f.Store.QuerySession(f.Tenant);
         var inbox = await q.Query<CleaningSuite.Domain.Notifications.StaffInboxItem>().SingleAsync();
         Assert.Equal("Expense decided", inbox.Title);

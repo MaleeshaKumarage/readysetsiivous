@@ -152,7 +152,7 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             }
             if (!valid)
             {
-                warnings.Add(new(WarningMissingPrice, $"{shift.Name}: a location is missing or belongs to another company, so its income is not counted.", shift.Id));
+                warnings.Add(new(WarningMissingPrice, $"{shift.Name}: a branch is missing or belongs to another customer, so its income is not counted.", shift.Id));
                 visits.RemoveAll(v => !names.ContainsKey(v.BranchId));
             }
 
@@ -239,7 +239,7 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
                     income - pay, visits.Count(v => v.Completed), visits.Count(v => !v.Completed), workers.Count(w => w.Rate is null), incomeLines, visits));
             }
             branchList = branchList.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            companyList.Add(new(companyGroup.Key, company?.Name ?? "Unknown company", branchList.Sum(b => b.IncomeNet), branchList.Sum(b => b.PayNet),
+            companyList.Add(new(companyGroup.Key, company?.Name ?? "Unknown customer", branchList.Sum(b => b.IncomeNet), branchList.Sum(b => b.PayNet),
                 branchList.Sum(b => b.PayVat), branchList.Sum(b => b.ProfitNet), branchList.Sum(b => b.MissingRates), branchList));
         }
         companyList = companyList.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();

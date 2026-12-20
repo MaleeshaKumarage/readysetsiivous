@@ -353,9 +353,9 @@ test('a shift can be started after its scheduled time on the scheduled date', as
 
 test('clock start displays the actual API rejection reason', async ({ page }) => {
   await setupWork(page);
-  await page.route(new RegExp(`/api/v1/me/shifts/${shiftId}/start$`), route => route.fulfill({ status: 409, headers, json: { detail: 'Choose an actual scheduled shift occurrence.' } }));
+  await page.route(new RegExp(`/api/v1/me/shifts/${shiftId}/start$`), route => route.fulfill({ status: 409, headers, json: { detail: 'Choose an actual scheduled visit.' } }));
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByText('Could not start work order. Choose an actual scheduled shift occurrence.')).toBeVisible();
+  await expect(page.getByText('Could not start work order. Choose an actual scheduled visit.')).toBeVisible();
 });
 
 for (const role of ['admin', 'manager'] as const) {

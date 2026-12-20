@@ -53,6 +53,6 @@ internal static class ExpenseForm
     {
         var text = form[name].ToString();
         if (text.Length == 0) return null;
-        return Guid.TryParse(text, out var id) ? id : throw new ValidationException("Choose a valid customer and property.");
+        return Guid.TryParse(text, out var id) ? id : throw new ValidationException("Choose a valid customer and branch.");
     }
 }

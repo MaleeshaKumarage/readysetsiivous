@@ -31,7 +31,7 @@ public static class BranchShiftMerge
 {
     public const string KindPartnerBooking = "PartnerBooking";
     public const string KindOneTime = "OneTime";
-    public const string KeptPriceReason = "Price kept from the one-time shift";
+    public const string KeptPriceReason = "Price kept from the one-time work order";
 
     public static Guid VisitId(Guid requestId) => PartnerCleaningRequest.StableId($"partner-occurrence:{requestId}");
     public static Guid OneTimeVisitId(Guid shiftId) => PartnerCleaningRequest.StableId($"one-time-visit:{shiftId}");
@@ -87,15 +87,15 @@ public static class BranchShiftMerge
             if (request.Status == PartnerCleaningRequest.StatusAccepted && shift.IsActive && visit is not null)
             {
                 // An invoice names this shift; moving it would leave the invoice pointing at a shift that no longer exists.
-                if (billed.Contains(shift.Id)) { findings.Add(Keep("Its booking is invoiced, so its shift stays linked to the invoice.")); continue; }
-                if (MainInactive(shift.BranchId)) { findings.Add(Keep("The property's visit shift is deactivated.")); continue; }
+                if (billed.Contains(shift.Id)) { findings.Add(Keep("Its booking is invoiced, so its work order stays linked to the invoice.")); continue; }
+                if (MainInactive(shift.BranchId)) { findings.Add(Keep("The branch's visit work order is deactivated.")); continue; }
                 if (work.Any(f => f.ShiftOccurrenceUtc != visit.StartUtc)) { findings.Add(Keep("It has work records at another time than the booking's visit.")); continue; }
-                if (!CanName(shift.BranchId)) { findings.Add(Keep("The property needs its size before a main shift can be named.")); continue; }
-                if (!Claim(shift.BranchId, visit.StartUtc)) { findings.Add(Keep("Another visit of the same property starts at exactly the same time.")); continue; }
-                findings.Add(new(shift.Id, shift.BranchId, requestId, BranchShiftMergeAction.Merge, "Accepted booking becomes a visit on the property's main shift.", visit.StartUtc));
+                if (!CanName(shift.BranchId)) { findings.Add(Keep("The branch needs its size before a main work order can be named.")); continue; }
+                if (!Claim(shift.BranchId, visit.StartUtc)) { findings.Add(Keep("Another visit of the same branch starts at exactly the same time.")); continue; }
+                findings.Add(new(shift.Id, shift.BranchId, requestId, BranchShiftMergeAction.Merge, "Accepted booking becomes a visit on the branch's main work order.", visit.StartUtc));
                 continue;
             }
-            if (request.Status == PartnerCleaningRequest.StatusAccepted) { findings.Add(Keep("An accepted booking without an active shift and visit needs a person to look at it.")); continue; }
+            if (request.Status == PartnerCleaningRequest.StatusAccepted) { findings.Add(Keep("An accepted booking without an active work order and visit needs a person to look at it.")); continue; }
             if (work.Count > 0) { findings.Add(Keep("Its booking is not accepted, yet it has work records.")); continue; }
             if (billed.Contains(shift.Id)) { findings.Add(Keep("Its booking is not accepted, yet it has been invoiced.")); continue; }
             findings.Add(new(shift.Id, shift.BranchId, requestId, BranchShiftMergeAction.Remove, "Left over from a cancelled or re-opened booking, with no work and no invoice."));
@@ -109,25 +109,25 @@ public static class BranchShiftMerge
             if (overridden.Contains(shift.Id)) return Keep("It has hand-made roster changes for its visit.");
             if (exceptionsByShift[shift.Id].Any()) return Keep("Its visit was moved, cancelled or given an extra visit.");
             if (shift.QualityCyclePlans.Any(p => p.BranchId != shift.BranchId || p.CompanyId != shift.CompanyId))
-                return Keep("It belonged to another property or company earlier.");
+                return Keep("It belonged to another branch or company earlier.");
             if (!shift.IsActive)
             {
                 if (work.Count > 0) return Keep("It is deactivated, yet it has work records.");
                 if (billed.Contains(shift.Id)) return Keep("It is deactivated, yet it has been invoiced.");
-                return new(shift.Id, shift.BranchId, null, BranchShiftMergeAction.Remove, "Deactivated one-time shift with no work and no invoice.") { Kind = KindOneTime };
+                return new(shift.Id, shift.BranchId, null, BranchShiftMergeAction.Remove, "Deactivated one-time work order with no work and no invoice.") { Kind = KindOneTime };
             }
             // An invoice names this shift; moving it would leave the invoice pointing at a shift that no longer exists.
-            if (billed.Contains(shift.Id)) return Keep("It has been invoiced, so its shift stays linked to the invoice.");
-            if (MainInactive(shift.BranchId)) return Keep("The property's visit shift is deactivated.");
+            if (billed.Contains(shift.Id)) return Keep("It has been invoiced, so its work order stays linked to the invoice.");
+            if (MainInactive(shift.BranchId)) return Keep("The branch's visit work order is deactivated.");
             var visit = OneTimeVisit(shift);
             if (visit is null) return Keep("Its one-time date and times do not produce a visit.");
             if (work.Any(f => f.ShiftOccurrenceUtc != visit.StartUtc)) return Keep("It has work records at another time than its visit.");
-            if (!CanName(shift.BranchId)) return Keep("The property needs its size before a main shift can be named.");
+            if (!CanName(shift.BranchId)) return Keep("The branch needs its size before a main work order can be named.");
             // A visit still to be done would switch to the main shift's checklist; a different one is a decision for a person.
             var done = work.Any(f => f.IsSubmitted);
             if (!done && mains.TryGetValue(shift.BranchId, out var main) && main.QualityCycleTemplateId is Guid mainTemplate
                 && shift.QualityCycleTemplateId != mainTemplate)
-                return Keep("Its checklist differs from the property's main shift, and its visit is not finished yet.");
+                return Keep("Its checklist differs from the branch's main work order, and its visit is not finished yet.");
 
             // The price the shift is billed at today, compared with what the main shift would charge on that date.
             var date = DateOnly.FromDateTime(shift.Schedule.OneTimeDate!.Value.Date);
@@ -147,17 +147,17 @@ public static class BranchShiftMerge
                 var same = inherited is not null && inherited.Mode == price.Mode && inherited.PriceNet == rate && inherited.VatRatePercent == price.Vat;
                 if (!same)
                 {
-                    if (price.Mode != "PerOccurrence") return Keep("It is priced hourly or monthly, differently from the property.");
-                    if (inherited is not { Mode: "PerOccurrence" }) return Keep("It has its own per-visit price, but the property is not priced per visit.");
+                    if (price.Mode != "PerOccurrence") return Keep("It is priced hourly or monthly, differently from the branch.");
+                    if (inherited is not { Mode: "PerOccurrence" }) return Keep("It has its own per-visit price, but the branch is not priced per visit.");
                     kept = new(visit.StartUtc, rate, special?.Reason ?? KeptPriceReason, price.Vat);
                 }
             }
-            else if (inherited is null && !billed.Contains(shift.Id) && done) return Keep("Neither it nor its property has a price, and its visit is finished and not invoiced.");
+            else if (inherited is null && !billed.Contains(shift.Id) && done) return Keep("Neither it nor its branch has a price, and its visit is finished and not invoiced.");
 
             var legacyStart = shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : (DateTime?)null;
             var cleaners = ShiftVisitRoster.Resolve(shift.Id, [visit], [], assignmentsByShift[shift.Id], [], legacyStartUtc: legacyStart).Single().EmployeeIds;
-            if (!Claim(shift.BranchId, visit.StartUtc)) return Keep("Another visit of the same property starts at exactly the same time.");
-            return new(shift.Id, shift.BranchId, null, BranchShiftMergeAction.Merge, "One-time shift becomes a visit on the property's main shift.", visit.StartUtc)
+            if (!Claim(shift.BranchId, visit.StartUtc)) return Keep("Another visit of the same branch starts at exactly the same time.");
+            return new(shift.Id, shift.BranchId, null, BranchShiftMergeAction.Merge, "One-time work order becomes a visit on the branch's main work order.", visit.StartUtc)
                 { Kind = KindOneTime, VisitEndUtc = visit.EndUtc, EmployeeIds = cleaners, KeptPrice = kept };
         }
     }

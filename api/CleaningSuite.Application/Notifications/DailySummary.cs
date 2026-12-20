@@ -33,7 +33,7 @@ public static class DailySummary
     public static string Text(Counts c)
     {
         var today = c.VisitsToday == 0 ? "No visits today."
-            : $"{Plural(c.VisitsToday, "visit")} today, {(c.WithoutCleanerToday == 0 ? "all with a cleaner" : $"{c.WithoutCleanerToday} without a cleaner")}.";
+            : $"{Plural(c.VisitsToday, "visit")} today, {(c.WithoutCleanerToday == 0 ? "all with an employee" : $"{c.WithoutCleanerToday} without an employee")}.";
         var action = new[] { (c.VisitsNeedingAction, "visit"), (c.PartnerRequestsNeedingAction, "partner request"), (c.BookingsNeedingAction, "booking") }
             .Where(x => x.Item1 > 0).Select(x => Plural(x.Item1, x.Item2)).ToList();
         return $"{today} {(action.Count == 0 ? "Nothing needs action." : $"Needs action: {string.Join(", ", action)}.")}";

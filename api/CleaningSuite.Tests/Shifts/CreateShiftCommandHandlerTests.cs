@@ -469,7 +469,7 @@ public class CreateShiftCommandHandlerTests
         var companyId = Guid.NewGuid(); var branchId = Guid.NewGuid();
         var command = new CreateShiftCommand(companyId, branchId, "x", new ShiftSchedule { Type = ShiftScheduleType.OnCallFlexible }) { PricingMode = ShiftPricingMode.PerVisit, RateNet = 50, VatRatePercent = 25.5m };
         var failure = await Assert.ThrowsAsync<ShiftConflictException>(() => OnCallSetup(companyId, branchId).Handle(command, CancellationToken.None));
-        Assert.Contains("property price", failure.Message);
+        Assert.Contains("branch price", failure.Message);
     }
 
     [Fact]

@@ -194,7 +194,7 @@ export class PartnerFlowBackend {
       if (existing) return this.dto(existing, false);
       const branch = this.branches.find(item => item.id === body?.branchId && item.companyId === company.id);
       if (!branch) throw new ApiError(404, 'Branch not found.');
-      if (!branch.pricingReady) throw new ApiError(409, 'Request a quote before booking this property.');
+      if (!branch.pricingReady) throw new ApiError(409, 'Request a quote before booking this branch.');
       const request: RequestRecord = { id: this.nextId('request'), companyId: company.id, branchId: branch.id, clientRequestId: body.clientRequestId, version: 1, fromDate: '', toDate: '', exactStartLocalTime: null, notes: null, priceNet: branch.priceNet!, vatRatePercent: branch.vatRatePercent!, estimatedDurationMinutes: branch.estimatedDurationMinutes!, status: 'Requested', firstAcceptedAtUtc: null, linkedShiftId: null, plannedStartUtc: null, plannedEndUtc: null, acceptedEmployeeId: null, offeredEmployeeId: null, offerId: null, offerPlannedStartUtc: null, cancellationReason: null };
       this.applyWindow(request, body);
       this.requests.push(request);
@@ -204,7 +204,7 @@ export class PartnerFlowBackend {
     if (method === 'PUT' && match) {
       const request = this.ownRequest(match[1], company.id);
       this.checkVersion(request, body?.version);
-      if (request.firstAcceptedAtUtc || request.status === 'Cancelled') throw new ApiError(409, 'This request can no longer be edited directly. Ask staff for a change.');
+      if (request.firstAcceptedAtUtc || request.status === 'Cancelled') throw new ApiError(409, 'This request can no longer be edited directly. Ask the office for a change.');
       this.applyWindow(request, body);
       this.invalidateOffer(request);
       request.status = 'Requested'; request.version++;
@@ -216,7 +216,7 @@ export class PartnerFlowBackend {
       this.checkVersion(request, body?.version);
       if (request.firstAcceptedAtUtc || request.status === 'Cancelled') {
         if (request.status === 'Cancelled') return this.dto(request, false);
-        throw new ApiError(409, 'This request can no longer be edited directly. Ask staff for a change.');
+        throw new ApiError(409, 'This request can no longer be edited directly. Ask the office for a change.');
       }
       this.cancel(request, null);
       return this.dto(request, false);
@@ -428,7 +428,7 @@ export class PartnerFlowBackend {
   }
 
   private ensureUnstarted(request: RequestRecord) {
-    if (request.status === 'InProgress' || request.status === 'Completed') throw new ApiError(409, 'Work has started. Use a separate staff correction process; this visit cannot be reassigned, moved or cancelled.');
+    if (request.status === 'InProgress' || request.status === 'Completed') throw new ApiError(409, 'Work has started. Use a separate office correction process; this visit cannot be reassigned, moved or cancelled.');
   }
 
   private checkVersion(request: RequestRecord, version: unknown) {

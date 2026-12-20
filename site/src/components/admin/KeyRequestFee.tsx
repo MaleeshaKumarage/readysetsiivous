@@ -19,7 +19,7 @@ export function KeyRequestFee() {
   const load = () => {
     setLoadFailed(false); setNoStaffProfile(false);
     staffPartnerApi('admin').keyRequests().then(list => { setFee(list.feeNet ?? 0); setLoaded(true); })
-      .catch(error => { setLoadFailed(true); setNoStaffProfile(error instanceof Error && /active staff account/i.test(error.message)); });
+      .catch(error => { setLoadFailed(true); setNoStaffProfile(error instanceof Error && /active (staff|employee) account/i.test(error.message)); });
   };
   useEffect(load, []);
   const save = async (event: FormEvent<HTMLFormElement>) => {

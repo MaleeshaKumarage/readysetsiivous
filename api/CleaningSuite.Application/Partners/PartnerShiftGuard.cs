@@ -42,13 +42,13 @@ public static class PartnerShiftGuard
         var visits = await shifts.ListOccurrenceExceptionsAsync(shift.Id, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             new DateTime(2200, 1, 1, 0, 0, 0, DateTimeKind.Utc), ct) ?? [];
         if (visits.Any(x => x.PartnerRequestId.HasValue))
-            throw new ShiftConflictException("This shift holds accepted partner bookings. Cancel or move them under Partner requests first.");
+            throw new ShiftConflictException("This work order holds accepted partner bookings. Cancel or move them under Partner requests first.");
     }
 
     /// <summary>A branch main shift stays an on-call shift of its own branch; its name, notes and checklist can change.</summary>
     public static void EnsureMainStaysPut(Shift shift, Guid companyId, Guid branchId, ShiftSchedule schedule)
     {
         if (shift.IsBranchMain && (shift.CompanyId != companyId || shift.BranchId != branchId || schedule.Type != ShiftScheduleType.OnCallFlexible))
-            throw new ShiftConflictException("This is the property's main visit shift. Its company, property and on-call schedule cannot be changed.");
+            throw new ShiftConflictException("This is the branch's main visit work order. Its company, branch and on-call schedule cannot be changed.");
     }
 }

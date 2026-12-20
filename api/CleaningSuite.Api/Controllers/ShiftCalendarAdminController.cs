@@ -25,7 +25,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
 {
     // Explain the refusal so the admin knows to ask for calendar access instead of seeing a blank 403.
     private ObjectResult CalendarForbidden() => StatusCode(StatusCodes.Status403Forbidden,
-        new { detail = "Your account does not have shift calendar access. Ask an owner to enable Shift calendar for your employee record, then reload." });
+        new { detail = "Your account does not have work order calendar access. Ask an owner to enable Work order calendar for your employee record, then reload." });
 
     private async Task<bool> Allowed(CancellationToken ct)
     {
@@ -55,7 +55,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         {
             var visits = await shifts.ResolveRosterAsync(shift, from, to, zone, ct, includeCancelled: true);
             if (visits.Count == 0) continue;
-            if (!companyNames.ContainsKey(shift.CompanyId)) companyNames[shift.CompanyId] = (await companies.GetAsync(shift.CompanyId, ct))?.Name ?? "Unknown company";
+            if (!companyNames.ContainsKey(shift.CompanyId)) companyNames[shift.CompanyId] = (await companies.GetAsync(shift.CompanyId, ct))?.Name ?? "Unknown customer";
             if (!branchNames.ContainsKey(shift.BranchId)) branchNames[shift.BranchId] = (await branches.GetAsync(shift.BranchId, ct))?.Name ?? "Unknown branch";
             foreach (var visit in visits.OrderBy(v => v.Occurrence.StartUtc))
             {
@@ -125,7 +125,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         if (actualEnd <= actualStart || actualEnd > now || actualStart > now) return BadRequest(new { detail = "End must be after start and neither time can be in the future." });
         var shift = await shifts.GetAsync(body.ShiftId, ct);
         var employee = await employees.GetByIdAsync(body.EmployeeId, ct);
-        if (shift?.IsActive != true || employee?.IsActive != true) return BadRequest(new { detail = "Choose an active shift and employee." });
+        if (shift?.IsActive != true || employee?.IsActive != true) return BadRequest(new { detail = "Choose an active work order and employee." });
         if (!Employee.IsWorkRole(employee.Role)) return BadRequest(new { detail = "Choose an employee with a work role." });
         var visits = await shifts.ResolveRosterAsync(shift, TenantTimeZone.StartOfLocalDay(day, zone), TenantTimeZone.StartOfLocalDay(day.AddDays(1), zone), zone, ct, includeCancelled: true);
         var matching = visits.Where(v => v.Occurrence.StartUtc == scheduled).ToList();
@@ -143,9 +143,9 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         {
             var template = shift.QualityCycleTemplateId is Guid templateId ? await forms.GetTemplateAsync(templateId, ct) : null;
             if (template is not null && (!template.IsActive || (template.CompanyId.HasValue && template.CompanyId != shift.CompanyId) || (template.BranchId.HasValue && template.BranchId != shift.BranchId)))
-                return Conflict(new { detail = "The shift checklist changed. Correct its template before recording work." });
+                return Conflict(new { detail = "The work order checklist changed. Correct its template before recording work." });
             form = QualityCycleForm.Create(shift.Id, shift.Name, employee.Id, $"{employee.FirstName} {employee.LastName}",
-                template?.Id ?? Guid.Empty, template?.Title ?? "Shift activities", scheduled, template?.Items ?? new(), visit.Occurrence.EndUtc);
+                template?.Id ?? Guid.Empty, template?.Title ?? "Visit activities", scheduled, template?.Items ?? new(), visit.Occurrence.EndUtc);
             form.Id = QualityCycleDispatcher.TaskId(shift.Id, employee.Id, scheduled);
             form.CompanyId = shift.CompanyId; form.BranchId = shift.BranchId;
         }
@@ -172,7 +172,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         if (body.Photos is null || body.Photos.Count == 0) return BadRequest(new { detail = "Choose at least one photo." });
         if (body.Photos.Any(photo => string.IsNullOrWhiteSpace(photo.Note))) return BadRequest(new { detail = "Add a separate note for each photo." });
         var shift = await shifts.GetAsync(body.ShiftId, ct);
-        if (shift is null) return BadRequest(new { detail = "Choose an active shift." });
+        if (shift is null) return BadRequest(new { detail = "Choose an active work order." });
         var form = await forms.GetFormByShiftOccurrenceAsync(shift.Id, body.EmployeeId, scheduled, ct);
         if (form is null || form.ShiftDeletedUtc is not null)
             return Conflict(new { detail = "Record the work times for this visit first, then add its photos." });

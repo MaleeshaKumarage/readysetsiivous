@@ -144,7 +144,7 @@ public sealed class PartnerNotificationDispatcher(IPartnerStore store, IShiftWor
         if (company is null || !company.IsActive || (item.RequestId.HasValue && request is null))
         { await Finish(item, "Skipped", "Company or request is no longer available.", ct); return null; }
         if (item.Audience == "Staff")
-        { await Finish(item, "Skipped", "Staff alerts use app notifications, not email.", ct); return null; }
+        { await Finish(item, "Skipped", "Office alerts use app notifications, not email.", ct); return null; }
         if (item.Audience == "Employee" && !CurrentForRequest(item, request))
         { await Finish(item, "Skipped", "This employee offer is no longer current.", ct); return null; }
         return item;
@@ -181,7 +181,7 @@ public sealed class PartnerNotificationDispatcher(IPartnerStore store, IShiftWor
         var dates = request is null ? "" : $"<p>Requested dates: {request.FromDate:yyyy-MM-dd} to {request.ToDate:yyyy-MM-dd}.</p>";
         return new() { Id = PartnerCleaningRequest.StableId($"partner-delivery:{item.Id:N}:{employee.Id:N}"), RecipientEmployeeId = employee.Id,
             To = employee.Email, Subject = $"ReadySetSiivous — {title}",
-            Html = $"<div style='font-family:Arial,sans-serif;max-width:600px;padding:24px;color:#183b32'><h1>{title}</h1><p>There is an update for {WebUtility.HtmlEncode(branchName)}.</p>{dates}<p>Sign in to review the current status and next steps.</p><p><a style='background:#22634b;color:white;padding:12px 20px;text-decoration:none;display:inline-block' href='{WebUtility.HtmlEncode(link)}'>Open ReadySetSiivous</a></p><p>Property access instructions and private notes are available only after signing in.</p></div>" };
+            Html = $"<div style='font-family:Arial,sans-serif;max-width:600px;padding:24px;color:#183b32'><h1>{title}</h1><p>There is an update for {WebUtility.HtmlEncode(branchName)}.</p>{dates}<p>Sign in to review the current status and next steps.</p><p><a style='background:#22634b;color:white;padding:12px 20px;text-decoration:none;display:inline-block' href='{WebUtility.HtmlEncode(link)}'>Open ReadySetSiivous</a></p><p>Branch access instructions and private notes are available only after signing in.</p></div>" };
     }
 
     private async Task ReconcileWorkAsync(CancellationToken ct)

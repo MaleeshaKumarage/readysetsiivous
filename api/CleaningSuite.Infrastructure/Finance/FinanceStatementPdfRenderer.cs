@@ -19,8 +19,8 @@ public static class FinanceStatementPdfRenderer
 
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-IE");
     private const string LossColor = "#a3261b";
-    internal const string Rules = "Completed shifts only. Income is the agreed location price, as invoicing calculates it. Pay is the scheduled hours "
-        + "of each shift (split between the cleaners who did it) × the pay rate on the cleaner's profile in force at the time, or the special pay agreed with that cleaner for the work order or the visit "
+    internal const string Rules = "Completed work orders only. Income is the agreed branch price, as invoicing calculates it. Pay is the scheduled hours "
+        + "of each work order (split between the employees who did it) × the pay rate on the employee's profile in force at the time, or the special pay agreed with that employee for the work order or the visit "
         + "(its own hourly rate and/or an extra per visit, not split). "
         + "Amounts are excl. VAT unless marked. Key request fees are not included yet.";
 
@@ -41,10 +41,10 @@ public static class FinanceStatementPdfRenderer
             page.Content().PaddingTop(14).Column(col =>
             {
                 col.Spacing(12);
-                if (resolved.Company is { } company && resolved.Branch is not null) col.Item().Text($"One location of {company.Name}.");
+                if (resolved.Company is { } company && resolved.Branch is not null) col.Item().Text($"One branch of {company.Name}.");
                 Summary(col, ledger, resolved);
                 if (resolved.Missing > 0)
-                    col.Item().Border(1).BorderColor(LossColor).Padding(8).Text($"Pay rate missing: {resolved.Missing} {(resolved.Missing == 1 ? "shift has" : "shifts have")} no pay rate, "
+                    col.Item().Border(1).BorderColor(LossColor).Padding(8).Text($"Pay rate missing: {resolved.Missing} {(resolved.Missing == 1 ? "work order has" : "work orders have")} no pay rate, "
                         + "so pay and profit are incomplete. Set the rate on the employee's profile.").FontColor(LossColor).SemiBold();
                 if (resolved.Person is { } person) PersonBody(col, person, zone);
                 else if (resolved.Company is { } c) CompanyBody(col, resolved.Branch is { } b ? [b] : c.Branches, zone);
@@ -63,9 +63,9 @@ public static class FinanceStatementPdfRenderer
             return ledger.People.FirstOrDefault(p => p.EmployeeId == personId) is { } p ? new(p.Name, "Pay statement", "person-" + Slug(p.Name), null, null, p, p.MissingRates) : null;
         if (scope.CompanyId is not { } companyId) return scope.BranchId is null ? new("Finance ledger", "Whole month", "", null, null, null, ledger.Companies.Sum(c => c.MissingRates)) : null;
         if (ledger.Companies.FirstOrDefault(c => c.CompanyId == companyId) is not { } company) return null;
-        if (scope.BranchId is not { } branchId) return new(company.Name, "Company", Slug(company.Name), company, null, null, company.MissingRates);
+        if (scope.BranchId is not { } branchId) return new(company.Name, "Customer", Slug(company.Name), company, null, null, company.MissingRates);
         return company.Branches.FirstOrDefault(b => b.BranchId == branchId) is { } branch
-            ? new(branch.Name, "Location", Slug(company.Name) + "-" + Slug(branch.Name), company, branch, null, branch.MissingRates) : null;
+            ? new(branch.Name, "Branch", Slug(company.Name) + "-" + Slug(branch.Name), company, branch, null, branch.MissingRates) : null;
     }
 
     private static string Slug(string name)
@@ -100,8 +100,8 @@ public static class FinanceStatementPdfRenderer
         decimal special;
         if (r.Person is { } p)
         {
-            boxes.Add(("Shifts worked", p.Shifts.ToString(CultureInfo.InvariantCulture), Hours(p.Hours) + " scheduled", false));
-            boxes.Add(("Pay to cleaner", Money(p.PayNet), "excl. VAT", false));
+            boxes.Add(("Work orders worked", p.Shifts.ToString(CultureInfo.InvariantCulture), Hours(p.Hours) + " scheduled", false));
+            boxes.Add(("Pay to employee", Money(p.PayNet), "excl. VAT", false));
             boxes.Add(($"To pay incl. {ledger.PayVatRatePercent:0.##}% VAT", Money(p.ToPay), "VAT " + Money(p.PayVat), false));
             boxes.Add(("Pay rate on profile", Rate(p.CurrentRate), "Paid on scheduled hours", false));
             special = p.SpecialPayNet;
@@ -113,7 +113,7 @@ public static class FinanceStatementPdfRenderer
             var workers = branches.SelectMany(x => x.Visits).SelectMany(v => v.Workers).ToList();
             var hours = workers.Sum(w => w.PaidHours); special = workers.Sum(w => w.SpecialPayNet);
             boxes.Add(("Income", Money(income), $"excl. VAT · {Visits(branches.Sum(x => x.CompletedVisits))}", false));
-            boxes.Add(("Pay to cleaners", Money(pay), Hours(hours) + " scheduled · excl. VAT", false));
+            boxes.Add(("Pay to employees", Money(pay), Hours(hours) + " scheduled · excl. VAT", false));
             boxes.Add(($"To pay incl. {ledger.PayVatRatePercent:0.##}% VAT", Money(pay + vat), "VAT " + Money(vat), false));
             boxes.Add((profit < 0 ? "Loss" : "Profit", Money(profit), Margin(profit, income) + " margin · income − pay", profit < 0));
         }
@@ -130,7 +130,7 @@ public static class FinanceStatementPdfRenderer
                 });
         });
         if (special != 0)
-            col.Item().Text($"Pay includes {Money(special)} special pay agreed with {(r.Person is null ? "cleaners" : "this cleaner")} over the profile rate. Each shift with special pay shows how it was worked out.").FontSize(8);
+            col.Item().Text($"Pay includes {Money(special)} special pay agreed with {(r.Person is null ? "employees" : "this employee")} over the profile rate. Each work order with special pay shows how it was worked out.").FontSize(8);
     }
 
     private static void MonthBody(ColumnDescriptor col, FinanceLedger ledger)
@@ -139,17 +139,17 @@ public static class FinanceStatementPdfRenderer
         foreach (var warning in ledger.Warnings.Where(w => w.Kind != FinanceLedgerService.WarningMissingRate))
             col.Item().Background(ReportPdfTheme.Pale).Padding(6).Text(warning.Message);
 
-        col.Item().Element(c => ReportPdfTheme.Band(c, "Profit and loss by company and location"));
+        col.Item().Element(c => ReportPdfTheme.Band(c, "Profit and loss by customer and branch"));
         col.Item().Table(table =>
         {
             table.ColumnsDefinition(x => { x.RelativeColumn(4); x.RelativeColumn(1); x.RelativeColumn(1.6f); x.RelativeColumn(1.6f); x.RelativeColumn(1.6f); x.RelativeColumn(1.1f); });
-            table.Header(h => { foreach (var t in new[] { "Company / location", "Visits", "Income", "Pay", "Profit", "Margin" }) Head(h.Cell(), t, t != "Company / location"); });
+            table.Header(h => { foreach (var t in new[] { "Customer / branch", "Visits", "Income", "Pay", "Profit", "Margin" }) Head(h.Cell(), t, t != "Customer / branch"); });
             foreach (var c in ledger.Companies)
             {
                 ProfitRow(table, c.Name, c.Branches.Sum(b => b.CompletedVisits), c.IncomeNet, c.PayNet, c.ProfitNet, bold: true);
                 foreach (var b in c.Branches) ProfitRow(table, "   " + b.Name, b.CompletedVisits, b.IncomeNet, b.PayNet, b.ProfitNet, bold: false);
             }
-            ProfitRow(table, "All companies", ledger.Companies.Sum(c => c.Branches.Sum(b => b.CompletedVisits)), ledger.IncomeNet, ledger.PayNet, ledger.ProfitNet, bold: true, total: true);
+            ProfitRow(table, "All customers", ledger.Companies.Sum(c => c.Branches.Sum(b => b.CompletedVisits)), ledger.IncomeNet, ledger.PayNet, ledger.ProfitNet, bold: true, total: true);
         });
 
         col.Item().Element(c => ReportPdfTheme.Band(c, "Pay by person"));
@@ -188,7 +188,7 @@ public static class FinanceStatementPdfRenderer
             {
                 table.ColumnsDefinition(x => { x.RelativeColumn(1.4f); x.RelativeColumn(1.4f); x.RelativeColumn(0.9f); x.RelativeColumn(3); x.RelativeColumn(1.5f); x.RelativeColumn(1.4f); x.RelativeColumn(1.4f); });
                 table.Header(h => { foreach (var t in new[] { "Date", "Scheduled", "Hours", "Cleaner", "Income", "Pay", "Profit" }) Head(h.Cell(), t, t is "Hours" or "Income" or "Pay" or "Profit"); });
-                if (done.Count == 0) table.Cell().ColumnSpan(7).Element(Cell).Text("No completed shifts this month.");
+                if (done.Count == 0) table.Cell().ColumnSpan(7).Element(Cell).Text("No completed work orders this month.");
                 foreach (var v in done)
                 {
                     var pay = v.Workers.Sum(w => w.PayNet ?? 0); var missing = v.Workers.Any(w => w.PayNet is null);
@@ -215,7 +215,7 @@ public static class FinanceStatementPdfRenderer
             .Select(g => (Name: g.First().Name, Shifts: g.Count(), Hours: g.Sum(w => w.PaidHours), Net: g.Sum(w => w.PayNet ?? 0), Vat: g.Sum(w => w.PayVat ?? 0), Missing: g.Any(w => w.PayNet is null)))
             .OrderBy(x => x.Name, StringComparer.CurrentCulture).ToList();
         if (cleaners.Count == 0) return;
-        col.Item().Element(c => ReportPdfTheme.Band(c, "Cleaners' pay for this work"));
+        col.Item().Element(c => ReportPdfTheme.Band(c, "Employees' pay for this work"));
         col.Item().Table(table =>
         {
             table.ColumnsDefinition(x => { x.RelativeColumn(3.4f); x.RelativeColumn(1); x.RelativeColumn(1.1f); x.RelativeColumn(1.5f); x.RelativeColumn(1.4f); x.RelativeColumn(1.5f); });
@@ -235,7 +235,7 @@ public static class FinanceStatementPdfRenderer
         col.Item().Table(table =>
         {
             table.ColumnsDefinition(x => { x.RelativeColumn(4); x.RelativeColumn(1); x.RelativeColumn(1.1f); x.RelativeColumn(1.6f); });
-            table.Header(h => { foreach (var t in new[] { "Company › location", "Shifts", "Hours", "Net pay" }) Head(h.Cell(), t, t != "Company › location"); });
+            table.Header(h => { foreach (var t in new[] { "Customer › branch", "Shifts", "Hours", "Net pay" }) Head(h.Cell(), t, t != "Customer › branch"); });
             foreach (var g in person.Lines.GroupBy(l => l.BranchId))
             {
                 var first = g.First(); var missing = g.Any(l => l.PayNet is null);
@@ -248,7 +248,7 @@ public static class FinanceStatementPdfRenderer
         col.Item().Table(table =>
         {
             table.ColumnsDefinition(x => { x.RelativeColumn(1.3f); x.RelativeColumn(3); x.RelativeColumn(1.3f); x.RelativeColumn(0.9f); x.RelativeColumn(1.3f); x.RelativeColumn(1.3f); x.RelativeColumn(1.2f); x.RelativeColumn(1.3f); });
-            table.Header(h => { foreach (var t in new[] { "Date", "Company › location", "Scheduled", "Paid hours", "Rate", "Net", "VAT", "To pay" }) Head(h.Cell(), t, t is not ("Date" or "Company › location" or "Scheduled")); });
+            table.Header(h => { foreach (var t in new[] { "Date", "Customer › branch", "Scheduled", "Paid hours", "Rate", "Net", "VAT", "To pay" }) Head(h.Cell(), t, t is not ("Date" or "Customer › branch" or "Scheduled")); });
             foreach (var l in person.Lines)
             {
                 table.Cell().Element(Cell).Text(Date(l.StartUtc, zone)).SemiBold();

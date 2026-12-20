@@ -24,7 +24,7 @@ public static class StaleAssignmentDryRun
         return stale.Select(a =>
         {
             var shift = byId[a.ShiftId];
-            var reason = !shift.IsActive ? "Shift is deactivated" : "Partner request is cancelled";
+            var reason = !shift.IsActive ? "Work order is deactivated" : "Partner request is cancelled";
             return new StaleAssignmentItem(a.Id, a.ShiftId, shift.Name, a.EmployeeId, reason);
         }).ToArray();
     }

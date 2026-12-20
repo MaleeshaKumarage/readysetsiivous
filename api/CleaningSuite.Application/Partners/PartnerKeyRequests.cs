@@ -63,7 +63,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         var kind = body.Kind?.Trim();
         var notes = string.IsNullOrWhiteSpace(body.Notes) ? null : body.Notes.Trim();
         if (body.ClientRequestId == Guid.Empty) missing.Add(new("ClientRequestId", "A request identifier is required."));
-        if (body.BranchId == Guid.Empty) missing.Add(new("BranchId", "Choose the property for this key request."));
+        if (body.BranchId == Guid.Empty) missing.Add(new("BranchId", "Choose the branch for this key request."));
         if (kind is not (PartnerKeyRequest.KindPickup or PartnerKeyRequest.KindHandover)) missing.Add(new("Kind", "Choose key pickup or key handover."));
         if (body.Date == default) missing.Add(new("Date", "Choose the day for the key request."));
         if (notes?.Length > PartnerKeyRequest.MaxNotesLength) missing.Add(new("Notes", $"Keep the notes to {PartnerKeyRequest.MaxNotesLength} characters or fewer."));
@@ -130,7 +130,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
             throw new ValidationException([new("BranchId", "Choose an active work order.")]);
         var employee = await Db.LoadAsync<Employee>(body.EmployeeId, ct);
         if (employee is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(employee.Role))
-            throw new ValidationException([new("EmployeeId", "Choose an active staff member.")]);
+            throw new ValidationException([new("EmployeeId", "Choose an active employee.")]);
         var profile = await Profile(ct);
         var item = new PartnerKeyRequest { Id = id, ClientRequestId = body.ClientRequestId, CompanyId = company.Id,
             BranchId = branch.Id, RequestedByEmployeeId = actor, Kind = kind!, Date = body.Date, StartUtc = start, EndUtc = end,
@@ -183,7 +183,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         EnsureOpen(item);
         var employee = await Db.LoadAsync<Employee>(body.EmployeeId, ct);
         if (employee is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(employee.Role))
-            throw new ValidationException([new("EmployeeId", "Choose an active staff member.")]);
+            throw new ValidationException([new("EmployeeId", "Choose an active employee.")]);
         item.AssignedEmployeeId = employee.Id;
         item.Revision++;
         Db.Store(item);
@@ -289,14 +289,14 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
     {
         var person = await Db.LoadAsync<Employee>(actor, ct);
         if (person is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(person.Role))
-            throw new UnauthorizedAccessException("An active staff account is required.");
+            throw new UnauthorizedAccessException("An active employee account is required.");
     }
 
     // Completing a request and adding its photos: managers and administrators, or the employee it is assigned to.
     private async Task RequireManagerOrAssignee(Guid actor, PartnerKeyRequest item, CancellationToken ct)
     {
         // Every change needs a real, active staff account: the tenant owner must have an employee record too.
-        if (actor == Guid.Empty) throw new UnauthorizedAccessException("An active staff account is required.");
+        if (actor == Guid.Empty) throw new UnauthorizedAccessException("An active employee account is required.");
         await RequireStaff(actor, ct);
         var person = await Db.LoadAsync<Employee>(actor, ct);
         if (person!.Role is Employee.RoleAdmin or Employee.RoleManager) return;
@@ -305,10 +305,10 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
 
     private async Task RequireManager(Guid actor, CancellationToken ct)
     {
-        if (actor == Guid.Empty) throw new UnauthorizedAccessException("An active staff account is required.");
+        if (actor == Guid.Empty) throw new UnauthorizedAccessException("An active employee account is required.");
         var person = await Db.LoadAsync<Employee>(actor, ct);
         if (person is not { IsActive: true, IdentitySyncPending: false } || !Employee.IsWorkRole(person.Role))
-            throw new UnauthorizedAccessException("An active staff account is required.");
+            throw new UnauthorizedAccessException("An active employee account is required.");
         if (person.Role is not (Employee.RoleAdmin or Employee.RoleManager))
             throw new UnauthorizedAccessException("Administrator or manager access is required.");
     }
@@ -331,7 +331,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
     {
         var branch = await Db.LoadAsync<Branch>(id, ct);
         if (branch is null || branch.CompanyId != companyId) throw new NotFoundException("Branch", id);
-        if (!branch.IsActive) throw new ShiftConflictException("This property is inactive.");
+        if (!branch.IsActive) throw new ShiftConflictException("This branch is inactive.");
         return branch;
     }
 

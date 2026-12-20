@@ -45,7 +45,7 @@ async function setup(page: Page, options: { addFailures?: number; cleanerConflic
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
     if (path.endsWith('/branch-visits') && method === 'POST') {
       const body = request.postDataJSON(); state.adds.push(body);
-      if (state.addFailures > 0) { state.addFailures--; return route.fulfill({ status: 409, headers, json: { detail: 'This property has no cleaning price yet. Set the property price before adding a visit, so the visit can be invoiced.' } }); }
+      if (state.addFailures > 0) { state.addFailures--; return route.fulfill({ status: 409, headers, json: { detail: 'This branch has no cleaning price yet. Set the branch price before adding a visit, so the visit can be invoiced.' } }); }
       const number = state.occurrences.length + 1;
       const startUtc = new Date(`${body.fromDate}T${body.startTime}:00+02:00`).toISOString();
       const endUtc = new Date(`${body.toDate}T${body.endTime}:00+02:00`).toISOString();
@@ -191,7 +191,7 @@ test('a refused visit shows the reason, keeps what was typed, and a retry adds i
   await dialog.getByLabel(/^Date/).fill('2026-11-12');
   await dialog.getByLabel('Notes for the employee (optional)').fill('Keys at reception');
   await dialog.getByRole('button', { name: 'Add visit', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('This property has no cleaning price yet. Set the property price before adding a visit, so the visit can be invoiced.');
+  await expect(dialog.getByRole('alert')).toHaveText('This branch has no cleaning price yet. Set the branch price before adding a visit, so the visit can be invoiced.');
   await expect(dialog.getByLabel(/^Date/)).toHaveValue('2026-11-12');
   await expect(dialog.getByLabel('Notes for the employee (optional)')).toHaveValue('Keys at reception');
   await dialog.getByRole('button', { name: 'Add visit', exact: true }).click();

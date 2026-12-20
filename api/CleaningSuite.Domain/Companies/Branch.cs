@@ -121,7 +121,7 @@ public class Branch : BaseDocument
         if (durationMinutes < 1 || durationMinutes > 1440)
             throw new ArgumentException("Estimated cleaning duration must be between 1 and 1440 minutes.");
         if (mode is not ("Monthly" or "Hourly" or "PerOccurrence"))
-            throw new ArgumentException("Choose monthly, hourly or per-occurrence pricing.");
+            throw new ArgumentException("Choose monthly, hourly or per-visit pricing.");
         var date = effectiveFrom ?? DateOnly.FromDateTime(DateTime.UtcNow);
         if (date.Year is < 2000 or > 2100) throw new ArgumentException("Enter a valid effective date between 2000 and 2100.");
         var versions = StoredVersions.ToList();

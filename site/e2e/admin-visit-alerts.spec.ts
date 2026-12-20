@@ -13,9 +13,9 @@ const summary = { id: 'd1', kind: 'StaffDailySummary', title: 'Morning summary',
   link: '/admin/work-queue/', createdUtc: '2026-12-08T05:00:00Z', read: false };
 const staffEvents = [
   { key: 'StaffVisitOfferDeclined', group: 'Staff', label: 'Employee declined a visit', description: 'An employee declined a visit offer.', app: true, emailAvailable: false },
-  { key: 'StaffVisitStarted', group: 'Staff', label: 'Visit started', description: 'A cleaner started a visit.', app: true, emailAvailable: false },
-  { key: 'StaffVisitCompleted', group: 'Staff', label: 'Visit finished', description: 'A cleaner finished a visit.', app: true, emailAvailable: false },
-  { key: 'StaffDailySummary', group: 'Staff', label: 'Morning summary', description: "Each morning: today's visits, visits without a cleaner, and what needs action.", app: true, emailAvailable: false },
+  { key: 'StaffVisitStarted', group: 'Staff', label: 'Visit started', description: 'An employee started a visit.', app: true, emailAvailable: false },
+  { key: 'StaffVisitCompleted', group: 'Staff', label: 'Visit finished', description: 'An employee finished a visit.', app: true, emailAvailable: false },
+  { key: 'StaffDailySummary', group: 'Staff', label: 'Morning summary', description: "Each morning: today's visits, visits without an employee, and what needs action.", app: true, emailAvailable: false },
 ];
 
 async function setup(page: Page, inbox: (typeof started)[] = [finished, started]) {

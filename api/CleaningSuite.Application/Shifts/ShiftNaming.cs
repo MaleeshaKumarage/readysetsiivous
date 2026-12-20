@@ -14,7 +14,7 @@ public static class ShiftNaming
     public static void EnsureDetails(Branch branch)
     {
         if (!branch.HasNameDetails)
-            throw new ValidationException([new ValidationFailure("Property", "Add the property's size before scheduling a shift for it.")]);
+            throw new ValidationException([new ValidationFailure("Property", "Add the branch's size before scheduling a work order for it.")]);
     }
 
     public static string Build(Branch branch)

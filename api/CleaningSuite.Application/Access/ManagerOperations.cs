@@ -92,7 +92,7 @@ public sealed class ManagerOperations(IShiftRepository shifts, IEmployeeReposito
     public async Task<ManagerShiftResponse> Create(Guid companyId, Guid branchId, string name,
         ShiftSchedule schedule, DateTime? validFrom, DateTime? validUntil, CancellationToken ct)
     {
-        if (!validFrom.HasValue) throw new ValidationException("Shift start date is required.");
+        if (!validFrom.HasValue) throw new ValidationException("Work order start date is required.");
         ValidateSchedule(schedule, validFrom, validUntil);
         if (!await ValidParents(companyId, branchId, ct)) throw new NotFoundException("Branch", branchId);
         var result = await mediator.Send(new CreateShiftCommand(companyId, branchId, name, schedule,
@@ -193,7 +193,7 @@ public sealed class ManagerOperations(IShiftRepository shifts, IEmployeeReposito
             schedule.OneTimeStart, schedule.OneTimeEnd }
             .Concat(schedule.DailyTimes.Values.SelectMany(r => new TimeSpan?[] { r.Start, r.End }));
         if (times.Any(t => t.HasValue && (t < TimeSpan.Zero || t > TimeSpan.FromDays(1))))
-            throw new ValidationException("Shift times must be within one calendar day.");
+            throw new ValidationException("Work order times must be within one calendar day.");
         var days = schedule.WeeklyDays.Concat(schedule.DailyTimes.Keys)
             .Concat(new[] { schedule.WeeklyDay, schedule.BiWeeklyDay }.Where(d => d.HasValue).Select(d => d!.Value));
         if (days.Any(d => !Enum.IsDefined(d))) throw new ValidationException("Choose a valid weekday.");

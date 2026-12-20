@@ -29,7 +29,7 @@ public static class ShiftInvoiceCalculator
         foreach (var plan in profile.Plans)
         {
             Rate(plan.RateNet, plan.VatRatePercent);
-            if (plan.Mode is not ("Monthly" or "Hourly" or "PerOccurrence")) Invalid("The shift has an unsupported pricing mode. Correct pricing before invoicing.");
+            if (plan.Mode is not ("Monthly" or "Hourly" or "PerOccurrence")) Invalid("The work order has an unsupported pricing mode. Correct pricing before invoicing.");
         }
         ShiftPricingPlan? Price(DateOnly date) => profile.Plans.Where(p => p.EffectiveFrom <= date).OrderByDescending(p => p.EffectiveFrom).FirstOrDefault();
         var history = shift.QualityCyclePlans.OrderBy(p => p.EffectiveFromUtc).ToArray();
@@ -43,7 +43,7 @@ public static class ShiftInvoiceCalculator
                 && (!plan.ValidFrom.HasValue || date >= DateOnly.FromDateTime(plan.ValidFrom.Value))
                 && (!plan.ValidUntil.HasValue || date <= DateOnly.FromDateTime(plan.ValidUntil.Value)) ? plan : null;
         }
-        string Branch(Guid id) => branches.TryGetValue(id, out var name) ? name : throw new ShiftConflictException("A shift branch is missing. Restore its company/branch association before invoicing.");
+        string Branch(Guid id) => branches.TryGetValue(id, out var name) ? name : throw new ShiftConflictException("A work order branch is missing. Restore its customer/branch association before invoicing.");
         // A booking whose price was frozen when it was requested carries its own price and VAT. It is billed per visit at
         // that price whatever the property charges on its date, and it never counts toward a monthly fee.
         bool Frozen(DateTime startUtc) => profile.Overrides.Any(o => o.OccurrenceStartUtc == startUtc && o.VatRatePercent is not null);

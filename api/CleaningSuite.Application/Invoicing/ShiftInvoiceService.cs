@@ -72,7 +72,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
     private async Task<ShiftInvoicePreview> BuildAsync(ShiftInvoiceRequest request, CancellationToken ct)
     {
         if (request.CompanyId == Guid.Empty || request.ShiftIds is null || (!request.PartnerMonth && request.ShiftIds.Count is < 1 or > 50) || request.ShiftIds.Any(id => id == Guid.Empty))
-            Invalid("Select a company and between 1 and 50 shifts.");
+            Invalid("Select a customer and between 1 and 50 work orders.");
         if (request.To < request.From) Invalid("The billing period must end on or after its start date.");
         if (request.From.Year < 2000 || request.To.Year > 2100 || request.To.DayNumber - request.From.DayNumber >= 366)
             Invalid("Choose an inclusive billing period of at most 366 days between 2000 and 2100.");
@@ -80,18 +80,18 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
         if (request.BillingAddress is { } address && new[] { address.Street, address.PostalCode, address.City, address.Country }.Any(s => s?.Length > 250))
             Invalid("Billing address fields must be at most 250 characters.");
         if (request.PartnerMonth && (request.ShiftIds!.Count != 0 || request.From.Day != 1 || request.To != request.From.AddMonths(1).AddDays(-1)
-            || request.MonthlyOverrides?.Count > 0)) Invalid("Partner invoicing requires a full calendar month and no manual shift selection or monthly overrides.");
+            || request.MonthlyOverrides?.Count > 0)) Invalid("Partner invoicing requires a full calendar month and no manual work order selection or monthly overrides.");
         var decisions = request.UnstartedDecisions?.ToArray() ?? [];
         if (request.PartnerMonth && decisions.Length > 0) Invalid("Partner invoices do not use unstarted visit choices.");
         if (decisions.GroupBy(d => (d.ShiftId, d.StartUtc)).Any(g => g.Count() > 1)) Invalid("Each unstarted visit can be chosen only once.");
         var ids = request.ShiftIds!.Distinct().Order().ToArray();
         var adjustments = request.MonthlyOverrides?.ToArray() ?? [];
-        if (adjustments.Length > 600 || adjustments.GroupBy(o => (o.ShiftId, o.Month)).Any(g => g.Count() > 1)) Invalid("Only one override per shift and month is allowed.");
+        if (adjustments.Length > 600 || adjustments.GroupBy(o => (o.ShiftId, o.Month)).Any(g => g.Count() > 1)) Invalid("Only one override per work order and month is allowed.");
         foreach (var adjustment in adjustments)
         {
             if (!ids.Contains(adjustment.ShiftId) || string.IsNullOrWhiteSpace(adjustment.Reason) || adjustment.Reason.Length > 1000
                 || !DateOnly.TryParseExact(adjustment.Month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
-                Invalid("Monthly overrides require a selected shift, YYYY-MM month and a reason of at most 1,000 characters.");
+                Invalid("Monthly overrides require a selected work order, YYYY-MM month and a reason of at most 1,000 characters.");
             Rate(adjustment.AmountNet, 0);
         }
         var company = await companies.GetAsync(request.CompanyId, ct) ?? throw new NotFoundException("Company", request.CompanyId);
@@ -132,10 +132,10 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
         }
         var selected = new List<Shift>();
         foreach (var batch in ids.Chunk(50)) selected.AddRange(await shifts.ListByIdsAsync(batch, ct));
-        if (selected.Count != ids.Length || selected.Any(s => s.CompanyId != request.CompanyId)) Invalid("One or more selected shifts are missing or belong to another company. Refresh the selection.");
+        if (selected.Count != ids.Length || selected.Any(s => s.CompanyId != request.CompanyId)) Invalid("One or more selected work orders are missing or belong to another customer. Refresh the selection.");
         var wholeShiftIds = selected.Where(s => !s.IsBranchMain).Select(s => s.Id).ToArray();
         if (existing.Any(i => wholeShiftIds.Any(id => Billed(i, id)) && i.PeriodFrom <= request.To && i.PeriodTo >= request.From))
-            throw new ShiftConflictException("A selected shift already has an invoice covering these dates. Select an unbilled period or void the existing invoice first.");
+            throw new ShiftConflictException("A selected work order already has an invoice covering these dates. Select an unbilled period or void the existing invoice first.");
         var lines = new List<InvoiceLine>(); var fingerprints = new List<string>(); var unstarted = new List<UnstartedVisit>();
         foreach (var shift in selected.OrderBy(s => s.Id))
         {
@@ -212,7 +212,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             foreach (var branchId in visits.Select(v => v.BranchId).Concat(shift.QualityCyclePlans.Where(p => p.CompanyId == request.CompanyId).Select(p => p.BranchId)).Append(shift.BranchId).Distinct())
             {
                 var branch = await branches.GetAsync(branchId, ct);
-                if (branch is null || branch.CompanyId != request.CompanyId) Invalid($"{shift.Name}: an associated branch is missing or belongs to another company.");
+                if (branch is null || branch.CompanyId != request.CompanyId) Invalid($"{shift.Name}: an associated branch is missing or belongs to another customer.");
                 names[branchId] = branch!.Name;
             }
             var calculationFrom = request.PartnerMonth ? DateOnly.FromDateTime(TenantTimeZone.LocalDate(visits.Min(v => v.StartUtc), zone)) : request.From;
@@ -279,8 +279,8 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             throw new ShiftConflictException("Partner work eligibility changed. Load a new preview before issuing.");
         // Unstarted-only selections still return a preview, so the tick list can be shown and used.
         if (lines.Count == 0 && unstartedVisits.Length == 0) Invalid(request.PartnerMonth
-            ? "No completed, unbilled visits were found for this month. Choose another month, or select shifts manually under Invoice shifts."
-            : "No billable work was found for the selected shifts in this period. Completed visits and scheduled hours or fees are billed. Unstarted visits are billed only when ticked in the unstarted visits list.");
+            ? "No completed, unbilled visits were found for this month. Choose another month, or select work orders manually under Invoice work orders."
+            : "No billable work was found for the selected work orders in this period. Completed visits and scheduled hours or fees are billed. Unstarted visits are billed only when ticked in the unstarted visits list.");
         var issueDate = TenantTimeZone.LocalDate(clock.GetUtcNow().UtcDateTime, zone);
         var invoice = new Invoice { Id = Guid.Empty, CreatedUtc = issueDate, UpdatedUtc = issueDate, CompanyId = company.Id,
             PeriodFrom = request.From, PeriodTo = request.To, Language = request.Language, BillingAddress = request.BillingAddress ?? new(),

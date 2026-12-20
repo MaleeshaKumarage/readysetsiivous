@@ -21,7 +21,7 @@ public sealed class EmployeeAccessGuard(IEmployeeRepository employees, ICompanyR
         var employee = await employees.GetByKeycloakUserIdAsync(sub, context.RequestAborted);
         var roles = RealmRoles(context.User);
         if (roles.Contains(Employee.RolePartner) && roles.Any(Employee.IsWorkRole))
-            return await DenyAsync(context, "Partner and staff permissions cannot be combined. Contact your tenant administrator.");
+            return await DenyAsync(context, "Partner and employee permissions cannot be combined. Contact your tenant administrator.");
         if (employee is null) {
             // Provisioned tenant owners predate employee documents. Employee logins must be linked.
             return (roles.Contains(Employee.RolePartner) || roles.Contains(Employee.RoleEmployee) || roles.Contains(Employee.RoleManager)) && !roles.Contains(Employee.RoleAdmin)

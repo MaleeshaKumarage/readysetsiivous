@@ -86,7 +86,7 @@ public class MeController : ControllerBase
         var localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
         var fromUtc = from ?? TenantTimeZone.StartOfLocalDay(localToday, zone);
         if (!to.HasValue && fromUtc > DateTime.MaxValue.AddDays(-7))
-            throw new FluentValidation.ValidationException("Choose a supported shift date range.");
+            throw new FluentValidation.ValidationException("Choose a supported work order date range.");
         var toUtc = to ?? TenantTimeZone.StartOfLocalDay(localToday.AddDays(7), zone);
 
         var result = await _mediator.Send(new GetMyShiftsQuery(employeeId, fromUtc, toUtc), ct);

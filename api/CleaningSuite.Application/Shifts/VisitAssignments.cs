@@ -30,10 +30,10 @@ public sealed class SetVisitAssigneesHandler(IShiftRepository shifts, IEmployeeR
         if (request.FromThisDate && request.Mode == OccurrenceAssignmentMode.Inherit)
             throw new ValidationException("Restore assignment is available for one visit only.");
         if (request.OriginalStartUtc.HasValue == request.ExtraExceptionId.HasValue)
-            throw new ValidationException("Choose one scheduled occurrence or extra visit.");
+            throw new ValidationException("Choose one scheduled visit or extra visit.");
         var shift = await shifts.GetAsync(request.ShiftId, ct) ?? throw new NotFoundException("Shift", request.ShiftId);
         CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
-        if (!shift.IsActive) throw new ShiftConflictException("Activate the shift before assigning visits.");
+        if (!shift.IsActive) throw new ShiftConflictException("Activate the work order before assigning visits.");
         if (request.ExtraExceptionId is { } bookedId)
             CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(await shifts.GetOccurrenceExceptionAsync(bookedId, ct));
         var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
@@ -52,12 +52,12 @@ public sealed class SetVisitAssigneesHandler(IShiftRepository shifts, IEmployeeR
             roster = await shifts.ResolveRosterAsync(shift, moved.StartUtc, moved.StartUtc.AddTicks(1), zone, ct, includeCancelled: true);
         var visit = roster.SingleOrDefault(x => request.ExtraExceptionId.HasValue
             ? x.ExtraExceptionId == request.ExtraExceptionId : x.OriginalStartUtc == anchor)
-            ?? throw new ShiftConflictException("This occurrence no longer exists. Reload the list.");
+            ?? throw new ShiftConflictException("This visit no longer exists. Reload the list.");
         if (visit.IsCancelled) throw new ShiftConflictException("Restore the cancelled visit before assigning employees.");
         var day = TenantTimeZone.LocalDate(visit.Occurrence.StartUtc, zone);
         if (day < TenantTimeZone.LocalDate(now, zone)) throw new ShiftConflictException("Past visits cannot be reassigned.");
         if (request.RosterVersion != visit.RosterVersion || request.AssignmentVersion != visit.Assignment?.Version)
-            throw new ShiftConflictException("The roster changed. Reload occurrences and try again.");
+            throw new ShiftConflictException("The roster changed. Reload visits and try again.");
         var selected = request.EmployeeIds.Distinct().Order().ToArray();
         foreach (var id in selected)
         {
@@ -83,7 +83,7 @@ public sealed class SetVisitAssigneesHandler(IShiftRepository shifts, IEmployeeR
                 var until = TenantTimeZone.StartOfLocalDay(shift.ValidUntil.Value.Date.AddDays(1), zone);
                 if (until < end) end = until;
             }
-            if (end <= boundary) throw new ShiftConflictException("The handover date is outside this shift’s date range.");
+            if (end <= boundary) throw new ShiftConflictException("The handover date is outside this work order’s date range.");
             foreach (var item in history.Where(x => x.IsActive && x.Periods.Count == 0 && shift.ValidFrom.HasValue))
                 item.Periods.Add(new() { FromUtc = TenantTimeZone.StartOfLocalDay(shift.ValidFrom!.Value.Date, zone) });
             if (request.Mode == OccurrenceAssignmentMode.Replace)
@@ -177,11 +177,11 @@ public static class VisitAssignmentSafety
         var definitions = others.ToDictionary(x => x.Id);
         definitions[current.Id] = current;
         var conflicts = new List<ShiftConflictDetail>();
-        var otherName = other is null ? null : definitions.GetValueOrDefault(other.ShiftId)?.Name ?? "another shift";
+        var otherName = other is null ? null : definitions.GetValueOrDefault(other.ShiftId)?.Name ?? "another work order";
         if (other is not null)
         {
             definitions.TryGetValue(other.ShiftId, out var definition);
-            conflicts.Add(new ShiftConflictDetail(other.ShiftId, definition?.Name ?? "Another shift", other.Occurrence.StartUtc, other.Occurrence.EndUtc,
+            conflicts.Add(new ShiftConflictDetail(other.ShiftId, definition?.Name ?? "Another work order", other.Occurrence.StartUtc, other.Occurrence.EndUtc,
                 definition is null ? null : RecurrenceLabel(definition.Schedule), definition is { ValidUntil: null } && definition.Schedule.Type is not (ShiftScheduleType.OneTime or ShiftScheduleType.OnCallFlexible)));
         }
         return new ShiftConflictException(OverlapMessage(visit, other, otherName, zone), conflicts);

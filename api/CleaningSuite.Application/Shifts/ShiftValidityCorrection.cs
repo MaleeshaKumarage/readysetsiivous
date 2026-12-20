@@ -45,7 +45,7 @@ public static class ShiftValidityCorrection
             if (HasEvidence(item.ShiftId, original, original))
                 findings.Add(new(item.ShiftId, ReportedRosterOverride, original, ShiftValidityFindingAction.Report, "Assignment on a visit with work evidence; kept."));
             else
-                findings.Add(new(item.ShiftId, RemovedRosterOverride, original, ShiftValidityFindingAction.Remove, "Assignment on a visit the shift no longer schedules.", item.Id));
+                findings.Add(new(item.ShiftId, RemovedRosterOverride, original, ShiftValidityFindingAction.Remove, "Assignment on a visit the work order no longer schedules.", item.Id));
         }
 
         foreach (var item in exceptions)
@@ -55,7 +55,7 @@ public static class ShiftValidityCorrection
             if (item.Status == ShiftOccurrenceExceptionStatus.Extra)
             {
                 if (LocalDate(start) > end)
-                    findings.Add(new(item.ShiftId, ReportedExtraVisit, start, ShiftValidityFindingAction.Report, "Extra visit added beyond the shift end; review."));
+                    findings.Add(new(item.ShiftId, ReportedExtraVisit, start, ShiftValidityFindingAction.Report, "Extra visit added beyond the work order end; review."));
                 continue;
             }
             var originalBeyond = item.OriginalStartUtc is { } original && LocalDate(original) > end;
@@ -64,20 +64,20 @@ public static class ShiftValidityCorrection
             {
                 // A visit still inside the window: a moved-in visit is kept and reported, a cancellation inside is left alone.
                 if (originalBeyond)
-                    findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc!.Value, ShiftValidityFindingAction.Report, "Visit moved into the shift window; kept."));
+                    findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc!.Value, ShiftValidityFindingAction.Report, "Visit moved into the work order window; kept."));
                 continue;
             }
             if (HasEvidence(item.ShiftId, item.OriginalStartUtc, start))
             {
-                findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc ?? start, ShiftValidityFindingAction.Report, "Visit with work evidence beyond the shift end; kept."));
+                findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc ?? start, ShiftValidityFindingAction.Report, "Visit with work evidence beyond the work order end; kept."));
             }
             else if (originalBeyond || item.OriginalStartUtc is null)
             {
-                findings.Add(new(item.ShiftId, RemovedOccurrenceException, item.OriginalStartUtc ?? start, ShiftValidityFindingAction.Remove, "Cancelled or moved-away visit the shift no longer schedules.", item.Id));
+                findings.Add(new(item.ShiftId, RemovedOccurrenceException, item.OriginalStartUtc ?? start, ShiftValidityFindingAction.Remove, "Cancelled or moved-away visit the work order no longer schedules.", item.Id));
             }
             else
             {
-                findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc.Value, ShiftValidityFindingAction.Report, "Visit moved from inside the window to beyond the shift end; review."));
+                findings.Add(new(item.ShiftId, ReportedMovedIntoWindow, item.OriginalStartUtc.Value, ShiftValidityFindingAction.Report, "Visit moved from inside the window to beyond the work order end; review."));
             }
         }
 
@@ -86,7 +86,7 @@ public static class ShiftValidityCorrection
             .Where(invoice => invoice.Status is Invoice.StatusIssued or Invoice.StatusPaid)
             .SelectMany(invoice => invoice.Lines).Select(line => line.ShiftId).Where(id => id.HasValue).Select(id => id!.Value).ToHashSet();
         return findings.Select(finding => finding.Action == ShiftValidityFindingAction.Remove && billedShifts.Contains(finding.ShiftId)
-            ? finding with { Action = ShiftValidityFindingAction.Report, Reason = "Shift has an issued or paid invoice; kept for review." }
+            ? finding with { Action = ShiftValidityFindingAction.Report, Reason = "Work order has an issued or paid invoice; kept for review." }
             : finding).ToList();
     }
 }

@@ -20,40 +20,40 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
             if (report.Shifts.Count == 0)
                 container.Page(page => {
                     ReportPdfTheme.Page(page);
-                    page.Header().Element(x => ReportPdfTheme.Header(x, T("Cleaning Quality Report"), $"{period} | {report.TimeZoneId}"));
-                    page.Content().PaddingTop(20).Text(T("No scheduled checklist shifts in this month."));
+                    page.Header().Element(x => ReportPdfTheme.Header(x, T("Cleaning Status Report"), $"{period} | {report.TimeZoneId}"));
+                    page.Content().PaddingTop(20).Text(T("No scheduled checklist work orders in this month."));
                     page.Footer().Element(x => ReportPdfTheme.Footer(x, report.GeneratedUtc, report.Language));
                 });
             foreach (var shift in report.Shifts)
                 container.Page(page => {
                     ReportPdfTheme.Page(page);
                     var reference = $"{report.Year}{report.Month:D2}-{shift.CompanyId.ToString("N")[..6]}-{shift.BranchId.ToString("N")[..6]}-{shift.ShiftId.ToString("N")[..6]}";
-                    page.Header().Element(x => ReportPdfTheme.Header(x, T("Cleaning Quality Report"), $"{period} | {report.TimeZoneId} | {T("Reference")} {reference}"));
+                    page.Header().Element(x => ReportPdfTheme.Header(x, T("Cleaning Status Report"), $"{period} | {report.TimeZoneId} | {T("Reference")} {reference}"));
                     page.Content().PaddingVertical(14).Column(col => {
                         col.Spacing(10);
-                        col.Item().Element(x => ReportPdfTheme.Band(x, T("PROPERTY & SERVICE")));
+                        col.Item().Element(x => ReportPdfTheme.Band(x, T("BRANCH & SERVICE")));
                         col.Item().Element(ReportPdfTheme.Cell).Column(details => {
                             details.Spacing(3);
-                            details.Item().Text($"{T("Company")}: {shift.CompanyName}").SemiBold();
+                            details.Item().Text($"{T("Customer")}: {shift.CompanyName}").SemiBold();
                             details.Item().Text($"{T("Branch")}: {shift.BranchName}");
                             details.Item().Text($"{T("Address")}: {(string.IsNullOrWhiteSpace(shift.BranchAddress) ? T("Not recorded") : shift.BranchAddress)}");
-                            details.Item().Text($"{T("Shift")}: {shift.ShiftName}");
+                            details.Item().Text($"{T("Work order")}: {shift.ShiftName}");
                         });
                         col.Item().Element(x => ReportPdfTheme.Band(x, T(report.Periods is { Count: > 0 } ? "REPORT SUMMARY" : "MONTHLY SUMMARY")));
                         col.Item().Background(ReportPdfTheme.Pale).Padding(10).Column(summary => {
                             summary.Spacing(4);
-                            summary.Item().Text($"{T("Scheduled occurrences")}: {shift.ScheduledOccurrences} | {T("Scheduled hours")}: {shift.ScheduledHours:0.##}");
-                            summary.Item().Text($"{T("Recorded occurrences")}: {shift.CompletedOccurrences} | {T("Missing")}: {shift.MissingOccurrences} | {T("Pending")}: {shift.PendingOccurrences}");
+                            summary.Item().Text($"{T("Scheduled visits")}: {shift.ScheduledOccurrences} | {T("Scheduled hours")}: {shift.ScheduledHours:0.##}");
+                            summary.Item().Text($"{T("Recorded visits")}: {shift.CompletedOccurrences} | {T("Missing")}: {shift.MissingOccurrences} | {T("Pending")}: {shift.PendingOccurrences}");
                             summary.Item().Text($"{T("Employee tasks")}: {shift.SubmittedTasks}/{shift.TotalTasks} {T("submitted")}");
-                            summary.Item().Text($"{T("Recorded staff hours")}: {(shift.RecordedStaffHours.HasValue ? shift.RecordedStaffHours.Value.ToString("0.##") : T("Not available"))}").SemiBold();
+                            summary.Item().Text($"{T("Recorded employee hours")}: {(shift.RecordedStaffHours.HasValue ? shift.RecordedStaffHours.Value.ToString("0.##") : T("Not available"))}").SemiBold();
                             if (shift.IncompleteTimingRecords is > 0) summary.Item().Text($"{T("Incomplete timing records")}: {shift.IncompleteTimingRecords}");
-                            summary.Item().Text(T("Scheduled hours describe visits. Recorded staff hours sum each employee’s actual submitted duration; incomplete timings are excluded. Missing means no submission, not a failed cleaning activity.")).FontSize(8);
+                            summary.Item().Text(T("Scheduled hours describe visits. Recorded employee hours sum each employee’s actual submitted duration; incomplete timings are excluded. Missing means no submission, not a failed cleaning activity.")).FontSize(8);
                         });
                         col.Item().Element(x => ReportPdfTheme.Band(x, T("ACTIVITIES PERFORMED")));
                         col.Item().Text(T("Activities are measured by recorded visits and distinct days. Unchecked items are not failures.")).FontSize(8);
                         col.Item().Table(table => {
                             table.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(); c.RelativeColumn(); });
-                            table.Header(h => { h.Cell().Element(ReportPdfTheme.Head).Text(T("Activity")); h.Cell().Element(ReportPdfTheme.Head).Text(T("Days")); h.Cell().Element(ReportPdfTheme.Head).Text(T("Occurrences")); });
+                            table.Header(h => { h.Cell().Element(ReportPdfTheme.Head).Text(T("Activity")); h.Cell().Element(ReportPdfTheme.Head).Text(T("Days")); h.Cell().Element(ReportPdfTheme.Head).Text(T("Visits")); });
                             foreach (var item in shift.Items) {
                                 table.Cell().Element(ReportPdfTheme.Cell).Text(item.ItemText);
                                 table.Cell().Element(ReportPdfTheme.Cell).Text(item.DaysPerformed.ToString());
@@ -77,7 +77,7 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
                         if (shift.WorkRecords is not { Count: > 0 }) actual.Item().Text(T("Actual work times: Not available for this report snapshot.")).FontSize(8);
                         else actual.Item().Table(table => {
                             table.ColumnsDefinition(c => { c.RelativeColumn(); c.RelativeColumn(); c.RelativeColumn(); c.RelativeColumn(0.6f); });
-                            table.Header(h => { foreach (var label in new[] { "Scheduled visit", "Actual start", "Actual end", "Staff hours" }) h.Cell().Element(ReportPdfTheme.Head).Text(T(label)); });
+                            table.Header(h => { foreach (var label in new[] { "Scheduled visit", "Actual start", "Actual end", "Employee hours" }) h.Cell().Element(ReportPdfTheme.Head).Text(T(label)); });
                             foreach (var work in shift.WorkRecords) {
                                 table.Cell().Element(ReportPdfTheme.Cell).Text(Time(work.ScheduledStartUtc));
                                 table.Cell().Element(ReportPdfTheme.Cell).Text(work.ActualStartUtc.HasValue ? Time(work.ActualStartUtc.Value) : T("Not available"));
@@ -130,7 +130,7 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
                 page.Header().Column(header =>
                 {
                     header.Spacing(4);
-                    header.Item().Element(x => ReportPdfTheme.Header(x, T("Photos & Notes"), T("Appendix - shift photos and notes")));
+                    header.Item().Element(x => ReportPdfTheme.Header(x, T("Photos & Notes"), T("Appendix - work order photos and notes")));
                     header.Item().Text($"{companyName} / {branchName} / {shiftName}").SemiBold();
                 });
                 page.Content().PaddingVertical(12).Table(table =>
@@ -147,7 +147,7 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
                         table.Cell().Padding(4).EnsureSpace(260).Border(0.5f).BorderColor(ReportPdfTheme.Line).Padding(8).Column(content =>
                         {
                             content.Spacing(5);
-                            content.Item().Text($"{T("Shift date")}: {localStart:yyyy-MM-dd}").SemiBold();
+                            content.Item().Text($"{T("Work order date")}: {localStart:yyyy-MM-dd}").SemiBold();
                             if (!string.IsNullOrWhiteSpace(entry.VisitLabel)) content.Item().Text($"{T("Visit")}: {entry.VisitLabel}").FontSize(8);
                             content.Item().Text($"{localStart:HH:mm} - {localEnd:yyyy-MM-dd HH:mm} ({zoneName})").FontSize(8);
                             if (card.Photo is not null)
@@ -160,11 +160,11 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
                                     content.Item().Height(170).AlignCenter().AlignMiddle().Image(image).FitArea();
                             }
                             var note = card.Photo?.Note ?? entry.Note;
-                            content.Item().Text(card.Photo is not null ? T("Photo note") : T("Shift note")).SemiBold();
+                            content.Item().Text(card.Photo is not null ? T("Photo note") : T("Work order note")).SemiBold();
                             content.Item().Text(string.IsNullOrWhiteSpace(note) ? T("No note recorded for this historical entry.") : note);
                             if (card.Number == 1 && entry.Photos is { Count: > 0 } && !string.IsNullOrWhiteSpace(entry.Note))
                             {
-                                content.Item().Text(T("Shift note")).SemiBold();
+                                content.Item().Text(T("Work order note")).SemiBold();
                                 content.Item().Text(entry.Note);
                             }
                         });
@@ -222,16 +222,16 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
             {
                 ReportPdfTheme.Page(page);
 
-                page.Header().Element(header => ReportPdfTheme.Header(header, T("Cleaning Quality Report"), $"{T("Monthly Summary Report")} - {monthName} | UTC"));
+                page.Header().Element(header => ReportPdfTheme.Header(header, T("Cleaning Status Report"), $"{T("Monthly Summary Report")} - {monthName} | UTC"));
 
                 page.Content().PaddingVertical(15).Column(col =>
                 {
                     // Details Table / Summary Box
                     col.Item().Background(Colors.Grey.Lighten4).Padding(12).Column(box =>
                     {
-                        box.Item().Text($"{T("Shift")}: {shiftName}").Bold().FontSize(11);
-                        box.Item().Text($"{T("Company")}: {companyName} | {T("Branch")}: {branchName}");
-                        box.Item().Text($"{T("Total Shift Occurrences Logged")}: {forms.Count}");
+                        box.Item().Text($"{T("Work order")}: {shiftName}").Bold().FontSize(11);
+                        box.Item().Text($"{T("Customer")}: {companyName} | {T("Branch")}: {branchName}");
+                        box.Item().Text($"{T("Total Visits Logged")}: {forms.Count}");
 
                         int completedForms = forms.Count(f => f.IsSubmitted);
                         double completionRate = forms.Count > 0 ? (double)completedForms / forms.Count * 100 : 0;
@@ -242,7 +242,7 @@ public class QualityCyclePdfGenerator : IQualityCyclePdfGenerator
 
                     if (forms.Count == 0)
                     {
-                        col.Item().Text(T("No Quality Cycle form submissions recorded for this month.")).Italic();
+                        col.Item().Text(T("No checklist submissions recorded for this month.")).Italic();
                         return;
                     }
 

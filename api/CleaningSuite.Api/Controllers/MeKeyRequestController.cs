@@ -16,7 +16,7 @@ namespace CleaningSuite.Api.Controllers;
 public sealed class MeKeyRequestController(PartnerKeyRequestService keyRequests) : ControllerBase
 {
     private Guid Actor => (HttpContext.Items["Employee"] as Employee)?.Id
-        ?? throw new UnauthorizedAccessException("An active staff account is required.");
+        ?? throw new UnauthorizedAccessException("An active employee account is required.");
 
     [HttpGet] public async Task<IActionResult> Assigned(CancellationToken ct) => Ok(await keyRequests.Assigned(Actor, ct));
     [HttpPost("{id:guid}/complete")] public async Task<IActionResult> Complete(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));

@@ -73,14 +73,14 @@ public class QualityCyclePdfLocalizationTests
 
     private static readonly DateTime Start = new(2026, 10, 2, 8, 0, 0, DateTimeKind.Utc);
     private static readonly string[] EnglishSystemPhrases = [
-        "Cleaning Quality Report", "PROPERTY & SERVICE", "REPORT SUMMARY", "MONTHLY SUMMARY",
-        "Company:", "Branch:", "Address:", "Shift:", "Reference ", "Scheduled occurrences:", "Scheduled hours:",
-        "Recorded occurrences:", "Missing:", "Pending:", "Employee tasks:", "submitted", "Recorded staff hours:",
+        "Cleaning Status Report", "BRANCH & SERVICE", "REPORT SUMMARY", "MONTHLY SUMMARY",
+        "Customer:", "Branch:", "Address:", "Work order:", "Reference ", "Scheduled visits:", "Scheduled hours:",
+        "Recorded visits:", "Missing:", "Pending:", "Employee tasks:", "submitted", "Recorded employee hours:",
         "Incomplete timing records:", "Scheduled hours describe visits.", "ACTIVITIES PERFORMED",
-        "Activities are measured by recorded visits", "Activity", "Days", "Occurrences", "VISIT RECORD",
+        "Activities are measured by recorded visits", "Activity", "Days", "Visits", "VISIT RECORD",
         "Scheduled date / start", "Hours", "Submitted / expected", "Recorded", "Missing", "Pending",
-        "ACTUAL WORK TIMES", "Actual work times:", "Scheduled visit", "Actual start", "Actual end", "Staff hours",
-        "Photos & Notes", "Appendix - shift photos and notes", "Shift date:", "Photo note", "Shift note",
+        "ACTUAL WORK TIMES", "Actual work times:", "Scheduled visit", "Actual start", "Actual end", "Employee hours",
+        "Photos & Notes", "Appendix - work order photos and notes", "Work order date:", "Photo note", "Work order note",
         "No note recorded for this historical entry.", "Photo unavailable:", "Generated ", "Page ",
         "Monthly Summary Report", "Total Shift Occurrences Logged:", "Completed Forms:",
         "No Quality Cycle form submissions recorded for this month.", "Date:", "Employee:", "COMPLETED", "PENDING",
@@ -111,7 +111,7 @@ public class QualityCyclePdfLocalizationTests
         var text = Extract(pdf);
         Assert.DoesNotContain('\0', text);
         foreach (var phrase in EnglishSystemPhrases) Assert.DoesNotContain(phrase, text, StringComparison.Ordinal);
-        Assert.Contains(language == "fi" ? "Siivouksen laaturaportti" : "Kvalitetsrapport för städning", text);
+        Assert.Contains(language == "fi" ? "Siivouksen tilaraportti" : "Statusrapport för städning", text);
         Assert.Contains(language == "fi" ? "Luotu" : "Skapad", text);
         Assert.Contains(language == "fi" ? "Sivu" : "Sida", text);
     }
@@ -138,7 +138,7 @@ public class QualityCyclePdfLocalizationTests
         SaveQa($"quality-report-system-audit-{language}", pdf);
         AssertLocalized(language, pdf);
         var text = Extract(pdf);
-        foreach (var key in new[] { "Reference", "Photo", "Photo note", "Shift note", "Photo unavailable: the saved image is unsupported, invalid or exceeds the report image limit.", "No note recorded for this historical entry.", "Not available", "Incomplete timing records" })
+        foreach (var key in new[] { "Reference", "Photo", "Photo note", "Work order note", "Photo unavailable: the saved image is unsupported, invalid or exceeds the report image limit.", "No note recorded for this historical entry.", "Not available", "Incomplete timing records" })
             Assert.Contains(ReportText.Get(language, key), text);
     }
 

@@ -91,7 +91,7 @@ public sealed class UploadContentValidator : IUploadContentValidator
             Invalid("PhotoUrls", "Submit photos with their individual notes using the Photos field.");
         if (photos is null || photos.Count == 0) return 0;
         if (photos.Count > MaxQualityPhotoCount)
-            throw new UploadPayloadTooLargeException($"A shift submission can include at most {MaxQualityPhotoCount} photos.");
+            throw new UploadPayloadTooLargeException($"A work order submission can include at most {MaxQualityPhotoCount} photos.");
 
         long totalBytes = 0;
         foreach (var photo in photos)
@@ -105,7 +105,7 @@ public sealed class UploadContentValidator : IUploadContentValidator
                 ["image/png", "image/jpeg", "image/webp", "image/bmp"]);
             totalBytes += parsed.Bytes.Length;
             if (totalBytes > MaxQualityTotalBytes)
-                throw new UploadPayloadTooLargeException("Photos in one shift submission must total 20 MiB or less.");
+                throw new UploadPayloadTooLargeException("Photos in one work order submission must total 20 MiB or less.");
 
             ValidateImageBytes(parsed.Bytes, "Photos", int.MaxValue, int.MaxValue,
                 MaxQualityPhotoPixels, parsed.Format);

@@ -16,7 +16,7 @@ async function fixture(page: Page) {
   await page.route(/\/api\/v1\/(?:admin|partner)\//, route => {
     const req = route.request(), path = new URL(req.url()).pathname;
     if (req.method() === 'OPTIONS') return route.fulfill({ headers });
-    if (req.method() === 'POST' && path.endsWith('/partner/branches')) { posts.push(path); return route.fulfill({ status: 409, headers, json: { title: 'Property name conflict', detail: DUPLICATE } }); }
+    if (req.method() === 'POST' && path.endsWith('/partner/branches')) { posts.push(path); return route.fulfill({ status: 409, headers, json: { title: 'Branch name conflict', detail: DUPLICATE } }); }
     if (req.method() !== 'GET') return route.fulfill({ status: 409, headers, json: { detail: 'Unexpected write in this test.' } });
     const suffix = path.split('/partner')[1];
     const json = path === '/api/v1/partner/me' ? identity

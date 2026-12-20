@@ -167,7 +167,7 @@ test('FI/EN switching preserves a draft, creates and cancels a Finnish request a
 test('Finnish property, quote, change and validation messages preserve entered content', async ({ page }) => {
   const state = await owner(page);
   await page.route(/\/api\/v1\/partner\/requests$/, route => route.request().method() === 'POST'
-    ? route.fulfill({ status: 409, headers, json: { detail: 'Request a quote before booking this property.' } }) : route.fallback());
+    ? route.fulfill({ status: 409, headers, json: { detail: 'Request a quote before booking this branch.' } }) : route.fallback());
   await page.goto('/partner/'); await page.getByRole('button', { name: 'Suomi', exact: true }).click();
   await page.getByRole('button', { name: 'Lisää toimipiste', exact: true }).click();
   const propertyForm = page.getByRole('dialog', { name: 'Lisää toimipiste', exact: true });

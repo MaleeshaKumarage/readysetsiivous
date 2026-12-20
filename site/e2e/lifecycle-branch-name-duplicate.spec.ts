@@ -12,7 +12,7 @@ test('admin adding a property with a name already used in the company sees the d
   await page.route(/\/api\/v1\/admin\//, route => {
     const method = route.request().method(); const path = new URL(route.request().url()).pathname;
     if (method === 'OPTIONS') return route.fulfill({ headers });
-    if (method === 'POST' && path.endsWith('/branches')) { posts++; return route.fulfill({ status: 409, headers, json: { title: 'Property name conflict', detail: DUPLICATE } }); }
+    if (method === 'POST' && path.endsWith('/branches')) { posts++; return route.fulfill({ status: 409, headers, json: { title: 'Branch name conflict', detail: DUPLICATE } }); }
     const json = path.endsWith('/companies/company') ? { company, branches: [existing] }
       : path.endsWith('/companies') ? { items: [company], total: 1 }
       : path.endsWith('/tenant') ? { timeZoneId: 'Europe/Helsinki' } : undefined;

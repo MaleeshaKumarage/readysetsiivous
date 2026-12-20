@@ -5,11 +5,11 @@ import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const SHIFT_REASON = 'This company still has 2 active shift(s). Deactivate or move them first, then deactivate the company.';
-const HISTORY_REASON = 'This company has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.';
-const BRANCH_REASON = "Delete or move the company's branches before deleting it.";
+const HISTORY_REASON = 'This customer has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.';
+const BRANCH_REASON = "Delete or move the customer's branches before deleting it.";
 const CLEAR_BUTTON = 'Delete related work orders, unassign employees and clear all branches';
 const DIALOG = 'Clear related work orders and branches?';
-const PARTNER_REASON = 'This company has partner request history and must be retained.';
+const PARTNER_REASON = 'This customer has partner request history and must be retained.';
 
 const activeCompany = { id: 'company-a', businessId: '1234567-8', name: 'Busy Oy', contactName: '', contactEmail: '', contactPhone: '', notes: '', isActive: true, isPartnerEnabled: false };
 const inactiveCompany = { ...activeCompany, isActive: false };
@@ -29,7 +29,7 @@ test('clearing a refused deactivation deletes the shifts and places, then deacti
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/deactivate$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
     deactivateCalls++;
-    if (deactivateCalls === 1) return route.fulfill({ headers, status: 409, json: { title: 'Shift conflict', detail: SHIFT_REASON } });
+    if (deactivateCalls === 1) return route.fulfill({ headers, status: 409, json: { title: 'Work order conflict', detail: SHIFT_REASON } });
     return route.fulfill({ headers, status: 204 });
   });
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/clear-related(?:\?.*)?$/, route => {
@@ -59,7 +59,7 @@ test('skip deletion leaves the shifts, places and the company untouched', async 
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/deactivate$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
     deactivateCalls++;
-    return route.fulfill({ headers, status: 409, json: { title: 'Shift conflict', detail: SHIFT_REASON } });
+    return route.fulfill({ headers, status: 409, json: { title: 'Work order conflict', detail: SHIFT_REASON } });
   });
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/clear-related(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
@@ -86,7 +86,7 @@ test('when the clear is refused for paid invoices nothing changes and the reason
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/deactivate$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
     deactivateCalls++;
-    return route.fulfill({ headers, status: 409, json: { title: 'Shift conflict', detail: SHIFT_REASON } });
+    return route.fulfill({ headers, status: 409, json: { title: 'Work order conflict', detail: SHIFT_REASON } });
   });
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/clear-related(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
@@ -390,7 +390,7 @@ test('the signed-agreements box is off by default and sends its choice with the 
   const clearUrls: string[] = [];
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/deactivate$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
-    return route.fulfill({ headers, status: 409, json: { title: 'Shift conflict', detail: SHIFT_REASON } });
+    return route.fulfill({ headers, status: 409, json: { title: 'Work order conflict', detail: SHIFT_REASON } });
   });
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/clear-related(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });

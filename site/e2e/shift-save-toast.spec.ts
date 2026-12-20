@@ -10,7 +10,7 @@ test('a refused shift save explains the fix as a toast and in the dialog, and ke
   await page.route(/\/api\/v1\/admin\//, route => {
     const request = route.request(); const path = new URL(request.url()).pathname; const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
-    if (path.endsWith('/shifts') && method === 'POST') return route.fulfill({ status: 409, headers, json: { title: 'Shift conflict', detail: CONFLICT } });
+    if (path.endsWith('/shifts') && method === 'POST') return route.fulfill({ status: 409, headers, json: { title: 'Work order conflict', detail: CONFLICT } });
     return route.fulfill({ headers, json: isShiftsRoute(path) ? shiftsResponse([], route.request().url())
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'AAA', isActive: true }], total: 1 }
       : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'AAA', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'AAA1', isActive: true }] }
@@ -60,7 +60,7 @@ test('a refused shift update says it was not updated, keeps the edited values an
   await page.route(/\/api\/v1\/admin\//, route => {
     const request = route.request(); const path = new URL(request.url()).pathname; const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
-    if (path.endsWith('/shifts/shift-1') && method === 'PUT') { puts++; return route.fulfill({ status: 409, headers, json: { title: 'Shift conflict', detail: UPDATE_REFUSED } }); }
+    if (path.endsWith('/shifts/shift-1') && method === 'PUT') { puts++; return route.fulfill({ status: 409, headers, json: { title: 'Work order conflict', detail: UPDATE_REFUSED } }); }
     return route.fulfill({ headers, json: isShiftsRoute(path) ? shiftsResponse([shift], route.request().url())
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'AAA', isActive: true }], total: 1 }
       : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'AAA', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'AAA1', isActive: true }] }

@@ -75,7 +75,7 @@ public class SpecialPayServiceTests
     {
         await WorkOrder(new(2026, 12, 1), endsOn: new(2026, 12, 31));
 
-        Assert.Equal("This cleaner already has special pay for this work order. Change it from a date instead.",
+        Assert.Equal("This employee already has special pay for this work order. Change it from a date instead.",
             await Refused(() => WorkOrder(new(2026, 12, 15))));
         await WorkOrder(new(2027, 1, 1));
         await WorkOrder(new(2026, 12, 15), employee: _mika.Id);
@@ -133,7 +133,7 @@ public class SpecialPayServiceTests
         Assert.Equal(generated, stored.VisitOriginalStartUtc); Assert.Null(stored.VisitExceptionId);
         Assert.Equal(moved, created.VisitStartUtc);
         Assert.Equal(new DateOnly(2026, 12, 13), created.Versions.Single().EffectiveFrom);
-        Assert.Equal("This visit already has special pay for this cleaner. Change it instead.",
+        Assert.Equal("This visit already has special pay for this employee. Change it instead.",
             await Refused(() => _service.CreateAsync(_aino.Id, new(_shift.Id, moved, null, null, 18m, null, "Again"), default)));
         Assert.Equal("A one-visit agreement has no end date. Change it instead.",
             await Refused(() => _service.EndAsync(_aino.Id, created.Id, new(new(2026, 12, 31)), default)));

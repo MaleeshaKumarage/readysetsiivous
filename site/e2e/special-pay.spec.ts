@@ -136,7 +136,7 @@ test('a start date in a past month warns that its figures will change, and a mis
 });
 
 test('a refusal from the server is shown in the dialog and nothing closes', async ({ page }) => {
-  await setup(page, { agreements: [], refuse: 'This cleaner already has special pay for this work order. Change it from a date instead.' });
+  await setup(page, { agreements: [], refuse: 'This employee already has special pay for this work order. Change it from a date instead.' });
   await page.goto(payTab);
   await page.getByRole('button', { name: 'Add special pay' }).click();
   const dialog = page.getByRole('dialog', { name: /Add special pay/ });
@@ -144,7 +144,7 @@ test('a refusal from the server is shown in the dialog and nothing closes', asyn
   await dialog.getByRole('textbox', { name: 'Hourly rate (€, before VAT)', exact: true }).fill('19');
   await dialog.getByRole('textbox', { name: 'Reason', exact: true }).fill('Again');
   await dialog.getByRole('button', { name: 'Save special pay' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('This cleaner already has special pay for this work order.');
+  await expect(dialog.getByRole('alert')).toContainText('This employee already has special pay for this work order.');
   await expect(dialog).toBeVisible();
 });
 
