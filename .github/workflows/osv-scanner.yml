@@ -4,7 +4,7 @@ name: osv-scanner
 # deprecated Aikido GitHub Action. It scans main and the PR head and fails only on
 # vulnerabilities the PR adds, so the existing npm backlog (see dependency-audit in
 # ci-build-test.yml) does not turn every PR red. It also covers the Keycloak
-# extension's Maven dependencies (pom.xml), which no other CI job scans.
+# extension's Keycloak dependency (pom.xml), which no other CI job scans.
 #
 # Google's reusable workflow is pinned by commit SHA (v2.8.0), and it pins every
 # action it uses by SHA too. Do not switch to a tag: tags can be moved.
@@ -31,5 +31,5 @@ jobs:
       # .agents holds local agent-skill helper scripts that never ship.
       scan-args: |-
         -r
-        --experimental-exclude=.agents
+        --x-exclude=.agents
         ./
