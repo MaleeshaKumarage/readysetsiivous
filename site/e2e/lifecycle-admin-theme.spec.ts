@@ -42,7 +42,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`admin with ${sch
     }
     await page.getByRole('button', { name: 'New lead', exact: true }).click();
     const dialog = page.getByRole('dialog'); await readable(dialog.getByRole('heading', { name: 'Company details' }));
-    await readable(dialog.getByRole('textbox', { name: 'Company name' }));
+    await readable(dialog.getByRole('textbox', { name: 'Customer name' }));
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
   });
   test('all admin sections retain readable headings', async ({ page }) => {
@@ -51,7 +51,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`admin with ${sch
       return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/legacy-repairs') ? { agreements: [] } : path.endsWith('/companies') ? { items: [], total: 0 } : path.endsWith('/issuer') ? null : path.endsWith('/shifts/page') ? { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } } : [] });
     });
     await setupAdminMocks(page); await standaloneDarkSite(page);
-    for (const [path, title] of [['companies', 'Companies'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Checklists']]) {
+    for (const [path, title] of [['companies', 'Customers'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Checklists']]) {
       await page.goto(`/admin/${path}/`);
       await readable(page.getByRole('heading', { name: title, exact: true }));
     }
@@ -128,7 +128,7 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   await option.click();
   await page.getByRole('button', { name: 'New lead', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await readable(dialog.getByRole('textbox', { name: 'Company name', exact: true }));
+  await readable(dialog.getByRole('textbox', { name: 'Customer name', exact: true }));
   await expect(dialog).toBeVisible(); await noOverflow();
   await expect.poll(() => dialog.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
   await expect.poll(() => dialog.evaluate(element => element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length)).toBe(0);
@@ -225,7 +225,7 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
   await setupPopulatedWorkspace(page);
   await page.goto('/admin/');
   const burger = page.getByRole('button', { name: 'Toggle navigation' });
-  for (const [group, destination, heading] of [['Operations', 'shifts', 'Work orders'], ['Customers', 'companies', 'Companies'], ['Business administration', 'services', 'Services']]) {
+  for (const [group, destination, heading] of [['Operations', 'shifts', 'Work orders'], ['Customers', 'companies', 'Customers'], ['Business administration', 'services', 'Services']]) {
     await expect(page.getByRole('heading', { name: group, exact: true })).toBeVisible();
     const section = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: group, exact: true }) });
     await section.locator(`a[href="/admin/${destination}/"]`).click();

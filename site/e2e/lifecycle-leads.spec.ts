@@ -43,12 +43,12 @@ async function setup(page: Page) {
   });
   return state;
 }
-async function open(page: Page) { await page.goto('/admin/leads/'); await rowAction(page, 'Open'); await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Prospect Oy'); }
+async function open(page: Page) { await page.goto('/admin/leads/'); await rowAction(page, 'Open'); await expect(page.getByRole('textbox', { name: 'Customer name' })).toHaveValue('Prospect Oy'); }
 
 test('lead create and edit preserves multiple emails, primary contact and description', async ({ page }) => {
   const state = await setup(page); await page.goto('/admin/leads/'); await page.getByRole('button', { name: 'New lead' }).click();
-  await page.getByRole('button', { name: 'Save lead', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Company name is required' })).toBeVisible(); expect(state.requests).toHaveLength(0);
-  await page.getByRole('textbox', { name: 'Company name' }).fill('New prospect');
+  await page.getByRole('button', { name: 'Save lead', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Customer name is required' })).toBeVisible(); expect(state.requests).toHaveLength(0);
+  await page.getByRole('textbox', { name: 'Customer name' }).fill('New prospect');
   await page.getByRole('textbox', { name: 'Contact email addresses' }).fill('first@example.test\nsecond@example.test');
   await page.getByRole('textbox', { name: 'Primary company email' }).click(); await page.getByRole('option', { name: 'second@example.test' }).click();
   await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Need gym and corridor cleaning');
@@ -90,7 +90,7 @@ test('lead conversion retains snapshot, handles conflict, supports cancel and li
   await expect(confirmation.getByRole('alert')).toContainText('already exists');
   state.conversionError = ''; await confirmation.getByRole('button', { name: 'Confirm conversion' }).click();
   await expect(page.getByRole('link', { name: 'Open customer' })).toHaveAttribute('href', '/admin/companies/?company=customer-1');
-  await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveAttribute('readonly', '');
+  await expect(page.getByRole('textbox', { name: 'Customer name' })).toHaveAttribute('readonly', '');
   await expect(page.getByRole('textbox', { name: 'Contact email addresses' })).toHaveValue('one@example.test\ntwo@example.test');
   await expect(page.getByRole('button', { name: 'Convert to customer', exact: true })).toHaveCount(0);
 });
@@ -169,7 +169,7 @@ test('lead reload confirms discarded edits and status persists after saving', as
 test('leads start without branches and admins explicitly add edit remove and page through multiple branches', async ({ page }) => {
   const state = await setup(page); await page.goto('/admin/leads/'); await page.getByRole('button', { name: 'New lead', exact: true }).click();
   await expect(page.getByText('No branches added. A lead can be saved and converted without a branch.')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Company name', exact: true }).fill('Many offices');
+  await page.getByRole('textbox', { name: 'Customer name', exact: true }).fill('Many offices');
   await page.getByRole('button', { name: 'Add branch', exact: true }).click();
   await page.getByRole('button', { name: 'Save lead', exact: true }).click(); await expect(page.getByRole('alert').filter({ hasText: 'Enter a name for each added branch' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Branch 1 name', exact: true }).fill('Office one');
@@ -188,7 +188,7 @@ test('leads start without branches and admins explicitly add edit remove and pag
 });
 test('zero branch conversion review and saved lead retain an explicit empty branch list', async ({ page }) => {
   const state = await setup(page); await page.goto('/admin/leads/'); await page.getByRole('button', { name: 'New lead', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Company name', exact: true }).fill('No branch company'); await page.getByRole('textbox', { name: 'Business ID (required for conversion)' }).fill('ZERO-1');
+  await page.getByRole('textbox', { name: 'Customer name', exact: true }).fill('No branch company'); await page.getByRole('textbox', { name: 'Business ID (required for conversion)' }).fill('ZERO-1');
   await page.getByRole('button', { name: 'Save lead', exact: true }).click(); await expect.poll(() => state.lead.fields.branches?.length).toBe(0);
   await page.getByRole('button', { name: 'Convert to customer', exact: true }).click(); const confirm = page.getByRole('dialog', { name: 'Convert lead to customer', exact: true }); await expect(confirm.getByText('0 branches will be created.')).toBeVisible();
   await confirm.getByRole('button', { name: 'Confirm conversion', exact: true }).click(); await expect(page.getByRole('link', { name: 'Open customer' })).toBeVisible(); await expect(page.getByRole('tab', { name: 'Manage images', exact: true })).toHaveCount(0);

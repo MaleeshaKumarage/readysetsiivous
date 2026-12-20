@@ -122,7 +122,7 @@ export interface Sources {
 
 /** Everything waiting for the office, as one list of typed items. */
 export function buildRows(data: Sources): Row[] {
-  const company = (id: string) => data.companies.get(id) ?? 'Partner company';
+  const company = (id: string) => data.companies.get(id) ?? 'Customer';
   const branchName = (id: string | null | undefined) => (id && data.branches.get(id)?.name) || 'Branch';
   const nameOf = (id: string | null | undefined) => { const found = data.employees.find(e => e.id === id); return found ? personName(found) : 'an employee'; };
   const rows: Row[] = [];

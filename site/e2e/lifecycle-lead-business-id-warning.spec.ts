@@ -23,7 +23,7 @@ test('admin saves a lead whose business ID is already used: the lead is saved an
 
   await page.goto('/admin/leads/');
   await page.getByRole('button', { name: 'New lead', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Company name', exact: true }).fill('Methehe Oy');
+  await page.getByRole('textbox', { name: 'Customer name', exact: true }).fill('Methehe Oy');
   await page.getByRole('textbox', { name: 'Business ID (required for conversion)' }).fill('1234567-8');
   await page.getByRole('button', { name: 'Save lead', exact: true }).click();
 

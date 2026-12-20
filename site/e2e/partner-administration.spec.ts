@@ -15,11 +15,11 @@ test('company partner access persists through create and edit', async ({ page })
     const body = req.postDataJSON(); writes.push({ method: req.method(), body });
     company = { ...initialCompany, ...body }; return route.fulfill({ headers, json: company });
   });
-  await page.goto('/admin/companies/'); await page.getByRole('button', { name: 'Add company', exact: true }).click();
+  await page.goto('/admin/companies/'); await page.getByRole('button', { name: 'Add customer', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Enable partner access')).not.toBeChecked();
   await dialog.getByLabel('Business ID').fill(initialCompany.businessId); await dialog.getByLabel(/^Name/).fill(initialCompany.name);
-  await dialog.getByLabel('Enable partner access').check(); await dialog.getByRole('button', { name: 'Create company' }).click();
+  await dialog.getByLabel('Enable partner access').check(); await dialog.getByRole('button', { name: 'Create customer' }).click();
   await expect(dialog).not.toBeVisible(); expect(writes[0]).toMatchObject({ method: 'POST', body: { isPartnerEnabled: true } });
   await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: initialCompany.name, exact: true }) }), 'Edit');
   await expect(dialog.getByLabel('Enable partner access')).toBeChecked();
@@ -66,23 +66,23 @@ test('partner employee requires one active partner-enabled company and can be re
   });
   await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Add employee', exact: true }).click(); const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/^Email/).fill('owner@example.invalid'); await dialog.getByLabel('First name').fill('Property'); await dialog.getByLabel('Last name').fill('Owner');
-  await expect(dialog.getByLabel(/^Partner company/)).toHaveCount(0);
+  await expect(dialog.getByLabel(/^Customer/)).toHaveCount(0);
   await dialog.getByLabel('Role', { exact: true }).click(); await page.getByRole('option', { name: 'partner', exact: true }).click();
-  await expect(dialog.getByLabel(/^Partner company/)).toHaveAttribute('required', '');
+  await expect(dialog.getByLabel(/^Customer/)).toHaveAttribute('required', '');
   await dialog.getByRole('button', { name: 'Create employee' }).click(); await expect(dialog.getByRole('alert')).toContainText('Select an active company with partner access enabled'); expect(writes).toHaveLength(0);
-  await dialog.getByLabel(/^Partner company/).click();
+  await dialog.getByLabel(/^Customer/).click();
   await expect(page.getByRole('option', { name: initialCompany.name, exact: true })).toBeVisible(); await expect(page.getByRole('option', { name: 'Partner disabled', exact: true })).toHaveCount(0); await expect(page.getByRole('option', { name: 'Inactive partner', exact: true })).toHaveCount(0);
   await page.getByRole('option', { name: initialCompany.name, exact: true }).click(); await dialog.getByRole('button', { name: 'Create employee' }).click();
   await expect(dialog).not.toBeVisible(); expect(writes).toHaveLength(1); expect(writes[0].fields).toMatchObject({ role: 'partner', partnerCompanyId: initialCompany.id });
   await expect(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Property Owner', exact: true }) })).toContainText(initialCompany.name);
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Property Owner', exact: true }) });
-  await rowAction(row, 'Edit'); await expect(dialog.getByLabel(/^Partner company/)).toHaveValue(initialCompany.name);
-  await dialog.getByLabel(/^Partner company/).click(); await page.getByRole('option', { name: 'Second property owner', exact: true }).click(); await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await rowAction(row, 'Edit'); await expect(dialog.getByLabel(/^Customer/)).toHaveValue(initialCompany.name);
+  await dialog.getByLabel(/^Customer/).click(); await page.getByRole('option', { name: 'Second property owner', exact: true }).click(); await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(dialog).not.toBeVisible(); expect(writes).toHaveLength(2); expect(writes[1]).toMatchObject({ fields: { role: 'partner', partnerCompanyId: 'second-owner' }, isActive: true });
-  await expect(row).toContainText('Second property owner'); await rowAction(row, 'Edit'); await expect(dialog.getByLabel(/^Partner company/)).toHaveValue('Second property owner');
-  await dialog.getByLabel('Role', { exact: true }).click(); await page.getByRole('option', { name: 'employee', exact: true }).click(); await expect(dialog.getByLabel(/^Partner company/)).toHaveCount(0);
+  await expect(row).toContainText('Second property owner'); await rowAction(row, 'Edit'); await expect(dialog.getByLabel(/^Customer/)).toHaveValue('Second property owner');
+  await dialog.getByLabel('Role', { exact: true }).click(); await page.getByRole('option', { name: 'employee', exact: true }).click(); await expect(dialog.getByLabel(/^Customer/)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click(); await expect(dialog).not.toBeVisible(); expect(writes).toHaveLength(3); expect(writes[2]).toMatchObject({ fields: { role: 'employee', partnerCompanyId: null }, isActive: true });
-  await expect(row).not.toContainText('Second property owner'); await rowAction(row, 'Edit'); await expect(dialog.getByLabel('Role', { exact: true })).toHaveValue('employee'); await expect(dialog.getByLabel(/^Partner company/)).toHaveCount(0);
+  await expect(row).not.toContainText('Second property owner'); await rowAction(row, 'Edit'); await expect(dialog.getByLabel('Role', { exact: true })).toHaveValue('employee'); await expect(dialog.getByLabel(/^Customer/)).toHaveCount(0);
 });
 
 test('checklist option requires a template and persists through create and edit', async ({ page }) => {
@@ -101,7 +101,7 @@ test('checklist option requires a template and persists through create and edit'
     const body = req.postDataJSON(); writes.push({ method: req.method(), body });
     company = { ...initialCompany, ...body }; return route.fulfill({ headers, json: company });
   });
-  await page.goto('/admin/companies/'); await page.getByRole('button', { name: 'Add company', exact: true }).click();
+  await page.goto('/admin/companies/'); await page.getByRole('button', { name: 'Add customer', exact: true }).click();
   const dialog = page.getByRole('dialog');
   // The checklist is offered only for partner companies, so the checkbox is absent until partner access is on.
   await expect(dialog.getByLabel('Checklist', { exact: true })).toHaveCount(0);
@@ -119,12 +119,12 @@ test('checklist option requires a template and persists through create and edit'
   await expect(dialog.getByLabel('Checklist', { exact: true })).not.toBeChecked();
   await dialog.getByLabel('Checklist', { exact: true }).check();
   await expect(dialog.getByLabel('Checklist template')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Create company' }).click();
+  await dialog.getByRole('button', { name: 'Create customer' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Choose a checklist template.');
   expect(writes).toHaveLength(0);
   await dialog.getByLabel('Checklist template').click(); await expect(page.getByRole('option', { name: 'Property only checklist' })).toHaveCount(0);
   await page.getByRole('option', { name: 'Monthly checklist' }).click();
-  await dialog.getByRole('button', { name: 'Create company' }).click();
+  await dialog.getByRole('button', { name: 'Create customer' }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes[0]).toMatchObject({ method: 'POST', body: { isPartnerEnabled: true, isQualityCycleEnabled: true, qualityCycleTemplateId: template.id } });
   await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: initialCompany.name, exact: true }) }), 'Edit');

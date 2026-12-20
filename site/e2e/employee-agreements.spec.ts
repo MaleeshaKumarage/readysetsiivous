@@ -73,7 +73,7 @@ test('an employee page lists only that employee\'s agreements, with the Agreemen
   const table = page.getByRole('table');
   await expect(table.getByRole('row', { name: /Freelancer contract 2026/ })).toBeVisible();
   await expect(table).not.toContainText('Service agreement');
-  await expect(page.getByText('Legacy agreements needing a company link')).toHaveCount(0);
+  await expect(page.getByText('Legacy agreements needing a customer link')).toHaveCount(0);
   expect([...new Set(lists)]).toEqual([`?employeeId=${AINO}`]);
 });
 
@@ -191,7 +191,7 @@ test('customer Agreements never list employee agreements and still create with a
   await expect(page.getByRole('row', { name: /Service agreement/ })).toContainText('Company A Oy');
   await expect(page.getByRole('table')).not.toContainText('Freelancer contract');
   await page.getByRole('button', { name: 'New agreement', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'New agreement' }).getByRole('textbox', { name: /^Company/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'New agreement' }).getByRole('textbox', { name: /^Customer/ })).toBeVisible();
   expect([...new Set(lists)]).toEqual(['']);
 });
 

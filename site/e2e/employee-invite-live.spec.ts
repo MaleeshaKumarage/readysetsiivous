@@ -125,7 +125,7 @@ test('real employee and tenant manager login, clocking, isolation, reinvite and 
   await expect(managerPage.getByRole('article', { name: 'Managed original shift' })).toBeVisible();
   await expect(managerPage.getByRole('article', { name: 'Second branch shift' })).toBeVisible();
   await managerPage.getByRole('button', { name: 'Add work order' }).click(); await managerPage.getByLabel('Work order name', { exact: true }).fill('Live managed shift');
-  await managerPage.getByLabel('Company', { exact: true }).selectOption(fixture.companyId); await managerPage.getByLabel('Branch', { exact: true }).selectOption(fixture.secondBranchId);
+  await managerPage.getByLabel('Customer', { exact: true }).selectOption(fixture.companyId); await managerPage.getByLabel('Branch', { exact: true }).selectOption(fixture.secondBranchId);
   await managerPage.getByLabel('Start time').fill('04:00'); await managerPage.getByLabel('End time').fill('05:00'); await managerPage.getByRole('button', { name: 'Save work order' }).click();
   const managedCard = managerPage.getByRole('article', { name: 'Live managed shift' }); await expect(managedCard).toBeVisible();
   await managedCard.getByRole('button', { name: 'Employees' }).click(); await managedCard.getByLabel('Employee', { exact: true }).selectOption(fixture.employeeId);

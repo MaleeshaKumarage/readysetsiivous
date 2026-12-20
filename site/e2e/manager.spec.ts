@@ -68,11 +68,11 @@ test('tenant manager sees both branches and creates, edits, assigns, removes and
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await page.getByRole('button', { name: 'Add work order' }).click();
   await page.getByLabel('Work order name', { exact: true }).fill('New branch2 shift');
-  await page.getByLabel('Company', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch2);
+  await page.getByLabel('Customer', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch2);
   await page.getByRole('button', { name: 'Save work order' }).click();
   const card = page.getByRole('article', { name: 'New branch2 shift' }); await expect(card).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Active/ })).toHaveAttribute('aria-selected', 'true');
-  await card.getByRole('button', { name: 'Edit work order' }).click(); await expect(page.getByLabel('Company', { exact: true })).toBeDisabled();
+  await card.getByRole('button', { name: 'Edit work order' }).click(); await expect(page.getByLabel('Customer', { exact: true })).toBeDisabled();
   await page.getByLabel('Work order name', { exact: true }).fill('Edited branch2 shift'); await page.getByRole('button', { name: 'Save work order' }).click();
   const edited = page.getByRole('article', { name: 'Edited branch2 shift' }); await edited.getByRole('button', { name: 'Employees' }).click();
   await edited.getByLabel('Employee', { exact: true }).selectOption(cleaner); await edited.getByRole('button', { name: 'Assign employee' }).click();
@@ -176,7 +176,7 @@ test('manager creates each schedule type with explicit fields', async ({ page })
   const state = await setup(page); await page.goto('/manager/');
   for (const type of [1, 2, 3, 4, 5]) {
     await page.getByRole('button', { name: 'Add work order' }).click(); await page.getByLabel('Work order name', { exact: true }).fill(`Schedule ${type}`);
-    await page.getByLabel('Company', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch1);
+    await page.getByLabel('Customer', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch1);
     await page.getByLabel('Schedule', { exact: true }).selectOption(String(type));
     if (type === 1) await page.getByLabel('Monday start', { exact: true }).fill('09:00');
     if (type === 2) await page.getByRole('checkbox', { name: 'Tuesday' }).check();
@@ -221,7 +221,7 @@ test('manager requires a start date and supports optional end dates', async ({ p
   expect(state.writes).toHaveLength(0);
   await page.getByLabel('Start date', { exact: true }).fill('2026-11-01');
   await page.getByLabel('Work order name', { exact: true }).fill('Dated shift');
-  await page.getByLabel('Company', { exact: true }).selectOption(company);
+  await page.getByLabel('Customer', { exact: true }).selectOption(company);
   await page.getByLabel('Branch', { exact: true }).selectOption(branch1);
   await page.getByRole('button', { name: 'Save work order' }).click();
   await expect(page.getByRole('article', { name: 'Dated shift', exact: true })).toBeVisible();

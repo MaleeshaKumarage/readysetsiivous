@@ -36,7 +36,7 @@ test('legacy agreement preview applies explicit company and version, retaining s
   await page.goto('/admin/agreements/');
   await expect(page.getByText('Legacy draft', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Apply reviewed link' })).toBeDisabled();
-  const select = page.getByRole('textbox', { name: 'Company for Legacy draft' });
+  const select = page.getByRole('textbox', { name: 'Customer for Legacy draft' });
   await select.click();
   await page.getByRole('option', { name: 'Fixture company Oy' }).click();
   await page.getByRole('button', { name: 'Apply reviewed link' }).click();

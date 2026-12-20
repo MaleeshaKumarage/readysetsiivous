@@ -79,7 +79,7 @@ test('phone tables fit the screen or explain sideways scrolling, and can be reac
   await openAdmin(page, '/admin/shifts/');
   await expect(page.getByRole('region', { name: 'Work orders table' })).toHaveAttribute('tabindex', '0');
   await openAdmin(page, '/admin/companies/');
-  await expect(page.getByRole('region', { name: 'Companies table' })).toHaveAttribute('tabindex', '0');
+  await expect(page.getByRole('region', { name: 'Customers table' })).toHaveAttribute('tabindex', '0');
 });
 
 test('dashboard operation cards use the full row width', async ({ page }) => {

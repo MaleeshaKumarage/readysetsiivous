@@ -22,7 +22,7 @@ test('company and branch reactivation preserves metadata and independent lifecyc
     return route.fulfill({ headers, json: path.endsWith('/companies') ? { items: [company], total: 1 } : { company, branches: [branch] } });
   });
   await page.goto('/admin/companies/');
-  const companyTabs = page.getByRole('tablist', { name: 'Company activity' });
+  const companyTabs = page.getByRole('tablist', { name: 'Customer activity' });
   await companyTabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
   const branchTabs = page.getByRole('tablist', { name: 'Branch activity' });

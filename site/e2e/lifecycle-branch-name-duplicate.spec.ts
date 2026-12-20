@@ -4,7 +4,7 @@ import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const company = { id: 'company', name: 'AAA', businessId: '1234567-8', isActive: true, isPartnerEnabled: false, billingEmail: null, billingStreet: null, billingPostalCode: null, billingCity: null, billingCountry: null, invoiceNumberPrefix: null, paymentTermDays: 14 };
 const existing = { id: 'lake', companyId: 'company', name: 'Lake Apartment', street: '', postalCode: '', city: '', country: 'FI', isActive: true };
-const DUPLICATE = 'A property named "lake apartment" already exists in this company. Choose another name.';
+const DUPLICATE = 'A property named "lake apartment" already exists in this customer. Choose another name.';
 
 test('admin adding a property with a name already used in the company sees the duplicate message and keeps the entered values', async ({ page }) => {
   await setupAdminMocks(page);

@@ -545,7 +545,7 @@ test('an administrator without an employee profile is told how to get the key fe
   await page.route(/\/api\/v1\/admin\/partner\/key-requests(?:\?.*)?$/, route => route.fulfill({ status: 403, headers: { 'Access-Control-Allow-Origin': '*' }, json: { title: 'Forbidden', detail: 'An active staff account is required.' } }));
   await page.goto('/admin/services/');
   const form = page.getByRole('form', { name: 'Key request fee' });
-  await expect(form.getByRole('alert')).toHaveText('Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.');
+  await expect(form.getByRole('alert')).toHaveText('Your sign-in has no employee profile in this customer, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.');
   await expect(form.getByLabel('Default key request fee, excl. VAT (€)')).toBeDisabled();
   await expect(form.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'The key request fee could not be loaded.' })).toHaveCount(0);

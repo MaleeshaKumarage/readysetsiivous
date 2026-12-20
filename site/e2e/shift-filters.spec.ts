@@ -16,9 +16,9 @@ test('the shift list filters by company and then by shift type', async ({ page }
     { id: '22222222-2222-4222-8222-222222222222', name: 'Beta Ltd', status: 'active' },
   ], total: 2 } }));
   await page.goto('/admin/shifts/');
-  await expect(page.getByRole('textbox', { name: 'Filter by company' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Filter by customer' })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'Filter by company' }).click();
+  await page.getByRole('textbox', { name: 'Filter by customer' }).click();
   await page.getByRole('option', { name: 'Beta Ltd', exact: true }).click();
   await expect.poll(() => queries.at(-1)).toContain('companyId=22222222-2222-4222-8222-222222222222');
 

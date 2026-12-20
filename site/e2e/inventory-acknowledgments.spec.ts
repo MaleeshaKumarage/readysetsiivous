@@ -9,7 +9,7 @@ test('admin bulk request appears in partner inbox, responses return to admin wit
   await page.getByRole('checkbox', { name: 'Select Bedsheets by Private Employee' }).check();
   await page.getByRole('button', { name: 'Request acknowledgment (2)' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Partner company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Partner One' }).click();
   await expect(dialog.getByRole('button', { name: 'Send acknowledgment request' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Review photos for Keys' }).click();
@@ -107,7 +107,7 @@ test('send conflict keeps reviewed entries and confirmation visible', async ({ p
   await page.getByRole('checkbox', { name: 'Select Keys by Private Employee' }).check();
   await page.getByRole('button', { name: 'Request acknowledgment (1)' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Partner company', { exact: true }).click(); await page.getByRole('option', { name: 'Partner One' }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'Partner One' }).click();
   await dialog.getByRole('checkbox', { name: /I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Send acknowledgment request' }).click();
   await expect(dialog.getByRole('alert')).toContainText('already been requested');

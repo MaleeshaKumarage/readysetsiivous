@@ -85,7 +85,7 @@ export default function CompaniesAdminPage() {
     const pageResult = await adminCompanies.list(next.query, skip, next.pageSize, next.status === 'inactive' ? 'inactive' : 'active').catch(() => null);
     if (version !== loadGeneration.current) return;
     if (!pageResult || !Array.isArray(pageResult.items)) {
-      setListError('Companies could not be loaded. Refresh to retry.'); setLoading(false); return;
+      setListError('Customers could not be loaded. Refresh to retry.'); setLoading(false); return;
     }
     // An empty page after deletions or a shorter result set moves to the last populated page.
     const lastPage = Math.max(1, Math.ceil(pageResult.total / next.pageSize));
@@ -165,8 +165,8 @@ export default function CompaniesAdminPage() {
       else await adminCompanies.create(fields);
       setForm(emptyForm); setEditingCompany(null); setModalOpen(false); if (!editingCompany) { setStatus('active'); setPage(1); } await reload();
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : 'Could not create company. Please retry.';
-      setError(message); showError(message, 'Company not saved');
+      const message = failure instanceof Error ? failure.message : 'Could not create customer. Please retry.';
+      setError(message); showError(message, 'Customer not saved');
     } finally { setSaving(false); }
   };
 
@@ -267,11 +267,11 @@ export default function CompaniesAdminPage() {
   };
 
   const deleteCompany = async (company: Company) => {
-    if (!(await confirmAction({ title: 'Delete company', confirmLabel: 'Delete company', danger: true, message: `Permanently delete inactive company “${company.name}”? Companies with branches or business history are retained.` }))) return;
+    if (!(await confirmAction({ title: 'Delete customer', confirmLabel: 'Delete customer', danger: true, message: `Permanently delete inactive customer “${company.name}”? Customers with branches or business history are retained.` }))) return;
     setActionBusy(company.id); setActionError('');
     try { await adminCompanies.deleteInactive(company.id); setExpanded(null); setPinned(null); await reload(); }
     catch (failure) {
-      const message = failure instanceof Error ? failure.message : 'Could not delete company. Please retry.';
+      const message = failure instanceof Error ? failure.message : 'Could not delete customer. Please retry.';
       setActionError(message);
       // A refused delete (places, shifts, checklists, agreements or partner records) opens the removal dialog for the company.
       if (isConflict(failure)) await openRemoval(company, message);
@@ -311,7 +311,7 @@ export default function CompaniesAdminPage() {
       // A removal that stopped part way has already removed some records, so the list and branch panel are reloaded either way.
       setCompanyBranchesMap(current => { const next = { ...current }; delete next[company.id]; return next; });
       setExpanded(null); setPinned(null);
-      setRemoval(current => current && { ...current, busy: false, error: failure instanceof Error ? failure.message : 'Could not remove the company. Please retry.' });
+      setRemoval(current => current && { ...current, busy: false, error: failure instanceof Error ? failure.message : 'Could not remove the customer. Please retry.' });
       await reload();
     }
   };
@@ -345,7 +345,7 @@ export default function CompaniesAdminPage() {
       closeRelatedPrompt();
     } catch (failure) {
       closeRelatedPrompt();
-      setActionError(failure instanceof Error ? failure.message : 'Work orders and branches were cleared, but the company could not be finished. Please retry.');
+      setActionError(failure instanceof Error ? failure.message : 'Work orders and branches were cleared, but the customer could not be finished. Please retry.');
     } finally {
       setRelatedBusy(false);
       await reload();
@@ -362,26 +362,26 @@ export default function CompaniesAdminPage() {
 
   return (
     <>
-      <PageHeader title="Companies" description="Manage customer companies and their branches."
-        actions={<Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>} />
+      <PageHeader title="Customers" description="Manage customers and their branches."
+        actions={<Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add customer</Button>} />
 
       <form onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }}>
-        <FilterBar label="Find companies">
-          <TextInput label="Search companies" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />
+        <FilterBar label="Find customers">
+          <TextInput label="Search customers" placeholder="Name or business ID" value={searchText} onChange={e => setSearchText(e.currentTarget.value)} />
         </FilterBar>
       </form>
-      <LifecycleTabs value={status} onChange={next => { setStatus(next); setPage(1); setExpanded(null); branchGeneration.current++; setBranchLoading(null); setBranchLoadError(''); }} label="Company activity"
+      <LifecycleTabs value={status} onChange={next => { setStatus(next); setPage(1); setExpanded(null); branchGeneration.current++; setBranchLoading(null); setBranchLoadError(''); }} label="Customer activity"
         activeCount={loading || listError ? undefined : counts?.active}
         inactiveCount={loading || listError ? undefined : counts?.inactive}>
       {loading ? (
         <Loader />
       ) : listError ? (
-        <Button variant="light" onClick={() => void reload()}>Refresh companies</Button>
+        <Button variant="light" onClick={() => void reload()}>Refresh customers</Button>
       ) : tableRows.length === 0 ? (
-        <EmptyState>{counts !== null && counts.all === 0 && !query ? 'No companies yet. Add one to get started.' : query ? 'No companies match this search.' : `No ${status} companies.`}</EmptyState>
+        <EmptyState>{counts !== null && counts.all === 0 && !query ? 'No customers yet. Add one to get started.' : query ? 'No customers match this search.' : `No ${status} customers.`}</EmptyState>
       ) : (
         <Stack gap={6}>
-        <Table.ScrollContainer minWidth={550} tabIndex={0} role="region" aria-label="Companies table" className="admin-card-table">
+        <Table.ScrollContainer minWidth={550} tabIndex={0} role="region" aria-label="Customers table" className="admin-card-table">
           <Table striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr>
@@ -459,17 +459,17 @@ export default function CompaniesAdminPage() {
         </Table.ScrollContainer></Stack>
       )}
       {!loading && !listError && total > 0 && (
-        <ListPager label="Company" total={total} page={page} pageCount={Math.max(1, Math.ceil(total / pageSize))} onPage={setPage} pageSize={pageSize}
-          extra={total > 25 ? <Select aria-label="Companies per page" data={['25', '50', '100']} value={String(pageSize)} allowDeselect={false} w={120}
+        <ListPager label="Customer" total={total} page={page} pageCount={Math.max(1, Math.ceil(total / pageSize))} onPage={setPage} pageSize={pageSize}
+          extra={total > 25 ? <Select aria-label="Customers per page" data={['25', '50', '100']} value={String(pageSize)} allowDeselect={false} w={120}
             onChange={value => { if (value) { setPageSize(Number(value)); setPage(1); } }} /> : undefined} />
       )}
       </LifecycleTabs>
 
-      <Modal opened={modalOpen} onClose={() => { setModalOpen(false); setEditingCompany(null); }} title={editingCompany ? 'Edit company' : 'Add company'} radius="md">
+      <Modal opened={modalOpen} onClose={() => { setModalOpen(false); setEditingCompany(null); }} title={editingCompany ? 'Edit customer' : 'Add customer'} radius="md">
         <Stack gap="sm">
-          <Checkbox label="Enable partner access" checked={form.isPartnerEnabled} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isPartnerEnabled: checked, ...(checked ? {} : { isQualityCycle: false, qualityCycleTemplateId: '' }) })); }} description="Partners linked to this company can access its branches and request cleanings. Disabling this removes their portal access." />
+          <Checkbox label="Enable partner access" checked={form.isPartnerEnabled} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isPartnerEnabled: checked, ...(checked ? {} : { isQualityCycle: false, qualityCycleTemplateId: '' }) })); }} description="Partners linked to this customer can access its branches and request cleanings. Disabling this removes their portal access." />
           {form.isPartnerEnabled && <>
-          <Checkbox label="Checklist" checked={form.isQualityCycle} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isQualityCycle: checked })); }} description="Every partner cleaning request accepted for this company gets the chosen checklist. Staff cover it through My work orders like a normal cleaning." />
+          <Checkbox label="Checklist" checked={form.isQualityCycle} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isQualityCycle: checked })); }} description="Every partner cleaning request accepted for this customer gets the chosen checklist. Staff cover it through My work orders like a normal cleaning." />
           {form.isQualityCycle && <Select label="Checklist template" required searchable data={qualityTemplates.map(template => ({ value: template.id, label: template.title }))} value={form.qualityCycleTemplateId || null} onChange={value => setForm(current => ({ ...current, qualityCycleTemplateId: value ?? '' }))} />}
           </>}
           <TextInput label="Business ID" required value={form.businessId} onChange={set('businessId')} />
@@ -481,7 +481,7 @@ export default function CompaniesAdminPage() {
           {error && <Text size="sm" c="red" role="alert">{error}</Text>}
           <Group justify="flex-end" mt="xs">
             <Button variant="default" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button loading={saving} onClick={submit}>{editingCompany ? 'Save changes' : 'Create company'}</Button>
+            <Button loading={saving} onClick={submit}>{editingCompany ? 'Save changes' : 'Create customer'}</Button>
           </Group>
         </Stack>
       </Modal>
@@ -490,15 +490,15 @@ export default function CompaniesAdminPage() {
         {relatedPrompt && (
           <Stack gap="sm">
             <Text>{relatedPrompt.reason}</Text>
-            <Text size="sm" c="dimmed">This deletes the company&apos;s branches and work orders, unassigns every employee from them, removes its partner requests and voids its open invoices. Checklist submissions are kept as separate records. Paid invoices stop the clear: issue a credit note first. Nothing is changed if the clear is refused.</Text>
-            <Checkbox label="Also delete this company&apos;s signed agreements" description="Off keeps the signed agreements on record." checked={relatedDeleteAgreements} onChange={event => setRelatedDeleteAgreements(event.currentTarget.checked)} disabled={relatedBusy} />
+            <Text size="sm" c="dimmed">This deletes the customer&apos;s branches and work orders, unassigns every employee from them, removes its partner requests and voids its open invoices. Checklist submissions are kept as separate records. Paid invoices stop the clear: issue a credit note first. Nothing is changed if the clear is refused.</Text>
+            <Checkbox label="Also delete this customer&apos;s signed agreements" description="Off keeps the signed agreements on record." checked={relatedDeleteAgreements} onChange={event => setRelatedDeleteAgreements(event.currentTarget.checked)} disabled={relatedBusy} />
             <Button color="red" loading={relatedBusy} onClick={() => void clearRelatedAndContinue()}>Delete related work orders, unassign employees and clear all branches</Button>
             <Button variant="default" disabled={relatedBusy} onClick={closeRelatedPrompt}>Skip deletion</Button>
           </Stack>
         )}
       </Modal>
 
-      <Modal opened={!!removal} onClose={() => { if (!removal?.busy) setRemoval(null); }} title="Remove company" radius="md">
+      <Modal opened={!!removal} onClose={() => { if (!removal?.busy) setRemoval(null); }} title="Remove customer" radius="md">
         {removal && (() => {
           const everything = removal.branches && removal.shifts && removal.invoices;
           const paidNeedsName = removal.invoices && removal.summary.paidInvoices > 0;
@@ -514,7 +514,7 @@ export default function CompaniesAdminPage() {
                 description="Unassigns employees and removes the work orders, including completed ones." checked={removal.shifts}
                 onChange={event => setShifts(event.currentTarget.checked)} disabled={removal.busy} />
               <Checkbox label={`Invoices (${removal.summary.invoices}, ${removal.summary.paidInvoices} paid)`}
-                description="Removes the invoices, paid ones included. Paid invoices need the company name typed below."
+                description="Removes the invoices, paid ones included. Paid invoices need the customer name typed below."
                 checked={removal.invoices} onChange={event => { const checked = event.currentTarget.checked; setRemoval(current => current && { ...current, invoices: checked }); }} disabled={removal.busy} />
               {everything && (
                 <Text size="sm" c="dimmed">

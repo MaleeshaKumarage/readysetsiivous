@@ -504,7 +504,7 @@ export default function ShiftsAdminPage() {
       if ((!editingShift || editingShift.validFrom) && !validFrom) { setError('Work order start date is required.'); return; }
       if (validFrom && validUntil && validUntil < validFrom) { setError('End date must be on or after the start date.'); return; }
     }
-    if (!companyId || !branchId) { setError('Company and branch are required.'); return; }
+    if (!companyId || !branchId) { setError('Customer and branch are required.'); return; }
     if (editingShift && !name.trim()) { setError('Enter a work order name.'); return; }
     if (scheduleType === '2' && weekDays.length === 0) { setError('Select at least one day.'); return; }
     // A weekday without its own times uses the shown default (the same fallback the saved schedule uses).
@@ -556,7 +556,7 @@ export default function ShiftsAdminPage() {
   const reactivate = async (id: string) => {
     setRestoring(id); setListError('');
     try {
-      if (!await adminShifts.reactivate(id)) { setListError('Could not reactivate work order. Check that its company and branch are active, then retry.'); return; }
+      if (!await adminShifts.reactivate(id)) { setListError('Could not reactivate work order. Check that its customer and branch are active, then retry.'); return; }
       await load();
     } catch { setListError('Could not reactivate work order. Please retry.'); }
     finally { setRestoring(null); }
@@ -847,7 +847,7 @@ export default function ShiftsAdminPage() {
       const address = branch ? [branch.street?.trim(), [branch.postalCode?.trim(), branch.city?.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '';
       return [s.name, address, companyChoices.find(c => c.value === s.companyId)?.label ?? '', scheduleLabel(s), lifecycle === 'inactive' ? 'Inactive' : 'Active'].map(quote).join(',');
     });
-    const csv = ['Branch,Address,Company,Schedule,Tab', ...rows].join('\n');
+    const csv = ['Branch,Address,Customer,Schedule,Tab', ...rows].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url; link.download = `work-orders-${lifecycle}.csv`; link.click();
@@ -873,9 +873,9 @@ export default function ShiftsAdminPage() {
       {shiftNotice && <Text role="status" aria-live="polite" mb="md">{shiftNotice}</Text>}
 
       <FilterBar label="Find work orders">
-        <TextInput label="Search work orders" placeholder="Branch, address or company" value={propertySearch}
+        <TextInput label="Search work orders" placeholder="Branch, address or customer" value={propertySearch}
           onChange={(e) => setPropertySearch(e.currentTarget.value)} />
-        <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
+        <Select label="Filter by customer" placeholder="All customers" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
           onChange={(value) => { setFilterCompany(value); setShiftPage(1); }} />
         <Select label="Filter by type" placeholder="All types" clearable data={SCHEDULE_TYPES} value={filterType}
           onChange={(value) => { setFilterType(value); setShiftPage(1); }} />

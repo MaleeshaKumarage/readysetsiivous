@@ -86,14 +86,14 @@ export default function EmployeesAdminPage() {
     else setListError('Employees could not be loaded. Reload and retry.');
     setLoading(false);
   });
-  useEffect(() => { load(); adminCompanies.listAll().then(records => { if (records) setCompanies(records); else setCompanyError('Company selection could not be loaded. Refresh before creating a partner.'); }); }, []);
+  useEffect(() => { load(); adminCompanies.listAll().then(records => { if (records) setCompanies(records); else setCompanyError('Customer selection could not be loaded. Refresh before creating a partner.'); }); }, []);
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async () => {
     if (!form.email.trim() || !form.firstName.trim() || !form.lastName.trim()) { setError('Email, first and last name are required.'); return; }
-    if (form.role === 'partner' && !companies.some(c => c.id === form.partnerCompanyId && c.isActive && c.isPartnerEnabled)) { setError('Select an active company with partner access enabled.'); return; }
+    if (form.role === 'partner' && !companies.some(c => c.id === form.partnerCompanyId && c.isActive && c.isPartnerEnabled)) { setError('Select an active customer with partner access enabled.'); return; }
     const colour = profile.colorHex.trim();
     if (colour && !/^#[0-9a-fA-F]{6}$/.test(colour)) { setError('Colour must be a 6-digit hex value such as #1a2b3c.'); return; }
     if (profile.payRate !== '' && (!Number.isFinite(Number(profile.payRate)) || Number(profile.payRate) < 0)) { setError('Pay rate must be zero or more.'); return; }
@@ -228,14 +228,14 @@ export default function EmployeesAdminPage() {
         <Table.ScrollContainer minWidth={550}>
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
-              <Table.Tr><Table.Th>Name</Table.Th><Table.Th>Email</Table.Th><Table.Th>Role / company</Table.Th><Table.Th>Status</Table.Th><Table.Th>Registration</Table.Th><Table.Th w={120}></Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Name</Table.Th><Table.Th>Email</Table.Th><Table.Th>Role / customer</Table.Th><Table.Th>Status</Table.Th><Table.Th>Registration</Table.Th><Table.Th w={120}></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {pagedEmployees.map((e) => (
                 <Table.Tr key={e.id}>
                   <Table.Td fw={500}><Group gap="sm" wrap="nowrap"><PersonAvatar name={`${e.firstName} ${e.lastName}`} size={32} /><span>{e.firstName} {e.lastName}</span></Group></Table.Td>
                   <Table.Td>{e.email}</Table.Td>
-                  <Table.Td>{roleLabel(e.role)}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
+                  <Table.Td>{roleLabel(e.role)}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Customer unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
                   <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${e.firstName} ${e.lastName}`} busy={calendarBusy === e.id || inviteBusy === e.id || restoring === e.id} actions={[
@@ -267,7 +267,7 @@ export default function EmployeesAdminPage() {
           <TextInput label="Phone" value={form.phone} onChange={set('phone')} />
           <TextInput label="Business ID (freelancers)" description="Optional. Finnish format, for example 1234567-8." placeholder="1234567-8" value={profile.businessId} onChange={e => { const businessId = e.currentTarget.value; setProfile(current => ({ ...current, businessId })); }} />
           <Select label="Role" data={ROLES} value={form.role} onChange={(v) => setForm((f) => ({ ...f, role: v ?? 'employee' }))} />
-          {form.role === 'partner' && <><Select label="Partner company" required searchable data={companies.filter(c => c.isActive && c.isPartnerEnabled).map(c => ({ value: c.id, label: c.name }))} value={form.partnerCompanyId || null} onChange={value => setForm(current => ({ ...current, partnerCompanyId: value ?? '' }))} description="Only companies with partner access enabled are available." />{companyError && <Text role="alert" c="red">{companyError}</Text>}</>}
+          {form.role === 'partner' && <><Select label="Customer" required searchable data={companies.filter(c => c.isActive && c.isPartnerEnabled).map(c => ({ value: c.id, label: c.name }))} value={form.partnerCompanyId || null} onChange={value => setForm(current => ({ ...current, partnerCompanyId: value ?? '' }))} description="Only customers with partner access enabled are available." />{companyError && <Text role="alert" c="red">{companyError}</Text>}</>}
           {editingEmployee && <>
             <TagsInput label="Skills" value={profile.skills} onChange={skills => setProfile(current => ({ ...current, skills }))} />
             <TagsInput label="Service areas" value={profile.serviceAreas} onChange={serviceAreas => setProfile(current => ({ ...current, serviceAreas }))} />

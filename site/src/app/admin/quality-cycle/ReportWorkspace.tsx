@@ -107,7 +107,7 @@ export default function ReportWorkspace() {
       <Text size="sm" c="dimmed">Scheduled hours count each visit once. Actual hours sum each employee’s submitted work time; incomplete timings are excluded.</Text>
       <Group><Button disabled={busy || !report.shifts.length} onClick={() => download()}>Export all selected work orders</Button><Button variant="light" disabled={busy || !report.shifts.length} onClick={() => openShare()}>Share all selected work orders</Button></Group>
       <Table.ScrollContainer minWidth={1000}><Table className="admin-card-table" withTableBorder striped>
-        <Table.Thead><Table.Tr>{['Company', 'Branch', 'Work order', 'Scheduled visits', 'Completed visits', 'Scheduled hours', 'Actual hours', 'Actions'].map(title => <Table.Th key={title}>{title}</Table.Th>)}</Table.Tr></Table.Thead>
+        <Table.Thead><Table.Tr>{['Customer', 'Branch', 'Work order', 'Scheduled visits', 'Completed visits', 'Scheduled hours', 'Actual hours', 'Actions'].map(title => <Table.Th key={title}>{title}</Table.Th>)}</Table.Tr></Table.Thead>
         <Table.Tbody>{report.shifts.map(row => <Table.Tr key={`${row.shiftId}-${row.branchId}`}>
           <Table.Td>{row.companyName}</Table.Td><Table.Td>{row.branchName}</Table.Td><Table.Td>{row.shiftName}</Table.Td>
           <Table.Td>{row.scheduledOccurrences}</Table.Td><Table.Td>{row.completedOccurrences}</Table.Td><Table.Td>{row.scheduledHours.toFixed(2)}</Table.Td>

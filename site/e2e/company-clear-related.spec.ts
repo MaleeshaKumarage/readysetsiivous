@@ -136,7 +136,7 @@ async function openRemovalFromDelete(page: Page) {
   await page.getByRole('tab', { name: /inactive/i }).click();
   await rowAction(page, 'Delete');
   await answerConfirm(page, true);
-  const dialog = page.getByRole('dialog', { name: 'Remove company' });
+  const dialog = page.getByRole('dialog', { name: 'Remove customer' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -327,7 +327,7 @@ test('when the removal summary cannot be loaded, the page says so and no dialog 
   await answerConfirm(page, true);
 
   await expect(page.getByText('Could not load what would be removed. Please retry.')).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Remove company' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Remove customer' })).toBeHidden();
 });
 
 test('the name input for paid invoices appears only while invoices is ticked', async ({ page }) => {
@@ -402,8 +402,8 @@ test('the signed-agreements box is off by default and sends its choice with the 
   await rowAction(page, 'Deactivate');
 
   const dialog = page.getByRole('dialog', { name: DIALOG });
-  await expect(dialog.getByRole('checkbox', { name: 'Also delete this company\'s signed agreements' })).not.toBeChecked();
-  await dialog.getByRole('checkbox', { name: 'Also delete this company\'s signed agreements' }).check();
+  await expect(dialog.getByRole('checkbox', { name: 'Also delete this customer\'s signed agreements' })).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: 'Also delete this customer\'s signed agreements' }).check();
   await dialog.getByRole('button', { name: CLEAR_BUTTON }).click();
   await expect(dialog).toBeHidden();
   expect(clearUrls).toHaveLength(1);

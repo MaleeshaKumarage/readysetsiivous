@@ -45,7 +45,7 @@ test('admin requires a start date, supports an open end date, and edits the rang
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('');
   await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order' }).click();
   await expect(dialog.getByText('Work order start date is required.')).toBeVisible(); expect(writes).toHaveLength(0);
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-01');
   await dialog.getByLabel('End date (optional)', { exact: true }).fill('2026-10-31');

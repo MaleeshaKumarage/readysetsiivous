@@ -100,7 +100,7 @@ const pickedEmployees = (editor: Locator) => editor.locator('.mantine-Pill-label
 
 async function chooseProperty(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
-  await dialog.getByRole('textbox', { name: 'Company', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Customer', exact: true }).click();
   await page.getByRole('option', { name: 'Acme Hotels', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Branch', exact: true }).click();
   // An inactive property cannot take a visit, so it is not offered.
@@ -149,7 +149,7 @@ test('a date range is one visit, and a chosen employee is sent an offer', async 
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
   // Opened from the shift: the branch is fixed and no company has to be picked.
   await expect(dialog.getByLabel('Branch', { exact: true })).toHaveValue(MAIN);
-  await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveCount(0);
   await dialog.getByLabel(/^Date/).fill('2026-11-21');
   await dialog.getByLabel('Last day (optional)').fill('2026-11-25');
   await expect(dialog.getByRole('status')).toHaveText('One visit covering 5 days, from 2026-11-21 08:00 to 2026-11-25 10:00.');

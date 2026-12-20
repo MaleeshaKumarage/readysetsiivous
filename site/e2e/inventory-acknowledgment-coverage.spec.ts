@@ -75,7 +75,7 @@ test('request modal: partner search retries, evidence toggles, send waits for pa
 
   await expect(dialog.getByRole('button', { name: 'Retry partner search' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Retry partner search' }).click();
-  await dialog.getByLabel('Partner company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await expect(page.getByRole('option', { name: 'Partner One' })).toBeVisible();
   await page.getByRole('option', { name: 'Partner One' }).click();
 
@@ -101,7 +101,7 @@ test('admin send shows the entry as awaiting acknowledgment in the log', async (
   const state = await setup(page);
   await page.goto('/admin/inventory/');
   const dialog = await openRequestModal(page, 'Keys');
-  await dialog.getByLabel('Partner company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Partner One' }).click();
   await dialog.getByRole('checkbox', { name: /I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Send acknowledgment request' }).click();
@@ -129,7 +129,7 @@ test('request modal opens and sends when crypto.randomUUID is unavailable', asyn
   await page.goto('/admin/inventory/');
   const dialog = await openRequestModal(page, 'Keys');
   await expect(dialog.getByText('Request partner acknowledgment', { exact: true })).toBeVisible();
-  await dialog.getByLabel('Partner company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Partner One' }).click();
   await dialog.getByRole('checkbox', { name: /I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Send acknowledgment request' }).click();
@@ -314,7 +314,7 @@ test('a retry reuses the batch id, and editing the message starts a new batch', 
   const state = await setup(page, { failSend: true });
   await page.goto('/admin/inventory/');
   const dialog = await openRequestModal(page, 'Keys');
-  await dialog.getByLabel('Partner company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Partner One' }).click();
   await dialog.getByRole('checkbox', { name: /I confirm/ }).check();
 
@@ -339,8 +339,8 @@ test('partner search is sent as the admin types, and unrequested entries show No
   await expect(page.getByRole('cell', { name: 'Not requested', exact: true }).first()).toBeVisible();
   await page.getByRole('checkbox', { name: 'Select Keys by Private Employee' }).check();
   const dialog = await openRequestModal(page, 'Keys');
-  await dialog.getByLabel('Partner company', { exact: true }).click();
-  await dialog.getByLabel('Partner company', { exact: true }).fill('Partner');
+  await dialog.getByLabel('Customer', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).fill('Partner');
   await expect.poll(() => state.searches).toContain('Partner');
   await expect(page.getByRole('option', { name: 'Partner One' })).toBeVisible();
 });

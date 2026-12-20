@@ -65,7 +65,7 @@ export default function ManagerPage() {
     event.preventDefault();
     if ((editing === 'new' || editing?.validFrom) && !validFrom) { setError('Work order start date is required.'); return; }
     if (validFrom && validUntil && validUntil < validFrom) { setError('End date must be on or after the start date.'); return; }
-    if (!name.trim() || !company || !branch) { setError('Company, branch and name are required.'); return; }
+    if (!name.trim() || !company || !branch) { setError('Customer, branch and name are required.'); return; }
     await action(async () => {
       const body = { name: name.trim(), schedule, validFrom: validFrom || null, validUntil: validUntil || null };
       if (editing === 'new') { await managerApi.create({ ...body, companyId: company, branchId: branch }); changeLifecycle('active'); }
@@ -95,7 +95,7 @@ export default function ManagerPage() {
     <LifecycleTabs value={lifecycle} onChange={changeLifecycle} label="Work order activity" disabled={busy}
       activeCount={shifts?.filter(s => s.isActive).length} inactiveCount={shifts?.filter(s => !s.isActive).length}>
     {shifts === null ? <p role="status">{error ? 'Operations could not be loaded. Use Refresh operations to retry.' : 'Loading operations…'}</p> : visibleShifts.length === 0 ? <p>{shifts.length === 0 ? 'No work orders yet.' : `No ${lifecycle} work orders. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</p> : visibleShifts.map(s => <article key={s.id} className="rounded-xl border bg-white p-4 space-y-3" aria-label={s.name}>
-      <h3 className="font-bold">{s.name}</h3><p>{companies.find(c => c.id === s.companyId)?.name ?? 'Company'} · {['Daily', 'Daily times', 'Weekly', 'Biweekly', 'Flexible', 'Monthly'][s.schedule.type]}</p>
+      <h3 className="font-bold">{s.name}</h3><p>{companies.find(c => c.id === s.companyId)?.name ?? 'Customer'} · {['Daily', 'Daily times', 'Weekly', 'Biweekly', 'Flexible', 'Monthly'][s.schedule.type]}</p>
       <p>{s.isActive ? 'Active' : 'Deactivated'}</p>
       <div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={() => open(s)}>Edit work order</button>{s.isActive ? <><button className={button} disabled={busy} onClick={() => openAssignments(s.id)}>Employees</button><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.deactivate(s.id); if (assignmentShift === s.id) closeAssignments(); await load(); })}>Deactivate work order</button></> : <><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.reactivate(s.id); await load(); })}>Reactivate work order</button><button className={button} disabled={busy} onClick={() => deleteShift(s)}>Delete</button></>}</div>
       {assignmentShift === s.id && <div className="space-y-3">
@@ -111,7 +111,7 @@ export default function ManagerPage() {
     </LifecycleTabs>
     <Dialog open={editing !== null} title={editing === 'new' ? 'Create work order' : 'Edit work order'} onClose={() => setEditing(null)} className="min-w-0 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-white p-5 space-y-4 [&_label]:block [&_label]:min-w-0"><form onSubmit={save} className="space-y-4">
       <label>Work order name<input className={input} value={name} disabled={busy} onChange={e => setName(e.target.value)} required /></label>
-      <label>Company<select aria-label="Company" className={input} value={company} disabled={busy || editing !== 'new'} onChange={e => { setCompany(e.target.value); setBranch(''); }} required><option value="">Choose company</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Customer<select aria-label="Customer" className={input} value={company} disabled={busy || editing !== 'new'} onChange={e => { setCompany(e.target.value); setBranch(''); }} required><option value="">Choose customer</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Branch<select aria-label="Branch" className={input} value={branch} disabled={busy || editing !== 'new'} onChange={e => setBranch(e.target.value)} required><option value="">Choose branch</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label>Schedule<select aria-label="Schedule" className={input} value={type} disabled={busy} onChange={e => changeType(Number(e.target.value))}>{['Daily', 'Different times per day', 'Weekly', 'Biweekly', 'Flexible', 'Monthly'].map((v, i) => <option key={i} value={i}>{v}</option>)}</select></label>
       <p className="text-sm text-gray-600">Schedule times use the tenant time zone: {timeZoneId}.</p>

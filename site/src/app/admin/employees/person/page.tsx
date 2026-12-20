@@ -73,7 +73,7 @@ export default function EmployeePersonPage() {
           <Text size="sm" c="dimmed" mt="sm">To change these details, use <Link href="/admin/employees/">Employees</Link>.</Text>
         </Tabs.Panel>
         <Tabs.Panel value="agreements" pt="md">
-          {/* This employee's agreements, with the same actions as a company's. */}
+          {/* This employee's agreements, with the same actions as a customer's. */}
           <AgreementsWorkspace party="employee" employeeId={employee.id} embedded />
         </Tabs.Panel>
         {isAdmin() && (

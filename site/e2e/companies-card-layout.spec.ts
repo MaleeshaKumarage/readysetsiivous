@@ -10,7 +10,7 @@ test('each company row keeps its actions in a ⋯ menu that stays on screen, wit
   await setupAdminMocks(page);
   await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
-  const region = page.getByRole('region', { name: 'Companies table' });
+  const region = page.getByRole('region', { name: 'Customers table' });
   await expect(region.getByText('Company 02 Ltd')).toBeVisible({ timeout: 15000 });
 
   const row = region.getByRole('row').filter({ hasText: 'Company 02 Ltd' });
