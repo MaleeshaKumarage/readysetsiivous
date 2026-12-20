@@ -197,7 +197,7 @@ test('admins without calendar access reach the Scheduler from an old calendar li
   await expect(page).toHaveURL(/\/admin\/shifts\/scheduler\/\?date=2026-10-30$/);
   await pick(page, visitOf(page, 'alice', 'Cleaning 2026-10-30'));
   await expect(details(page).getByRole('button', { name: 'Record start and end' })).toBeDisabled();
-  await expect(details(page).getByText('Shift calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.')).toBeVisible();
+  await expect(details(page).getByText('Work order calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.')).toBeVisible();
   expect(state.calendarCalls).toBe(0);
 });
 
@@ -232,12 +232,12 @@ test('employee page grants and revokes calendar access for admins; the Scheduler
   await page.goto('/admin/employees/');
   const schedulerLink = page.locator('a[href="/admin/shifts/scheduler/"]');
   await setNavOpen(page, true); await expect(schedulerLink).toHaveCount(1); await setNavOpen(page, false);
-  await expect(await rowMenuItem(page, 'Enable shift calendar')).toHaveCount(1);
+  await expect(await rowMenuItem(page, 'Enable work order calendar')).toHaveCount(1);
   await closeRowMenu(page);
-  await rowAction(page, 'Enable shift calendar');
-  await rowAction(page, 'Disable shift calendar');
+  await rowAction(page, 'Enable work order calendar');
+  await rowAction(page, 'Disable work order calendar');
   await setNavOpen(page, true); await expect(schedulerLink).toHaveCount(1); await setNavOpen(page, false);
-  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await expect(await rowMenuItem(page, 'Enable work order calendar')).toBeVisible();
   await closeRowMenu(page);
   expect(updates).toEqual([true, false]);
 });
@@ -260,14 +260,14 @@ test('returning to Employees reloads grants changed by another admin', async ({ 
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => { reads++; return route.fulfill({ headers, json: [person] }); });
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({ headers, json: { items: [], total: 0 } }));
   await page.goto('/admin/employees/');
-  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await expect(await rowMenuItem(page, 'Enable work order calendar')).toBeVisible();
   await closeRowMenu(page);
   const initialReads = reads;
   await page.getByRole('link', { name: 'Scheduler', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Scheduler', exact: true })).toBeVisible();
   person.shiftCalendarEnabled = true;
   await page.getByRole('link', { name: 'Employees', exact: true }).click();
-  await expect(await rowMenuItem(page, 'Disable shift calendar')).toBeVisible();
+  await expect(await rowMenuItem(page, 'Disable work order calendar')).toBeVisible();
   await closeRowMenu(page);
   expect(reads).toBeGreaterThan(initialReads);
 });
@@ -298,15 +298,15 @@ test('failed permission changes retain the toggle and show a retryable error', a
     return route.fulfill({ headers, status: failing ? 500 : 200, json: failing ? {} : { enabled: true } });
   });
   await page.goto('/admin/employees/');
-  await rowAction(page, 'Enable shift calendar');
+  await rowAction(page, 'Enable work order calendar');
   await expect(page.getByRole('alert').filter({ hasText: 'Could not change calendar access' })).toBeVisible();
-  await expect(await rowMenuItem(page, 'Enable shift calendar')).toBeVisible();
+  await expect(await rowMenuItem(page, 'Enable work order calendar')).toBeVisible();
   await closeRowMenu(page);
-  await expect(await rowMenuItem(page, 'Disable shift calendar')).toHaveCount(0);
+  await expect(await rowMenuItem(page, 'Disable work order calendar')).toHaveCount(0);
   await closeRowMenu(page);
   failing = false;
-  await rowAction(page, 'Enable shift calendar');
-  await expect(await rowMenuItem(page, 'Disable shift calendar')).toBeVisible();
+  await rowAction(page, 'Enable work order calendar');
+  await expect(await rowMenuItem(page, 'Disable work order calendar')).toBeVisible();
   await closeRowMenu(page);
 });
 

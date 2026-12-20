@@ -4,7 +4,7 @@ async function clockRequest(path: string, body: unknown): Promise<QualityCycleFo
   const response = await authorizedFetch(path, { method: 'POST', body: JSON.stringify(body) });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
-    throw new Error(problem.detail || (response.status === 403 ? 'Your access or shift assignment changed. Refresh your shifts or contact your tenant administrator.' : problem.title) || 'Please retry.');
+    throw new Error(problem.detail || (response.status === 403 ? 'Your access or work order assignment changed. Refresh your work orders or contact your tenant administrator.' : problem.title) || 'Please retry.');
   }
   return await response.json() as QualityCycleForm;
 }
@@ -94,7 +94,7 @@ export const meApi = {
     const response = await authorizedFetch(`/api/v1/me/shifts/calendar?${query}`, { cache: 'no-store' });
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
-      throw new Error(problem.detail || (response.status === 403 ? 'Your access changed. Contact your tenant administrator.' : 'Could not load your shifts. Please retry.'));
+      throw new Error(problem.detail || (response.status === 403 ? 'Your access changed. Contact your tenant administrator.' : 'Could not load your work orders. Please retry.'));
     }
     return await response.json() as MyShiftCalendar;
   },
@@ -104,7 +104,7 @@ export const meApi = {
     if (to) q.set('to', to);
     const suffix = q.toString();
     const response = await authorizedFetch(`/api/v1/me/shifts${suffix ? `?${suffix}` : ''}`, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Could not load your assigned shifts.');
+    if (!response.ok) throw new Error('Could not load your assigned work orders.');
     return await response.json() as MyShiftOccurrence[];
   },
 

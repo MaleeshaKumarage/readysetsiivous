@@ -97,7 +97,7 @@ export default function ProfileClient() {
                 <input type="checkbox" style={{ width: 20, height: 20 }} checked={selected} disabled={preferenceBusy} onChange={event => { setSelected(event.target.checked); setSaved(false); }} />
                 <span>Automatically accept cleaning offers</span>
               </label>
-              <p>Automatically scheduled work appears in My shifts. Resolve pending offers before enabling. Turning this off affects future offers only.</p>
+              <p>Automatically scheduled work appears in My work orders. Resolve pending offers before enabling. Turning this off affects future offers only.</p>
               <Button disabled={preferenceBusy || selected === preference} onClick={() => void savePreference()}>Save work preferences</Button>
               {saved && <p role="status">Work preferences saved.</p>}
             </>}

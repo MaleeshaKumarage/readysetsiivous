@@ -18,7 +18,7 @@ test('the schedule picker cannot be cleared, so a shift never gets a schedule no
   const schedule = dialog.getByLabel('Schedule', { exact: true });
   // The schedule is an explicit choice: a new shift starts with no schedule selected.
   await expect(schedule).toHaveValue('');
-  await dialog.getByRole('button', { name: 'Create shift' }).click();
+  await dialog.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByText('Choose a schedule type.')).toBeVisible();
   // Pick a schedule, then re-choose it. Re-choosing the selected option used to clear the picker.
   await schedule.click();

@@ -25,7 +25,7 @@ async function fillInvoice(page: Page) {
   await page.goto('/admin/invoices/');
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Invoice shifts', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click(); await page.keyboard.press('Escape');
+  await page.getByRole('textbox', { name: 'Invoice work orders', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click(); await page.keyboard.press('Escape');
   await page.getByLabel('Invoice from', { exact: true }).fill('2026-10-01'); await page.getByLabel('Invoice to (inclusive)', { exact: true }).fill('2026-10-31');
   await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postal code', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
 }
@@ -33,7 +33,7 @@ test('admin previews shift charges then issues the exact preview snapshot', asyn
   const calls = await setup(page); await fillInvoice(page);
   await expect(page.getByLabel('Completed cleaning month', { exact: true })).not.toBeChecked();
   await expect(page.getByLabel('Completion month', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: 'Invoice shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Invoice work orders', exact: true })).toBeVisible();
   await expect(page.getByLabel('Invoice from', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Issue invoice', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Preview invoice', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Invoice preview' })).toBeVisible();
@@ -60,7 +60,7 @@ test('admin saves an effective monthly rate before VAT outside a checklist custo
 test('monthly subtotal override is explicit and included in preview and issuance', async ({ page }) => {
   const calls = await setup(page); await fillInvoice(page);
   await page.getByText('Override a monthly subtotal', { exact: true }).click();
-  await page.getByRole('textbox', { name: 'Override shift', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Override work order', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click();
   await page.getByLabel('Override month', { exact: true }).fill('2026-10');
   await page.getByRole('textbox', { name: 'Monthly subtotal before VAT (€)', exact: true }).fill('150');
   await expect(page.getByRole('button', { name: 'Apply monthly override' })).toBeDisabled();
@@ -126,7 +126,7 @@ test('issuer details and invoice preview open as dialogs over the form', async (
 
 test('removing a monthly override invalidates preview and removes it from the next payload', async ({ page }) => {
   const calls = await setup(page); await fillInvoice(page); await page.getByText('Override a monthly subtotal', { exact: true }).click();
-  await page.getByRole('textbox', { name: 'Override shift', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Override work order', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click();
   await page.getByLabel('Override month', { exact: true }).fill('2026-10'); await page.getByRole('textbox', { name: 'Monthly subtotal before VAT (€)', exact: true }).fill('150'); await page.getByLabel('Monthly override reason', { exact: true }).fill('Agreed amount');
   await page.getByRole('button', { name: 'Apply monthly override' }).click(); await page.getByRole('button', { name: 'Preview invoice', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Invoice preview' })).toBeVisible();
   await page.keyboard.press('Escape'); await expect(page.getByRole('heading', { name: 'Invoice preview' })).toHaveCount(0); await page.getByRole('button', { name: 'New invoice', exact: true }).click();
@@ -205,11 +205,11 @@ test('a refused mark-paid explains the next step as a toast and in the list, and
 test('invoice history stays on the page and new invoices open in a dialog', async ({ page }) => {
   await setup(page); await page.goto('/admin/invoices/');
   await expect(page.getByRole('heading', { name: 'Issued invoices', exact: true })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Create shift invoice' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Create work order invoice' })).toHaveCount(0);
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Create shift invoice' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Create work order invoice' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Create shift invoice' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Create work order invoice' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Issued invoices', exact: true })).toBeVisible();
 });
 

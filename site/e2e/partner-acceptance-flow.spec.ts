@@ -160,7 +160,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
     await page.getByRole('tab', { name: 'Change requests', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Staff response' })).toBeVisible();
     await expect(page.getByText('Later visit is not available; the employee stays booked for 09:00.', { exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'Company shifts', exact: true }).click();
+    await page.getByRole('tab', { name: 'Company work orders', exact: true }).click();
     await expect(page.getByRole('heading', { name: `Cleaning — ${PROPERTY}` })).toBeVisible();
 
     // Every write happened exactly once, in order, by the expected actor.

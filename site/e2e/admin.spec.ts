@@ -41,7 +41,7 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     await expect(page.getByText('Upload agreements and collect e-signatures.')).toHaveCount(0);
     await expect(page.getByText('Manage staff profiles, availability, skills and certifications.')).toBeVisible();
     await expect(page.getByText('Manage customer companies and branch locations.')).toBeVisible();
-    await expect(page.getByText('Create and assign recurring shifts across company branches.')).toBeVisible();
+    await expect(page.getByText('Create and assign recurring work orders across company branches.')).toBeVisible();
 
     // Direct navigation checks
     await page.goto('/admin/services/');
@@ -775,9 +775,9 @@ test.describe('Admin Panel - Shifts Page', () => {
     });
 
     await page.goto('/admin/shifts/');
-    await expect(page.getByText('No shifts yet.')).toBeVisible();
+    await expect(page.getByText('No work orders yet.')).toBeVisible();
 
-    // Create shift
+    // Create work order
     await page.getByRole('button', { name: 'New work order' }).click();
 
     // Select company and branch
@@ -811,7 +811,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     await page.getByRole('option', { name: 'Daily' }).click();
 
     // Submit shift creation
-    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
 
     await expect(modal).not.toBeVisible();
     await expect(page.getByRole('row').filter({ hasText: AAMUVUORO_NAME })).toBeVisible();
@@ -832,7 +832,7 @@ test.describe('Admin Panel - Shifts Page', () => {
 
     // Close the assignment popup before using the row menu.
     await page.keyboard.press('Escape');
-    // Deactivate shift
+    // Deactivate work order
     await shiftAction(page, AAMUVUORO_NAME, 'Deactivate'); await confirmShiftPopup(page, 'Deactivate');
     await expect(page.getByRole('button', { name: `Actions for ${AAMUVUORO_NAME}`, exact: true })).not.toBeVisible();
   });
@@ -857,7 +857,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     await page.getByRole('button', { name: 'New work order' }).click();
 
     // Submit empty fields
-    await selectDailyScheduleIfEmpty(page); await page.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await page.getByRole('button', { name: 'Create work order' }).click();
     await expect(page.getByText('Company and branch are required.')).toBeVisible();
 
     // Select company, branch, name, but choose Specific Days without selecting any day
@@ -874,7 +874,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     await modal.getByLabel('Schedule').click();
     await page.getByRole('option', { name: 'Specific days' }).click();
 
-    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
     await expect(page.getByText('Select at least one day.')).toBeVisible();
   });
 
@@ -919,7 +919,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     });
 
     await page.goto('/admin/shifts/');
-    await expect(page.getByText('No shifts yet.')).toBeVisible();
+    await expect(page.getByText('No work orders yet.')).toBeVisible();
 
     // Create Bi-weekly shift
     await page.getByRole('button', { name: 'New work order' }).click();
@@ -936,14 +936,14 @@ test.describe('Admin Panel - Shifts Page', () => {
     await page.getByRole('option', { name: 'Bi-weekly' }).click();
 
     // Submit bi-weekly without selecting day -> validation error
-    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
     await expect(page.getByText('Select a day.')).toBeVisible();
 
     // Select day (e.g., Monday = 1)
     await modal.getByLabel('Day').click();
     await page.getByRole('option', { name: 'Monday' }).click();
 
-    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
     await expect(modal).not.toBeVisible();
 
     // Verify created bi-weekly shift
@@ -963,7 +963,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     await modal.getByLabel('Schedule').click();
     await page.getByRole('option', { name: 'Monthly' }).click();
 
-    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+    await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
     await expect(modal).not.toBeVisible();
 
     expect(createdShifts.length).toBe(2);

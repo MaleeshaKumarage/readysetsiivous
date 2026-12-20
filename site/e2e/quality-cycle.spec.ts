@@ -53,7 +53,7 @@ async function setupReportWorkspace(page: Page, initialShares: any[] = []) {
 }
 
 async function selectReportShifts(page: Page) {
-  await page.getByRole('textbox', { name: 'Shifts', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Work orders', exact: true }).click();
   await page.getByRole('option', { name: 'Weekday 2 hours', exact: true }).click();
   await page.getByRole('option', { name: 'Biweekly 3 hours', exact: true }).click();
   await page.keyboard.press('Escape');
@@ -233,11 +233,11 @@ test.describe('Admin Panel - Checklists Page', () => {
     await page.getByRole('textbox', { name: 'Report language', exact: true }).click();
     await page.getByRole('option', { name: 'Finnish', exact: true }).click();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Export all selected shifts', exact: true }).click();
+    await page.getByRole('button', { name: 'Export all selected work orders', exact: true }).click();
     expect((await downloadPromise).suggestedFilename()).toBe('Cleaning_Quality_Report_fi.pdf');
     expect(calls.exports[0]).toMatchObject({ shiftIds: ['weekday', 'biweekly'], language: 'fi' });
     const row = page.getByRole('row').filter({ hasText: 'Weekday 2 hours' });
-    const single = page.waitForEvent('download'); await row.getByRole('button', { name: 'Export shift', exact: true }).click(); await single;
+    const single = page.waitForEvent('download'); await row.getByRole('button', { name: 'Export work order', exact: true }).click(); await single;
     expect(calls.exports[1].shiftIds).toEqual(['weekday']);
   });
 });
@@ -347,11 +347,11 @@ test('selected reports show summary columns, support a custom inclusive range an
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
   const weekdays = page.getByRole('row').filter({ hasText: 'Weekday 2 hours' });
   await expect(weekdays).toContainText('44.00'); await expect(weekdays).toContainText('43.50');
-  await expect(page.getByRole('columnheader')).toHaveText(['Company', 'Branch', 'Shift', 'Scheduled occurrences', 'Completed occurrences', 'Scheduled hours', 'Actual hours', 'Actions']);
+  await expect(page.getByRole('columnheader')).toHaveText(['Company', 'Branch', 'Work order', 'Scheduled occurrences', 'Completed occurrences', 'Scheduled hours', 'Actual hours', 'Actions']);
   await expect(page.getByRole('row').filter({ hasText: 'Biweekly 3 hours' })).toContainText('Not available');
   await page.screenshot({ path: testInfo.outputPath('report-workspace.png'), fullPage: true });
   await page.getByText('Date range', { exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Export all selected shifts' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Export all selected work orders' })).toHaveCount(0);
   await page.getByLabel('From date', { exact: true }).fill('2026-10-02');
   await page.getByLabel('To date (inclusive)', { exact: true }).fill('2026-10-02');
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
@@ -370,7 +370,7 @@ test('legacy photo submission requires a note and retains evidence after server 
     return route.fulfill(requests === 1 ? { status: 503, json: {}, headers: CORS_HEADERS } : { json: { ...form, ...submitted, isSubmitted: true }, headers: CORS_HEADERS });
   });
   await page.goto('/quality-cycle/?token=photo-token');
-  await page.getByLabel('Add shift photos').setInputFiles({ name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') });
+  await page.getByLabel('Add work order photos').setInputFiles({ name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') });
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
   await page.getByRole('textbox', { name: 'Notes / Comments' }).fill('General shift note');
   const note = page.getByRole('textbox', { name: 'Photo 1 note' });
@@ -397,7 +397,7 @@ test('token form preserves distinct notes for multiple photos', async ({ page })
   });
   await page.goto('/quality-cycle/?token=multi-token');
   const photo = { name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') };
-  await page.getByLabel('Add shift photos').setInputFiles([photo, { ...photo, name: 'gym.png' }]);
+  await page.getByLabel('Add work order photos').setInputFiles([photo, { ...photo, name: 'gym.png' }]);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor cleaned');
   await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('textbox', { name: 'Photo 2 note' })).toBeFocused(); expect(requests).toBe(0);
@@ -482,13 +482,13 @@ test('a drop of eleven photos is refused, while exactly ten are accepted', async
   await openDropForm(page, 'drop-limit-token');
   const eleven = Array.from({ length: 11 }, (_, i) => pngFile(`photo-${i + 1}.png`));
   await dropPhotos(page, eleven);
-  await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('A shift submission can include at most 10 photos.');
+  await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('A work order submission can include at most 10 photos.');
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(0);
   await dropPhotos(page, eleven.slice(0, 10));
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(10);
   // The limit counts photos already attached, so one more photo is refused and the count stays at ten.
   await dropPhotos(page, [pngFile('eleventh.png')]);
-  await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('A shift submission can include at most 10 photos.');
+  await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('A work order submission can include at most 10 photos.');
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(10);
 });
 
@@ -532,7 +532,7 @@ test('legacy form permits notes without images and removing the final image make
     submitted = route.request().postDataJSON(); return route.fulfill({ json: { ...form, ...submitted, isSubmitted: true }, headers: CORS_HEADERS });
   });
   await page.goto('/quality-cycle/?token=notes-token');
-  await page.getByLabel('Add shift photos').setInputFiles({ name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') });
+  await page.getByLabel('Add work order photos').setInputFiles({ name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') });
   await page.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByRole('textbox', { name: 'Notes / Comments' })).toHaveAttribute('aria-required', 'false');
   await page.getByRole('textbox', { name: 'Notes / Comments' }).fill('Gym unavailable today.');
@@ -560,7 +560,7 @@ test('employee records selected activities without completing every item or addi
 test('tenant admin emails a selected snapshot, retries failed email and revokes the link', async ({ page }) => {
   const calls = await setupReportWorkspace(page); await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('button', { name: 'Share all selected shifts' }).click();
+  await page.getByRole('button', { name: 'Share all selected work orders' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Recipient source' }).click();
   await page.getByRole('option', { name: /Branch: AAA1/ }).click();
@@ -604,7 +604,7 @@ test('per-row sharing sends only that shift and refresh restores persisted share
   await expect(page.getByRole('button', { name: 'Revoke', exact: true })).toBeVisible();
   await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('row').filter({ hasText: 'Weekday 2 hours' }).getByRole('button', { name: 'Share shift', exact: true }).click();
+  await page.getByRole('row').filter({ hasText: 'Weekday 2 hours' }).getByRole('button', { name: 'Share work order', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Recipient email').fill('one@example.test');
   await dialog.getByRole('button', { name: 'Send report', exact: true }).click();
@@ -640,7 +640,7 @@ test('public PDF download requests the report endpoint and failed acknowledgment
 test('a failed email retry explains the problem as a toast and in the panel, and the retry stays available', async ({ page }) => {
   const calls = await setupReportWorkspace(page); await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('button', { name: 'Share all selected shifts' }).click();
+  await page.getByRole('button', { name: 'Share all selected work orders' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Recipient source' }).click();
   await page.getByRole('option', { name: 'Other email address', exact: true }).click();
@@ -671,7 +671,7 @@ test('a failed report send says the report was not shared, keeps the dialog and 
   });
   await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('button', { name: 'Share all selected shifts' }).click();
+  await page.getByRole('button', { name: 'Share all selected work orders' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Recipient source' }).click();
   await page.getByRole('option', { name: 'Other email address', exact: true }).click();
@@ -697,7 +697,7 @@ test('a failed recipient lookup says the report was not shared and the address c
   });
   await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('button', { name: 'Share all selected shifts' }).click();
+  await page.getByRole('button', { name: 'Share all selected work orders' }).click();
   const dialog = page.getByRole('dialog');
   await expect(page.getByText('Report not shared').first()).toBeVisible();
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Recipient list unavailable. Type the email address instead, or try again shortly.' }).first()).toBeVisible();
@@ -719,11 +719,11 @@ test('a failed PDF export keeps the report on screen and can be exported again',
   });
   await selectReportShifts(page);
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
-  await page.getByRole('button', { name: 'Export all selected shifts' }).click();
+  await page.getByRole('button', { name: 'Export all selected work orders' }).click();
   await expect(page.getByText('Report action not completed').first()).toBeVisible();
   await expect(page.getByText('PDF generation failed. Export again in a moment.').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export all selected shifts' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Export all selected shifts' }).click();
+  await expect(page.getByRole('button', { name: 'Export all selected work orders' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Export all selected work orders' }).click();
   await expect.poll(() => exports).toBe(2);
 });
 

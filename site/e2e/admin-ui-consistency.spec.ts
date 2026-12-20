@@ -83,5 +83,5 @@ test('status labels are never cut short and a row with many actions keeps them a
   const button = (await rowMenuButton(admin).boundingBox())!;
   expect(button.x + button.width).toBeLessThanOrEqual(container.x + container.width + 1);
   const menu = await openRowMenu(admin);
-  for (const name of ['Resend setup email', 'Enable shift calendar']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['Resend setup email', 'Enable work order calendar']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
 });

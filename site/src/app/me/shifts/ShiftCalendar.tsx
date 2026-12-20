@@ -112,31 +112,31 @@ export default function ShiftCalendar({ occurrences, renderShift, disabled, onCl
     setOpenDay(openWeek === week && openDay === day ? null : day);
   };
 
-  return <div className="space-y-4" aria-label="Shifts by week and day">
+  return <div className="space-y-4" aria-label="Work orders by week and day">
     {groupedWeeks.map(({ week, weekLabel, weekNum, totalCount, days }) => {
       const expanded = openWeek === week;
       return <section key={week} data-testid={`shift-week-${week}`} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
         {/* On a phone the day chips go under the week heading and wrap, so none is hidden off the right edge. */}
         <div className="flex flex-col items-start gap-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3" data-testid="week-header">
           <button type="button" aria-expanded={expanded} aria-controls={`week-${week}`} disabled={disabled}
-            aria-label={`Week of ${weekLabel} · ${totalCount} ${totalCount === 1 ? 'shift' : 'shifts'}`}
+            aria-label={`Week of ${weekLabel} · ${totalCount} ${totalCount === 1 ? 'work order' : 'work orders'}`}
             className="shrink-0 whitespace-nowrap rounded px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => { onCloseForm(); setOpenWeek(expanded ? null : week); setOpenDay(expanded ? null : days[0]?.day ?? null); }}>
-            Week {weekNum} · {totalCount} {totalCount === 1 ? 'shift' : 'shifts'} {expanded ? '▴' : '▾'}
+            Week {weekNum} · {totalCount} {totalCount === 1 ? 'work order' : 'work orders'} {expanded ? '▴' : '▾'}
           </button>
-          <div className="flex min-w-0 max-w-full flex-wrap gap-2" aria-label="Daily shift counts">
+          <div className="flex min-w-0 max-w-full flex-wrap gap-2" aria-label="Daily work order counts">
             {days.map(({ day, dayLabel, shifts }) => <button key={day} type="button" disabled={disabled}
               aria-expanded={expanded && openDay === day} aria-controls={`day-${day}`}
-              aria-label={`${dayLabel} · ${shifts.length} ${shifts.length === 1 ? 'shift' : 'shifts'}`}
+              aria-label={`${dayLabel} · ${shifts.length} ${shifts.length === 1 ? 'work order' : 'work orders'}`}
               onClick={() => selectDay(week, day)}
               className="whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 dark:border-gray-600">
               <span>{dayLabel}</span>
-              <span className="ml-2 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">{shifts.length} {shifts.length === 1 ? 'shift' : 'shifts'}</span>
+              <span className="ml-2 inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">{shifts.length} {shifts.length === 1 ? 'work order' : 'work orders'}</span>
             </button>)}
           </div>
         </div>
         <div id={`week-${week}`} hidden={!expanded}>
-          {days.map(({ day, shifts }) => <div key={day} id={`day-${day}`} hidden={!expanded || openDay !== day} className="mt-4" role="region" aria-label={`Shifts on ${day}`}>
+          {days.map(({ day, shifts }) => <div key={day} id={`day-${day}`} hidden={!expanded || openDay !== day} className="mt-4" role="region" aria-label={`Work orders on ${day}`}>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{shifts.map(renderShift)}</div>
           </div>)}
         </div>

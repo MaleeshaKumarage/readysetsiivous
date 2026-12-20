@@ -30,6 +30,6 @@ test('a calendar refusal shows the server reason and the next step, without a re
 
 test('a calendar refusal without a reason still tells the user what to do', async ({ page }) => {
   await openDenied(page, {});
-  await expect(panel(page).getByText('Shift calendar access is not enabled for your account. Ask an owner to enable it, then reload.')).toBeVisible();
+  await expect(panel(page).getByText('Work order calendar access is not enabled for your account. Ask an owner to enable it, then reload.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
 });

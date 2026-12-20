@@ -63,7 +63,7 @@ export default function ManagerPage() {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if ((editing === 'new' || editing?.validFrom) && !validFrom) { setError('Shift start date is required.'); return; }
+    if ((editing === 'new' || editing?.validFrom) && !validFrom) { setError('Work order start date is required.'); return; }
     if (validFrom && validUntil && validUntil < validFrom) { setError('End date must be on or after the start date.'); return; }
     if (!name.trim() || !company || !branch) { setError('Company, branch and name are required.'); return; }
     await action(async () => {
@@ -79,7 +79,7 @@ export default function ManagerPage() {
     catch (e) { if (version === assignmentGeneration.current) setError(e instanceof Error ? e.message : 'Could not load assignments.'); }
   }
   async function deleteShift(shift: ManagerShift) {
-    if (!window.confirm(`Permanently delete inactive shift “${shift.name}” and remove its employee assignments? Completed checklist records, photos and reports will remain in history.`)) return;
+    if (!window.confirm(`Permanently delete inactive work order “${shift.name}” and remove its employee assignments? Completed checklist records, photos and reports will remain in history.`)) return;
     await action(async () => { await managerApi.deleteInactive(shift.id); closeAssignments(); await load(); });
   }
   const type = schedule.type;
@@ -89,15 +89,15 @@ export default function ManagerPage() {
     setSchedule(t === 0 ? daily() : t === 1 ? { type: t, dailyTimes: { Monday: { start: '08:00', end: '10:00' } } } : t === 2 ? { type: t, weeklyDays: [1], weeklyStart: '08:00', weeklyEnd: '10:00' } : t === 3 ? { type: t, biWeeklyWeekParity: 1, biWeeklyDay: 1, biWeeklyStart: '08:00', biWeeklyEnd: '10:00' } : t === 5 ? { type: t, monthlyDay: 1, monthlyStart: '08:00', monthlyEnd: '10:00' } : { type: t });
   }
   return <section className="space-y-5">
-    <div className="flex justify-between items-center"><h2 className="text-xl font-semibold">Shifts</h2><button className={button} disabled={busy || !schedulingReady} onClick={() => open('new')}>Add shift</button></div>
+    <div className="flex justify-between items-center"><h2 className="text-xl font-semibold">Work orders</h2><button className={button} disabled={busy || !schedulingReady} onClick={() => open('new')}>Add work order</button></div>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     <button className={button} disabled={busy} onClick={load}>Refresh operations</button>
-    <LifecycleTabs value={lifecycle} onChange={changeLifecycle} label="Shift activity" disabled={busy}
+    <LifecycleTabs value={lifecycle} onChange={changeLifecycle} label="Work order activity" disabled={busy}
       activeCount={shifts?.filter(s => s.isActive).length} inactiveCount={shifts?.filter(s => !s.isActive).length}>
-    {shifts === null ? <p role="status">{error ? 'Operations could not be loaded. Use Refresh operations to retry.' : 'Loading operations…'}</p> : visibleShifts.length === 0 ? <p>{shifts.length === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</p> : visibleShifts.map(s => <article key={s.id} className="rounded-xl border bg-white p-4 space-y-3" aria-label={s.name}>
+    {shifts === null ? <p role="status">{error ? 'Operations could not be loaded. Use Refresh operations to retry.' : 'Loading operations…'}</p> : visibleShifts.length === 0 ? <p>{shifts.length === 0 ? 'No work orders yet.' : `No ${lifecycle} work orders. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</p> : visibleShifts.map(s => <article key={s.id} className="rounded-xl border bg-white p-4 space-y-3" aria-label={s.name}>
       <h3 className="font-bold">{s.name}</h3><p>{companies.find(c => c.id === s.companyId)?.name ?? 'Company'} · {['Daily', 'Daily times', 'Weekly', 'Biweekly', 'Flexible', 'Monthly'][s.schedule.type]}</p>
       <p>{s.isActive ? 'Active' : 'Deactivated'}</p>
-      <div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={() => open(s)}>Edit shift</button>{s.isActive ? <><button className={button} disabled={busy} onClick={() => openAssignments(s.id)}>Employees</button><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.deactivate(s.id); if (assignmentShift === s.id) closeAssignments(); await load(); })}>Deactivate shift</button></> : <><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.reactivate(s.id); await load(); })}>Reactivate shift</button><button className={button} disabled={busy} onClick={() => deleteShift(s)}>Delete</button></>}</div>
+      <div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={() => open(s)}>Edit work order</button>{s.isActive ? <><button className={button} disabled={busy} onClick={() => openAssignments(s.id)}>Employees</button><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.deactivate(s.id); if (assignmentShift === s.id) closeAssignments(); await load(); })}>Deactivate work order</button></> : <><button className={button} disabled={busy} onClick={() => action(async () => { await managerApi.reactivate(s.id); await load(); })}>Reactivate work order</button><button className={button} disabled={busy} onClick={() => deleteShift(s)}>Delete</button></>}</div>
       {assignmentShift === s.id && <div className="space-y-3">
         {assignments === null ? <><p>Loading assignments…</p><button className={button} onClick={() => openAssignments(s.id)}>Retry assignments</button></> : <>
           <label>Employee<select aria-label="Employee" className={input} value={employee} disabled={busy} onChange={e => setEmployee(e.target.value)}><option value="">Choose employee</option>{employees.filter(e => e.isActive && !assignments.some(a => a.employeeId === e.id)).map(e => <option key={e.id} value={e.id}>{e.firstName} {e.lastName}</option>)}</select></label>
@@ -109,8 +109,8 @@ export default function ManagerPage() {
       </div>}
     </article>)}
     </LifecycleTabs>
-    <Dialog open={editing !== null} title={editing === 'new' ? 'Create shift' : 'Edit shift'} onClose={() => setEditing(null)} className="min-w-0 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-white p-5 space-y-4 [&_label]:block [&_label]:min-w-0"><form onSubmit={save} className="space-y-4">
-      <label>Shift name<input className={input} value={name} disabled={busy} onChange={e => setName(e.target.value)} required /></label>
+    <Dialog open={editing !== null} title={editing === 'new' ? 'Create work order' : 'Edit work order'} onClose={() => setEditing(null)} className="min-w-0 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-white p-5 space-y-4 [&_label]:block [&_label]:min-w-0"><form onSubmit={save} className="space-y-4">
+      <label>Work order name<input className={input} value={name} disabled={busy} onChange={e => setName(e.target.value)} required /></label>
       <label>Company<select aria-label="Company" className={input} value={company} disabled={busy || editing !== 'new'} onChange={e => { setCompany(e.target.value); setBranch(''); }} required><option value="">Choose company</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label>Branch<select aria-label="Branch" className={input} value={branch} disabled={busy || editing !== 'new'} onChange={e => setBranch(e.target.value)} required><option value="">Choose branch</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label>Schedule<select aria-label="Schedule" className={input} value={type} disabled={busy} onChange={e => changeType(Number(e.target.value))}>{['Daily', 'Different times per day', 'Weekly', 'Biweekly', 'Flexible', 'Monthly'].map((v, i) => <option key={i} value={i}>{v}</option>)}</select></label>
@@ -121,7 +121,7 @@ export default function ManagerPage() {
       {type === 5 && <label>Day of month<input className={input} type="number" min={1} max={31} disabled={busy} value={schedule.monthlyDay ?? 1} onChange={e => setSchedule({ ...schedule, monthlyDay: Number(e.target.value) })} required /></label>}
       {type === 1 && <fieldset className="space-y-3"><legend>Daily times</legend>{DAYS.map((d, i) => { const range = schedule.dailyTimes?.[d] ?? schedule.dailyTimes?.[String(i)]; return <div key={d} className="flex flex-wrap gap-3 items-center"><label><input type="checkbox" checked={!!range} disabled={busy} onChange={e => { const ranges = { ...schedule.dailyTimes }; delete ranges[String(i)]; if (e.target.checked) ranges[d] = { start: '08:00', end: '10:00' }; else delete ranges[d]; setSchedule({ ...schedule, dailyTimes: ranges }); }} /> {d}</label>{range && ['start', 'end'].map(k => <label key={k}>{d} {k}<input className={input} type="time" value={range[k as 'start' | 'end'].slice(0, 5)} disabled={busy} onChange={e => { const ranges = { ...schedule.dailyTimes }; delete ranges[String(i)]; ranges[d] = { ...range, [k]: e.target.value }; setSchedule({ ...schedule, dailyTimes: ranges }); }} required /></label>)}</div>; })}</fieldset>}
       <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-4"><label>Start date<input className={input} type="date" required={editing === 'new' || Boolean(editing?.validFrom)} disabled={busy} value={validFrom} onChange={e => setValidFrom(e.target.value)} /></label><label>End date (optional)<input className={input} type="date" min={validFrom || undefined} disabled={busy} value={validUntil} onChange={e => setValidUntil(e.target.value)} /></label></div>
-      <div className="flex gap-3"><button className={button} disabled={busy} type="submit">Save shift</button><button className={button} disabled={busy} type="button" onClick={() => setEditing(null)}>Cancel</button></div>
+      <div className="flex gap-3"><button className={button} disabled={busy} type="submit">Save work order</button><button className={button} disabled={busy} type="button" onClick={() => setEditing(null)}>Cancel</button></div>
     </form></Dialog>
   </section>;
 }

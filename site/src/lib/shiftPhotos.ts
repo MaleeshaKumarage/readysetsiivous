@@ -15,7 +15,7 @@ function decodedDataUrlBytes(value: string): number {
 }
 
 export async function readShiftPhotos(files: File[], existing: ShiftPhoto[] = []): Promise<string[]> {
-  if (existing.length + files.length > maxPhotos) throw new Error(`A shift submission can include at most ${maxPhotos} photos.`);
+  if (existing.length + files.length > maxPhotos) throw new Error(`A work order submission can include at most ${maxPhotos} photos.`);
   const existingBytes = existing.reduce((total, photo) => total + decodedDataUrlBytes(photo.url), 0);
   let selectedBytes = 0;
   for (const file of files) {
@@ -23,7 +23,7 @@ export async function readShiftPhotos(files: File[], existing: ShiftPhoto[] = []
     if (file.size > maxPhotoBytes) throw new Error('Each photo must be 10 MiB or smaller.');
     selectedBytes += file.size;
   }
-  if (existingBytes + selectedBytes > maxTotalBytes) throw new Error('Photos in one shift submission must total 20 MiB or less.');
+  if (existingBytes + selectedBytes > maxTotalBytes) throw new Error('Photos in one work order submission must total 20 MiB or less.');
   return await Promise.all(files.map(file => new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => typeof reader.result === 'string'

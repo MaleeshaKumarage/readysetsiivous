@@ -346,7 +346,7 @@ test('the details of a main shift explain visits, and its row menu has no whole-
   await page.getByRole('menuitem', { name: 'View details', exact: true }).click();
   const workspace = page.getByRole('dialog', { name: `Manage — ${MAIN}`, exact: true });
   await expect(workspace.getByRole('status')).toHaveText('Next step: Admin: add a visit. It is offered to the default employee, or to the employee you choose.');
-  await expect(workspace).toContainText('Every booking and every added visit for this property is a numbered visit on this shift.');
+  await expect(workspace).toContainText('Every booking and every added visit for this property is a numbered visit on this work order.');
   await expect(workspace).toContainText('Each visit uses the property price in force on its date.');
   // As with menus, Escape closes the dialog once focus is inside it.
   await expect.poll(() => hasFocusWithin(workspace)).toBe(true);

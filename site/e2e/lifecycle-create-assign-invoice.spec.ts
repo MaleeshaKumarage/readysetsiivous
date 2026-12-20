@@ -73,7 +73,7 @@ test('admin creates a shift, assigns an employee, and invoices its unstarted vis
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'Main branch', exact: true }).click();
-  await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create shift' }).click();
+  await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('row').filter({ hasText: FLOW_NAME })).toBeVisible();
   expect(state.shiftWrites).toHaveLength(1); expect(state.shiftWrites[0]).toMatchObject({ companyId: 'company', branchId: 'branch', name: FLOW_NAME });
 
@@ -90,7 +90,7 @@ test('admin creates a shift, assigns an employee, and invoices its unstarted vis
   await page.goto('/admin/invoices/');
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Invoice shifts', exact: true }).click(); await page.getByRole('option', { name: FLOW_NAME, exact: true }).click(); await page.keyboard.press('Escape');
+  await page.getByRole('textbox', { name: 'Invoice work orders', exact: true }).click(); await page.getByRole('option', { name: FLOW_NAME, exact: true }).click(); await page.keyboard.press('Escape');
   await page.getByLabel('Invoice from', { exact: true }).fill('2026-11-01'); await page.getByLabel('Invoice to (inclusive)', { exact: true }).fill('2026-11-30');
   await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street');
   await page.getByRole('textbox', { name: 'Billing postal code', exact: true }).fill('00100');

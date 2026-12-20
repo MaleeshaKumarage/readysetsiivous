@@ -7,8 +7,8 @@ const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Meth
 const SHIFT_REASON = 'This company still has 2 active shift(s). Deactivate or move them first, then deactivate the company.';
 const HISTORY_REASON = 'This company has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.';
 const BRANCH_REASON = "Delete or move the company's branches before deleting it.";
-const CLEAR_BUTTON = 'Delete related shifts, unassign employees and clear all places';
-const DIALOG = 'Clear related shifts and places?';
+const CLEAR_BUTTON = 'Delete related work orders, unassign employees and clear all places';
+const DIALOG = 'Clear related work orders and places?';
 const PARTNER_REASON = 'This company has partner request history and must be retained.';
 
 const activeCompany = { id: 'company-a', businessId: '1234567-8', name: 'Busy Oy', contactName: '', contactEmail: '', contactPhone: '', notes: '', isActive: true, isPartnerEnabled: false };
@@ -152,7 +152,7 @@ test('a refused delete opens the removal dialog with what it will remove', async
   const dialog = await openRemovalFromDelete(page);
   await expect(dialog.getByText(BRANCH_REASON)).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Places \(1\)/ })).toBeVisible();
-  await expect(dialog.getByRole('checkbox', { name: /^Shifts \(2, 1 with completed checklists\)/ })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /^Work orders \(2, 1 with completed checklists\)/ })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Invoices \(3, 1 paid\)/ })).toBeVisible();
   expect(bodies).toEqual([]);
 });
@@ -166,7 +166,7 @@ test('places need their shifts: ticking places ticks shifts, unticking shifts un
 
   const dialog = await openRemovalFromDelete(page);
   const places = dialog.getByRole('checkbox', { name: /^Places/ });
-  const shifts = dialog.getByRole('checkbox', { name: /^Shifts/ });
+  const shifts = dialog.getByRole('checkbox', { name: /^Work orders/ });
   await places.check();
   await expect(shifts).toBeChecked();
   await shifts.uncheck();

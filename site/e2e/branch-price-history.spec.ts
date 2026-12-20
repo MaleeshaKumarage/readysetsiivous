@@ -115,7 +115,7 @@ test('create shift lets the admin pick an older branch price version', async ({ 
   await expect(picker).toHaveValue('From 2020-06-01 · €120.00 excl. VAT');
   await picker.click(); await page.getByRole('option', { name: 'From 2020-01-01 · €100.00 excl. VAT', exact: true }).click();
 
-  await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+  await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ priceEffectiveFrom: '2020-01-01' })]);
   // The shift is named from the property, so the name sent is the generated one.
@@ -140,7 +140,7 @@ test('pricing dialog for a branch-linked shift shows its version and saves a dif
   await page.route(/\/api\/v1\/admin\/companies\/company$/, route => route.fulfill({ headers, json: { company, branches: [{ id: 'branch', name: 'Main', isActive: true, priceVersions: versions }] } }));
 
   await page.goto('/admin/shifts/'); await shiftAction(page, 'Biweekly', 'Pricing');
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Shift pricing — Biweekly' });
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Work order pricing — Biweekly' });
   await expect(dialog.getByRole('textbox', { name: 'Price version', exact: true })).toHaveValue('From 2020-01-01 · Fixed monthly fee · €100.00 excl. VAT · VAT 25.5%');
   await expect(dialog.getByText('Price history for this property')).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: 'Rate before VAT (€)', exact: true })).toHaveCount(0);
@@ -153,7 +153,7 @@ test('pricing dialog for a branch-linked shift shows its version and saves a dif
 
   // Reopening shows the persisted choice.
   await shiftAction(page, 'Biweekly', 'Pricing');
-  await expect(page.getByRole('dialog').filter({ hasText: 'Shift pricing — Biweekly' }).getByRole('textbox', { name: 'Price version', exact: true })).toHaveValue(/From 2020-06-01/);
+  await expect(page.getByRole('dialog').filter({ hasText: 'Work order pricing — Biweekly' }).getByRole('textbox', { name: 'Price version', exact: true })).toHaveValue(/From 2020-06-01/);
 });
 
 test('a shift with its own plans on a priced branch keeps its manual rate and basis', async ({ page }) => {
@@ -164,7 +164,7 @@ test('a shift with its own plans on a priced branch keeps its manual rate and ba
   await page.route(/\/api\/v1\/admin\/shifts\/shift\/pricing(?:\?.*)?$/, route => route.fulfill({ headers, json: pricing }));
 
   await page.goto('/admin/shifts/'); await shiftAction(page, 'Biweekly', 'Pricing');
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Shift pricing — Biweekly' });
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Work order pricing — Biweekly' });
   await expect(dialog.getByRole('textbox', { name: 'Rate before VAT (€)', exact: true })).toHaveValue('90');
   await expect(dialog.getByRole('textbox', { name: 'Price version', exact: true })).toHaveCount(0);
 });

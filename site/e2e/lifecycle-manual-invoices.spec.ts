@@ -47,7 +47,7 @@ async function fill(page: Page) {
 }
 test('manual rows preview VAT and issue into existing history and PDF download', async ({ page }) => {
   const calls = await setup(page); await fill(page);
-  await expect(page.getByRole('textbox', { name: 'Invoice shifts', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Invoice work orders', exact: true })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Invoice from', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Remove row 1', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Add row', exact: true }).click();
@@ -87,7 +87,7 @@ test('row changes and removal invalidate preview; mode switch restores shift con
   await page.getByRole('button', { name: 'Preview invoice', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Invoice preview' })).toBeVisible();
   expect(calls.previews.at(-1).lines[0].unitPriceNet).toBe(51);
   await page.keyboard.press('Escape'); await expect(page.getByRole('heading', { name: 'Invoice preview' })).toHaveCount(0); await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Invoice type', exact: true }).click(); await page.getByRole('option', { name: 'Shift invoice', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Invoice type', exact: true }).click(); await page.getByRole('option', { name: 'Work order invoice', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Invoice from', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Add row', exact: true })).toHaveCount(0);
 });
 test('lost issue response locks edits and retry sends same submission exactly once into history', async ({ page }) => {

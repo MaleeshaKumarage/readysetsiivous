@@ -702,7 +702,7 @@ export default function SchedulerPage() {
     const canRecord = access && !!person?.canRecord && !selected.calVisit?.ambiguous;
     const canPhoto = access && !!person?.version;
     const actionNote = selected.kind === 'offered' ? 'Work times and photos can be added once the visit is accepted.'
-      : !access ? deniedText || 'Shift calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.'
+      : !access ? deniedText || 'Work order calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.'
       : selected.kind === 'cancelled' ? 'Cancelled visits have no work times or photos.'
       : selected.calVisit?.ambiguous ? 'Overlapping visits need review before work times can be recorded.'
       : !canRecord ? 'Start and end times and photos can be added once the visit\'s scheduled end has passed, if the assignee did not record them.'

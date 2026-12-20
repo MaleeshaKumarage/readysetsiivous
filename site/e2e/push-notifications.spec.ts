@@ -93,14 +93,14 @@ test('My shifts invokes the browser installation prompt', async ({ page }) => {
   await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/, r => r.fulfill({ json: [] }));
   await page.goto('/me/shifts/');
   await chooseEmployeeSection(page, 'Settings');
-  await expect(page.getByRole('button', { name: 'Install My shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Install My work orders', exact: true })).toBeVisible();
   await page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true });
     Object.assign(event, { prompt: async () => { (window as any).__installPrompted = true; }, userChoice: Promise.resolve({ outcome: 'accepted', platform: 'web' }) });
     window.dispatchEvent(event);
   });
-  await page.getByRole('button', { name: 'Install My shifts', exact: true }).click();
-  await expect(page.getByText('My shifts app installed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Install My work orders', exact: true }).click();
+  await expect(page.getByText('My work orders app installed', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__installPrompted)).toBe(true);
 });
 for (const destination of ['/me/shifts/', '/admin/partner-requests/']) test(`notification deep link selects tenant and still requires login: ${destination}`, async ({ page }) => {
@@ -141,9 +141,9 @@ test('My shifts renders employee installation and manifest without an admin prov
   await page.route(/\/api\/v1\/me\/shifts(?:\?.*)?$/, r => r.fulfill({ json: [] }));
   await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/, r => r.fulfill({ json: [] }));
   await page.goto('/me/shifts/');
-  await expect(page.getByRole('heading', { name: 'My shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My work orders', exact: true })).toBeVisible();
   await chooseEmployeeSection(page, 'Settings');
-  await expect(page.getByRole('button', { name: 'Install My shifts', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Install My work orders', exact: true })).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/employee-manifest.json');
   // The notification settings live on the profile page, not in the Offers tab.
   await page.goto('/account/profile/?tenant=readysetsiivous');
@@ -180,6 +180,6 @@ for(const installMode of ['ios','desktop','installed'])test(`My shifts install a
  await setup(page);await page.addInitScript(mode=>{if(mode==='ios')Object.defineProperty(navigator,'userAgent',{configurable:true,value:'iPhone OS 17_0'});if(mode==='desktop')Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Desktop Chrome'});if(mode==='installed')Object.defineProperty(navigator,'standalone',{configurable:true,value:true});},installMode);
  await page.route(/\/api\/v1\/me\/shifts(?:\?.*)?$/,r=>r.fulfill({json:[]}));await page.route(/\/api\/v1\/me\/partner-offers(?:\?.*)?$/,r=>r.fulfill({json:[]}));await page.goto('/me/shifts/');
  await chooseEmployeeSection(page, 'Settings');
- if(installMode==='installed'){await expect(page.getByText('My shifts app installed',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Install My shifts',exact:true})).toHaveCount(0);return;}
- await page.getByRole('button',{name:'Install My shifts',exact:true}).click();await expect(page.getByText(installMode==='ios'?'In Safari, tap Share, then Add to Home Screen and Add. Open My shifts from your Home Screen.':'Use your browser’s Install app or Add to Home Screen menu to install My shifts.',{exact:true})).toBeVisible();
+ if(installMode==='installed'){await expect(page.getByText('My work orders app installed',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Install My work orders',exact:true})).toHaveCount(0);return;}
+ await page.getByRole('button',{name:'Install My work orders',exact:true}).click();await expect(page.getByText(installMode==='ios'?'In Safari, tap Share, then Add to Home Screen and Add. Open My work orders from your Home Screen.':'Use your browser’s Install app or Add to Home Screen menu to install My work orders.',{exact:true})).toBeVisible();
 });

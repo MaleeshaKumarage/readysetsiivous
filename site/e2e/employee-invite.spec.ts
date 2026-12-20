@@ -42,7 +42,7 @@ test('admin account landing offers valid administration route', async ({ page })
   await page.goto('/account/?tenant=tenant-a');
   await expect(page.getByRole('link', { name: 'Office portal' })).toHaveAttribute('href', '/admin/');
   await expect(page.getByRole('link', { name: 'Employee portal', exact: true })).toHaveCount(0);
-  await expect(page.getByText('To receive shifts, add an Administrator profile', { exact: false })).toBeVisible();
+  await expect(page.getByText('To receive work orders, add an Administrator profile', { exact: false })).toBeVisible();
 });
 
 test('mismatched account realm is not shown as ready', async ({ page }) => {

@@ -24,15 +24,15 @@ async function setup(page: Page) {
 test('employee headings use Outfit and body text uses Work Sans', async ({ page }) => {
   await setup(page);
   await page.goto('/me/shifts/');
-  const heading = await page.getByRole('heading', { name: 'My shifts', exact: true }).evaluate(el => getComputedStyle(el).fontFamily);
+  const heading = await page.getByRole('heading', { name: 'My work orders', exact: true }).evaluate(el => getComputedStyle(el).fontFamily);
   const body = await page.locator('.employee-portal').first().evaluate(el => getComputedStyle(el).fontFamily);
   expect(heading).toContain('Outfit');
   expect(body).toContain('Work Sans');
 });
 
-test('the open-form button on a shift card is labelled Add shift photos', async ({ page }) => {
+test('the open-form button on a shift card is labelled Add work order photos', async ({ page }) => {
   await setup(page);
   await page.goto('/me/shifts/');
-  await expect(page.getByRole('button', { name: 'Add shift photos', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add work order photos', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Record activities & end', exact: true })).toHaveCount(0);
 });

@@ -35,8 +35,8 @@ export function nextStep(shift: Shift, employeeCount: number | undefined) {
   if (shift.isBranchMain) return 'Admin: add a visit. It is offered to the default employee, or to the employee you choose.';
   if (shift.schedule.type === 4) return 'Admin: schedule a dated visit, then assign an employee.';
   if (employeeCount === undefined) return 'Assignments loading.';
-  if (employeeCount === 0) return 'Admin: assign employees to this shift.';
-  return 'Assigned employees see visits in My shifts. Admin: review visit changes under Occurrences.';
+  if (employeeCount === 0) return 'Admin: assign employees to this work order.';
+  return 'Assigned employees see visits in My work orders. Admin: review visit changes under Occurrences.';
 }
 
 export type ShiftWorkspaceProps = {
@@ -57,13 +57,13 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
   return (
     <Modal opened onClose={onClose} title={`Manage — ${shift.name}`} size="lg" radius="md" className="shift-workspace">
       <Stack gap="md">
-        <Group gap="xs" wrap="wrap" aria-label="Shift status">
+        <Group gap="xs" wrap="wrap" aria-label="Work order status">
           <Badge variant={status.variant} size="md">{status.label}</Badge>
         </Group>
         <Paper className="shift-next-step" p="sm" radius="md" role="status">
           <Text size="sm"><strong>Next step:</strong> {nextStep(shift, employeeCount)}</Text>
         </Paper>
-        <Text size="xs" c="dimmed">To change this shift, use the More actions menu on its row.</Text>
+        <Text size="xs" c="dimmed">To change this work order, use the More actions menu on its row.</Text>
 
         <Stack gap={4} component="section" aria-labelledby={`ws-schedule-${shift.id}`}>
           <Title order={5} id={`ws-schedule-${shift.id}`}><CalendarClock size={16} aria-hidden="true" className="shift-section-icon" />Schedule</Title>
@@ -78,8 +78,8 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
 
         <Stack gap={4} component="section" aria-labelledby={`ws-visits-${shift.id}`}>
           <Title order={5} id={`ws-visits-${shift.id}`}><ListChecks size={16} aria-hidden="true" className="shift-section-icon" />Visits</Title>
-          {isOnCall && <Text size="sm">On-call shifts have no automatic visits. Schedule each one with a date, time and employee.</Text>}
-          {isMain && <Text size="sm">Every booking and every added visit for this property is a numbered visit on this shift.</Text>}
+          {isOnCall && <Text size="sm">On-call work orders have no automatic visits. Schedule each one with a date, time and employee.</Text>}
+          {isMain && <Text size="sm">Every booking and every added visit for this property is a numbered visit on this work order.</Text>}
           {!isMain && !isOnCall && <Text size="sm">Visits follow the schedule above.</Text>}
         </Stack>
 

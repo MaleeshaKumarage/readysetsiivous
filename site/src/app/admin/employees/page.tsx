@@ -73,7 +73,7 @@ export default function EmployeesAdminPage() {
       invalidateAdminCache();
       window.dispatchEvent(new Event('admin-calendar-access-changed'));
       setEmployees(current => current.map(item => item.id === employee.id ? { ...item, shiftCalendarEnabled: result.enabled } : item));
-      setInviteMessage(`Shift calendar access ${result.enabled ? 'enabled' : 'disabled'} for ${employee.firstName} ${employee.lastName}.`);
+      setInviteMessage(`Work order calendar access ${result.enabled ? 'enabled' : 'disabled'} for ${employee.firstName} ${employee.lastName}.`);
     } catch (failure) { setInviteFailure(failure instanceof Error ? failure.message : 'Could not change calendar access.'); }
     finally { setCalendarBusy(null); }
   };
@@ -242,7 +242,7 @@ export default function EmployeesAdminPage() {
                     { label: 'Open', href: `/admin/employees/person/?id=${encodeURIComponent(e.id)}` },
                     isAdmin() && { label: 'Edit', onClick: () => openEdit(e) },
                     isAdmin() && e.isActive && { label: e.keycloakUserId ? 'Resend setup email' : 'Invite', disabled: Boolean(inviteBusy && inviteBusy !== e.id), onClick: () => void invite(e) },
-                    isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && { label: e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar', disabled: !!calendarBusy, onClick: () => void changeCalendarAccess(e) },
+                    isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && { label: e.shiftCalendarEnabled ? 'Disable work order calendar' : 'Enable work order calendar', disabled: !!calendarBusy, onClick: () => void changeCalendarAccess(e) },
                     isAdmin() && e.isActive && e.identitySyncPending && { label: 'Retry reactivation', disabled: !!restoring, onClick: () => void reactivate(e) },
                     isAdmin() && !e.isActive && { label: 'Reactivate', disabled: !!restoring, onClick: () => void reactivate(e) },
                     isAdmin() && e.isActive && { label: 'Deactivate', danger: true, onClick: () => void deactivate(e.id) },

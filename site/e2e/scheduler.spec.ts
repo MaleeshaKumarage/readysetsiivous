@@ -321,7 +321,7 @@ test('without shift calendar access the work-time actions explain how to get it 
   await column(page, 'Anna Korhonen', PAST).getByRole('button', { name: /^Kallio, Lindqvist flat/ }).click();
   await expect(panel(page).getByRole('button', { name: 'Record start and end' })).toBeDisabled();
   await expect(panel(page).getByRole('button', { name: 'Add photos' })).toBeDisabled();
-  await expect(panel(page).getByText('Shift calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.')).toBeVisible();
+  await expect(panel(page).getByText('Work order calendar access is needed to record work times and add photos. Ask an owner to enable it, then reload.')).toBeVisible();
   expect(state.calendarCalls).toHaveLength(0);
 });
 

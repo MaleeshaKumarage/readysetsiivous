@@ -31,7 +31,7 @@ test('a visit on a main shift shows the shift name and its own numbered name', a
   await setupEmployee(page, [adminVisit, recurring, partnerRange]);
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
-  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 work order/ }).click();
   const single = page.getByRole('group', { name: new RegExp(`${adminVisit.startUtc}`) });
   await expect(single.getByRole('heading', { name: MAIN, exact: true })).toBeVisible();
   await expect(single.getByTestId('visit-name')).toHaveText('#3 · Tue 10 Nov · Admin panel');
@@ -39,7 +39,7 @@ test('a visit on a main shift shows the shift name and its own numbered name', a
   // The employee never sees a price.
   await expect(single).not.toContainText(/€|\bEUR\b|price|\bVAT\b/i);
 
-  await page.getByRole('button', { name: /21\/11\/2026 Saturday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /21\/11\/2026 Saturday.*1 work order/ }).click();
   const range = page.getByRole('group', { name: new RegExp(`${partnerRange.startUtc}`) });
   await expect(range.getByRole('heading', { name: MAIN, exact: true })).toBeVisible();
   await expect(range.getByTestId('visit-name')).toHaveText('#5 · 21–25 Nov · Partner portal');
@@ -50,7 +50,7 @@ test('a visit on an ordinary shift shows no visit name', async ({ page }) => {
   await setupEmployee(page, [recurring]);
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
-  await page.getByRole('button', { name: /11\/11\/2026 Wednesday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /11\/11\/2026 Wednesday.*1 work order/ }).click();
   const card = page.getByRole('group', { name: /Morning clean/ });
   await expect(card.getByRole('heading', { name: 'Morning clean', exact: true })).toBeVisible();
   await expect(card.getByTestId('visit-name')).toHaveCount(0);
@@ -61,11 +61,11 @@ test('a deep cleaning visit is marked as deep, and a normal one is not', async (
   await setupEmployee(page, [{ ...adminVisit, cleaningType: 'Deep' }, { ...partnerRange, cleaningType: 'Normal' }]);
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
-  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 work order/ }).click();
   const deep = page.getByRole('group', { name: new RegExp(`${adminVisit.startUtc}`) });
   await expect(deep.getByTestId('cleaning-type')).toHaveText('Deep cleaning');
 
-  await page.getByRole('button', { name: /21\/11\/2026 Saturday.*1 shift/ }).click();
+  await page.getByRole('button', { name: /21\/11\/2026 Saturday.*1 work order/ }).click();
   const normal = page.getByRole('group', { name: new RegExp(`${partnerRange.startUtc}`) });
   await expect(normal.getByTestId('visit-name')).toBeVisible();
   await expect(normal.getByTestId('cleaning-type')).toHaveCount(0);

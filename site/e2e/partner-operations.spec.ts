@@ -88,7 +88,7 @@ test('partner month previews all company visits and issues the exact approved pa
   await expect(page.getByRole('option', { name: 'February 2021', exact: true })).toHaveCount(0);
   await expect(page.getByRole('option', { name: 'December 2026', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.getByLabel('Invoice shifts', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Invoice work orders', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Invoice from', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Invoice to (inclusive)', { exact: true })).toHaveCount(0);
   await pickMonth(page, 'October 2026');
@@ -106,7 +106,7 @@ test('partner month previews all company visits and issues the exact approved pa
   expect(issues).toHaveLength(0);
   await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await pickMonth(page, 'September 2026'); await expect(page.getByRole('heading', { name: 'Invoice preview', exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Issue invoice', exact: true })).toHaveCount(0);
-  await page.getByLabel('Completed cleaning month', { exact: true }).uncheck(); await expect(page.getByRole('textbox', { name: 'Completion month', exact: true })).toHaveCount(0); await expect(page.getByRole('textbox', { name: 'Invoice shifts', exact: true })).toBeVisible(); await expect(page.getByLabel('Invoice from', { exact: true })).toBeVisible(); await expect(page.getByLabel('Invoice to (inclusive)', { exact: true })).toBeVisible();
+  await page.getByLabel('Completed cleaning month', { exact: true }).uncheck(); await expect(page.getByRole('textbox', { name: 'Completion month', exact: true })).toHaveCount(0); await expect(page.getByRole('textbox', { name: 'Invoice work orders', exact: true })).toBeVisible(); await expect(page.getByLabel('Invoice from', { exact: true })).toBeVisible(); await expect(page.getByLabel('Invoice to (inclusive)', { exact: true })).toBeVisible();
   await page.getByLabel('Completed cleaning month', { exact: true }).check(); await expect(page.getByRole('textbox', { name: 'Completion month', exact: true })).toHaveValue(''); await expect(page.getByRole('button', { name: 'Preview invoice', exact: true })).toBeDisabled();
   await pickMonth(page, 'August 2026'); await page.getByRole('button', { name: 'Preview invoice', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Invoice preview', exact: true })).toBeVisible(); await expect(page.getByText('Owner company · 2026-08-01 – 2026-08-31', { exact: true })).toBeVisible();
   expect(previews[1]).toEqual({ ...previews[0], from: '2026-08-01', to: '2026-08-31' }); expect(issues).toHaveLength(0);

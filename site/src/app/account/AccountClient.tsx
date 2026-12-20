@@ -69,7 +69,7 @@ export default function AccountClient() {
 
         <div className="account-grid">
           {!account.employee && isAdmin() && <Card className="partner-surface">
-            <p>To receive shifts, add an Administrator profile in Employees using your verified login email, then use Invite to link that profile to your existing account.</p>
+            <p>To receive work orders, add an Administrator profile in Employees using your verified login email, then use Invite to link that profile to your existing account.</p>
           </Card>}
         </div>
       </>}

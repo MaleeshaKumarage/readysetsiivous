@@ -23,7 +23,7 @@ test('a failed employee list shows its message as a toast, not inline', async ({
   await expect(page.getByText('Employees could not be loaded. Reload and retry.')).toHaveCount(1);
 });
 
-test('a failed shifts load on a customer shows a toast and keeps Retry shifts', async ({ page }) => {
+test('a failed shifts load on a customer shows a toast and keeps Retry work orders', async ({ page }) => {
   await setupAdminMocks(page);
   await page.route('**/api/v1/admin/companies/summary**', route => route.fulfill({ status: 200, headers, json: { all: 1, active: 1, inactive: 0 } }));
   await page.route(`**/api/v1/admin/companies/${CUSTOMER}`, route => route.fulfill({ status: 200, headers, json: { company: { id: CUSTOMER, name: 'Acme Oy', businessId: '1234567-8', contactName: 'Anna', contactEmail: 'anna@example.test', contactPhone: '+358 40 000', isActive: true, isPartnerEnabled: false }, branches: [] } }));
@@ -32,9 +32,9 @@ test('a failed shifts load on a customer shows a toast and keeps Retry shifts', 
     return route.fulfill({ status: 500, headers, json: { message: 'Server error' } });
   });
   await page.goto(`/admin/companies/customer/?id=${CUSTOMER}&section=work`);
-  await expect(page.getByText('Shifts could not be loaded.').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole('button', { name: 'Retry shifts' })).toBeVisible();
-  await expect(page.getByText('Shifts could not be loaded.')).toHaveCount(1);
+  await expect(page.getByText('Work orders could not be loaded.').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'Retry work orders' })).toBeVisible();
+  await expect(page.getByText('Work orders could not be loaded.')).toHaveCount(1);
 });
 
 test('a failed employee list keeps a neutral line and a Retry button, and Retry loads the list', async ({ page }) => {
@@ -56,14 +56,14 @@ test('a failed employee list keeps a neutral line and a Retry button, and Retry 
   expect(calls).toBeGreaterThan(0);
 });
 
-test('a customer shifts failure explains itself in a neutral line above Retry shifts', async ({ page }) => {
+test('a customer shifts failure explains itself in a neutral line above Retry work orders', async ({ page }) => {
   await setupAdminMocks(page);
   await page.route('**/api/v1/admin/companies/summary**', route => route.fulfill({ status: 200, headers, json: { all: 1, active: 1, inactive: 0 } }));
   await page.route(`**/api/v1/admin/companies/${CUSTOMER}`, route => route.fulfill({ status: 200, headers, json: { company: { id: CUSTOMER, name: 'Acme Oy', businessId: '1234567-8', contactName: 'Anna', contactEmail: 'anna@example.test', contactPhone: '+358 40 000', isActive: true, isPartnerEnabled: false }, branches: [] } }));
   await page.route('**/api/v1/admin/shifts**', route => route.request().method() === 'OPTIONS' ? route.fulfill({ status: 200, headers }) : route.fulfill({ status: 500, headers, json: { message: 'Server error' } }));
   await page.goto(`/admin/companies/customer/?id=${CUSTOMER}&section=work`);
-  await expect(page.getByText('Shifts are not available right now.')).toBeVisible({ timeout: 15000 });
-  await expect(page.getByRole('button', { name: 'Retry shifts' })).toBeVisible();
+  await expect(page.getByText('Work orders are not available right now.')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'Retry work orders' })).toBeVisible();
 });
 
 test('an error toast stays on screen until it is closed', async ({ page }) => {

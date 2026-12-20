@@ -401,10 +401,10 @@
       "branchDeactivate": "Deactivate branch"
     },
     "shifts": {
-      "title": "Shifts",
+      "title": "Work orders",
       "company": "Company",
       "branch": "Branch",
-      "name": "Shift name",
+      "name": "Work order name",
       "scheduleType": "Schedule type",
       "dailySameTime": "Daily same time",
       "dailyDifferentTime": "Daily different time",
@@ -422,7 +422,7 @@
       "assign": "Assign employee",
       "selectedEmployees": "Assigned employees",
       "occurrences": "Occurrences",
-      "create": "Create shift",
+      "create": "Create work order",
       "deactivate": "Deactivate"
     }
   },

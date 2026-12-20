@@ -20,7 +20,7 @@ test('deactivating a company with active shifts is refused with the reason and t
   await rowAction(page, 'Deactivate');
   await expect(page.getByRole('alert').filter({ hasText: REASON }).first()).toBeVisible();
   // The refusal offers to clear the related shifts; skipping it leaves the company active, still offering Deactivate.
-  await page.getByRole('dialog', { name: 'Clear related shifts and places?' }).getByRole('button', { name: 'Skip deletion' }).click();
+  await page.getByRole('dialog', { name: 'Clear related work orders and places?' }).getByRole('button', { name: 'Skip deletion' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(await rowMenuItem(page, 'Deactivate')).toBeVisible();
   await closeRowMenu(page);

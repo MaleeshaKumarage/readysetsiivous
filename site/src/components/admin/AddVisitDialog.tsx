@@ -102,7 +102,7 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
           data={[{ value: 'Normal', label: 'Normal' }, { value: 'Deep', label: 'Deep' }]} />
         <Select label="Employee" allowDeselect={false} searchable value={cleaner} onChange={value => setCleaner(value ?? DEFAULT_CLEANER)}
           description="The employee gets an offer. It is theirs once accepted, or at once if they accept work automatically."
-          data={[{ value: DEFAULT_CLEANER, label: "Shift's default employee" }, { value: NO_CLEANER, label: 'Leave unassigned' },
+          data={[{ value: DEFAULT_CLEANER, label: "Work order's default employee" }, { value: NO_CLEANER, label: 'Leave unassigned' },
             ...employees.filter(employee => employee.isActive && employee.role !== 'partner').map(employee => ({ value: employee.id, label: employeeLabel(employee, employees) }))]} />
         <Textarea label="Notes for the employee (optional)" maxLength={4000} autosize minRows={2} value={notes} onChange={event => setNotes(event.target.value)} />
         {error && <Text role="alert" c="red">{error}</Text>}

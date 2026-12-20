@@ -279,8 +279,8 @@ test('work tab shows inactive shifts only on the Inactive tab', async ({ page })
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page, { shiftsList: [shifts[1]] });
   await page.goto(ws(CUSTOMER, 'work'));
-  await expect(page.getByText('No active shifts.', { exact: true })).toBeVisible();
-  await page.getByRole('tablist', { name: 'Shift activity' }).getByRole('tab', { name: /^Inactive/ }).click();
+  await expect(page.getByText('No active work orders.', { exact: true })).toBeVisible();
+  await page.getByRole('tablist', { name: 'Work order activity' }).getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('cell', { name: 'Closed route', exact: true })).toBeVisible();
 });
 
@@ -326,9 +326,9 @@ test('work tab shows an error and retry reloads shifts once', async ({ page }) =
   const failure = { value: true };
   const requests = await mockWorkspace(page, { failShifts: failure });
   await page.goto(ws(CUSTOMER, 'work'));
-  await expect(page.getByRole('alert').filter({ hasText: 'Shifts could not be loaded.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Work orders could not be loaded.' })).toBeVisible();
   failure.value = false;
-  await page.getByRole('button', { name: 'Retry shifts' }).click();
+  await page.getByRole('button', { name: 'Retry work orders' }).click();
   await expect(page.getByRole('cell', { name: 'Weekly visit', exact: true })).toBeVisible();
   expect(requests.filter(r => r.startsWith('GET /api/v1/admin/shifts?')).length).toBe(2);
 });
@@ -337,8 +337,8 @@ test('work tab shows the no-shifts empty state for a customer with none', async 
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page, { shiftsList: [] });
   await page.goto(ws(CUSTOMER, 'work'));
-  await expect(page.getByText('No shifts for this customer yet.', { exact: true })).toBeVisible();
-  await expect(page.getByText('No active shifts.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No work orders for this customer yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No active work orders.', { exact: true })).toHaveCount(0);
 });
 
 test('work tab lists only this customer’s shifts and requests them by company', async ({ page }) => {
@@ -397,7 +397,7 @@ test('add shift link preselects this customer', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER, 'work'));
-  await page.getByRole('link', { name: 'Add shift' }).click();
+  await page.getByRole('link', { name: 'Add work order' }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/shifts/\\?company=${CUSTOMER}`));
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });

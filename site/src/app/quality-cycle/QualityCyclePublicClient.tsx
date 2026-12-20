@@ -124,7 +124,7 @@ export default function QualityCyclePublicClient() {
     }
     setNoteError(false);
     if (form && new Date(form.shiftOccurrenceUtc).getTime() > Date.now()) {
-      setError('This task can be completed after the shift starts.'); return;
+      setError('This task can be completed after the work order starts.'); return;
     }
     setSubmitting(true);
     setError(null);
@@ -299,7 +299,7 @@ export default function QualityCyclePublicClient() {
                 <span className="text-[11px] text-gray-400">PNG, JPEG, WebP or BMP, up to 10 MB each</span>
                 <input
                   type="file"
-                  aria-label="Add shift photos"
+                  aria-label="Add work order photos"
                   accept="image/png,image/jpeg,image/webp,image/bmp"
                   disabled={submitting || photoReading}
                   multiple
@@ -351,10 +351,10 @@ export default function QualityCyclePublicClient() {
                 rows={3}
                 className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-gray-800 dark:text-gray-200 placeholder-gray-400"
               />
-              <p id="photo-note-help" className="text-xs text-gray-600 dark:text-gray-300">Each photo needs its own note. General shift notes are optional, with or without photos.</p>
+              <p id="photo-note-help" className="text-xs text-gray-600 dark:text-gray-300">Each photo needs its own note. General work order notes are optional, with or without photos.</p>
             </div>
 
-            {form && new Date(form.shiftOccurrenceUtc).getTime() > Date.now() && <p role="status">This task becomes available when the shift starts.</p>}
+            {form && new Date(form.shiftOccurrenceUtc).getTime() > Date.now() && <p role="status">This task becomes available when the work order starts.</p>}
             {/* Submit Button */}
             <Button
               type="submit"

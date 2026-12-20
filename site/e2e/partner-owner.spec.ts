@@ -33,16 +33,16 @@ async function owner(page: Page, options: { enabled?: boolean; pending?: boolean
 test('company shifts show localized empty state, dates and statuses while preserving entered names', async ({ page }) => {
   await owner(page);
   await page.goto('/partner/');
-  await page.getByRole('tab', { name: 'Company shifts', exact: true }).click();
-  await expect(page.getByText('No company shifts.', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Company work orders', exact: true }).click();
+  await expect(page.getByText('No company work orders.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Suomi', exact: true }).click();
-  await expect(page.getByText('Yrityksellä ei ole vuoroja.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Yrityksellä ei ole työtilauksia.', { exact: true })).toBeVisible();
   await owner(page, { shifts: [
     { id: 'active-shift', branchId: priced.id, branchName: priced.name, name: 'Guest checkout clean', isActive: true, schedule: { type: 0 }, validFrom: '2026-12-01', validUntil: '2026-12-15' },
     { id: 'inactive-shift', branchId: priced.id, branchName: priced.name, name: 'Archived apartment clean', isActive: false, schedule: { type: 0 }, validFrom: null, validUntil: null },
   ] });
   await page.reload();
-  await page.getByRole('tab', { name: 'Yrityksen vuorot', exact: true }).click();
+  await page.getByRole('tab', { name: 'Yrityksen työtilaukset', exact: true }).click();
   const active = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Guest checkout clean', exact: true }) });
   const inactive = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Archived apartment clean', exact: true }) });
   await expect(active).toContainText(priced.name);
@@ -231,7 +231,7 @@ test.describe('Finnish browser defaults', () => {
     await expect(changesTab).toHaveAttribute('aria-selected', 'true');
     await expect(changesTab).toBeFocused();
     await changesTab.press('ArrowLeft');
-    const shiftsTab = page.getByRole('tab', { name: 'Yrityksen vuorot', exact: true });
+    const shiftsTab = page.getByRole('tab', { name: 'Yrityksen työtilaukset', exact: true });
     await expect(shiftsTab).toHaveAttribute('aria-selected', 'true');
     await expect(shiftsTab).toBeFocused();
     await shiftsTab.press('Home');
@@ -319,7 +319,7 @@ test('owner edits a pending request with its revision and cancels the refreshed 
 
 test('enabled partner account links to the verified company portal', async ({ page }) => {
   const state = await owner(page); await page.goto('/account/?tenant=readysetsiivous'); await expect(page.getByRole('heading', { name: 'Account ready', exact: true })).toBeVisible();
-  const portal = page.getByRole('link', { name: 'Partner portal', exact: true }); await expect(portal).toHaveAttribute('href', '/partner/'); await expect(page.getByRole('link', { name: 'My shifts', exact: true })).toHaveCount(0);
+  const portal = page.getByRole('link', { name: 'Partner portal', exact: true }); await expect(portal).toHaveAttribute('href', '/partner/'); await expect(page.getByRole('link', { name: 'My work orders', exact: true })).toHaveCount(0);
   expect(state.reads).toEqual(['/me']); await portal.click(); await expect(page).toHaveURL(/\/partner\/$/); await expect(page.getByRole('article', { name: priced.name, exact: true })).toBeVisible(); expect(state.reads).toContain('/branches');
 });
 

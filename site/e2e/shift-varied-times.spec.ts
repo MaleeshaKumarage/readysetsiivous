@@ -12,7 +12,7 @@ async function setup(page: Page) {
   await page.route(/\/api\/v1\/admin\//, async route => {
     const request = route.request(); const path = new URL(request.url()).pathname; const method = request.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers });
-    if (path.endsWith('/shifts') && method === 'POST') { created.push(request.postDataJSON()); return route.fulfill({ status: 200, headers, json: { id: 'new-shift', name: 'Shift', companyId: 'company', branchId: 'branch', isActive: true, schedule: request.postDataJSON().schedule } }); }
+    if (path.endsWith('/shifts') && method === 'POST') { created.push(request.postDataJSON()); return route.fulfill({ status: 200, headers, json: { id: 'new-shift', name: 'Work order', companyId: 'company', branchId: 'branch', isActive: true, schedule: request.postDataJSON().schedule } }); }
     const json = isShiftsRoute(path) ? shiftsResponse([], request.url())
       : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'Acme Hotels', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'Helsinki Office', isActive: true, sizeM2: 45 }] }
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Acme Hotels', isActive: true }], total: 1 }
@@ -42,7 +42,7 @@ test('a varied-times shift saves the default times of each chosen weekday', asyn
   // The times are left at their shown defaults.
   await expect(dialog.getByLabel('Start', { exact: true }).first()).toHaveValue('08:00');
   await expect(dialog.getByLabel('End', { exact: true }).first()).toHaveValue('17:00');
-  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
 
   await expect(dialog).toHaveCount(0);
   expect(created).toHaveLength(1);
@@ -64,7 +64,7 @@ test('a varied-times shift is refused when a chosen weekday has an end before it
   await page.getByRole('option', { name: 'Tuesday', exact: true }).click();
   await page.keyboard.press('Escape');
   await dialog.getByLabel('End', { exact: true }).first().fill('07:00');
-  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
 
   await expect(dialog.getByText('ensure each end time is after its start time', { exact: false })).toBeVisible();
   expect(created).toHaveLength(0);

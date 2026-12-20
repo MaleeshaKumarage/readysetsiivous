@@ -64,23 +64,23 @@ test('tenant manager sees both branches and creates, edits, assigns, removes and
   await expect(page.getByRole('article', { name: 'AAA2 biweekly' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Account', exact: true })).toHaveAttribute('href', '/account/?tenant=readysetsiivous');
   await expect(page.getByText(/Payroll|Invoice|Checklist template|Monthly report/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add shift' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Add work order' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('tab', { name: /^Inactive/ }).click();
-  await page.getByRole('button', { name: 'Add shift' }).click();
-  await page.getByLabel('Shift name', { exact: true }).fill('New branch2 shift');
+  await page.getByRole('button', { name: 'Add work order' }).click();
+  await page.getByLabel('Work order name', { exact: true }).fill('New branch2 shift');
   await page.getByLabel('Company', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch2);
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   const card = page.getByRole('article', { name: 'New branch2 shift' }); await expect(card).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Active/ })).toHaveAttribute('aria-selected', 'true');
-  await card.getByRole('button', { name: 'Edit shift' }).click(); await expect(page.getByLabel('Company', { exact: true })).toBeDisabled();
-  await page.getByLabel('Shift name', { exact: true }).fill('Edited branch2 shift'); await page.getByRole('button', { name: 'Save shift' }).click();
+  await card.getByRole('button', { name: 'Edit work order' }).click(); await expect(page.getByLabel('Company', { exact: true })).toBeDisabled();
+  await page.getByLabel('Work order name', { exact: true }).fill('Edited branch2 shift'); await page.getByRole('button', { name: 'Save work order' }).click();
   const edited = page.getByRole('article', { name: 'Edited branch2 shift' }); await edited.getByRole('button', { name: 'Employees' }).click();
   await edited.getByLabel('Employee', { exact: true }).selectOption(cleaner); await edited.getByRole('button', { name: 'Assign employee' }).click();
   await expect(edited.getByText('Test Employee', { exact: true })).toBeVisible(); await edited.getByRole('button', { name: 'Remove assignment' }).click();
   await expect(edited.getByText('No employees assigned.')).toBeVisible(); await edited.getByRole('button', { name: 'Close assignments' }).click();
-  await edited.getByRole('button', { name: 'Deactivate shift' }).click(); await expect(edited).toHaveCount(0);
+  await edited.getByRole('button', { name: 'Deactivate work order' }).click(); await expect(edited).toHaveCount(0);
   await page.getByRole('tab', { name: /^Inactive/ }).click(); await expect(edited).toBeVisible();
-  await edited.getByRole('button', { name: 'Reactivate shift' }).click(); await expect(edited).toHaveCount(0);
+  await edited.getByRole('button', { name: 'Reactivate work order' }).click(); await expect(edited).toHaveCount(0);
   await page.getByRole('tab', { name: /^Active/ }).click(); await expect(edited).toBeVisible();
   await page.getByRole('button', { name: 'Refresh operations' }).click();
   expect(state.writes[0].branchId).toBe(branch2); expect(state.writes[1]).not.toHaveProperty('branchId');
@@ -91,11 +91,11 @@ test('tenant manager sees both branches and creates, edits, assigns, removes and
 test('manager navigation and shift form fit the viewport without covering save or cancel', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await setup(page); await page.goto('/manager/');
-  await page.getByRole('button', { name: 'Add shift' }).click();
+  await page.getByRole('button', { name: 'Add work order' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  const form = page.getByRole('dialog', { name: 'Create shift', exact: true });
+  const form = page.getByRole('dialog', { name: 'Create work order', exact: true });
   const dates = form.locator('input[type="date"]');
-  const save = form.getByRole('button', { name: 'Save shift', exact: true });
+  const save = form.getByRole('button', { name: 'Save work order', exact: true });
   const cancel = form.getByRole('button', { name: 'Cancel', exact: true });
   for (const action of [save, cancel]) {
     await action.scrollIntoViewIfNeeded();
@@ -115,28 +115,28 @@ test('manager navigation and shift form fit the viewport without covering save o
 for (const role of ['employee', 'staff', '']) test(`${role || 'no-role'} cannot mount manager operations`, async ({ page }) => {
   const state = await setup(page, { role }); await page.goto('/manager/');
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Access denied'); expect(state.requests).toBe(0);
-  await expect(page.getByRole('link', { name: 'My shifts', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'My work orders', exact: true })).toHaveCount(0);
 });
 for (const options of [{ documentRole: 'employee' }, { unbound: true }]) test(`manager ${options.unbound ? 'without binding' : 'with stale document role'} denied`, async ({ page }) => {
   const state = await setup(page, options); await page.goto('/manager/'); await expect(page.getByRole('main').getByRole('alert')).toContainText('Access denied'); expect(state.requests).toBe(0);
-  await expect(page.getByRole('link', { name: 'My shifts', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'My work orders', exact: true })).toHaveCount(0);
 });
 test('verification and operational failures are visible and retry preserves entered shift data', async ({ page }) => {
   const state = await setup(page, { failIdentity: true, failures: ['load', 'save', 'assign', 'deactivate'] }); await page.goto('/manager/');
   await expect(page.getByRole('alert').filter({ hasText: 'ACCESS-HTTP-503' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry verification', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'My shifts', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'My work orders', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Retry verification', exact: true }).click(); await expect(page.getByRole('main').getByRole('alert')).toContainText('load failed');
   state.recoverLoad(); await page.getByRole('button', { name: 'Refresh operations' }).click();
-  const card = page.getByRole('article', { name: 'AAA1 weekdays' }); await card.getByRole('button', { name: 'Edit shift' }).click();
-  await page.getByLabel('Shift name', { exact: true }).fill('Retained name'); await page.getByRole('button', { name: 'Save shift' }).click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('save failed'); await expect(page.getByLabel('Shift name', { exact: true })).toHaveValue('Retained name');
-  await page.getByRole('button', { name: 'Save shift' }).click(); const retained = page.getByRole('article', { name: 'Retained name' });
+  const card = page.getByRole('article', { name: 'AAA1 weekdays' }); await card.getByRole('button', { name: 'Edit work order' }).click();
+  await page.getByLabel('Work order name', { exact: true }).fill('Retained name'); await page.getByRole('button', { name: 'Save work order' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('save failed'); await expect(page.getByLabel('Work order name', { exact: true })).toHaveValue('Retained name');
+  await page.getByRole('button', { name: 'Save work order' }).click(); const retained = page.getByRole('article', { name: 'Retained name' });
   await retained.getByRole('button', { name: 'Employees' }).click(); await retained.getByLabel('Employee', { exact: true }).selectOption(cleaner);
   await retained.getByRole('button', { name: 'Assign employee' }).click(); await expect(page.getByRole('main').getByRole('alert')).toContainText('assign failed');
   await retained.getByRole('button', { name: 'Assign employee' }).click(); await expect(retained.getByText('Test Employee', { exact: true })).toBeVisible();
-  await retained.getByRole('button', { name: 'Deactivate shift' }).click(); await expect(page.getByRole('main').getByRole('alert')).toContainText('deactivate failed');
-  await retained.getByRole('button', { name: 'Deactivate shift' }).click(); await expect(retained).toHaveCount(0);
+  await retained.getByRole('button', { name: 'Deactivate work order' }).click(); await expect(page.getByRole('main').getByRole('alert')).toContainText('deactivate failed');
+  await retained.getByRole('button', { name: 'Deactivate work order' }).click(); await expect(retained).toHaveCount(0);
 });
 test('manager overlap is visible, selection survives and inactive employees are omitted', async ({ page }) => {
   await setup(page); let conflict = true;
@@ -159,30 +159,30 @@ test('manager overlap is visible, selection survives and inactive employees are 
 
 test('manager account links to operations and sign out removes operational access', async ({ page }) => {
   await setup(page); await page.goto('/account/?tenant=readysetsiivous'); await page.getByRole('link', { name: 'Manager portal' }).click();
-  await expect(page.getByRole('button', { name: 'Add shift' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add work order' })).toBeVisible();
   await page.getByRole('link', { name: 'Account', exact: true }).click(); await expect(page).toHaveURL(/account\/\?tenant=readysetsiivous/);
   await page.getByRole('link', { name: 'Manager portal' }).click();
   await expect(page).toHaveURL(/\/manager\/$/);
-  await expect(page.getByRole('button', { name: 'Add shift' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add work order' })).toBeVisible();
   await page.route(/\/api\/v1\/me\/shifts(?:\/calendar)?(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: { occurrences: [], timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-10-17', toLocalDate: '2026-10-18' } }));
   await page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/shifts\/(\?.*)?$/, { timeout: 15000 });
-  await expect(page.getByText('No shifts today.')).toBeVisible();
+  await expect(page.getByText('No work orders today.')).toBeVisible();
   await page.goto('/manager/'); await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Add shift' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expect(page.getByRole('button', { name: 'Add shift' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Add work order' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click(); await expect(page.getByRole('button', { name: 'Add work order' })).toBeVisible();
 });
 test('manager creates each schedule type with explicit fields', async ({ page }) => {
   const state = await setup(page); await page.goto('/manager/');
   for (const type of [1, 2, 3, 4, 5]) {
-    await page.getByRole('button', { name: 'Add shift' }).click(); await page.getByLabel('Shift name', { exact: true }).fill(`Schedule ${type}`);
+    await page.getByRole('button', { name: 'Add work order' }).click(); await page.getByLabel('Work order name', { exact: true }).fill(`Schedule ${type}`);
     await page.getByLabel('Company', { exact: true }).selectOption(company); await page.getByLabel('Branch', { exact: true }).selectOption(branch1);
     await page.getByLabel('Schedule', { exact: true }).selectOption(String(type));
     if (type === 1) await page.getByLabel('Monday start', { exact: true }).fill('09:00');
     if (type === 2) await page.getByRole('checkbox', { name: 'Tuesday' }).check();
     if (type === 3) { await page.getByLabel('Week parity').selectOption('2'); await page.getByLabel('Day', { exact: true }).selectOption('2'); }
     if (type === 5) await page.getByLabel('Day of month').fill('15');
-    await page.getByRole('button', { name: 'Save shift' }).click(); await expect(page.getByRole('article', { name: `Schedule ${type}` })).toBeVisible();
+    await page.getByRole('button', { name: 'Save work order' }).click(); await expect(page.getByRole('article', { name: `Schedule ${type}` })).toBeVisible();
   }
   expect(state.writes.map(w => w.schedule.type)).toEqual([1, 2, 3, 4, 5]);
   expect(state.writes[0].schedule.dailyTimes.Monday.start).toBe('09:00'); expect(state.writes[1].schedule.weeklyDays).toContain(2);
@@ -213,42 +213,42 @@ test('manager deletion removes inactive work and its count after refresh while a
 test('manager requires a start date and supports optional end dates', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-17T22:00:00Z') });
   const state = await setup(page); await page.goto('/manager/');
-  await page.getByRole('button', { name: 'Add shift' }).click();
+  await page.getByRole('button', { name: 'Add work order' }).click();
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2026-10-18');
   await page.getByLabel('Start date', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   expect(await page.getByLabel('Start date', { exact: true }).evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
   expect(state.writes).toHaveLength(0);
   await page.getByLabel('Start date', { exact: true }).fill('2026-11-01');
-  await page.getByLabel('Shift name', { exact: true }).fill('Dated shift');
+  await page.getByLabel('Work order name', { exact: true }).fill('Dated shift');
   await page.getByLabel('Company', { exact: true }).selectOption(company);
   await page.getByLabel('Branch', { exact: true }).selectOption(branch1);
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   await expect(page.getByRole('article', { name: 'Dated shift', exact: true })).toBeVisible();
   expect(state.writes[0].validFrom).toBe('2026-11-01'); expect(state.writes[0].validUntil).toBeNull();
   const card = page.getByRole('article', { name: 'Dated shift', exact: true });
-  await card.getByRole('button', { name: 'Edit shift' }).click();
+  await card.getByRole('button', { name: 'Edit work order' }).click();
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2026-11-01');
   await page.getByLabel('Start date', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   expect(state.writes).toHaveLength(1);
   expect(await page.getByLabel('Start date', { exact: true }).evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
   await page.getByLabel('Start date', { exact: true }).fill('2026-11-01');
   const end = page.getByLabel('End date (optional)', { exact: true });
   await expect(end).toHaveAttribute('min', '2026-11-01');
   await end.fill('2026-10-31');
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   expect(state.writes).toHaveLength(1);
   expect(await end.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
   await end.fill('2026-11-30');
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   await expect(page.getByLabel('Start date', { exact: true })).toHaveCount(0);
   expect(state.writes[1].validUntil).toBe('2026-11-30');
-  await card.getByRole('button', { name: 'Edit shift' }).click();
+  await card.getByRole('button', { name: 'Edit work order' }).click();
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2026-11-01');
   await expect(end).toHaveValue('2026-11-30');
   await end.fill('');
-  await page.getByRole('button', { name: 'Save shift' }).click();
+  await page.getByRole('button', { name: 'Save work order' }).click();
   await expect(page.getByLabel('Start date', { exact: true })).toHaveCount(0);
   expect(state.writes[2].validUntil).toBeNull();
 });
@@ -260,15 +260,15 @@ test('manager waits for a valid scheduling timezone and retries loading settings
     await gate; return route.fulfill({ headers, json: { timeZoneId: zone } });
   });
   await page.goto('/manager/');
-  await expect(page.getByRole('button', { name: 'Add shift', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add work order', exact: true })).toBeDisabled();
   release();
   await expect(page.getByRole('alert').filter({ hasText: 'scheduling time zone is invalid' })).toBeVisible();
   zone = undefined; await page.getByRole('button', { name: 'Refresh operations' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Could not load scheduling time zone' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add shift', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add work order', exact: true })).toBeDisabled();
   zone = 'Europe/Helsinki'; await page.getByRole('button', { name: 'Refresh operations' }).click();
-  await expect(page.getByRole('button', { name: 'Add shift', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Add shift', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Add work order', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Add work order', exact: true }).click();
   await expect(page.getByLabel('Start date', { exact: true })).not.toHaveValue('');
 });
 
@@ -316,16 +316,16 @@ test('late manager assignment response cannot reopen or populate a hidden lifecy
 test('the shift dialog closes on Escape and on a backdrop click without saving, and focus returns to the opener', async ({ page }) => {
   const state = await setup(page); await page.goto('/manager/');
   const card = page.getByRole('article', { name: 'AAA1 weekdays' });
-  const edit = card.getByRole('button', { name: 'Edit shift', exact: true });
-  const dialog = page.getByRole('dialog', { name: 'Edit shift', exact: true });
+  const edit = card.getByRole('button', { name: 'Edit work order', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Edit work order', exact: true });
   await edit.click(); await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Shift name', { exact: true }).fill('Escaped edit');
+  await dialog.getByLabel('Work order name', { exact: true }).fill('Escaped edit');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0); await expect(edit).toBeFocused();
   await edit.click(); await expect(dialog).toBeVisible();
   // The draft is discarded on close; the form reopens with the saved name.
-  await expect(dialog.getByLabel('Shift name', { exact: true })).toHaveValue('AAA1 weekdays');
-  await dialog.getByLabel('Shift name', { exact: true }).fill('Backdrop edit');
+  await expect(dialog.getByLabel('Work order name', { exact: true })).toHaveValue('AAA1 weekdays');
+  await dialog.getByLabel('Work order name', { exact: true }).fill('Backdrop edit');
   // The overlay must cover the whole window, including the top edge above the page's first section.
   expect(await page.evaluate(() => document.querySelector('[role=dialog]')!.parentElement!.getBoundingClientRect().top)).toBe(0);
   await page.mouse.click(4, 4);

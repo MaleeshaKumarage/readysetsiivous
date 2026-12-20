@@ -118,7 +118,7 @@ export default function CustomerWorkspacePage() {
   };
 
   useErrorToast(detail.status === 'error' ? 'Customer could not be loaded.' : '');
-  useErrorToast(shifts?.status === 'error' ? 'Shifts could not be loaded.' : '');
+  useErrorToast(shifts?.status === 'error' ? 'Work orders could not be loaded.' : '');
   useErrorToast(invoices?.status === 'error' ? 'Invoices could not be loaded.' : '');
 
   if (!route) return <Loader />;
@@ -197,17 +197,17 @@ export default function CustomerWorkspacePage() {
               <Tabs.Panel value="work" pt="md">
                 <Stack gap="sm">
                   <Group justify="space-between" wrap="wrap" gap="xs">
-                    <Text size="sm" fw={600}>Shifts</Text>
-                    <Button size="xs" variant="light" leftSection={<Plus size={14} />} component={Link} href={`/admin/shifts/?company=${company.id}`}>Add shift</Button>
+                    <Text size="sm" fw={600}>Work orders</Text>
+                    <Button size="xs" variant="light" leftSection={<Plus size={14} />} component={Link} href={`/admin/shifts/?company=${company.id}`}>Add work order</Button>
                   </Group>
-                  <LifecycleTabs value={workStatus} onChange={setWorkStatus} label="Shift activity"
+                  <LifecycleTabs value={workStatus} onChange={setWorkStatus} label="Work order activity"
                     activeCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'active')).length : undefined}
                     inactiveCount={shifts?.status === 'ready' ? shifts.items.filter(shift => inLifecycle(shift, 'inactive')).length : undefined}>
                     {!shifts || shifts.status === 'loading' ? <Loader size="sm" /> : shifts.status === 'error' ? (
-                      <Stack align="flex-start" gap="xs"><Text size="sm" c="dimmed">Shifts are not available right now.</Text><Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry shifts</Button></Stack>
+                      <Stack align="flex-start" gap="xs"><Text size="sm" c="dimmed">Work orders are not available right now.</Text><Button variant="light" size="xs" onClick={() => void loadShifts(company.id)}>Retry work orders</Button></Stack>
                     ) : (() => {
                       const visible = shifts.items.filter(shift => inLifecycle(shift, workStatus));
-                      if (visible.length === 0) return <Text size="sm" c="dimmed">{shifts.items.length === 0 ? 'No shifts for this customer yet.' : `No ${workStatus} shifts.`}</Text>;
+                      if (visible.length === 0) return <Text size="sm" c="dimmed">{shifts.items.length === 0 ? 'No work orders for this customer yet.' : `No ${workStatus} work orders.`}</Text>;
                       return (
                         <Table.ScrollContainer minWidth={520}>
                           <Table className="admin-card-table" striped withTableBorder>
