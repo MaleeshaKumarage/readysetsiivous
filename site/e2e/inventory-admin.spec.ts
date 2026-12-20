@@ -129,7 +129,7 @@ test('an end date before the start date is refused without a request', async ({ 
 test('admin opens the photos for an entry', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'View 2' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('2 photos', { exact: true }) }).first(), 'View photos');
   await expect(page.getByRole('img', { name: 'Keys photo 1' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Keys photo 2' })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setup, enterPartner } from './inventory-acknowledgment-helpers';
+import { rowAction } from './row-menu-helpers';
 
 test('admin bulk request appears in partner inbox, responses return to admin with history', async ({ page }, testInfo) => {
   const state = await setup(page);
@@ -39,7 +40,7 @@ test('admin bulk request appears in partner inbox, responses return to admin wit
   expect(state.responses).toEqual([{ version: 'v1', status: 'Acknowledged', note: '' }]);
   await page.addInitScript(() => { (window as any).__MOCK_ROLES__ = ['admin']; });
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'Acknowledged', exact: true }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Acknowledged', exact: true }) }), 'View acknowledgment');
   await expect(page.getByRole('dialog').getByText(/Test Owner/)).toBeVisible();
 });
 

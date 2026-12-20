@@ -366,7 +366,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
         <Table.ScrollContainer minWidth={600}>
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
-              <Table.Tr><Table.Th>Title</Table.Th><Table.Th>{forEmployees ? 'Employee' : 'Customer'}</Table.Th><Table.Th>Code</Table.Th><Table.Th>Signers</Table.Th><Table.Th>Status</Table.Th><Table.Th w={180}>Actions</Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Title</Table.Th><Table.Th>{forEmployees ? 'Employee' : 'Customer'}</Table.Th><Table.Th>Code</Table.Th><Table.Th>Signers</Table.Th><Table.Th>Status</Table.Th><Table.Th w={72}><span className="admin-visually-hidden">Actions</span></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {visibleItems.map((a) => (
