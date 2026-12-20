@@ -65,7 +65,7 @@ test('partner employee requires one active partner-enabled company and can be re
     employees.push({ id: 'new-partner', ...body.fields, isActive: true }); return route.fulfill({ headers, json: 'new-partner' });
   });
   await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Add employee', exact: true }).click(); const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(/^Email/).fill('owner@example.invalid'); await dialog.getByLabel('First name').fill('Branch'); await dialog.getByLabel('Last name').fill('Owner');
+  await dialog.getByLabel(/^Email/).fill('owner@example.invalid'); await dialog.getByLabel('First name').fill('Property'); await dialog.getByLabel('Last name').fill('Owner');
   await expect(dialog.getByLabel(/^Partner company/)).toHaveCount(0);
   await dialog.getByLabel('Role', { exact: true }).click(); await page.getByRole('option', { name: 'partner', exact: true }).click();
   await expect(dialog.getByLabel(/^Partner company/)).toHaveAttribute('required', '');

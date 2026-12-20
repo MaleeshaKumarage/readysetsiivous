@@ -59,5 +59,5 @@ test('a property without size is refused, and the dialog says why', async ({ pag
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-01');
   await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
-  await expect(dialog.getByText('Add the branch\u2019s size before scheduling a shift for it.')).toBeVisible();
+  await expect(dialog.getByText('Add the property\u2019s size before scheduling a shift for it.')).toBeVisible();
 });

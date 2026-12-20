@@ -96,7 +96,7 @@ test('shift company search finds a company beyond 100 and uses it for the new sh
   await page.getByRole('textbox', { name: 'Search companies' }).press('ArrowDown');
   await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
   await dialog.getByLabel('Branch', { exact: true }).click();
-  await page.getByRole('option', { name: 'Branch', exact: true }).click();
+  await page.getByRole('option', { name: 'Property', exact: true }).click();
   await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(writes[0].companyId).toBe('company-125');
