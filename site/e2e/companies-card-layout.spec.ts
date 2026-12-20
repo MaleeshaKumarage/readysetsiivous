@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
+import { rowMenuButton, openRowMenu, closeRowMenu } from './row-menu-helpers';
 import { buildScaleData, installScaleRoutes } from './admin-scale-data';
 
 // Companies: Deactivate is a quiet text button rather than the loudest control in the row, and on a phone each
 // row is a card whose actions stay on screen with no sideways scrolling. Runs on chromium-desktop and every phone project.
 
-test('each company row keeps its actions on screen and Deactivate is not the loudest control', async ({ page }, testInfo) => {
+test('each company row keeps its actions in a ⋯ menu that stays on screen, with Deactivate last and in red', async ({ page }, testInfo) => {
   await setupAdminMocks(page);
   await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
@@ -13,15 +14,17 @@ test('each company row keeps its actions on screen and Deactivate is not the lou
   await expect(region.getByText('Company 02 Ltd')).toBeVisible({ timeout: 15000 });
 
   const row = region.getByRole('row').filter({ hasText: 'Company 02 Ltd' });
-  const deactivate = row.getByRole('button', { name: 'Deactivate' });
-  await expect(deactivate).toHaveAttribute('data-variant', 'subtle');
   const viewport = page.viewportSize()!;
-  for (const action of [row.getByRole('link', { name: 'Open Company 02 Ltd' }), row.getByRole('button', { name: 'Edit' }), deactivate]) {
-    await action.scrollIntoViewIfNeeded();
-    const box = (await action.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-  }
+  // The row's actions sit behind its ⋯ button, which stays on screen; Deactivate is last and set apart in red.
+  const button = rowMenuButton(row);
+  await button.scrollIntoViewIfNeeded();
+  const box = (await button.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  const menu = await openRowMenu(row);
+  expect(await menu.getByRole('menuitem').allTextContents()).toEqual(['Open', 'Edit', 'Deactivate']);
+  await expect(menu.getByRole('menuitem', { name: 'Deactivate', exact: true })).toHaveAttribute('data-danger', 'true');
+  await closeRowMenu(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByText('Scroll sideways to see all columns.')).toHaveCount(0);
 

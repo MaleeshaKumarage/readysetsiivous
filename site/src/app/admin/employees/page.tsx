@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, TagsInput, NumberInput, Textarea } from '@mantine/core';
 import { isAdmin } from '@/lib/auth';
 import { Plus } from 'lucide-react';
-import Link from 'next/link';
 import { adminEmployees, adminCompanies, authorizedFetch, invalidateAdminCache, type Company, type Employee } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
@@ -13,6 +12,7 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { ListPager } from '@/components/ListPager';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 const ROLES = ['admin', 'manager', 'employee', 'partner'];
 
@@ -237,16 +237,16 @@ export default function EmployeesAdminPage() {
                   <Table.Td>{e.role}{e.role === 'partner' && <Text size="xs">{companies.find(c => c.id === e.partnerCompanyId)?.name ?? 'Company unavailable'}</Text>}</Table.Td>
                   <Table.Td>{e.isActive ? <Badge color="green">Active</Badge> : <Badge color="gray">Inactive</Badge>}</Table.Td>
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
-                  <Table.Td className="admin-card-actions"><Group gap={6} wrap="wrap" className="admin-row-actions">
-                    <Button size="xs" variant="light" component={Link} href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`} aria-label={`Open ${e.firstName} ${e.lastName}`}>Open</Button>
-                    {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar'}</Button>}
-                    {isAdmin() && <Button size="xs" variant="light" onClick={() => openEdit(e)}>Edit</Button>}
-                    {isAdmin() && e.isActive && <Button size="xs" variant="light" loading={inviteBusy === e.id} disabled={Boolean(inviteBusy && inviteBusy !== e.id)} onClick={() => invite(e)}>{e.keycloakUserId ? 'Resend setup email' : 'Invite'}</Button>}
-                    {isAdmin() && e.isActive && e.identitySyncPending && <Button size="xs" loading={restoring === e.id} disabled={!!restoring} onClick={() => reactivate(e)}>Retry reactivation</Button>}
-                    {isAdmin() && !e.isActive && <Button size="xs" loading={restoring === e.id} disabled={!!restoring} onClick={() => reactivate(e)}>Reactivate</Button>}
-                    {isAdmin() && !e.isActive && <Button size="xs" color="red" variant="subtle" loading={restoring === e.id} disabled={!!restoring} onClick={() => deleteEmployee(e)}>Delete</Button>}
-                    {isAdmin() && e.isActive && <Button size="xs" variant="subtle" color="red" onClick={() => deactivate(e.id)}>Deactivate</Button>}
-                  </Group></Table.Td>
+                  <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${e.firstName} ${e.lastName}`} busy={calendarBusy === e.id || inviteBusy === e.id || restoring === e.id} actions={[
+                    { label: 'Open', href: `/admin/employees/person/?id=${encodeURIComponent(e.id)}` },
+                    isAdmin() && { label: 'Edit', onClick: () => openEdit(e) },
+                    isAdmin() && e.isActive && { label: e.keycloakUserId ? 'Resend setup email' : 'Invite', disabled: Boolean(inviteBusy && inviteBusy !== e.id), onClick: () => void invite(e) },
+                    isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && { label: e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar', disabled: !!calendarBusy, onClick: () => void changeCalendarAccess(e) },
+                    isAdmin() && e.isActive && e.identitySyncPending && { label: 'Retry reactivation', disabled: !!restoring, onClick: () => void reactivate(e) },
+                    isAdmin() && !e.isActive && { label: 'Reactivate', disabled: !!restoring, onClick: () => void reactivate(e) },
+                    isAdmin() && e.isActive && { label: 'Deactivate', danger: true, onClick: () => void deactivate(e.id) },
+                    isAdmin() && !e.isActive && { label: 'Delete', danger: true, disabled: !!restoring, onClick: () => void deleteEmployee(e) },
+                  ]} /></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

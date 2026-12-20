@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 
 // Work orders controls that were not covered before: property search, the company and type filters,
@@ -68,24 +69,21 @@ test('Export downloads the work orders on this page as a CSV file', async ({ pag
   await expect(page.getByRole('status')).toHaveText('Exported 2 work orders.');
 });
 
-test('the Visits button opens the visits panel and a second press closes it', async ({ page }) => {
+test('Visits in the row menu opens the visits panel, and its × closes it', async ({ page }) => {
   await setup(page);
-  const button = page.getByRole('row').filter({ hasText: 'Morning clean' }).getByRole('button', { name: 'Visits', exact: true });
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await button.click();
+  const row = page.getByRole('row').filter({ hasText: 'Morning clean' });
+  await rowAction(row, 'Visits');
   await expect(page.getByRole('dialog', { name: 'Visits of Morning clean', exact: true })).toBeVisible();
-  await expect(button).toHaveAttribute('aria-expanded', 'true');
   // The open panel covers the list, so it is closed from its own × button.
   await page.getByRole('button', { name: 'Close visits', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /^Visits of/ })).toHaveCount(0);
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
-  await button.click();
+  await rowAction(row, 'Visits');
   await expect(page.getByRole('dialog', { name: 'Visits of Morning clean', exact: true })).toBeVisible();
 });
 
 test('the Show visits dropdown narrows the visits to one status or to visits with no cleaner', async ({ page }) => {
   await setup(page);
-  await page.getByRole('row').filter({ hasText: 'Morning clean' }).getByRole('button', { name: 'Visits', exact: true }).click();
+  await rowAction(page.getByRole('row').filter({ hasText: 'Morning clean' }), 'Visits');
   const panel = page.getByRole('dialog', { name: 'Visits of Morning clean', exact: true });
   const show = panel.getByRole('combobox', { name: 'Show visits', exact: true });
   const visitRows = panel.getByRole('row').filter({ hasNot: page.getByRole('columnheader') });

@@ -964,10 +964,9 @@ export default function ShiftsAdminPage() {
                     </Table.Td>
                     <Table.Td>
                       <Group gap={6} wrap="nowrap">
-                        <Button variant="light" size="xs" aria-expanded={expandedId === s.id} onClick={() => void toggleExpanded(s)}>Visits</Button>
                         <Menu shadow="md" width={230} position="bottom-end" withinPortal>
                           <Menu.Target>
-                            <ActionIcon variant="light" size="md" aria-label={`Actions for ${s.name}`}><MoreHorizontal size={16} /></ActionIcon>
+                            <ActionIcon variant="light" size={36} radius="md" aria-label={`Actions for ${s.name}`} className="admin-row-menu"><MoreHorizontal size={18} /></ActionIcon>
                           </Menu.Target>
                           <Menu.Dropdown>
                             <Menu.Item leftSection={<Eye size={13} />} onClick={() => setWorkspaceId(s.id)}>View details</Menu.Item>

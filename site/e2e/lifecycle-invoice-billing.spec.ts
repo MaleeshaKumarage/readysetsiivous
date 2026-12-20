@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { shiftAction, visitActionAt } from './shift-actions';
 import { answerConfirm } from './confirm-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks, isShiftsRoute, shiftsResponse } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -144,13 +145,16 @@ test('invoice PDF downloads and paid or void actions refresh status with explici
     reads++; return route.fulfill({ headers, json: [{ ...invoice, status }] });
   });
   await page.goto('/admin/invoices/'); const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'INV-1', exact: true }) });
-  const download = page.waitForEvent('download'); await row.getByRole('button', { name: 'PDF', exact: true }).click(); expect((await download).suggestedFilename()).toBe('invoice-invoice.pdf'); expect(downloads).toBe(1);
-  const before = reads; await row.getByRole('button', { name: 'Mark paid', exact: true }).click(); await expect(row.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible(); expect(reads).toBeGreaterThan(before); expect(paid).toHaveLength(1); expect(Number.isFinite(Date.parse(paid[0].paidAtUtc))).toBe(true); await expect(row.getByRole('button', { name: 'Mark paid', exact: true })).toHaveCount(0);
-  status = 'Issued'; await page.reload(); await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeVisible();
-  await row.getByRole('button', { name: 'Void', exact: true }).click();
+  const download = page.waitForEvent('download'); await rowAction(row, 'PDF'); expect((await download).suggestedFilename()).toBe('invoice-invoice.pdf'); expect(downloads).toBe(1);
+  const before = reads; await rowAction(row, 'Mark paid'); await expect(row.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible(); expect(reads).toBeGreaterThan(before); expect(paid).toHaveLength(1); expect(Number.isFinite(Date.parse(paid[0].paidAtUtc))).toBe(true); await expect(await rowMenuItem(row, 'Mark paid')).toHaveCount(0);
+  await closeRowMenu(page);
+  status = 'Issued'; await page.reload(); await expect(await rowMenuItem(row, 'Void')).toBeVisible();
+  await closeRowMenu(page);
+  await rowAction(row, 'Void');
   await answerConfirm(page, false, 'INV-1'); expect(voids).toBe(0); await expect(row.getByRole('cell', { name: 'Issued', exact: true })).toBeVisible();
-  await row.getByRole('button', { name: 'Void', exact: true }).click();
-  await answerConfirm(page, true); await expect(row.getByRole('cell', { name: 'Voided', exact: true })).toBeVisible(); expect(voids).toBe(1); await expect(row.getByRole('button', { name: 'Void', exact: true })).toHaveCount(0);
+  await rowAction(row, 'Void');
+  await answerConfirm(page, true); await expect(row.getByRole('cell', { name: 'Voided', exact: true })).toBeVisible(); expect(voids).toBe(1); await expect(await rowMenuItem(row, 'Void')).toHaveCount(0);
+  await closeRowMenu(page);
 });
 
 test('on-call occurrence price requires a reason and saves only that visit', async ({ page }) => {
@@ -192,10 +196,11 @@ test('a refused mark-paid explains the next step as a toast and in the list, and
   });
   await page.goto('/admin/invoices/');
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'INV-1', exact: true }) });
-  await row.getByRole('button', { name: 'Mark paid', exact: true }).click();
+  await rowAction(row, 'Mark paid');
   await expect(page.getByText('Invoice action not completed').first()).toBeVisible();
   await expect(page.getByText(MESSAGE).first()).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Mark paid', exact: true })).toBeEnabled();
+  await expect(await rowMenuItem(row, 'Mark paid')).toBeEnabled();
+  await closeRowMenu(page);
 });
 test('invoice history stays on the page and new invoices open in a dialog', async ({ page }) => {
   await setup(page); await page.goto('/admin/invoices/');
@@ -273,11 +278,12 @@ test('a refused void shows the reason as a toast and the invoice stays issued', 
   });
   await page.goto('/admin/invoices/');
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'INV-1', exact: true }) });
-  await row.getByRole('button', { name: 'Void', exact: true }).click();
+  await rowAction(row, 'Void');
   await answerConfirm(page, true);
   await expect(page.getByText('Invoice action not completed').first()).toBeVisible();
   await expect(page.getByText(VOID_REFUSED).first()).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Void', exact: true })).toBeEnabled();
+  await expect(await rowMenuItem(row, 'Void')).toBeEnabled();
+  await closeRowMenu(page);
   expect(voids).toBe(1);
 });
 

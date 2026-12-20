@@ -3,10 +3,9 @@
 import { showError } from '@/lib/toast';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, Checkbox, NumberInput, Pagination, Select,
+  Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, Checkbox, NumberInput, Select,
 } from '@mantine/core';
-import { Plus, ChevronDown, Pencil } from 'lucide-react';
-import Link from 'next/link';
+import { Plus, ChevronDown } from 'lucide-react';
 import { adminCompanies, adminBranches, type Company, type Branch, type CompanyRemovalSummary } from '@/lib/adminApi';
 import { companyLifecycle, branchLifecycle } from '@/lib/reactivationApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
@@ -20,6 +19,7 @@ import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { ListPager } from '@/components/ListPager';
 import { FilterBar } from '@/components/admin/FilterBar';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 const emptyForm = { businessId: '', name: '', contactName: '', contactEmail: '', contactPhone: '', notes: '', isPartnerEnabled: false, isQualityCycle: false, qualityCycleTemplateId: '' };
 
@@ -389,7 +389,7 @@ export default function CompaniesAdminPage() {
                 <Table.Th>Business ID</Table.Th>
                 <Table.Th>Contact</Table.Th>
                 <Table.Th w={120}>Branches</Table.Th>
-                <Table.Th>Activity</Table.Th><Table.Th w={170}>Actions</Table.Th>
+                <Table.Th w={72}><span className="admin-visually-hidden">Actions</span></Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -408,14 +408,17 @@ export default function CompaniesAdminPage() {
                           {isExpanded ? currentBranches.length : 'Branches'} <ChevronDown size={14} />
                         </Button>
                       </Table.Td>
-                      <Table.Td data-label="Activity"><Button size="xs" variant={c.isActive ? 'subtle' : 'light'} color={c.isActive ? 'red' : undefined}
-                        loading={actionBusy === c.id} disabled={actionBusy !== null && actionBusy !== c.id}
-                        onClick={() => void changeActivity(c.id, c.isActive)}>{c.isActive ? 'Deactivate' : 'Reactivate'}</Button></Table.Td>
-                      <Table.Td className="admin-card-actions"><Group gap={4} wrap="nowrap"><Button size="xs" variant="light" component={Link} href={`/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}`} aria-label={`Open ${c.name}`}>Open</Button><Button size="xs" variant="light" leftSection={<Pencil size={13} />} onClick={() => openCompanyEdit(c)}>Edit</Button>{!c.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === c.id} disabled={!!actionBusy} onClick={() => void deleteCompany(c)}>Delete</Button>}</Group></Table.Td>
+                      <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={c.name} busy={actionBusy === c.id} actions={[
+                        { label: 'Open', href: `/admin/companies/customer/?id=${c.id}&section=overview&back=${encodeURIComponent(listQuery)}` },
+                        { label: 'Edit', onClick: () => openCompanyEdit(c) },
+                        !c.isActive && { label: 'Reactivate', disabled: actionBusy !== null && actionBusy !== c.id, onClick: () => void changeActivity(c.id, c.isActive) },
+                        c.isActive && { label: 'Deactivate', danger: true, disabled: actionBusy !== null && actionBusy !== c.id, onClick: () => void changeActivity(c.id, c.isActive) },
+                        !c.isActive && { label: 'Delete', danger: true, disabled: !!actionBusy, onClick: () => void deleteCompany(c) },
+                      ]} /></Table.Td>
                     </Table.Tr>
                     {isExpanded && (
                       <Table.Tr>
-                        <Table.Td colSpan={6} p="sm">
+                        <Table.Td colSpan={5} p="sm">
                           <Group justify="space-between" align="center" mb="xs" wrap="wrap" gap="xs">
                             <Text size="sm" fw={600}>Branches</Text>
                             <Button size="xs" variant="light" leftSection={<Plus size={14} />} onClick={() => { setEditingBranch(null); setBranchForm({ name: '', street: '', postalCode: '', city: '', country: '', contactPhone: '', contactEmail: '', roomCount: '' as number | string, bedCount: '' as number | string, sizeM2: '' as number | string, priceNet: '' as number | string, vatRatePercent: 25.5 as number | string, estimatedDurationMinutes: '' as number | string, priceEffectiveFrom: '', priceMode: 'PerOccurrence' }); setBranchError(''); setBranchModal(true); }}>Add branch</Button>
@@ -433,11 +436,12 @@ export default function CompaniesAdminPage() {
                                 <Group key={b.id} role="group" aria-label={'Branch ' + b.name} justify="space-between" wrap="wrap" gap="xs">
                                   <Stack gap={4}><Text size="sm">{b.name}{b.city ? ` · ${b.city}` : ''}{b.priceNet != null && <Text component="span" size="xs" data-testid="branch-price"> · €{b.priceNet.toFixed(2)}{priceUnit(currentPriceMode(b)) ? ` ${priceUnit(currentPriceMode(b))}` : ''} excl. VAT</Text>}{b.pricingReady && <Badge size="xs" ml="xs">Partner booking ready</Badge>}</Text><QuoteRequestedBadge branch={b} /></Stack>
                                   <Group gap="xs">{!b.isActive && <Badge color="gray" size="xs">Inactive</Badge>}
-                                    <Button size="xs" variant="light" leftSection={<Pencil size={13} />} onClick={() => openBranchEdit(b)}>Edit</Button>
-                                    <Button size="xs" variant={b.isActive ? 'subtle' : 'light'} color={b.isActive ? 'red' : undefined}
-                                      loading={actionBusy === b.id} disabled={actionBusy !== null && actionBusy !== b.id}
-                                      onClick={() => void changeActivity(b.id, b.isActive, c.id)}>{b.isActive ? 'Deactivate' : 'Reactivate'}</Button>
-                                    {!b.isActive && <Button size="xs" color="red" variant="subtle" loading={actionBusy === b.id} disabled={!!actionBusy} onClick={() => void deleteBranch(b, c.id)}>Delete</Button>}
+                                    <RowMenu label={`branch ${b.name}`} busy={actionBusy === b.id} actions={[
+                                      { label: 'Edit', onClick: () => openBranchEdit(b) },
+                                      !b.isActive && { label: 'Reactivate', disabled: actionBusy !== null && actionBusy !== b.id, onClick: () => void changeActivity(b.id, b.isActive, c.id) },
+                                      b.isActive && { label: 'Deactivate', danger: true, disabled: actionBusy !== null && actionBusy !== b.id, onClick: () => void changeActivity(b.id, b.isActive, c.id) },
+                                      !b.isActive && { label: 'Delete', danger: true, disabled: !!actionBusy, onClick: () => void deleteBranch(b, c.id) },
+                                    ]} />
                                   </Group>
                                 </Group>
                               ))}

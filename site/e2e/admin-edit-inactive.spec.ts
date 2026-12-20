@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { shiftAction } from './shift-actions';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
@@ -25,14 +26,14 @@ test('company and branch can be edited in Inactive without reactivating', async 
   await page.goto('/admin/companies/');
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   const companyRow = page.getByRole('row').filter({ hasText: 'OLD-1' });
-  await companyRow.getByRole('button', { name: 'Edit' }).click();
+  await rowAction(companyRow, 'Edit');
   const companyDialog = page.getByRole('dialog', { name: 'Edit company' });
   await companyDialog.getByLabel('Name').fill('Updated company');
   await companyDialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(companyRow).toContainText('Updated company');
   await page.getByRole('button', { name: 'Branches' }).click();
   await page.getByRole('tablist', { name: 'Branch activity' }).getByRole('tab', { name: /^Inactive/ }).click();
-  await page.getByText('Old branch', { exact: true }).locator('..').getByRole('button', { name: 'Edit' }).click();
+  await rowAction(page.getByText('Old branch', { exact: true }).locator('..'), 'Edit');
   const branchDialog = page.getByRole('dialog', { name: 'Edit branch' });
   await branchDialog.getByLabel('Name').fill('Updated branch');
   await branchDialog.getByRole('button', { name: 'Save changes' }).click();
@@ -75,7 +76,7 @@ test('inactive shift and employee edits keep their existing activity state', asy
 
   await page.goto('/admin/employees/');
   await page.getByRole('tab', { name: /^Inactive/ }).click();
-  await page.getByRole('row').filter({ hasText: 'old@example.test' }).getByRole('button', { name: 'Edit' }).click();
+  await rowAction(page.getByRole('row').filter({ hasText: 'old@example.test' }), 'Edit');
   const employeeDialog = page.getByRole('dialog', { name: 'Edit employee' });
   await employeeDialog.getByLabel('First name').fill('Updated');
   await employeeDialog.getByRole('button', { name: 'Save changes' }).click();

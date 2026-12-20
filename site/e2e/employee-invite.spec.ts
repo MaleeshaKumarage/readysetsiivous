@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
 
@@ -14,12 +15,12 @@ test('admin invite sends setup email and exposes failure then retry', async ({ p
     return route.fulfill({ status: 200, headers, json: { email: employee.email, keycloakUserId: 'user-a', status: already ? 'AlreadySent' : 'Sent', sentUtc: new Date().toISOString() } });
   });
   await page.goto('/admin/employees/');
-  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  await rowAction(page, 'Invite');
   await expect(page.locator('.mantine-Notification-root').last()).toContainText('Configure SMTP');
-  await page.getByRole('button', { name: 'Invite', exact: true }).click();
+  await rowAction(page, 'Invite');
   await expect(page.getByRole('status')).toContainText('Account setup email sent to employee@example.invalid');
   await expect(page.locator('p[role="alert"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Resend setup email', exact: true }).click();
+  await rowAction(page, 'Resend setup email');
   await expect(page.getByRole('status')).toContainText('A setup email was sent recently');
 });
 
@@ -65,8 +66,8 @@ test('employee cannot use invite or employee mutation controls', async ({ page }
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true }] }));
   await page.goto('/admin/employees/');
   await expect(page.getByRole('heading', { name: 'Admin access required' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Invite', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Deactivate', exact: true })).toHaveCount(0);
+  // No row offers Invite, Deactivate or any other action: there are no row menus at all.
+  await expect(page.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add employee', exact: true })).toHaveCount(0);
 });
 
@@ -74,7 +75,7 @@ test('deactivation failure is visible instead of silently disappearing', async (
   await setupAdminMocks(page, { authenticated: true });
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true }] }));
   await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 502, headers, json: { title: 'Login synchronization failed' } }));
-  await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await page.goto('/admin/employees/'); await rowAction(page, 'Deactivate');
   await expect(page.locator('.mantine-Notification-root').last()).toContainText('Login synchronization failed');
   await expect(page.locator('.mantine-Notification-root').last()).toContainText('Reload to check whether the change was saved');
 });
@@ -147,7 +148,7 @@ test('deactivating an employee who still has active shifts is refused with the r
   const REASON = 'This employee is still assigned to 2 active shift(s). Reassign or remove them first, then deactivate the employee.';
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true, phone: '', defaultHours: {}, skills: [], serviceAreas: [] }] }));
   await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 409, headers, json: { title: 'Shift conflict', detail: REASON } }));
-  await page.goto('/admin/employees/'); await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await page.goto('/admin/employees/'); await rowAction(page, 'Deactivate');
   await expect(page.locator('.mantine-Notification-root').last()).toContainText(REASON);
   await expect(page.getByText('could not be confirmed')).toHaveCount(0);
 });

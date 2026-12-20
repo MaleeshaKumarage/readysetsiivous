@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -57,7 +58,7 @@ test('admin changes a property size and the new size is saved on the property', 
   await page.goto('/admin/companies/');
   await page.locator('button').filter({ has: page.locator('.lucide-chevron-down') }).first().click();
   // The company's own Edit button comes first; the branch's Edit button is the last one.
-  await page.getByRole('group', { name: 'Branch Imatra apartment' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Imatra apartment' }), 'Edit');
   const modal = page.getByRole('dialog', { name: 'Edit branch' });
   await expect(modal.getByLabel('Size in m² (required to schedule)')).toHaveValue('45');
   await modal.getByLabel('Size in m² (required to schedule)').fill('60');
@@ -116,7 +117,7 @@ test('admin clears a property size and the cleared size is saved as empty', asyn
 
   await page.goto('/admin/companies/');
   await page.locator('button').filter({ has: page.locator('.lucide-chevron-down') }).first().click();
-  await page.getByRole('group', { name: 'Branch Imatra apartment' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Imatra apartment' }), 'Edit');
   const modal = page.getByRole('dialog', { name: 'Edit branch' });
   await modal.getByLabel('Size in m² (required to schedule)').fill('');
   await modal.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -139,7 +140,7 @@ test('a saved size survives a reload and is shown again in the branch form', asy
   });
   await page.goto('/admin/companies/');
   await page.locator('button').filter({ has: page.locator('.lucide-chevron-down') }).first().click();
-  await page.getByRole('group', { name: 'Branch Imatra apartment' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Imatra apartment' }), 'Edit');
   const modal = page.getByRole('dialog', { name: 'Edit branch' });
   await expect(modal.getByLabel('Size in m² (required to schedule)')).toHaveValue('45');
   await modal.getByRole('button', { name: 'Cancel', exact: true }).click();

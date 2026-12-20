@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
@@ -18,11 +19,11 @@ test('service activation and deactivation move records between lifecycle tabs', 
   await page.goto('/admin/services/');
   await expect(page.getByRole('cell', { name: 'Service 0', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Service 1', exact: true })).not.toBeVisible();
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await rowAction(page, 'Deactivate');
   await expect(page.getByText('No active services.', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Service 0', exact: true }) });
-  await row.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await rowAction(row, 'Reactivate');
   await expect(page.getByRole('cell', { name: 'Service 0', exact: true })).not.toBeVisible();
   await page.getByRole('tab', { name: /^Active/ }).click();
   await expect(page.getByRole('cell', { name: 'Service 0', exact: true })).toBeVisible();
@@ -55,7 +56,7 @@ test('branch contact email persists on creation and editing after reload', async
   expect(saved[0].contactEmail).toBe('branch@example.test');
   await page.reload();
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
-  await page.getByRole('tabpanel').getByRole('tabpanel').getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('tabpanel').getByRole('tabpanel'), 'Edit');
   dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Contact email', { exact: true })).toHaveValue('branch@example.test');
   await dialog.getByLabel('Contact email', { exact: true }).fill('updated@example.test');
@@ -64,6 +65,6 @@ test('branch contact email persists on creation and editing after reload', async
   expect(saved[1].contactEmail).toBe('updated@example.test');
   await page.reload();
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
-  await page.getByRole('tabpanel').getByRole('tabpanel').getByRole('button', { name: 'Edit', exact: true }).click();
+  await rowAction(page.getByRole('tabpanel').getByRole('tabpanel'), 'Edit');
   await expect(page.getByRole('dialog').getByLabel('Contact email', { exact: true })).toHaveValue('updated@example.test');
 });

@@ -1,5 +1,6 @@
 import { expectGridLaidOut } from './table-layout';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { rowMenuButton, rowMenuItem, closeRowMenu, rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 async function readable(locator: Locator) {
   await expect.poll(async () => locator.evaluate(element => {
@@ -256,9 +257,11 @@ for (const [section, record, actionName] of [
   await expect(row).toBeVisible();
   await expectGridLaidOut(page, testInfo, `${section}-375px`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const action = row.getByRole('button', { name: actionName, exact: true });
+  // The row's actions are behind its ⋯ button, which is on screen and opens a menu offering the action.
+  const action = rowMenuButton(row);
   await action.scrollIntoViewIfNeeded(); await expect(action).toBeInViewport();
-  await action.click({ trial: true });
+  await expect(await rowMenuItem(row, actionName)).toBeVisible();
+  await closeRowMenu(page);
   const box = await action.boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 375).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -270,8 +273,10 @@ test('populated quality checklist cards keep actions reachable at 375px', async 
   const card = page.locator('.mantine-Card-root').filter({ has: page.getByText('Activities checklist', { exact: true }) });
   await expect(card).toBeVisible(); await expect(card.getByText('Corridor', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const edit = card.getByRole('button', { name: 'Edit', exact: true });
-  await edit.scrollIntoViewIfNeeded(); await expect(edit).toBeInViewport(); await edit.click();
+  // The card's actions are behind its ⋯ button, which is on screen.
+  const menuButton = rowMenuButton(card);
+  await menuButton.scrollIntoViewIfNeeded(); await expect(menuButton).toBeInViewport();
+  await rowAction(card, 'Edit');
   await expect(page.getByRole('textbox', { name: 'Template Title', exact: true })).toHaveValue('Activities checklist');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

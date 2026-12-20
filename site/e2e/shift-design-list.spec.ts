@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // The Shifts list matches the design: Property, Visits and Actions columns. Visits shows a progress ring
@@ -58,7 +59,7 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
   await page.keyboard.press('Escape');
 
   // The Visits button opens the visits in a side panel, and each visit has a ⋯ menu.
-  await page.getByRole('button', { name: 'Visits', exact: true }).first().click();
+  await rowAction(page, 'Visits');
   const drawer = page.getByRole('dialog', { name: /Visits of Cleaning - Lakeside/ });
   await expect(drawer).toBeVisible();
   if (process.env.SHIFT_SHOTS) await page.screenshot({ path: `${process.env.SHIFT_SHOTS}/drawer-${test.info().project.name}.png`, fullPage: false });

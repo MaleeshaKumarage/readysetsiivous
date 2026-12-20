@@ -13,6 +13,7 @@ import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -142,21 +143,13 @@ export default function ServicesAdminPage() {
                       ? <Badge color="green">Active</Badge>
                       : <Badge color="gray">Inactive</Badge>}
                   </Table.Td>
-                  <Table.Td>
-                    <Group gap={6} wrap="nowrap">
-                      <Button size="xs" variant="light" onClick={() => openEdit(s)}>Edit</Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color={s.isActive ? 'red' : 'green'}
-                        loading={activityBusy === s.id}
-                        disabled={activityBusy !== null && activityBusy !== s.id}
-                        onClick={() => toggleStatus(s)}
-                      >
-                        {s.isActive ? 'Deactivate' : 'Reactivate'}
-                      </Button>
-                      {!s.isActive && <Button size="xs" variant="subtle" color="red" loading={activityBusy === s.id} disabled={activityBusy !== null && activityBusy !== s.id} onClick={() => deleteService(s)}>Delete</Button>}
-                    </Group>
+                  <Table.Td className="admin-card-actions" aria-label="Actions">
+                    <RowMenu label={s.name?.values?.fi ?? s.name?.values?.en ?? s.slug} busy={activityBusy === s.id} actions={[
+                      { label: 'Edit', onClick: () => openEdit(s) },
+                      !s.isActive && { label: 'Reactivate', disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void toggleStatus(s) },
+                      s.isActive && { label: 'Deactivate', danger: true, disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void toggleStatus(s) },
+                      !s.isActive && { label: 'Delete', danger: true, disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void deleteService(s) },
+                    ]} />
                   </Table.Td>
                 </Table.Tr>
               ))}
