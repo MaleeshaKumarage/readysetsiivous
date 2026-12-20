@@ -169,7 +169,7 @@ export default function CustomerWorkspacePage() {
                   <CompanyKeyFee companyId={company.id} feeNet={company.keyRequestFeeNet} />
                   <CompanyDeepCleaningPrice companyId={company.id} priceNet={company.deepCleaningPriceNet} />
                   <Group gap="xs">
-                    <Button size="xs" variant="light" component={Link} href={`/admin/customers/?customer=${company.id}`}>Edit in customers list</Button>
+                    <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Edit in customers list</Button>
                   </Group>
                 </Stack>
               </Tabs.Panel>

@@ -69,7 +69,7 @@ test('partner employee requires one active partner-enabled company and can be re
   await expect(dialog.getByLabel(/^Customer/)).toHaveCount(0);
   await dialog.getByLabel('Role', { exact: true }).click(); await page.getByRole('option', { name: 'partner', exact: true }).click();
   await expect(dialog.getByLabel(/^Customer/)).toHaveAttribute('required', '');
-  await dialog.getByRole('button', { name: 'Create employee' }).click(); await expect(dialog.getByRole('alert')).toContainText('Select an active company with partner access enabled'); expect(writes).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Create employee' }).click(); await expect(dialog.getByRole('alert')).toContainText('Select an active customer with partner access enabled'); expect(writes).toHaveLength(0);
   await dialog.getByLabel(/^Customer/).click();
   await expect(page.getByRole('option', { name: initialCompany.name, exact: true })).toBeVisible(); await expect(page.getByRole('option', { name: 'Partner disabled', exact: true })).toHaveCount(0); await expect(page.getByRole('option', { name: 'Inactive partner', exact: true })).toHaveCount(0);
   await page.getByRole('option', { name: initialCompany.name, exact: true }).click(); await dialog.getByRole('button', { name: 'Create employee' }).click();

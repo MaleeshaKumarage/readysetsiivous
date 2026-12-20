@@ -42,7 +42,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`admin with ${sch
     }
     await page.getByRole('button', { name: 'New lead', exact: true }).click();
     const dialog = page.getByRole('dialog'); await readable(dialog.getByRole('heading', { name: 'Company details' }));
-    await readable(dialog.getByRole('textbox', { name: 'Customer name' }));
+    await readable(dialog.getByRole('textbox', { name: 'Company name' }));
     expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark');
   });
   test('all admin sections retain readable headings', async ({ page }) => {
@@ -109,7 +109,7 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   const burger = page.getByRole('button', { name: 'Toggle navigation' });
   if (width < 768) { await burger.click(); await expect(burger).toHaveAttribute('aria-expanded', 'true'); }
   await expect(navigation.getByText('Operations', { exact: true })).toBeVisible();
-  await expect(navigation.getByText('Customers', { exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Customers', exact: true })).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await navigation.getByRole('link', { name: 'Leads', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toBeVisible();
@@ -128,7 +128,7 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   await option.click();
   await page.getByRole('button', { name: 'New lead', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await readable(dialog.getByRole('textbox', { name: 'Customer name', exact: true }));
+  await readable(dialog.getByRole('textbox', { name: 'Company name', exact: true }));
   await expect(dialog).toBeVisible(); await noOverflow();
   await expect.poll(() => dialog.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
   await expect.poll(() => dialog.evaluate(element => element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length)).toBe(0);

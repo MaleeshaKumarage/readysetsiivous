@@ -177,7 +177,7 @@ test('an empty tab names its status while the other status still has companies',
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page, { list: companies.filter(c => c.isActive) });
   await page.goto('/admin/companies/?status=inactive');
-  await expect(page.getByText('No inactive companies.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No inactive customers.', { exact: true })).toBeVisible();
   await expect(page.getByText('No companies yet.', { exact: false })).not.toBeVisible();
 });
 
@@ -252,7 +252,7 @@ test('with the summary unavailable an empty tab does not claim there are no comp
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page, { list: [], failSummary: true });
   await page.goto('/admin/companies/');
-  await expect(page.getByText('No active companies.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No active customers.', { exact: true })).toBeVisible();
   await expect(page.getByText('No companies yet.', { exact: false })).not.toBeVisible();
 });
 
