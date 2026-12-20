@@ -52,7 +52,7 @@ test('past view with no dates asks for the default window and hides Clear dates'
   await openPast(page);
   await expect(page.getByText('Riverside clean')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Clear dates' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Load earlier shifts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Load earlier work orders' })).toBeVisible();
   expect(lastRequest(requests)).toEqual({ from: null, to: null, view: 'past' });
 });
 
@@ -65,7 +65,7 @@ test('setting only From sends from and keeps the list to shifts on or after it',
   expect(lastRequest(requests)).toEqual({ from: '2026-11-19', to: null, view: 'past' });
   await expect(page.getByRole('button', { name: 'Clear dates' })).toBeVisible();
   // While a date is set, the "Load earlier" control is hidden.
-  await expect(page.getByRole('button', { name: 'Load earlier shifts' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Load earlier work orders' })).toHaveCount(0);
 });
 
 test('setting only To sends to and keeps the list to shifts on or before it', async ({ page }) => {
@@ -92,7 +92,7 @@ test('a range with no completed shifts shows the empty message', async ({ page }
   await openPast(page);
   await page.getByLabel('From date', { exact: true }).fill('2026-10-01');
   await page.getByLabel('To date', { exact: true }).fill('2026-10-02');
-  await expect(page.getByText('No shifts scheduled.')).toBeVisible();
+  await expect(page.getByText('No work orders scheduled.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Clear dates' })).toBeVisible();
 });
 
@@ -130,9 +130,9 @@ test('a failed past load shows a retry that reloads the same range', async ({ pa
   const requests = await setup(page, 'error');
   await openPast(page);
   await page.getByLabel('From date', { exact: true }).fill('2026-11-19');
-  await expect(page.getByRole('button', { name: 'Retry loading shifts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry loading work orders' })).toBeVisible();
   const before = requests.length;
-  await page.getByRole('button', { name: 'Retry loading shifts' }).click();
+  await page.getByRole('button', { name: 'Retry loading work orders' }).click();
   await expect.poll(() => requests.length).toBeGreaterThan(before);
   expect(lastRequest(requests).from).toBe('2026-11-19');
 });

@@ -47,11 +47,11 @@ export function ShiftPricingDialog({ shift, occurrence, onClose }: { shift: Shif
     } catch (failure) { setError(errorMessage(failure, 'Could not save pricing.')); }
     finally { setBusy(false); }
   };
-  return <Modal opened onClose={() => !busy && onClose()} title={`${occurrence ? 'Visit price' : 'Shift pricing'} — ${shift.name}`} size="lg">
+  return <Modal opened onClose={() => !busy && onClose()} title={`${occurrence ? 'Visit price' : 'Work order pricing'} — ${shift.name}`} size="lg">
     <Stack>
       <Text size="sm">Prices are before VAT and appear only on invoices. Prices are set per property, under its price history. Hourly billing uses scheduled hours. Monthly fees are prorated for partial months; invoice previews allow an explained override.</Text>
       {!pricing && !error && <Loader size="sm" />}
-      {linked && <Select label="Price version" description="The property price this shift is billed at. Defaults to the price in force today." value={versionFrom} onChange={value => value && setVersionFrom(value)} allowDeselect={false}
+      {linked && <Select label="Price version" description="The property price this work order is billed at. Defaults to the price in force today." value={versionFrom} onChange={value => value && setVersionFrom(value)} allowDeselect={false}
         data={[...versions].sort(byDate).map(v => ({ value: v.effectiveFrom, label: `From ${v.effectiveFrom} · ${modeLabel[v.mode] ?? v.mode} · €${v.priceNet.toFixed(2)} excl. VAT · VAT ${v.vatRatePercent}%` }))} />}
       {!occurrence && !linked && <><Select label="Pricing basis" value={plan.mode} onChange={value => setPlan({ ...plan, mode: value as PricingPlan['mode'] })} data={[{ value: 'Monthly', label: 'Fixed monthly fee' }, { value: 'Hourly', label: 'Per scheduled hour' }, ...(isVisitBased(shift) ? [{ value: 'PerOccurrence', label: shift.schedule.type === 4 ? 'Per completed visit (on-call)' : 'Per completed visit' }] : [])]} allowDeselect={false} />
         <TextInput label="Effective from" type="date" required value={plan.effectiveFrom} onChange={event => setPlan({ ...plan, effectiveFrom: event.target.value })} />

@@ -161,7 +161,7 @@ export default function AdminQualityCyclePage() {
   }
 
   async function handleDeleteTemplate(t: QualityCycleTemplate) {
-    if (!(await confirmAction({ title: 'Delete template', confirmLabel: 'Delete template', danger: true, message: `Permanently delete inactive checklist template “${t.title}”? Templates referenced by a shift or checklist history are retained.` }))) return;
+    if (!(await confirmAction({ title: 'Delete template', confirmLabel: 'Delete template', danger: true, message: `Permanently delete inactive checklist template “${t.title}”? Templates referenced by a work order or checklist history are retained.` }))) return;
     setActivityBusy(t.id); setActivityError('');
     try {
       await adminQualityCycle.deleteTemplate(t.id);

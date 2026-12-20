@@ -9,6 +9,7 @@ import { join } from 'node:path';
 const RETIRED: Array<[RegExp, string]> = [
   [/quality[ -]cycles?(?![A-Za-z])/i, 'Checklist'],
   [/quality reports?\b|laaturaport|kvalitetsrapport/i, 'Status report'],
+  [/\bshifts?\b|\bvuoro(t|n|ja)?\b|arbetspass/i, 'Work order'],
 ];
 
 const root = join(import.meta.dirname, '..');
@@ -25,8 +26,15 @@ test('user-visible text uses the agreed product terms', () => {
   const hits: string[] = [];
   for (const file of files(root)) {
     readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-      // Strip identifiers and paths so only prose is checked.
-      const prose = line.replace(/[\w$]*[a-z][A-Z][\w$]*/g, '').replace(/[\w-]*\/[\w/.-]*/g, '').replace(/\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g, '');
+      if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+      // Only string contents and JSX text are prose; identifiers, paths and slugs are not.
+      const prose = [...line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
+        .map(match => match.slice(1).find(part => part !== undefined) ?? '')
+        // A lone lowercase word ('shift', 'booking') is a code key, not prose.
+        .filter(text => !/^[a-z]+$/.test(text))
+        .join(' | ')
+        .replace(/\$\{[^}]*\}/g, '')
+        .replace(/[\w$]*[a-z][A-Z][\w$]*/g, '').replace(/[\w-]*\/[\w/.-]*/g, '').replace(/\b[a-z0-9]+(?:-[a-z0-9]*)+/g, '');
       for (const [pattern, term] of RETIRED) {
         if (pattern.test(prose)) hits.push(`${file.slice(root.length + 1)}:${index + 1} use "${term}": ${line.trim().slice(0, 120)}`);
       }

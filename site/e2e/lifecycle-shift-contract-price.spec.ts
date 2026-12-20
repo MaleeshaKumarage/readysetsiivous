@@ -32,37 +32,37 @@ async function openCreate(page: Page) {
 
 test('a shift with a monthly fee sends the fee, its VAT and the monthly mode', async ({ page }) => {
   const { modal, created } = await openCreate(page);
-  await modal.getByRole('textbox', { name: 'Price for this shift', exact: true }).click();
+  await modal.getByRole('textbox', { name: 'Price for this work order', exact: true }).click();
   await page.getByRole('option', { name: 'Monthly fee', exact: true }).click();
   await modal.getByLabel('Monthly fee excl. VAT (€)', { exact: true }).fill('300');
-  await modal.getByRole('button', { name: 'Create shift' }).click();
+  await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ pricingMode: 0, rateNet: 300, vatRatePercent: 25.5 })]);
 });
 
 test('a shift priced per completed visit sends the per-visit mode', async ({ page }) => {
   const { modal, created } = await openCreate(page);
-  await modal.getByRole('textbox', { name: 'Price for this shift', exact: true }).click();
+  await modal.getByRole('textbox', { name: 'Price for this work order', exact: true }).click();
   await page.getByRole('option', { name: 'Price per completed visit', exact: true }).click();
   await modal.getByLabel('Price per visit excl. VAT (€)', { exact: true }).fill('40');
-  await modal.getByRole('button', { name: 'Create shift' }).click();
+  await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ pricingMode: 1, rateNet: 40 })]);
 });
 
 test('a shift with the property price sends no shift price', async ({ page }) => {
   const { modal, created } = await openCreate(page);
-  await modal.getByRole('button', { name: 'Create shift' }).click();
+  await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ pricingMode: null, rateNet: null, vatRatePercent: null })]);
 });
 
 test('a shift price needs an amount above zero before anything is saved', async ({ page }) => {
   const { modal, created } = await openCreate(page);
-  await modal.getByRole('textbox', { name: 'Price for this shift', exact: true }).click();
+  await modal.getByRole('textbox', { name: 'Price for this work order', exact: true }).click();
   await page.getByRole('option', { name: 'Monthly fee', exact: true }).click();
   await modal.getByLabel('Monthly fee excl. VAT (€)', { exact: true }).fill('0');
-  await modal.getByRole('button', { name: 'Create shift' }).click();
+  await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(modal.getByText('Enter a price above zero and a VAT rate from 0 to 100.')).toBeVisible();
   expect(created).toEqual([]);
 });

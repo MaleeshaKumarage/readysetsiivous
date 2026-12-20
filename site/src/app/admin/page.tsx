@@ -11,7 +11,7 @@ import './office.css';
 
 const SECTIONS = [
   { title: 'Operations', description: 'Plan the work and keep service quality on track', items: [
-    { href: 'shifts', title: 'Work orders', description: 'Create and assign recurring shifts across company branches.', icon: CalendarClock },
+    { href: 'shifts', title: 'Work orders', description: 'Create and assign recurring work orders across company branches.', icon: CalendarClock },
     { href: 'quality-cycle', title: 'Checklists', description: 'Manage checklist templates and status reports.', icon: CheckSquare },
   ] },
   { title: 'Customers', description: 'Move from the first conversation to an active customer', items: [

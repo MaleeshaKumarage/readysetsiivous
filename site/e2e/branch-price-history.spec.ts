@@ -114,7 +114,7 @@ test('create shift lets the admin pick an older branch price version', async ({ 
   await expect(picker).toHaveValue('From 2020-06-01 · €120.00 excl. VAT');
   await picker.click(); await page.getByRole('option', { name: 'From 2020-01-01 · €100.00 excl. VAT', exact: true }).click();
 
-  await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create shift' }).click();
+  await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ priceEffectiveFrom: '2020-01-01' })]);
   // The shift is named from the property, so the name sent is the generated one.

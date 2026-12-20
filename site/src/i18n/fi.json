@@ -401,11 +401,11 @@
       "branchDeactivate": "Poista toimipiste käytöstä"
     },
     "shifts": {
-      "title": "Vuorot",
+      "title": "Työtilaukset",
       "company": "Yritys",
       "branch": "Toimipiste",
-      "name": "Vuoron nimi",
-      "scheduleType": "Vuorotyyppi",
+      "name": "Työtilauksen nimi",
+      "scheduleType": "Työtilauksen tyyppi",
       "dailySameTime": "Päivittäin samaan aikaan",
       "dailyDifferentTime": "Päivittäin eri aikaan",
       "weekly": "Viikoittain",
@@ -422,7 +422,7 @@
       "assign": "Määritä työntekijä",
       "selectedEmployees": "Määrätyt työntekijät",
       "occurrences": "Toteumakerrat",
-      "create": "Luo vuoro",
+      "create": "Luo työtilaus",
       "deactivate": "Poista käytöstä"
     }
   },

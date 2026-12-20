@@ -49,14 +49,14 @@ test('admin discovers deactivated shift, sees restore failure and reactivates it
   });
   await page.goto('/admin/shifts/'); await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^Active/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('No active shifts. Check the Inactive tab.')).toBeVisible();
+  await expect(page.getByText('No active work orders. Check the Inactive tab.')).toBeVisible();
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toBeVisible();
   await shiftAction(page, 'Restorable shift', 'Reactivate'); await confirmShiftPopup(page, 'Reactivate');
   await expect(page.getByText('Could not reactivate shift. Check that its company and branch are active, then retry.')).toBeVisible();
   await shiftAction(page, 'Restorable shift', 'Reactivate'); await confirmShiftPopup(page, 'Reactivate');
   await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toHaveCount(0);
-  await expect(page.getByText('No inactive shifts. Check the Active tab.')).toBeVisible();
+  await expect(page.getByText('No inactive work orders. Check the Active tab.')).toBeVisible();
   await page.getByRole('tab', { name: /^Active/ }).click(); await expect(page.getByRole('row').filter({ hasText: 'Restorable shift' })).toBeVisible();
   await page.getByRole('button', { name: 'Actions for Restorable shift', exact: true }).click(); await expect(page.getByRole('menuitem', { name: 'Deactivate', exact: true })).toBeVisible(); await page.keyboard.press('Escape');
   expect(restores).toBe(2);

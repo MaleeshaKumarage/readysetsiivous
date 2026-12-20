@@ -167,7 +167,7 @@ export default function MyShiftsPage() {
         setOccurrences(previous => append ? [...new Map([...previous, ...data.occurrences].map(o => [`${o.shiftId}-${o.startUtc}`, o])).values()] : data.occurrences);
       }
     } catch (failure) {
-      if (version === loadVersion.current) setError(`Failed to load your shifts. ${failure instanceof Error ? failure.message : 'Please retry.'}`);
+      if (version === loadVersion.current) setError(`Failed to load your work orders. ${failure instanceof Error ? failure.message : 'Please retry.'}`);
     } finally {
       if (version === loadVersion.current) { setLoading(false); setLoadingMore(false); }
     }
@@ -201,10 +201,10 @@ export default function MyShiftsPage() {
       if (form) {
         setOccurrences((prev) => prev.map((x) => (x.shiftId === o.shiftId && x.startUtc === o.startUtc ? { ...x, form } : x)));
       } else {
-        if (!(await recoverSavedOccurrence(o, 'start'))) setError('Could not start shift. Please retry.');
+        if (!(await recoverSavedOccurrence(o, 'start'))) setError('Could not start work order. Please retry.');
       }
     } catch (error) {
-      if (!(await recoverSavedOccurrence(o, 'start'))) setError(error instanceof Error && error.message !== 'Please retry.' ? `Could not start shift. ${error.message}` : 'Could not start shift. Please retry.');
+      if (!(await recoverSavedOccurrence(o, 'start'))) setError(error instanceof Error && error.message !== 'Please retry.' ? `Could not start work order. ${error.message}` : 'Could not start work order. Please retry.');
     } finally {
       setBusy(false);
     }
@@ -283,10 +283,10 @@ export default function MyShiftsPage() {
         setOpenId(null);
         delete drafts.current[`${o.shiftId}-${o.startUtc}`];
       } else {
-        if (!(await recoverSavedOccurrence(o, 'end'))) setError('Could not end shift. Your selections are kept; please retry.');
+        if (!(await recoverSavedOccurrence(o, 'end'))) setError('Could not end work order. Your selections are kept; please retry.');
       }
     } catch {
-      if (!(await recoverSavedOccurrence(o, 'end'))) setError('Could not end shift. Your selections are kept; please retry.');
+      if (!(await recoverSavedOccurrence(o, 'end'))) setError('Could not end work order. Your selections are kept; please retry.');
     } finally {
       setSubmitting(false);
     }
@@ -340,7 +340,7 @@ export default function MyShiftsPage() {
                         {(o.contactName || o.contactPhone) && <p><span className="font-semibold">Contact: </span>{[o.contactName, o.contactPhone].filter(Boolean).join(' · ')}</p>}
                       </section>
                     )}
-                    {o.isDeleted && <p className="text-sm text-gray-500">Deleted shift · historical record</p>}
+                    {o.isDeleted && <p className="text-sm text-gray-500">Deleted work order · historical record</p>}
                     {status === 'not-started' && !o.isDeleted && (
                       <Button size="sm" onClick={() => handleStart(o)} disabled={busy || !canStart} className="min-h-11 w-full gap-1.5 sm:w-auto">
                         <Play className="w-4 h-4" /> Start
@@ -382,9 +382,9 @@ export default function MyShiftsPage() {
                             </label>
                           ))}
                         </div>
-                        {items.length === 0 && <p className="text-sm text-gray-600 dark:text-gray-300">No checklist assigned. You can end this shift without recording activities.</p>}
+                        {items.length === 0 && <p className="text-sm text-gray-600 dark:text-gray-300">No checklist assigned. You can end this work order without recording activities.</p>}
                         <textarea
-                          aria-label="Shift note"
+                          aria-label="Work order note"
                           aria-required="false"
                           aria-describedby="shift-photo-note-help"
                           value={notes}
@@ -394,7 +394,7 @@ export default function MyShiftsPage() {
                           rows={2}
                           className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-400"
                         />
-                        <p id="shift-photo-note-help" className="text-xs text-gray-600 dark:text-gray-300">Each photo needs its own note. General shift notes are optional, with or without photos.</p>
+                        <p id="shift-photo-note-help" className="text-xs text-gray-600 dark:text-gray-300">Each photo needs its own note. General work order notes are optional, with or without photos.</p>
                         <div className="space-y-2">
                           {photos.length > 0 && (
                             <div className="employee-evidence-grid">
@@ -423,7 +423,7 @@ export default function MyShiftsPage() {
                           <label className="employee-photo-add inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-400 cursor-pointer">
                             <Upload className="w-4 h-4" />
                             Add photo
-                            <input aria-label="Add shift photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple disabled={submitting || photoReading} className="sr-only" onChange={handlePhotoUpload} />
+                            <input aria-label="Add work order photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" multiple disabled={submitting || photoReading} className="sr-only" onChange={handlePhotoUpload} />
                           </label>
                         </div>
                         {photoReading && <p role="status">Reading photos...</p>}
@@ -466,7 +466,7 @@ export default function MyShiftsPage() {
     return (
       <div className="employee-signin min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-center p-4 gap-4">
         <Logo size="lg" />
-        <p className="text-sm text-gray-600 dark:text-gray-300">Sign in to view your shifts.</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300">Sign in to view your work orders.</p>
         <Button onClick={() => login()}>Sign in</Button>
       </div>
     );
@@ -480,7 +480,7 @@ export default function MyShiftsPage() {
           <div className="flex min-w-0 items-center gap-3">
             <Logo size="md" withWordmark={false} className="sm:hidden" />
             <Logo size="md" className="hidden sm:inline-flex" />
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">My shifts</h1>
+            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">My work orders</h1>
           </div>
           <nav className="flex flex-nowrap items-center justify-end gap-1 min-w-0">
             {officeTarget && <PortalSwitch current="employee" officeHref={officeTarget.href} officeLabel={officeTarget.label} tenant={authTenant()} />}
@@ -498,13 +498,13 @@ export default function MyShiftsPage() {
         {section === 'settings' && <SettingsSection autoAcceptWork={autoAcceptWork} />}
         {section === 'schedules' && <div id="employee-panel-schedules" role="tabpanel" aria-labelledby="employee-tab-schedules" className="space-y-6">
         {error && (
-          <div role="alert" aria-label="Shift error" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div role="alert" aria-label="Work order error" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <div role="tablist" aria-label="Shift dates" className="flex w-full gap-2 sm:w-auto">
+        <div role="tablist" aria-label="Work order dates" className="flex w-full gap-2 sm:w-auto">
           {(['past', 'today', 'future'] as const).map((tab, index, tabs) => <button
             key={tab} id={`shift-tab-${tab}`} type="button" role="tab" aria-selected={view === tab}
             aria-controls="my-shifts-panel" tabIndex={view === tab ? 0 : -1}
@@ -533,14 +533,14 @@ export default function MyShiftsPage() {
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : error && occurrences.length === 0 ? (
-          <Button onClick={() => loadShifts(view, undefined, false, pastFilter)}>Retry loading shifts</Button>
+          <Button onClick={() => loadShifts(view, undefined, false, pastFilter)}>Retry loading work orders</Button>
         ) : occurrences.length === 0 ? (
           <Card variant="elevated" padding="lg" className="text-center text-gray-500 dark:text-gray-400">
-            <p>{view === 'today' ? 'No shifts today.' : 'No shifts scheduled.'}</p>
+            <p>{view === 'today' ? 'No work orders today.' : 'No work orders scheduled.'}</p>
             {view === 'today' && (
               <div className="mt-3 flex flex-wrap justify-center gap-3">
-                <Button variant="outline" onClick={() => changeView('past')}>View past shifts</Button>
-                <Button variant="outline" onClick={() => changeView('future')}>View upcoming shifts</Button>
+                <Button variant="outline" onClick={() => changeView('past')}>View past work orders</Button>
+                <Button variant="outline" onClick={() => changeView('future')}>View upcoming work orders</Button>
               </div>
             )}
           </Card>
@@ -552,7 +552,7 @@ export default function MyShiftsPage() {
         </div>
         {view !== 'today' && range && !loading && !(view === 'past' && (pastFilter.from || pastFilter.to)) && <Button variant="outline" disabled={loadingMore || busy || photoReading || submitting}
           onClick={() => void loadShifts(view, view === 'past' ? range.fromLocalDate : range.toLocalDate, true)}>
-          {loadingMore ? 'Loading shifts…' : view === 'past' ? 'Load earlier shifts' : 'Load later shifts'}
+          {loadingMore ? 'Loading work orders…' : view === 'past' ? 'Load earlier work orders' : 'Load later work orders'}
         </Button>}
         </div>}
       </div>

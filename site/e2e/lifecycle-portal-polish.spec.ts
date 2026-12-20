@@ -131,11 +131,11 @@ test('employee evidence is touch-friendly and preserves required photos, optiona
   await page.setViewportSize({width:390,height:667});
   await page.goto('/me/shifts/');
   await expect(page.getByRole('region',{name:'Visit instructions'})).toContainText('Cleaning: Prepare fresh linen.');
-  await page.getByRole('button',{name:'Add shift photos',exact:true}).click();
+  await page.getByRole('button',{name:'Add work order photos',exact:true}).click();
   const addPhoto = page.locator('.employee-photo-add');
   await touchTarget(addPhoto);
-  await page.getByLabel('Add shift photos',{exact:true}).focus();
-  await expect(page.getByLabel('Add shift photos',{exact:true})).toBeFocused();
+  await page.getByLabel('Add work order photos',{exact:true}).focus();
+  await expect(page.getByLabel('Add work order photos',{exact:true})).toBeFocused();
   expect(await addPhoto.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('solid');
   const end = page.getByRole('button',{name:'End shift',exact:true});
   await expect(end).toBeDisabled();
@@ -184,7 +184,7 @@ test('employee PWA preserves native prompt dismissal, iOS instructions and insta
   test.skip(test.info().project.name === 'mobile-iphone-17-pro-max', 'The iPhone profile runs on Chromium, so the iOS install instructions are not shown here.');
   await cleaner(page);
   await page.goto('/me/shifts/'); await chooseEmployeeSection(page, 'Settings');
-  const install = page.getByRole('button',{name:'Install My shifts',exact:true});
+  const install = page.getByRole('button',{name:'Install My work orders',exact:true});
   await touchTarget(install);
   await page.evaluate(() => {
     const event = new Event('beforeinstallprompt',{cancelable:true});
@@ -194,11 +194,11 @@ test('employee PWA preserves native prompt dismissal, iOS instructions and insta
   await install.click(); await expect(install).toBeVisible();
   await expect(page.getByText('Use your browser’s Install app or Add to Home Screen menu to install My shifts.')).toBeVisible();
   await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
-  await expect(page.getByText('My shifts app installed',{exact:true})).toBeVisible(); await expect(install).toHaveCount(0);
+  await expect(page.getByText('My work orders app installed',{exact:true})).toBeVisible(); await expect(install).toHaveCount(0);
   // Same user-initiated iOS guidance; browser emulation does not prove physical-device install.
   await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{configurable:true,value:'iPhone'}));
   await page.reload(); await chooseEmployeeSection(page, 'Settings');
-  await page.getByRole('button',{name:'Install My shifts',exact:true}).click();
+  await page.getByRole('button',{name:'Install My work orders',exact:true}).click();
   await expect(page.getByRole('status').filter({hasText:'In Safari, tap Share'})).toBeVisible();
 });
 
@@ -213,8 +213,8 @@ test('standalone employee retains app identity, safe layout and preference conte
   await page.goto('/me/shifts/');
   await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href','/employee-manifest.json');
   await chooseEmployeeSection(page, 'Settings');
-  await expect(page.getByText('My shifts app installed',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Install My shifts'})).toHaveCount(0);
+  await expect(page.getByText('My work orders app installed',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Install My work orders'})).toHaveCount(0);
   await expect(page.getByText('Automatic acceptance is off. You review each offer yourself.')).toBeVisible();
   await noOverflow(page);
   expect(await page.locator('.employee-portal').evaluate(el=>getComputedStyle(el).minHeight)).toBe('667px');

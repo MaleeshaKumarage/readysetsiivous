@@ -72,7 +72,7 @@ export default function EmployeesAdminPage() {
       invalidateAdminCache();
       window.dispatchEvent(new Event('admin-calendar-access-changed'));
       setEmployees(current => current.map(item => item.id === employee.id ? { ...item, shiftCalendarEnabled: result.enabled } : item));
-      setInviteMessage(`Shift calendar access ${result.enabled ? 'enabled' : 'disabled'} for ${employee.firstName} ${employee.lastName}.`);
+      setInviteMessage(`Work order calendar access ${result.enabled ? 'enabled' : 'disabled'} for ${employee.firstName} ${employee.lastName}.`);
     } catch (failure) { setInviteFailure(failure instanceof Error ? failure.message : 'Could not change calendar access.'); }
     finally { setCalendarBusy(null); }
   };
@@ -239,7 +239,7 @@ export default function EmployeesAdminPage() {
                   <Table.Td>{e.keycloakUserId ? <Badge color="green">Invited</Badge> : <Badge color="gray">Not invited</Badge>}</Table.Td>
                   <Table.Td className="admin-card-actions"><Group gap={6} wrap="wrap" className="admin-row-actions">
                     <Button size="xs" variant="light" component={Link} href={`/admin/employees/person/?id=${encodeURIComponent(e.id)}`} aria-label={`Open ${e.firstName} ${e.lastName}`}>Open</Button>
-                    {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable shift calendar' : 'Enable shift calendar'}</Button>}
+                    {isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && <Button size="xs" variant="light" loading={calendarBusy === e.id} disabled={!!calendarBusy} onClick={() => changeCalendarAccess(e)}>{e.shiftCalendarEnabled ? 'Disable work order calendar' : 'Enable work order calendar'}</Button>}
                     {isAdmin() && <Button size="xs" variant="light" onClick={() => openEdit(e)}>Edit</Button>}
                     {isAdmin() && e.isActive && <Button size="xs" variant="light" loading={inviteBusy === e.id} disabled={Boolean(inviteBusy && inviteBusy !== e.id)} onClick={() => invite(e)}>{e.keycloakUserId ? 'Resend setup email' : 'Invite'}</Button>}
                     {isAdmin() && e.isActive && e.identitySyncPending && <Button size="xs" loading={restoring === e.id} disabled={!!restoring} onClick={() => reactivate(e)}>Retry reactivation</Button>}

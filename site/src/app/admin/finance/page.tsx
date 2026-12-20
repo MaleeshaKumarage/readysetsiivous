@@ -143,8 +143,8 @@ export default function FinancePage() {
           <div>
             <Title order={2} component="h1">{title}</Title>
             <Text size="sm" c="dimmed">
-              {person ? 'Every completed shift, paid on its scheduled hours at the rate in force when it was done.'
-                : company ? 'Every completed shift, location by location: what the customer pays, what the cleaners are paid, and what is left.'
+              {person ? 'Every completed work order, paid on its scheduled hours at the rate in force when it was done.'
+                : company ? 'Every completed work order, location by location: what the customer pays, what the cleaners are paid, and what is left.'
                 : 'What each location brings in at its agreed price, what cleaners are paid for the work done there, and what is left.'}
             </Text>
           </div>
@@ -154,7 +154,7 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">Completed shifts only · income at the agreed location price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
+        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed location price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
@@ -164,7 +164,7 @@ export default function FinancePage() {
           <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
             {scope.income !== null
               ? <Stat label="Income" value={money(scope.income)} note={`excl. VAT · ${scope.count} completed visits`} />
-              : <Stat label="Shifts worked" value={String(scope.count)} note={`${hours(scope.hours)} scheduled`} />}
+              : <Stat label="Work orders worked" value={String(scope.count)} note={`${hours(scope.hours)} scheduled`} />}
             <Stat label="Pay to cleaners" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT${scope.special ? ` · incl. ${money(scope.special)} special pay` : ''}`} />
             <Stat label={`To pay incl. ${ledger.payVatRatePercent}% VAT`} value={money(scope.pay + scope.vat + scope.reimbursements)}
               note={`VAT ${money(scope.vat)}${scope.reimbursements ? ` · incl. ${money(scope.reimbursements)} reimbursements` : ''}`} />
@@ -182,7 +182,7 @@ export default function FinancePage() {
           )}
           {scope.missing > 0 && (
             <Alert color="red" icon={<TriangleAlert size={18} />} title="Pay rate missing" styles={{ title: { color: '#7a1d14' } }}>
-              {scope.missing} {scope.missing === 1 ? 'shift has' : 'shifts have'} no pay rate, so pay and profit are incomplete. Set the rate on the employee&apos;s profile.
+              {scope.missing} {scope.missing === 1 ? 'work order has' : 'work orders have'} no pay rate, so pay and profit are incomplete. Set the rate on the employee&apos;s profile.
             </Alert>
           )}
           {!person && !company && ledger.warnings.filter(w => w.kind !== 'missing-rate').map((w, index) => (
@@ -275,7 +275,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
         <Title order={3} component="h2">Pay by person</Title>
         <Table.ScrollContainer minWidth={760}>
           <Table className="admin-card-table" aria-label="Pay by person">
-            <Table.Thead><Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Shifts</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th ta="right">Rate</Table.Th><Table.Th ta="right">Net pay</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Work orders</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th ta="right">Rate</Table.Th><Table.Th ta="right">Net pay</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {ledger.people.map(p => (
                 <Table.Tr key={p.employeeId}>
@@ -332,10 +332,10 @@ function CompanyView({ company, branch, onPerson, onAll, dateText, timeText }: {
               </Group>
             </Group>
             <Table.ScrollContainer minWidth={760}>
-              <Table className="admin-card-table" aria-label={`Shifts at ${b.name}`}>
+              <Table className="admin-card-table" aria-label={`Work orders at ${b.name}`}>
                 <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th>Cleaner</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
-                  {done.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text size="sm" c="dimmed">No completed shifts this month.</Text></Table.Td></Table.Tr>}
+                  {done.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text size="sm" c="dimmed">No completed work orders this month.</Text></Table.Td></Table.Tr>}
                   {done.map(v => {
                     const pay = v.workers.reduce((t, w) => t + (w.payNet ?? 0), 0);
                     const missing = v.workers.some(w => w.payNet === null);
@@ -389,9 +389,9 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
         </SimpleGrid>
       </Stack>
       <Stack gap="xs">
-        <Title order={3} component="h2">Shifts</Title>
+        <Title order={3} component="h2">Work orders</Title>
         <Table.ScrollContainer minWidth={800}>
-          <Table className="admin-card-table" aria-label={`Shifts by ${person.name}`}>
+          <Table className="admin-card-table" aria-label={`Work orders by ${person.name}`}>
             <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › location</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {person.lines.map(l => (

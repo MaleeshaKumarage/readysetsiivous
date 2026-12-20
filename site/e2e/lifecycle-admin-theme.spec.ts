@@ -177,7 +177,7 @@ test('phone header with own shifts and invoice form remain within viewport', asy
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 244, 237)');
   await expect.poll(() => page.getByText('No invoices yet.', { exact: true }).evaluate(element => getComputedStyle(element).color)).toBe('rgb(90, 99, 131)');
   await page.screenshot({ path: testInfo.outputPath('invoices-own-shifts-375.png'), fullPage: true });
-  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog', { name: 'Create shift invoice' })).toHaveCount(0);
+  await page.keyboard.press('Escape'); await expect(page.getByRole('dialog', { name: 'Create work order invoice' })).toHaveCount(0);
   const profileLink = page.getByRole('banner').getByRole('link', { name: 'Profile', exact: true }).filter({ visible: true });
   await expect(profileLink).toBeVisible();
   await profileLink.click();

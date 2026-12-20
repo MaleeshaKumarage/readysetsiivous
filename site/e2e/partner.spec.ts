@@ -33,8 +33,8 @@ test('owner sees scoped properties, requests one visit and existing read-only sh
   expect(state.writes[0].body).toMatchObject({ branchId: branch.id, fromDate: '2026-12-01', toDate: '2026-12-02', exactStartLocalTime: null });
   await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Staff response' })).toBeVisible(); await expect(page.getByText('Fresh towels included.')).toBeVisible();
   expect(state.writes[0].body.clientRequestId).toMatch(/^[a-f0-9-]{36}$/); expect(state.writes[0].body).not.toHaveProperty('companyId'); expect(state.writes[0].body).not.toHaveProperty('priceNet');
-  await page.getByRole('tab', { name: 'Company shifts', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Existing cleaning' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Start shift|Assign employee|Edit shift/ })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Company work orders', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Existing cleaning' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start shift|Assign employee|Edit work order/ })).toHaveCount(0);
 });
 
 test('accepted request is locked and owner requests staff changes', async ({ page }) => {

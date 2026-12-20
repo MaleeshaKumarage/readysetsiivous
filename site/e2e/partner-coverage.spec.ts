@@ -22,8 +22,8 @@ test('owner sees a helpful empty state on every section before anything is booke
   await expect(page.getByText('No properties yet. Add a property and request a quote.', { exact: true })).toBeVisible();
   await ownerTab(page, 'Cleaning requests');
   await expect(page.getByText('No cleaning requests yet.', { exact: true })).toBeVisible();
-  await ownerTab(page, 'Company shifts');
-  await expect(page.getByText('No company shifts.', { exact: true })).toBeVisible();
+  await ownerTab(page, 'Company work orders');
+  await expect(page.getByText('No company work orders.', { exact: true })).toBeVisible();
   await ownerTab(page, 'Change requests');
   await expect(page.getByText('No change requests yet.', { exact: true })).toBeVisible();
   expect(backend.writes).toHaveLength(0);

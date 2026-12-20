@@ -381,7 +381,7 @@ export default function ShiftsAdminPage() {
   const load = () => { const seq = ++loadSeq.current; setLoading(true); return adminShifts.page({ tab: lifecycle, skip: (shiftPage - 1) * PAGE_SIZE, take: PAGE_SIZE, companyId: filterCompany, scheduleType: filterType }).then((r) => {
     if (seq !== loadSeq.current) return;
     // A reply without the paged shape cannot be shown; say so and keep the retry path instead of crashing the screen.
-    if (!r || !Array.isArray(r.items) || typeof r.total !== 'number' || !r.counts) throw new Error('The shift list could not be read. Refresh the page to retry.');
+    if (!r || !Array.isArray(r.items) || typeof r.total !== 'number' || !r.counts) throw new Error('The work order list could not be read. Refresh the page to retry.');
     setPageRows(r.items); setPageTotal(r.total); setTabCounts(r.counts); setListError(''); void loadAssignmentCounts(); loadProgress(r.items);
     setLoading(false);
   }).catch((failure: Error) => { if (seq !== loadSeq.current) return; setListError(failure.message); setLoading(false); }); };
@@ -501,11 +501,11 @@ export default function ShiftsAdminPage() {
       if (!oneTimeStart || !oneTimeEnd) { setError('One-time visit start and end times are required.'); return; }
       if (oneTimeEnd <= oneTimeStart) { setError('End time must be after start time.'); return; }
     } else {
-      if ((!editingShift || editingShift.validFrom) && !validFrom) { setError('Shift start date is required.'); return; }
+      if ((!editingShift || editingShift.validFrom) && !validFrom) { setError('Work order start date is required.'); return; }
       if (validFrom && validUntil && validUntil < validFrom) { setError('End date must be on or after the start date.'); return; }
     }
     if (!companyId || !branchId) { setError('Company and branch are required.'); return; }
-    if (editingShift && !name.trim()) { setError('Enter a shift name.'); return; }
+    if (editingShift && !name.trim()) { setError('Enter a work order name.'); return; }
     if (scheduleType === '2' && weekDays.length === 0) { setError('Select at least one day.'); return; }
     // A weekday without its own times uses the shown default (the same fallback the saved schedule uses).
     if (scheduleType === '1' && (!weekDays.length || weekDays.some(day => { const range = dailyTimes[day] ?? { start, end }; return !range.start || !range.end || range.end <= range.start; }))) { setError('Select at least one day and ensure each end time is after its start time.'); return; }
@@ -518,7 +518,7 @@ export default function ShiftsAdminPage() {
     // Create names the shift from its property and schedule. Editing saves the name in the field, which starts from the stored name.
     // The server builds every shift name from the property, so the name sent here is only a placeholder.
     const shiftName = autoShiftName(branches.find(b => b.id === branchId));
-    if (!shiftName) { setError('Could not name this shift. Choose a property and schedule, then save again.'); return; }
+    if (!shiftName) { setError('Could not name this work order. Choose a property and schedule, then save again.'); return; }
     // Editing always sends the price choice; the server clears the shift's own price when 'Property price' is chosen.
     const priceFields = pricingChoice === 'branch'
       ? { changePrice: true, pricingMode: null, rateNet: null, vatRatePercent: null }
@@ -530,14 +530,14 @@ export default function ShiftsAdminPage() {
     setSaving(false);
     if (!result.ok) {
       setError(result.message);
-      showError(result.message, editingShift ? 'Shift not updated' : 'Shift not created');
+      showError(result.message, editingShift ? 'Work order not updated' : 'Work order not created');
       return;
     }
     const created = result.value;
     const wasEditing = Boolean(editingShift);
     closeModal(); if (!wasEditing) changeLifecycle('active'); await load();
     if (!wasEditing && created.schedule.type === 4) {
-      void openOccurrences(created, 'On-call shift saved. Schedule a dated visit below to show it on the calendars. Cancelling keeps the shift without a scheduled visit.');
+      void openOccurrences(created, 'On-call work order saved. Schedule a dated visit below to show it on the calendars. Cancelling keeps the work order without a scheduled visit.');
       // The new shift is passed in: the visit list's shift is still loading, and the quick-visit defaults come from it.
       openOccurrenceEditor(undefined, '4', created);
     }
@@ -556,15 +556,15 @@ export default function ShiftsAdminPage() {
   const reactivate = async (id: string) => {
     setRestoring(id); setListError('');
     try {
-      if (!await adminShifts.reactivate(id)) { setListError('Could not reactivate shift. Check that its company and branch are active, then retry.'); return; }
+      if (!await adminShifts.reactivate(id)) { setListError('Could not reactivate work order. Check that its company and branch are active, then retry.'); return; }
       await load();
-    } catch { setListError('Could not reactivate shift. Please retry.'); }
+    } catch { setListError('Could not reactivate work order. Please retry.'); }
     finally { setRestoring(null); }
   };
   const deleteShift = async (shift: Shift) => {
     setRestoring(shift.id); setListError('');
     try { await adminShifts.deleteInactive(shift.id); await load(); }
-    catch (failure) { setListError(errorMessage(failure, 'Could not delete shift. Please retry.')); }
+    catch (failure) { setListError(errorMessage(failure, 'Could not delete work order. Please retry.')); }
     finally { setRestoring(null); }
   };
 
@@ -627,7 +627,7 @@ export default function ShiftsAdminPage() {
     const version = assignmentGeneration.current;
     try {
       await adminShifts.unassign(shiftId, employeeId);
-      if (version === assignmentGeneration.current) setAssignStatus(`${employeeName(employeeId)} removed from this shift.`);
+      if (version === assignmentGeneration.current) setAssignStatus(`${employeeName(employeeId)} removed from this work order.`);
       await refreshAssignments(shiftId, version);
     } catch (e) {
       if (version === assignmentGeneration.current) setAssignError(`${employeeName(employeeId)}: ${e instanceof Error ? e.message : 'Could not update assignments. Please retry.'}`);
@@ -685,7 +685,7 @@ export default function ShiftsAdminPage() {
     // adminGet resolves to null on a failed request instead of throwing, so a null shift is the failure case.
     const clashing = await adminShifts.get(shiftId, true);
     if (!clashing) {
-      showError(`${shiftName} could not be loaded. Retry, or find it in the shift list.`, 'Could not open shift');
+      showError(`${shiftName} could not be loaded. Retry, or find it in the work order list.`, 'Could not open work order');
       return;
     }
     setAssigningVisit(null);
@@ -726,7 +726,7 @@ export default function ShiftsAdminPage() {
         if (!typed.ok) { setOccurrenceEditError(`The visit was scheduled, but it could not be made a deep cleaning: ${typed.message} Use Change cleaning type in the visit list.`); await loadOccurrences(); return; }
       }
       setEditingOccurrence(null);
-      setShiftNotice(status === 4 ? 'One-time visit scheduled. It appears in the shift calendar; assigned employees see it in My shifts.' : 'Visit updated.');
+      setShiftNotice(status === 4 ? 'One-time visit scheduled. It appears in the work order calendar; assigned employees see it in My work orders.' : 'Visit updated.');
       // Keep a newly scheduled date visible even when it is outside the old list window.
       const savedDay = occurrenceStart.slice(0, 10);
       // The panel shows the saved visit's month, so the new visit is listed.
@@ -769,7 +769,7 @@ export default function ShiftsAdminPage() {
   // A new visit shows up under its property's shift; an open visit list reloads to include it.
   const visitAdded = async (visit: { number: number; shiftId: string; startUtc: string; status: string }, propertyName: string) => {
     setVisitDialog(null);
-    const outcome = visit.status === 'Assigned' ? 'The employee has it in My shifts.' : visit.status === 'Offered' ? 'An offer was sent to the employee.' : 'It has no employee yet.';
+    const outcome = visit.status === 'Assigned' ? 'The employee has it in My work orders.' : visit.status === 'Offered' ? 'An offer was sent to the employee.' : 'It has no employee yet.';
     setShiftNotice(`Visit #${visit.number} added to ${propertyName}. ${outcome}`);
     await load();
     if (occurrenceShift?.id === visit.shiftId) {
@@ -884,7 +884,7 @@ export default function ShiftsAdminPage() {
         activeCount={activeCount} inactiveCount={inactiveCount}>
       {!loading && pageTotal > 0 && visibleRows.length === 0 && <Text c="dimmed" mb="sm">No work orders match this view.</Text>}
       {loading ? <Loader /> : pageTotal === 0 ? (
-        <EmptyState>{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No shifts yet.' : `No ${lifecycle} shifts. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</EmptyState>
+        <EmptyState>{(tabCounts?.active ?? 0) + (tabCounts?.completed ?? 0) + (tabCounts?.inactive ?? 0) === 0 ? 'No work orders yet.' : `No ${lifecycle} work orders. Check the ${lifecycle === 'active' ? 'Inactive' : 'Active'} tab.`}</EmptyState>
       ) : (<>
         <Table.ScrollContainer minWidth={600} tabIndex={0} role="region" aria-label="Work orders table">
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
@@ -982,7 +982,7 @@ export default function ShiftsAdminPage() {
                             {isAdmin() && s.isActive && <Menu.Item leftSection={<ListChecks size={13} />} onClick={() => { setTemplateShift(s); setAssignedTemplate(s.qualityCycleTemplateId ?? null); setTemplateError(''); }}>Checklist template</Menu.Item>}
                             {s.isActive && <Menu.Item color="red" leftSection={<PauseCircle size={13} />} disabled={assignBusy} onClick={() => setConfirmAction({ title: `Deactivate “${s.name}”?`, body: 'It stops taking new visits. You can reactivate it later from the Inactive tab.', confirmLabel: 'Deactivate', color: 'red', run: () => deactivate(s.id) })}>Deactivate</Menu.Item>}
                             {!s.isActive && <Menu.Item leftSection={<PlayCircle size={13} />} disabled={!!restoring} onClick={() => setConfirmAction({ title: `Reactivate “${s.name}”?`, body: 'It returns to the Active tab and can take visits again.', confirmLabel: 'Reactivate', run: () => reactivate(s.id) })}>Reactivate</Menu.Item>}
-                            {!s.isActive && <Menu.Item color="red" leftSection={<Trash2 size={13} />} disabled={!!restoring} onClick={() => setConfirmAction({ title: `Delete “${s.name}”?`, body: 'Permanently delete this inactive shift and remove its employee assignments. Completed checklist records, photos and reports will remain in history.', confirmLabel: 'Delete', color: 'red', run: () => deleteShift(s) })}>Delete</Menu.Item>}
+                            {!s.isActive && <Menu.Item color="red" leftSection={<Trash2 size={13} />} disabled={!!restoring} onClick={() => setConfirmAction({ title: `Delete “${s.name}”?`, body: 'Permanently delete this inactive work order and remove its employee assignments. Completed checklist records, photos and reports will remain in history.', confirmLabel: 'Delete', color: 'red', run: () => deleteShift(s) })}>Delete</Menu.Item>}
                           </Menu.Dropdown>
                         </Menu>
                       </Group>
@@ -1129,7 +1129,7 @@ export default function ShiftsAdminPage() {
               finally { if (version === assignmentGeneration.current) setAssignLoading(false); }
             }}>Refresh assignments</Button>
           </Group>
-          <Text size="sm" c="dimmed">Overlapping shifts are checked when you assign employees. Any conflict will be shown here.</Text>
+          <Text size="sm" c="dimmed">Overlapping work orders are checked when you assign employees. Any conflict will be shown here.</Text>
           {assignStatus && <Text role="status">{assignStatus}</Text>}
           {assignLoading ? <Text>Loading assignments…</Text> : !assignments[assignOpen] ? <Text>Assignments could not be loaded. Use Refresh assignments to retry.</Text> : assignments[assignOpen].filter(a => a.isActive).length === 0 ? (
             <Text size="sm" c="dimmed">No employees assigned.</Text>
@@ -1255,9 +1255,9 @@ export default function ShiftsAdminPage() {
           {editingShift && <Group align="flex-end" gap="xs" wrap="nowrap">
             <TextInput label="Name" readOnly style={{ flex: 1 }} value={name} description="Generated from the property: cleaning type, address, size, rooms and beds." />
           </Group>}
-          {!editingShift && (branches.find(b => b.id === branchId)?.priceVersions?.length ?? 0) > 1 && <Select label="Price version" description="The property price this shift is billed at. Defaults to the price in force today." allowDeselect={false} value={priceFrom && (branches.find(b => b.id === branchId)?.priceVersions ?? []).some(v => v.effectiveFrom === priceFrom) ? priceFrom : defaultPriceVersion(branches.find(b => b.id === branchId)?.priceVersions)} onChange={setPriceFrom}
+          {!editingShift && (branches.find(b => b.id === branchId)?.priceVersions?.length ?? 0) > 1 && <Select label="Price version" description="The property price this work order is billed at. Defaults to the price in force today." allowDeselect={false} value={priceFrom && (branches.find(b => b.id === branchId)?.priceVersions ?? []).some(v => v.effectiveFrom === priceFrom) ? priceFrom : defaultPriceVersion(branches.find(b => b.id === branchId)?.priceVersions)} onChange={setPriceFrom}
             data={(branches.find(b => b.id === branchId)?.priceVersions ?? []).map(v => ({ value: v.effectiveFrom, label: `From ${v.effectiveFrom} · €${v.priceNet.toFixed(2)} excl. VAT` }))} />}
-          <Select label="Price for this shift" description="Property price uses the property's price. A shift price applies to this shift only." allowDeselect={false} value={pricingChoice}
+          <Select label="Price for this work order" description="Property price uses the property's price. A work order price applies to this work order only." allowDeselect={false} value={pricingChoice}
             onChange={value => setPricingChoice((value ?? 'branch') as 'branch' | 'Monthly' | 'PerVisit')}
             data={[{ value: 'branch', label: 'Property price' }, { value: 'Monthly', label: 'Monthly fee' }, { value: 'PerVisit', label: 'Price per completed visit' }]} />
           {pricingChoice !== 'branch' && <Group grow>
@@ -1269,7 +1269,7 @@ export default function ShiftsAdminPage() {
             <TextInput label="End date (optional)" type="date" min={validFrom || undefined} value={validUntil} onChange={e => setValidUntil(e.target.value)} />
           </Group>}
           <Select label="Schedule" required withAsterisk={false} placeholder="Choose a schedule type" allowDeselect={false} data={SCHEDULE_TYPES.filter(type => type.value !== '6' || editingShift?.schedule.type === 6)} value={scheduleType || null} onChange={(v) => { if (v) setScheduleType(v); }} />
-          {scheduleType === '4' && <Text size="sm">On-call is a reusable shift without scheduled dates. After creating it, enter the date, time and employee for a one-time visit. Only dated visits appear on calendars.</Text>}
+          {scheduleType === '4' && <Text size="sm">On-call is a reusable work order without scheduled dates. After creating it, enter the date, time and employee for a one-time visit. Only dated visits appear on calendars.</Text>}
 
           {scheduleType === '2' && (
             <MultiSelect
@@ -1322,7 +1322,7 @@ export default function ShiftsAdminPage() {
           {error && <Text size="sm" c="red">{error}</Text>}
           <Group justify="flex-end" mt="xs">
             <Button variant="default" onClick={closeModal}>Cancel</Button>
-            <Button loading={saving} onClick={submit}>{editingShift ? 'Save changes' : 'Create shift'}</Button>
+            <Button loading={saving} onClick={submit}>{editingShift ? 'Save changes' : 'Create work order'}</Button>
           </Group>
         </Stack>
       </Modal>

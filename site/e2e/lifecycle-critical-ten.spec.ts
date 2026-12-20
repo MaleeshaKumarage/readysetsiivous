@@ -48,12 +48,12 @@ test('schedule is explicit and on-call creation does not invent a daily visit', 
   await page.getByRole('option', { name: 'Synthetic company', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click();
   await page.getByRole('option', { name: 'Synthetic branch', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
   await expect(dialog.getByText('Choose a schedule type.')).toBeVisible();
   expect(writes).toHaveLength(0);
   await dialog.getByRole('textbox', { name: /^Schedule/ }).click();
   await page.getByRole('option', { name: 'On-call / flexible', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].schedule).toEqual({ type: 4 });
   await expect(page.getByRole('dialog', { name: /^Visits/ })).toBeVisible();
@@ -152,7 +152,7 @@ test('after creating an on-call work order, the Add visit dialog is prefilled an
   await page.getByRole('option', { name: 'Synthetic branch', exact: true }).click();
   await dialog.getByRole('textbox', { name: /^Schedule/ }).click();
   await page.getByRole('option', { name: 'On-call / flexible', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Create shift', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
 
   const add = page.getByRole('dialog', { name: 'Add visit', exact: true });
   await expect(add).toBeVisible();

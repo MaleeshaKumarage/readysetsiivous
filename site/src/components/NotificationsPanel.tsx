@@ -35,7 +35,7 @@ export function NotificationsPanel() {
         const enrolled = binding?.identity === pushIdentity() && subscription && value.devices.some(d => d.id === binding.id && d.enabled);
         if (enrolled) setDevice(binding.id);
         setReady(true);
-        setMessage(Notification.permission === 'denied' ? 'Notifications are blocked. Allow notifications in your browser or device settings, then reload this page.' : enrolled ? 'Notifications are enabled on this device.' : 'Enable alerts for assigned work, schedule changes and shift reminders. Administrators also receive new partner request alerts.');
+        setMessage(Notification.permission === 'denied' ? 'Notifications are blocked. Allow notifications in your browser or device settings, then reload this page.' : enrolled ? 'Notifications are enabled on this device.' : 'Enable alerts for assigned work, schedule changes and work order reminders. Administrators also receive new partner request alerts.');
       } catch (error) { if (active) setMessage(error instanceof Error ? error.message : 'Notification setup failed. Reload to retry.'); }
     }
     void prepare(); return () => { active = false; };

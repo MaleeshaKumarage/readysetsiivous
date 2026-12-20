@@ -31,7 +31,7 @@ export async function calendarRequest<T>(path: string, init: RequestInit = {}): 
     // The server says how to get access; keep a next step even when it sends no detail.
     const problem = await response.json().catch(() => null);
     const detail = typeof problem?.detail === 'string' ? problem.detail.trim() : '';
-    throw new CalendarAccessError(detail || 'Shift calendar access is not enabled for your account. Ask an owner to enable it, then reload.');
+    throw new CalendarAccessError(detail || 'Work order calendar access is not enabled for your account. Ask an owner to enable it, then reload.');
   }
   if (!response.ok) {
     const problem = await response.json().catch(() => null);

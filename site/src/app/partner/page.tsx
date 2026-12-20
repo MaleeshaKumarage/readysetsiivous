@@ -18,7 +18,7 @@ import './partner.css';
 const sections = [
   { key: 'Properties', label: 'properties', icon: Building2 },
   { key: 'Cleaning requests', label: 'requests', icon: CalendarClock },
-  { key: 'Company shifts', label: 'shifts', icon: CalendarClock },
+  { key: 'Company work orders', label: 'shifts', icon: CalendarClock },
   { key: 'Change requests', label: 'changes', icon: MessageSquare },
   { key: 'Key requests', label: 'keys', icon: KeyRound },
   { key: 'Settings', label: 'settings', icon: Settings },
@@ -285,7 +285,7 @@ export default function PartnerPage() {
               </form>
             </Card>
           </section>}
-          {tab === 'Company shifts' && <section className="partner-section">
+          {tab === 'Company work orders' && <section className="partner-section">
             <div className="partner-section-heading"><div><h2>{t.shifts}</h2><p>{t.shiftsHint}</p></div></div>
             {!shifts.length && <Card className="partner-surface partner-empty">{t.noShifts}</Card>}
             <div className="partner-grid">{shifts.map(shift => <article key={shift.id}><Card className="partner-surface"><h3>{shift.name}</h3><p>{shift.branchName}</p><Badge variant="outline" className="partner-badge">{shift.isActive ? t.active : t.inactive}</Badge><p>{shift.validFrom ? date(shift.validFrom) : t.noStart} – {shift.validUntil ? date(shift.validUntil) : t.ongoing}</p></Card></article>)}</div>

@@ -85,13 +85,13 @@ test('workspace assign action closes the workspace and opens the existing assign
   await expect(page.getByRole('textbox', { name: 'Assign employees', exact: true })).toBeVisible();
 });
 
-test('workspace Edit schedule opens the existing Edit shift dialog for that shift', async ({ page }) => {
+test('workspace Edit schedule opens the existing Edit work order dialog for that shift', async ({ page }) => {
   await setup(page); await page.goto('/admin/shifts/');
   await shiftAction(page, 'Workspace shift', 'Edit schedule');
   await expect(page.getByRole('dialog', { name: 'Manage — Workspace shift', exact: true })).toHaveCount(0);
   const edit = page.getByRole('dialog', { name: 'Edit schedule', exact: true });
   await expect(edit).toBeVisible();
-  // Shift names are generated from the property, so a shift opened for editing shows its name read-only.
+  // Work order names are generated from the property, so a shift opened for editing shows its name read-only.
   await expect(edit.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Workspace shift');
 });
 

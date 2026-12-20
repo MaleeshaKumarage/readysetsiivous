@@ -37,7 +37,7 @@ export default function ReportWorkspace() {
   const reportShareError = (message: string) => { setShareError(message); showError(message, 'Report not shared'); };
   useEffect(() => {
     let active = true;
-    void adminShifts.list(undefined, undefined, true).then(value => { if (active) { if (value) setShifts(value); else setError('Could not load shifts. Refresh this page to retry.'); } }).catch(e => { if (active) reportError(failure(e)); });
+    void adminShifts.list(undefined, undefined, true).then(value => { if (active) { if (value) setShifts(value); else setError('Could not load work orders. Refresh this page to retry.'); } }).catch(e => { if (active) reportError(failure(e)); });
     return () => { active = false; version.current++; recipientVersion.current++; };
   }, []);
   useEffect(() => { version.current++; setReport(null); setLoadedSelection(null); setBusy(false); }, [periodKey]);
@@ -88,7 +88,7 @@ export default function ReportWorkspace() {
   return <Stack>
     <Paper withBorder p="md"><Stack>
       <Title order={3}>Status reports</Title>
-      <MultiSelect label="Shifts" placeholder="Select shifts" searchable clearable maxValues={50} data={shifts.map(s => ({ value: s.id, label: `${s.name}${s.isActive ? '' : ' (inactive)'}` }))} value={shiftIds} onChange={setShiftIds} disabled={busy || sending} />
+      <MultiSelect label="Work orders" placeholder="Select work orders" searchable clearable maxValues={50} data={shifts.map(s => ({ value: s.id, label: `${s.name}${s.isActive ? '' : ' (inactive)'}` }))} value={shiftIds} onChange={setShiftIds} disabled={busy || sending} />
       <SegmentedControl aria-label="Report period type" value={mode} onChange={setMode} disabled={busy || sending} data={[{ value: 'months', label: 'Months' }, { value: 'range', label: 'Date range' }]} />
       {mode === 'months' ? <Group align="flex-end">
         <NumberInput label="Month selection year" min={2000} max={2100} value={year} onChange={setYear} disabled={busy || sending} w={160} />
@@ -105,17 +105,17 @@ export default function ReportWorkspace() {
     {report && <Paper withBorder p="md"><Stack>
       <Text size="sm">{report.periods?.map(p => `${dateLabel(p.from)} – ${dateLabel(p.to)}`).join('; ')} · {report.timeZoneId}</Text>
       <Text size="sm" c="dimmed">Scheduled hours count each visit once. Actual hours sum each employee’s submitted work time; incomplete timings are excluded.</Text>
-      <Group><Button disabled={busy || !report.shifts.length} onClick={() => download()}>Export all selected shifts</Button><Button variant="light" disabled={busy || !report.shifts.length} onClick={() => openShare()}>Share all selected shifts</Button></Group>
+      <Group><Button disabled={busy || !report.shifts.length} onClick={() => download()}>Export all selected work orders</Button><Button variant="light" disabled={busy || !report.shifts.length} onClick={() => openShare()}>Share all selected work orders</Button></Group>
       <Table.ScrollContainer minWidth={1000}><Table className="admin-card-table" withTableBorder striped>
-        <Table.Thead><Table.Tr>{['Company', 'Branch', 'Shift', 'Scheduled occurrences', 'Completed occurrences', 'Scheduled hours', 'Actual hours', 'Actions'].map(title => <Table.Th key={title}>{title}</Table.Th>)}</Table.Tr></Table.Thead>
+        <Table.Thead><Table.Tr>{['Company', 'Branch', 'Work order', 'Scheduled occurrences', 'Completed occurrences', 'Scheduled hours', 'Actual hours', 'Actions'].map(title => <Table.Th key={title}>{title}</Table.Th>)}</Table.Tr></Table.Thead>
         <Table.Tbody>{report.shifts.map(row => <Table.Tr key={`${row.shiftId}-${row.branchId}`}>
           <Table.Td>{row.companyName}</Table.Td><Table.Td>{row.branchName}</Table.Td><Table.Td>{row.shiftName}</Table.Td>
           <Table.Td>{row.scheduledOccurrences}</Table.Td><Table.Td>{row.completedOccurrences}</Table.Td><Table.Td>{row.scheduledHours.toFixed(2)}</Table.Td>
           <Table.Td>{row.recordedStaffHours == null ? 'Not available' : row.recordedStaffHours.toFixed(2)}{(row.incompleteTimingRecords ?? 0) > 0 && <Text size="xs" c="dimmed">{row.incompleteTimingRecords} incomplete</Text>}</Table.Td>
-          <Table.Td><Group gap="xs"><Button size="xs" disabled={busy} onClick={() => download(row.shiftId)}>Export shift</Button><Button size="xs" variant="light" disabled={busy} onClick={() => openShare(row.shiftId)}>Share shift</Button></Group></Table.Td>
+          <Table.Td><Group gap="xs"><Button size="xs" disabled={busy} onClick={() => download(row.shiftId)}>Export work order</Button><Button size="xs" variant="light" disabled={busy} onClick={() => openShare(row.shiftId)}>Share work order</Button></Group></Table.Td>
         </Table.Tr>)}</Table.Tbody>
       </Table></Table.ScrollContainer>
-      {!report.shifts.length && <Text>No reportable visits for these shifts and dates.</Text>}
+      {!report.shifts.length && <Text>No reportable visits for these work orders and dates.</Text>}
     </Stack></Paper>}
     <Paper withBorder p="md"><Stack>
       <Group justify="space-between"><Title order={3}>Shared reports</Title><Button variant="light" onClick={manageShares} disabled={busy}>Refresh shared reports</Button></Group>

@@ -214,7 +214,7 @@ test('when the clashing shift cannot be loaded, the assignment stays open with t
   const editor = await openAssignForMorningVisit(page, 'Cover the morning visit');
   await editor.getByRole('button', { name: 'Preview assignment', exact: true }).click();
   await editor.getByRole('button', { name: 'View Evening deep clean visits', exact: true }).click();
-  await expect(page.getByText('Could not open shift').first()).toBeVisible();
+  await expect(page.getByText('Could not open work order').first()).toBeVisible();
   // The refusal stays on screen, so the admin can still remove the employee from that visit or retry.
   await expect(editor).toBeVisible();
   await expect(editor.getByText('Overlaps Evening deep clean')).toBeVisible();

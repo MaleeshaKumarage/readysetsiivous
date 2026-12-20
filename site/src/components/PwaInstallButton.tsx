@@ -133,10 +133,10 @@ export function PwaInstallButton({
   }[lang];
 
   if (audience === 'employee') {
-    if (isStandalone || installed) return <p className="pwa-installed text-sm"><Check size={18} aria-hidden="true" />My shifts app installed</p>;
-    return <div className="pwa-employee-install"><button onClick={() => void handleInstallClick()}><Download size={18} aria-hidden="true" />Install My shifts</button>
-      {iosModalOpen && <p role="status" className="text-sm">In Safari, tap Share, then Add to Home Screen and Add. Open My shifts from your Home Screen.</p>}
-      {!isIos && !deferredPrompt && <p className="text-sm">Use your browser’s Install app or Add to Home Screen menu to install My shifts.</p>}
+    if (isStandalone || installed) return <p className="pwa-installed text-sm"><Check size={18} aria-hidden="true" />My work orders app installed</p>;
+    return <div className="pwa-employee-install"><button onClick={() => void handleInstallClick()}><Download size={18} aria-hidden="true" />Install My work orders</button>
+      {iosModalOpen && <p role="status" className="text-sm">In Safari, tap Share, then Add to Home Screen and Add. Open My work orders from your Home Screen.</p>}
+      {!isIos && !deferredPrompt && <p className="text-sm">Use your browser’s Install app or Add to Home Screen menu to install My work orders.</p>}
     </div>;
   }
 

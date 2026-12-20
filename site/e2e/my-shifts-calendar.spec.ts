@@ -49,7 +49,7 @@ test('Today is default; past weeks show daily counts while folded, with only one
   await recent.getByRole('button', { name: /16\/10\/2026 Friday.*2 shifts/ }).click();
   await expect(page.getByRole('heading', { name: 'Past gym' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Past corridor' })).toBeVisible();
-  await expect(recent.getByText('Deleted shift · historical record')).toBeVisible();
+  await expect(recent.getByText('Deleted work order · historical record')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('past-calendar.png'), fullPage: true });
   await recent.getByRole('button', { name: /15\/10\/2026 Thursday.*1 shift/ }).click();
   await expect(page.getByRole('heading', { name: 'Past corridor' })).toHaveCount(0);
@@ -91,7 +91,7 @@ test('Today is default; past weeks show daily counts while folded, with only one
   await expect(page.getByRole('region', { name: /^Shifts on / })).toHaveCount(1);
   await expect(page.getByText('In progress', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add shift photos' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add work order photos' })).toHaveCount(0);
   await older.getByRole('button', { name: /Week of/ }).click();
   await expect(page.getByRole('region', { name: /^Shifts on / })).toHaveCount(0);
   await expect(older.getByRole('button', { name: /08\/10\/2026 Thursday.*1 shift/ })).toBeVisible();
@@ -111,15 +111,15 @@ test('calendar loads earlier and later pages, retains history on failure, and re
   const state = await calendar(page); await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
   state.failEarlier = true;
-  await page.getByRole('button', { name: 'Load earlier shifts' }).click();
-  await expect(page.getByRole('alert', { name: 'Shift error' })).toContainText('Could not load your shifts.');
+  await page.getByRole('button', { name: 'Load earlier work orders' }).click();
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not load your shifts.');
   await expect(page.getByTestId('shift-week-2026-10-12')).toBeVisible();
   state.failEarlier = false;
-  await page.getByRole('button', { name: 'Load earlier shifts' }).click();
+  await page.getByRole('button', { name: 'Load earlier work orders' }).click();
   await expect(page.getByTestId('shift-week-2026-09-07')).toBeVisible();
   expect(state.calls.filter(call => call.cursor === '2026-09-16')).toHaveLength(2);
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
-  await page.getByRole('button', { name: 'Load later shifts' }).click();
+  await page.getByRole('button', { name: 'Load later work orders' }).click();
   await expect(page.getByTestId('shift-week-2026-11-16')).toBeVisible();
   expect(state.calls.at(-1)).toEqual({ view: 'future', cursor: '2026-11-18', from: null, to: null });
 });
@@ -135,7 +135,7 @@ test('future days and visits run nearest first even when the API returns them ou
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
   const week = page.getByTestId('shift-week-2026-10-19');
-  await expect(week.getByLabel('Daily shift counts').getByRole('button').first()).toHaveAccessibleName('20/10/2026 Tuesday · 2 shifts');
+  await expect(week.getByLabel('Daily work order counts').getByRole('button').first()).toHaveAccessibleName('20/10/2026 Tuesday · 2 shifts');
   await week.getByRole('button', { name: /Week of/ }).click();
   await expect(page.getByRole('region', { name: 'Shifts on 2026-10-20' }).getByRole('heading')).toHaveText(['Morning visit', 'Afternoon visit']);
 });
@@ -167,7 +167,7 @@ test('Past tab filters completed visits by from and to dates, and clearing retur
   await page.getByLabel('From date', { exact: true }).fill('2026-10-10');
   await page.getByLabel('To date', { exact: true }).fill('2026-10-16');
   await expect.poll(() => state.calls.at(-1)).toEqual({ view: 'past', cursor: null, from: '2026-10-10', to: '2026-10-16' });
-  await expect(page.getByRole('button', { name: 'Load earlier shifts', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Load earlier work orders', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear dates', exact: true }).click();
   await expect.poll(() => state.calls.at(-1)).toEqual({ view: 'past', cursor: null, from: null, to: null });
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue('');
@@ -183,7 +183,7 @@ test('every day chip of a busy week stays inside its card on the screen', async 
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
   const week = page.getByTestId('shift-week-2026-10-19');
-  const chips = week.getByLabel('Daily shift counts').getByRole('button');
+  const chips = week.getByLabel('Daily work order counts').getByRole('button');
   await expect(chips).toHaveCount(5);
   const card = (await week.boundingBox())!;
   for (const chip of await chips.all()) {

@@ -54,7 +54,7 @@ for (const selected of ['none', 'subset', 'all']) {
     await page.goto('/me/shifts/');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.getByText(/^Actual start: /)).toBeVisible();
-    await page.getByRole('button', { name: 'Add shift photos', exact: true }).click();
+    await page.getByRole('button', { name: 'Add work order photos', exact: true }).click();
     if (selected !== 'none') await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
     if (selected === 'all') await page.getByRole('checkbox', { name: 'Gym', exact: true }).check();
     await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked({ checked: selected !== 'none' });
@@ -73,14 +73,14 @@ for (const selected of ['none', 'subset', 'all']) {
 test('activity selections and notes survive calendar tab changes', async ({ page }) => {
   await setupWork(page); await page.goto('/me/shifts/');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('Keep my work');
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('Keep my work');
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
   await page.getByRole('tab', { name: 'Today', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
-  await expect(page.getByRole('textbox', { name: 'Shift note' })).toHaveValue('Keep my work');
+  await expect(page.getByRole('textbox', { name: 'Work order note' })).toHaveValue('Keep my work');
 });
 
 test('tenant midnight reloads Today and preserves an open activity draft', async ({ page }) => {
@@ -88,17 +88,17 @@ test('tenant midnight reloads Today and preserves an open activity draft', async
   await page.clock.pauseAt(new Date('2026-10-17T20:59:10Z'));
   const work = await setupWork(page, { startAt: '2026-10-17T20:00:00Z' }); await page.goto('/me/shifts/');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('Midnight work');
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('Midnight work');
   const before = work.loadCalls;
   await page.clock.fastForward(60000);
   await expect.poll(() => work.loadCalls).toBeGreaterThan(before);
   await expect(page.getByRole('tab', { name: 'Today', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('textbox', { name: 'Shift note' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await expect(page.getByRole('textbox', { name: 'Work order note' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
-  await expect(page.getByRole('textbox', { name: 'Shift note' })).toHaveValue('Midnight work');
+  await expect(page.getByRole('textbox', { name: 'Work order note' })).toHaveValue('Midnight work');
 });
 
 test('changing calendar days preserves activity selections, shift notes and photo notes', async ({ page }) => {
@@ -113,17 +113,17 @@ test('changing calendar days preserves activity selections, shift notes and phot
   } }));
   await page.getByRole('tab', { name: 'Past', exact: true }).click();
   await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 shift/ }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('Preserve day draft');
-  await page.getByLabel('Add shift photos').setInputFiles(evidencePhoto);
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('Preserve day draft');
+  await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor evidence');
   await page.getByRole('button', { name: /15\/10\/2026 Thursday.*1 shift/ }).click();
   await expect(page.getByRole('heading', { name: 'Other day' })).toBeVisible();
   await page.getByRole('button', { name: /16\/10\/2026 Friday.*1 shift/ }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
-  await expect(page.getByRole('textbox', { name: 'Shift note' })).toHaveValue('Preserve day draft');
+  await expect(page.getByRole('textbox', { name: 'Work order note' })).toHaveValue('Preserve day draft');
   await expect(page.getByRole('textbox', { name: 'Photo 1 note' })).toHaveValue('Corridor evidence');
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
 });
@@ -167,7 +167,7 @@ test('scheduled date, timezone and actual times are grouped in the job-time bloc
 test('a partner visit cannot end until each required photo section has a photo', async ({ page }) => {
   const work = await setupWork(page, { photoSections: ['Before', 'Keys'] });
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   const group = page.getByRole('group', { name: 'Required photos' });
   const end = page.getByRole('button', { name: 'End shift', exact: true });
   await expect(group.getByText('Needed')).toHaveCount(2);
@@ -185,8 +185,8 @@ test('a partner visit cannot end until each required photo section has a photo',
 test('employee can start and end a shift without an assigned checklist', async ({ page }) => {
   const work = await setupWork(page, { empty: true });
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
-  await expect(page.getByText('No checklist assigned. You can end this shift without recording activities.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
+  await expect(page.getByText('No checklist assigned. You can end this work order without recording activities.')).toBeVisible();
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.submitted.items).toEqual([]);
 });
@@ -194,20 +194,20 @@ test('employee can start and end a shift without an assigned checklist', async (
 test('photos require their own note even with a general note and retry keeps evidence', async ({ page }) => {
   const work = await setupWork(page, { failEnd: true });
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
-  await page.getByLabel('Add shift photos').setInputFiles(evidencePhoto);
+  await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('General shift note');
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('General shift note');
   const note = page.getByRole('textbox', { name: 'Photo 1 note' });
   await expect(note).toHaveAttribute('aria-required', 'true');
   await note.fill('  \n  ');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
-  await expect(page.getByRole('alert', { name: 'Shift error' })).toContainText('Add a separate note for each photo.');
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Add a separate note for each photo.');
   await expect(note).toBeFocused(); expect(work.endCalls).toBe(0);
   await note.fill('Corridor cleaned; entrance stain removed.');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
-  await expect(page.getByRole('alert', { name: 'Shift error' })).toContainText('Could not end shift.');
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toContainText('Could not end shift.');
   await expect(note).toHaveValue('Corridor cleaned; entrance stain removed.');
   await expect(page.getByRole('checkbox', { name: 'Corridor', exact: true })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
@@ -221,10 +221,10 @@ test('photos require their own note even with a general note and retry keeps evi
 test('removing the last photo removes the note requirement and notes alone remain valid', async ({ page }) => {
   const work = await setupWork(page);
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
-  await page.getByLabel('Add shift photos').setInputFiles(evidencePhoto);
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
+  await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await page.getByRole('button', { name: 'Remove photo' }).click();
-  const note = page.getByRole('textbox', { name: 'Shift note' });
+  const note = page.getByRole('textbox', { name: 'Work order note' });
   await expect(note).toHaveAttribute('aria-required', 'false');
   await note.fill('Gym was closed today.');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
@@ -234,10 +234,10 @@ test('removing the last photo removes the note requirement and notes alone remai
 
 test('each photo needs its own note and removing one preserves the other note', async ({ page }) => {
   const work = await setupWork(page); await page.goto('/me/shifts/');
-  await page.getByRole('button', { name: 'Start', exact: true }).click(); await page.getByRole('button', { name: 'Add shift photos' }).click();
-  await page.getByLabel('Add shift photos').setInputFiles([evidencePhoto, { ...evidencePhoto, name: 'gym.png' }]);
+  await page.getByRole('button', { name: 'Start', exact: true }).click(); await page.getByRole('button', { name: 'Add work order photos' }).click();
+  await page.getByLabel('Add work order photos').setInputFiles([evidencePhoto, { ...evidencePhoto, name: 'gym.png' }]);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor cleaned');
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('General shift note');
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('General shift note');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Photo 2 note' })).toBeFocused(); expect(work.endCalls).toBe(0);
   await page.getByRole('textbox', { name: 'Photo 2 note' }).fill('Gym floor cleaned');
@@ -255,9 +255,9 @@ test('shift cannot end while a selected photo is still being read', async ({ pag
   });
   const work = await setupWork(page);
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('Photo evidence of corridor cleaning.');
-  await page.getByLabel('Add shift photos').setInputFiles(evidencePhoto);
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('Photo evidence of corridor cleaning.');
+  await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
   await expect(page.getByRole('status').filter({ hasText: 'Reading photos...' })).toHaveText('Reading photos...');
   await expect(page.getByRole('button', { name: 'End shift', exact: true })).toBeDisabled(); expect(work.endCalls).toBe(0);
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
@@ -273,12 +273,12 @@ test('failed photo reads and unsupported files are visible and do not stop note-
   });
   const work = await setupWork(page);
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
-  await page.getByLabel('Add shift photos').setInputFiles(evidencePhoto);
-  await expect(page.getByRole('alert', { name: 'Shift error' })).toHaveText('Could not read the photo. Please select it again.');
-  await page.getByLabel('Add shift photos').setInputFiles({ name: 'document.txt', mimeType: 'text/plain', buffer: Buffer.from('not a photo') });
-  await expect(page.getByRole('alert', { name: 'Shift error' })).toHaveText('Choose a PNG, JPEG, WebP or BMP photo.');
-  await page.getByRole('textbox', { name: 'Shift note' }).fill('No usable photo today.');
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
+  await page.getByLabel('Add work order photos').setInputFiles(evidencePhoto);
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toHaveText('Could not read the photo. Please select it again.');
+  await page.getByLabel('Add work order photos').setInputFiles({ name: 'document.txt', mimeType: 'text/plain', buffer: Buffer.from('not a photo') });
+  await expect(page.getByRole('alert', { name: 'Work order error' })).toHaveText('Choose a PNG, JPEG, WebP or BMP photo.');
+  await page.getByRole('textbox', { name: 'Work order note' }).fill('No usable photo today.');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.submitted.photos).toEqual([]);
 });
@@ -288,7 +288,7 @@ test('failed start and end retries retain selected activities and notes', async 
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('Could not start shift. Please retry.')).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
   await page.getByPlaceholder('Notes (optional)').fill('Gym was not done today.');
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
@@ -302,7 +302,7 @@ test('failed start and end retries retain selected activities and notes', async 
 test('lost start and end responses recover the already saved shift state', async ({ page }) => {
   const work = await setupWork(page, { lostStart: true, lostEnd: true });
   await page.goto('/me/shifts/'); await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('checkbox', { name: 'Gym', exact: true }).check();
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
@@ -312,8 +312,8 @@ test('lost start and end responses recover the already saved shift state', async
 test('failed work read is an error, not an empty schedule, and can be retried', async ({ page }) => {
   await setupWork(page, { loadFailure: true }); await page.goto('/me/shifts/');
   await expect(page.getByText('Failed to load your shifts.')).toBeVisible();
-  await expect(page.getByText('No shifts scheduled.')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Retry loading shifts' }).click();
+  await expect(page.getByText('No work orders scheduled.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retry loading work orders' }).click();
   await expect(page.getByRole('heading', { name: 'AAA1 weekday shift' })).toBeVisible();
 });
 
@@ -331,7 +331,7 @@ test('a future shift becomes startable on its scheduled local date', async ({ pa
   await page.clock.fastForward(86405000);
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Add shift photos' })).toBeVisible(); expect(work.startCalls).toBe(1);
+  await expect(page.getByRole('button', { name: 'Add work order photos' })).toBeVisible(); expect(work.startCalls).toBe(1);
 });
 
 test('a shift can be started before its scheduled time on the scheduled date', async ({ page }) => {
@@ -365,10 +365,10 @@ for (const role of ['admin', 'manager'] as const) {
       json: route.request().url().endsWith('/companies') ? { items: [], total: 0 } : [] }));
     await page.goto(role === 'admin' ? '/admin/employees/' : '/manager/');
     await page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'My shifts', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My work orders', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'AAA1 weekday shift' })).toBeVisible();
     await page.getByRole('button', { name: 'Start', exact: true }).click();
-    await page.getByRole('button', { name: 'Add shift photos', exact: true }).click();
+    await page.getByRole('button', { name: 'Add work order photos', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Corridor', exact: true }).check();
     // The phone pointer check reports the photo-note help text over this button after scrolling, although the
     // button is the top element in a plain screenshot. Activate it from the keyboard so the flow itself is tested.
@@ -383,7 +383,7 @@ for (const role of ['admin', 'manager'] as const) {
     await page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: role === 'admin' ? 'Office' : 'Manager', exact: true }).click();
     await expect(page).toHaveURL(role === 'admin' ? /\/admin\/(\?.*)?$/ : /\/manager\/(\?.*)?$/);
     await expect(page.getByRole('navigation', { name: 'Switch portal' }).getByRole('link', { name: 'Employee', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'My shifts', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'My work orders', exact: true })).toHaveCount(0);
   });
 
   test(`${role} own-shift navigation remains available with no assignments`, async ({ page }) => {
@@ -391,7 +391,7 @@ for (const role of ['admin', 'manager'] as const) {
     await page.route(/\/api\/v1\/me\/shifts(?:\/calendar)?(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: { occurrences: [], timeZoneId: 'Europe/Helsinki', fromLocalDate: '2026-10-17', toLocalDate: '2026-10-18' } }));
     await page.goto('/account/?tenant=readysetsiivous');
     await page.getByRole('link', { name: 'Employee portal', exact: true }).click();
-    await expect(page.getByText('No shifts today.')).toBeVisible();
+    await expect(page.getByText('No work orders today.')).toBeVisible();
   });
 }
 
@@ -410,7 +410,7 @@ test('a past visit can be started and ended with actual times recorded today', a
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText(/^Actual start: /)).toBeVisible();
-  await page.getByRole('button', { name: 'Add shift photos' }).click();
+  await page.getByRole('button', { name: 'Add work order photos' }).click();
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
   await expect(page.getByText(/Scheduled:.*Oct 1, 2026/)).toBeVisible();
@@ -441,7 +441,7 @@ test('A01 verified automatic preference hides approval section while assigned wo
   await expect(page.getByRole('region', { name: 'Notifications', exact: true })).toHaveCount(0);
   await chooseEmployeeSection(page, 'Schedules');
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Add shift photos', exact: true }).click();
+  await page.getByRole('button', { name: 'Add work order photos', exact: true }).click();
   await page.getByRole('button', { name: 'End shift', exact: true }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible(); expect(work.endCalls).toBe(1);
   automatic = false; await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -513,7 +513,7 @@ test('general instructions and the visit instructions both reach the employee, w
 test('the My shifts header stays on one row and Start is a regular control', async ({ page }) => {
   await setupWork(page);
   await page.goto('/me/shifts/');
-  const heading = page.getByRole('heading', { name: 'My shifts', level: 1 });
+  const heading = page.getByRole('heading', { name: 'My work orders', level: 1 });
   await expect(heading).toBeVisible();
   const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
   const [h, s] = [(await heading.boundingBox())!, (await signOut.boundingBox())!];
