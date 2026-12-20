@@ -29,9 +29,9 @@ test('owner sees scoped properties, requests one visit and existing read-only sh
   await page.getByRole('article', { name: 'Lake apartment', exact: true }).getByRole('button', { name: 'Request cleaning' }).click();
   await page.getByLabel('From date', { exact: true }).fill('2026-12-01'); await page.getByLabel('To date', { exact: true }).fill('2026-12-02');
   await page.getByLabel('Cleaning instructions').fill('Clean after checkout.'); await page.getByRole('button', { name: 'Save cleaning request' }).click();
-  await expect(page.getByText('Cleaning request saved. Staff will arrange an employee.')).toBeVisible();
+  await expect(page.getByText('Cleaning request saved. The office will arrange an employee.')).toBeVisible();
   expect(state.writes[0].body).toMatchObject({ branchId: branch.id, fromDate: '2026-12-01', toDate: '2026-12-02', exactStartLocalTime: null });
-  await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Staff response' })).toBeVisible(); await expect(page.getByText('Fresh towels included.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Office response' })).toBeVisible(); await expect(page.getByText('Fresh towels included.')).toBeVisible();
   expect(state.writes[0].body.clientRequestId).toMatch(/^[a-f0-9-]{36}$/); expect(state.writes[0].body).not.toHaveProperty('companyId'); expect(state.writes[0].body).not.toHaveProperty('priceNet');
   await page.getByRole('tab', { name: 'Company work orders', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Existing cleaning' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Start shift|Assign employee|Edit work order/ })).toHaveCount(0);
@@ -41,7 +41,7 @@ test('accepted request is locked and owner requests staff changes', async ({ pag
   const state = await partnerSetup(page, { accepted: true }); await page.goto('/partner/'); await page.getByRole('tab', { name: 'Cleaning requests', exact: true }).click();
   await expect(page.getByText('Employee:', { exact: false })).toHaveCount(0); await expect(page.getByText('Test Employee')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Edit request', exact: true })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Cancel request', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Request a change or cancellation' }).click(); await page.getByLabel('Describe the requested change').fill('Please arrange a later visit.'); await page.getByRole('button', { name: 'Send change request' }).click();
-  await expect(page.getByText('Change request sent to staff.')).toBeVisible(); expect(state.writes[0].path).toBe('/requests/request-one/change-requests');
+  await expect(page.getByText('Change request sent to the office.')).toBeVisible(); expect(state.writes[0].path).toBe('/requests/request-one/change-requests');
 });
 
 test('disabled company prevents mounting company data', async ({ page }) => {

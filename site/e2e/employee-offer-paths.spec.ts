@@ -57,7 +57,7 @@ async function setup(page: Page, options: { autoAccept?: boolean; before?: unkno
 const offer = (page: Page, name: string) => page.getByRole('article', { name: `${name} offer` });
 const alert = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text });
 
-test('EMP-01 with automatic acceptance on, offers are not listed and the cleaner is told where to change it', async ({ page }) => {
+test('EMP-01 with automatic acceptance on, offers are not listed and the employee is told where to change it', async ({ page }) => {
   await setup(page, { autoAccept: true });
   await expect(page.getByText('Automatic acceptance is on, so offers are assigned to you directly. You can change this in Settings.')).toBeVisible();
   // Offers stay visible while the preference is still being checked, so they may be read once; they are hidden once it is confirmed.
@@ -115,12 +115,12 @@ test('EMP-06 declining an office-set time sends the reason and says the office h
   await set.getByLabel('Decline reason (optional)').fill('Doctor appointment that morning');
   await set.getByRole('button', { name: 'Decline cleaning' }).click();
 
-  await expect(page.getByRole('status').filter({ hasText: `Offer declined for ${fixed.branchName}. Staff have been told.` })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: `Offer declined for ${fixed.branchName}. The office has been told.` })).toBeVisible();
   await expect(page.getByText('No pending cleaning offers.')).toBeVisible();
   expect(api.sent).toEqual([{ path: '/api/v1/me/partner-offers/offer-fixed/decline', body: { version: 5, reason: 'Doctor appointment that morning' } }]);
 });
 
-test('EMP-07 a decision the server refuses shows its reason and keeps the offer, so the cleaner can refresh', async ({ page }) => {
+test('EMP-07 a decision the server refuses shows its reason and keeps the offer, so the employee can refresh', async ({ page }) => {
   const api = await setup(page, { decisions: [{ status: 409, json: { detail: 'Another employee already accepted this cleaning.' } }] });
   await offer(page, fixed.branchName).getByRole('button', { name: 'Accept cleaning' }).click();
   await expect(alert(page, 'Another employee already accepted this cleaning.')).toBeVisible();

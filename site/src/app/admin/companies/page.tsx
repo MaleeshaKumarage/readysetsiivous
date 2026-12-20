@@ -469,7 +469,7 @@ export default function CompaniesAdminPage() {
         <Stack gap="sm">
           <Checkbox label="Enable partner access" checked={form.isPartnerEnabled} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isPartnerEnabled: checked, ...(checked ? {} : { isQualityCycle: false, qualityCycleTemplateId: '' }) })); }} description="Partners linked to this customer can access its branches and request cleanings. Disabling this removes their portal access." />
           {form.isPartnerEnabled && <>
-          <Checkbox label="Checklist" checked={form.isQualityCycle} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isQualityCycle: checked })); }} description="Every partner cleaning request accepted for this customer gets the chosen checklist. Staff cover it through My work orders like a normal cleaning." />
+          <Checkbox label="Checklist" checked={form.isQualityCycle} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isQualityCycle: checked })); }} description="Every partner cleaning request accepted for this customer gets the chosen checklist. Employees cover it through My work orders like a normal cleaning." />
           {form.isQualityCycle && <Select label="Checklist template" required searchable data={qualityTemplates.map(template => ({ value: template.id, label: template.title }))} value={form.qualityCycleTemplateId || null} onChange={value => setForm(current => ({ ...current, qualityCycleTemplateId: value ?? '' }))} />}
           </>}
           <TextInput label="Business ID" required value={form.businessId} onChange={set('businessId')} />

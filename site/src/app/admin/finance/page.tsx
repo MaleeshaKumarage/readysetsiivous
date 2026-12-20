@@ -144,8 +144,8 @@ export default function FinancePage() {
             <Title order={2} component="h1">{title}</Title>
             <Text size="sm" c="dimmed">
               {person ? 'Every completed work order, paid on its scheduled hours at the rate in force when it was done.'
-                : company ? 'Every completed work order, branch by branch: what the customer pays, what the cleaners are paid, and what is left.'
-                : 'What each branch brings in at its agreed price, what cleaners are paid for the work done there, and what is left.'}
+                : company ? 'Every completed work order, branch by branch: what the customer pays, what the employees are paid, and what is left.'
+                : 'What each branch brings in at its agreed price, what employees are paid for the work done there, and what is left.'}
             </Text>
           </div>
           <Group gap="sm" wrap="wrap">
@@ -154,7 +154,7 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
+        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the employee · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
@@ -165,7 +165,7 @@ export default function FinancePage() {
             {scope.income !== null
               ? <Stat label="Income" value={money(scope.income)} note={`excl. VAT · ${scope.count} completed visits`} />
               : <Stat label="Work orders worked" value={String(scope.count)} note={`${hours(scope.hours)} scheduled`} />}
-            <Stat label="Pay to cleaners" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT${scope.special ? ` · incl. ${money(scope.special)} special pay` : ''}`} />
+            <Stat label="Pay to employees" value={money(scope.pay)} note={`${hours(scope.hours)} scheduled · excl. VAT${scope.special ? ` · incl. ${money(scope.special)} special pay` : ''}`} />
             <Stat label={`To pay incl. ${ledger.payVatRatePercent}% VAT`} value={money(scope.pay + scope.vat + scope.reimbursements)}
               note={`VAT ${money(scope.vat)}${scope.reimbursements ? ` · incl. ${money(scope.reimbursements)} reimbursements` : ''}`} />
             {scope.income !== null
@@ -333,7 +333,7 @@ function CompanyView({ company, branch, onPerson, onAll, dateText, timeText }: {
             </Group>
             <Table.ScrollContainer minWidth={760}>
               <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders at ${b.name}`}>
-                <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th>Cleaner</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th></Table.Tr></Table.Thead>
+                <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th>Employee</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {done.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text size="sm" c="dimmed">No completed work orders this month.</Text></Table.Td></Table.Tr>}
                   {done.map(v => {

@@ -75,7 +75,7 @@ test('owner withdraws a pending quote request and the quote badge goes away', as
   const state = await owner(page, [pendingQuote]);
   await page.goto('/partner/');
   const card = page.getByRole('article', { name: 'Cabin', exact: true });
-  await expect(card.getByText('Quote requested — awaiting staff pricing', { exact: true })).toBeVisible();
+  await expect(card.getByText('Quote requested — awaiting office pricing', { exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Withdraw quote request', exact: true }).click();
   await expect(page.getByText('Quote request withdrawn.', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Withdraw quote request', exact: true })).toHaveCount(0);
@@ -87,7 +87,7 @@ test('owner sees the staff reason for a declined quote and can request a quote a
   const state = await owner(page, [declinedQuote]);
   await page.goto('/partner/');
   const card = page.getByRole('article', { name: 'Remote cabin', exact: true });
-  await expect(card.getByRole('status')).toHaveText('Staff could not quote this branch: Outside the service area');
+  await expect(card.getByRole('status')).toHaveText('The office could not quote this branch: Outside the service area');
   await card.getByRole('button', { name: 'Request quote', exact: true }).click();
   await expect(page.getByText('Quote requested.', { exact: true })).toBeVisible();
   await expect(card.getByRole('status')).toHaveCount(0);
@@ -104,7 +104,7 @@ test('Finnish owner labels cover property edit, quote withdrawal and a declined 
   await expect(cabin.getByRole('button', { name: 'Peruuta tarjouspyyntö', exact: true })).toBeVisible();
   await expect(cabin.getByRole('button', { name: 'Muokkaa toimipistettä', exact: true })).toBeEnabled();
   const remote = page.getByRole('article', { name: 'Remote cabin', exact: true });
-  await expect(remote.getByRole('status')).toHaveText('Henkilökunta ei voinut hinnoitella tätä toimipistettä: Outside the service area');
+  await expect(remote.getByRole('status')).toHaveText('Toimisto ei voinut hinnoitella tätä toimipistettä: Outside the service area');
   await cabin.getByRole('button', { name: 'Muokkaa toimipistettä', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Muokkaa toimipistettä', exact: true });
   await expect(dialog.getByRole('button', { name: 'Tallenna toimipiste', exact: true })).toBeVisible();

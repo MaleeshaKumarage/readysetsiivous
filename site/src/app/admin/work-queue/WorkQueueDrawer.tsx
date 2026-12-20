@@ -264,7 +264,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       ...(p.request ? [['Visit now', `${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}${p.request.acceptedCleanerName ? ` with ${p.request.acceptedCleanerName}` : ''}`] as [string, string]] : [])];
     const k = p.key;
     return [['Customer', row.customer], ['Request', k.kind === 'Handover' ? 'Key handover' : 'Key pickup'], ['Date', dateText(k.date)],
-      ['Fee', `€${k.feeNet.toFixed(2)} excl. VAT`], ['Notes', k.notes || 'No notes'], ['Staff member', k.assignedEmployeeName ?? 'Not assigned']];
+      ['Fee', `€${k.feeNet.toFixed(2)} excl. VAT`], ['Notes', k.notes || 'No notes'], ['Employee', k.assignedEmployeeName ?? 'Not assigned']];
   })();
   const requested = p.t !== 'change' ? '' : p.changeKind === 'reschedule'
     ? `Asks to move the visit to ${p.change.proposedFromDate ? windowText(p.change.proposedFromDate, p.change.proposedToDate ?? p.change.proposedFromDate) : 'another time'}${p.change.proposedExactStartLocalTime ? ` at ${p.change.proposedExactStartLocalTime.slice(0, 5)}` : ''}.`
@@ -274,7 +274,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
     : p.changeKind === 'instructions' ? 'Update the instructions below so the assignee sees the change on the visit.' : 'Your reply is shown to the partner and the message is resolved.';
   const assignWords = p.t === 'request' ? { label: 'Offer to', verb: 'Send offer to', save: 'send the offer', help: `The employee gets an offer to accept. Once accepted, it moves to ${where}; people with automatic acceptance take it straight away. ` }
     : p.t === 'change' ? { label: 'Move the visit', verb: 'Move with', save: 'move it', help: '' }
-    : p.t === 'key' ? { label: 'Staff member who collects or hands over the keys', verb: 'Assign to', save: 'assign', help: '' }
+    : p.t === 'key' ? { label: 'Employee who collects or hands over the keys', verb: 'Assign to', save: 'assign', help: '' }
     : { label: 'Assignee', verb: 'Assign to', save: 'assign', help: '' };
   const cardHelp = assignWords.help + (plan?.start === null
     ? 'Key requests have a day but no time. Pick the employee in the card; the list shows how busy each one is that day.'
@@ -324,7 +324,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       </>}
 
       {keyAssigned && p.t === 'key' && <>
-        <p className="note">{p.key.assignedEmployeeName ?? 'The staff member'} is handling it. Add a photo of the keys if you have one, then mark it completed.</p>
+        <p className="note">{p.key.assignedEmployeeName ?? 'The employee'} is handling it. Add a photo of the keys if you have one, then mark it completed.</p>
         <input ref={photoInput} type="file" accept="image/*" hidden aria-label="Photo of the keys" onChange={event => { addPhoto(event.target.files?.[0]); event.target.value = ''; }} />
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => photoInput.current?.click()}>Add a photo ({photos} added)</button>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={completeKey}>Mark completed</button>

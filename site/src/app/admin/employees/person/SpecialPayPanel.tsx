@@ -196,7 +196,7 @@ function TermsDialog({ employee, today, agreement, onClose, onSaved }: { employe
           <Group justify="space-between" gap="xs"><Text size="sm" c="dimmed">Profile rate</Text><Text size="sm">{profile != null ? `2 h × ${money(profile)} = ${money(2 * profile)}` : 'Not set'}</Text></Group>
           <Group justify="space-between" gap="xs"><Text size="sm" c="dimmed">With special pay</Text>
             <Text size="sm" fw={700}>{example == null ? 'Set a rate' : `2 h × ${money(exampleRate!)}${extra !== '' ? ` + ${money(Number(extra))}` : ''} = ${money(example)}`}</Text></Group>
-          <Text size="xs" c="dimmed">With two cleaners on a visit the hours are split; the extra is not.</Text>
+          <Text size="xs" c="dimmed">With two employees on a visit the hours are split; the extra is not.</Text>
         </Paper>
         {backdated && (
           <Alert color="orange" icon={<TriangleAlert size={18} />} title="This changes a past month">
@@ -226,7 +226,7 @@ function EndDialog({ employee, today, agreement, onClose, onSaved }: { employee:
   return (
     <Modal opened onClose={() => !busy && onClose()} title={`End special pay — ${agreement.shiftName}`}>
       <Stack gap="md">
-        <Text size="sm">Visits after this date are paid at {employee.firstName || 'the cleaner'}&apos;s profile rate. Earlier visits keep their special pay.</Text>
+        <Text size="sm">Visits after this date are paid at {employee.firstName || 'the employee'}&apos;s profile rate. Earlier visits keep their special pay.</Text>
         <TextInput label="Last day of special pay" type="date" required min={latest} value={endsOn} onChange={event => setEndsOn(event.currentTarget.value)} />
         {error && <Text role="alert" c="red" size="sm">{error}</Text>}
         <Group justify="flex-end" gap="sm">

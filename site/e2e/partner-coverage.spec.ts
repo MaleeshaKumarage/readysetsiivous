@@ -36,7 +36,7 @@ test('owner property change request is sent to staff and the reply comes back on
   await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request branch changes', exact: true }).click();
   await page.getByLabel('Describe the requested change', { exact: true }).fill('The bathroom needs a new mirror.');
   await page.getByRole('button', { name: 'Send change request', exact: true }).click();
-  await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Change request sent to the office.', { exact: true })).toBeVisible();
   expect(backend.writes.at(-1)).toMatchObject({ actor: 'owner', path: `partner/branches/${backend.branches[0].id}/change-requests`, body: { message: 'The bathroom needs a new mirror.' } });
 
   const staff = await openActor(browser, testInfo, backend, 'admin');
@@ -59,7 +59,7 @@ test('owner portal shows that a save is in progress and blocks a second submissi
   await page.getByRole('button', { name: 'Send change request', exact: true }).click();
   await expect(page.getByText('Saving changes…', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Refresh partner data', exact: true })).toBeDisabled();
-  await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Change request sent to the office.', { exact: true })).toBeVisible();
   expect(backend.writes.filter(write => write.path.endsWith('/change-requests'))).toHaveLength(1);
 });
 

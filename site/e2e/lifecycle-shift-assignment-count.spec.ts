@@ -3,7 +3,7 @@ import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 import { shiftRowAction } from './shift-actions';
 
 // The work orders list has no Employees column (the design keeps assignees in Assign employees).
-// Missing cleaner comes from the assignment counts; Assign employees lists the active assignees.
+// Missing employee comes from the assignment counts; Assign employees lists the active assignees.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS' };
 const company = { id: 'c-1', name: 'CleanTech Oy', businessId: '1111111-1', isActive: true };
 const employees = [
@@ -45,11 +45,11 @@ test('the work orders list has no Employees column and does not request assignee
   expect(calls.names).toBe(0);
 });
 
-test('a shift with no active cleaner shows the Missing cleaner tag', async ({ page }) => {
+test('a shift with no active cleaner shows the Missing employee tag', async ({ page }) => {
   await mockShifts(page, { status: 200, json: { 's-1': 0, 's-2': 1 } });
   await page.goto('/admin/shifts/');
-  await expect(page.getByRole('row').filter({ hasText: 'Morning shift' }).getByText('Missing cleaner', { exact: true })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Evening shift' }).getByText('Missing cleaner', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('row').filter({ hasText: 'Morning shift' }).getByText('Missing employee', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Evening shift' }).getByText('Missing employee', { exact: true })).toHaveCount(0);
 });
 
 test('Assign employees lists the active assignees and leaves out inactive ones', async ({ page }) => {

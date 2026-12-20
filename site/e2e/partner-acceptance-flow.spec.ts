@@ -74,7 +74,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
     const property = page.getByRole('article', { name: PROPERTY, exact: true });
     await property.getByRole('button', { name: 'Request quote', exact: true }).click();
     await expect(page.getByText('Quote requested.', { exact: true })).toBeVisible();
-    await expect(property.getByText('Quote requested — awaiting staff pricing', { exact: true })).toBeVisible();
+    await expect(property.getByText('Quote requested — awaiting office pricing', { exact: true })).toBeVisible();
     await expect(property.getByRole('button', { name: 'Request cleaning', exact: true })).toBeDisabled();
 
     // 2. Staff sets the fixed price from the quote queue.
@@ -102,7 +102,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
     await page.getByLabel('To date', { exact: true }).fill(WINDOW.toDate);
     await page.getByLabel('Cleaning instructions', { exact: true }).fill('Clean after checkout.');
     await page.getByRole('button', { name: 'Save cleaning request', exact: true }).click();
-    await expect(page.getByText('Cleaning request saved. Staff will arrange an employee.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cleaning request saved. The office will arrange an employee.', { exact: true })).toBeVisible();
     await page.getByRole('tab', { name: 'Cleaning requests', exact: true }).click();
     await expect(ownerCard(page).getByText('Requested', { exact: true })).toBeVisible();
     await expect(ownerCard(page).getByText('Employee:', { exact: false })).toHaveCount(0); // partners never see the employee
@@ -145,7 +145,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
     await ownerCard(page).getByRole('button', { name: 'Request a change or cancellation', exact: true }).click();
     await page.getByLabel('Describe the requested change', { exact: true }).fill('Please arrange a later visit.');
     await page.getByRole('button', { name: 'Send change request', exact: true }).click();
-    await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Change request sent to the office.', { exact: true })).toBeVisible();
 
     // 10. The office answers the change request in the Work queue.
     await staffOpenRequests(staff.page);
@@ -158,7 +158,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
     // 11. Owner reads the staff response and the company shift created by the acceptance.
     await ownerOpenRequests(page);
     await page.getByRole('tab', { name: 'Change requests', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Staff response' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Office response' })).toBeVisible();
     await expect(page.getByText('Later visit is not available; the employee stays booked for 09:00.', { exact: true })).toBeVisible();
     await page.getByRole('tab', { name: 'Company work orders', exact: true }).click();
     await expect(page.getByRole('heading', { name: `Cleaning — ${PROPERTY}` })).toBeVisible();
@@ -226,7 +226,7 @@ test('a property with a quote request cannot be quoted twice and the staff queue
   await page.getByRole('tab', { name: 'Branches', exact: true }).click();
   const forest = page.getByRole('article', { name: 'Forest flat', exact: true });
   await expect(forest.getByRole('button', { name: 'Request quote', exact: true })).toBeDisabled();
-  await expect(forest.getByText('Quote requested — awaiting staff pricing', { exact: true })).toBeVisible();
+  await expect(forest.getByText('Quote requested — awaiting office pricing', { exact: true })).toBeVisible();
   expect(backend.writes.filter(write => write.path.endsWith('/quote-request'))).toHaveLength(0);
   await staff.context.close();
 });
@@ -246,7 +246,7 @@ test('a staff offer built on an outdated request is refused and succeeds after r
   await ownerCard(page).getByRole('button', { name: 'Edit request', exact: true }).click();
   await page.getByRole('textbox', { name: 'Cleaning instructions', exact: true }).fill('After checkout, from 15:00.');
   await page.getByRole('button', { name: 'Save cleaning request', exact: true }).click();
-  await expect(page.getByText('Cleaning request saved. Staff will arrange an employee.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cleaning request saved. The office will arrange an employee.', { exact: true })).toBeVisible();
 
   await staffArrange(staff.page, 'employee');
   await expect(staffToast(staff.page, 'This request changed. Reload it before making another change.')).toBeVisible();

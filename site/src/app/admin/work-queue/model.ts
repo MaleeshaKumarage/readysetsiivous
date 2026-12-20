@@ -165,7 +165,7 @@ export function buildRows(data: Sources): Row[] {
     const kind = key.kind === 'Handover' ? 'Key handover' : 'Key pickup';
     rows.push({ id: `key-${key.id}`, kind: 'key', source: 'partner', customer: company(key.companyId), reference: `${key.branchName} · ${kind}`,
       when: dateText(key.date), sortKey: `${key.date} 00:00`,
-      state: assigned ? `Assigned to ${key.assignedEmployeeName ?? nameOf(key.assignedEmployeeId)} · not completed` : 'Needs a staff member', alert: false,
+      state: assigned ? `Assigned to ${key.assignedEmployeeName ?? nameOf(key.assignedEmployeeId)} · not completed` : 'Needs an employee', alert: false,
       cleanType: null, action: assigned ? 'Complete' : 'Assign', payload: { t: 'key', key } });
   }
   return rows;
