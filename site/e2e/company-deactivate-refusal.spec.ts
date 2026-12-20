@@ -10,7 +10,7 @@ test('deactivating a company with active shifts is refused with the reason and t
   const company = { id: 'company-a', businessId: '1234567-8', name: 'Busy Oy', contactName: '', contactEmail: '', contactPhone: '', notes: '', isActive: true, isPartnerEnabled: false };
   await page.route(/\/api\/v1\/admin\/companies\/company-a\/deactivate$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });
-    return route.fulfill({ headers, status: 409, json: { title: 'Shift conflict', detail: REASON } });
+    return route.fulfill({ headers, status: 409, json: { title: 'Work order conflict', detail: REASON } });
   });
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ headers, status: 200 });

@@ -82,7 +82,7 @@ public class Shift : BaseDocument
             return;
         }
         if (mode is null || rateNet is null || vatRatePercent is null)
-            throw new ArgumentException("A shift price needs its pricing mode, rate and VAT together.");
+            throw new ArgumentException("A work order price needs its pricing mode, rate and VAT together.");
         if (rateNet <= 0) throw new ArgumentException("The shift price must be more than zero.", nameof(rateNet));
         if (vatRatePercent < 0 || vatRatePercent > 100) throw new ArgumentException("VAT must be between 0 and 100.", nameof(vatRatePercent));
         PricingMode = mode; RateNet = rateNet; VatRatePercent = vatRatePercent;

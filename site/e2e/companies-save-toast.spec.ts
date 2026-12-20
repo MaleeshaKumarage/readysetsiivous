@@ -8,7 +8,7 @@ test('a rejected company save explains the duplicate business ID as a toast and 
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
-    if (route.request().method() === 'POST') return route.fulfill({ status: 409, headers, json: { title: 'Company business ID conflict', detail: DUPLICATE } });
+    if (route.request().method() === 'POST') return route.fulfill({ status: 409, headers, json: { title: 'Customer business ID conflict', detail: DUPLICATE } });
     return route.fulfill({ headers, json: { items: [], total: 0 } });
   });
   await page.goto('/admin/companies/');

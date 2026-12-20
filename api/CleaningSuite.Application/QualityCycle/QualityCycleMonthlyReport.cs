@@ -105,7 +105,7 @@ public class QualityCycleMonthlyReportService(IShiftRepository shifts, IQualityC
             ? new[] { await shifts.GetAsync(request.ShiftId.Value, ct) ?? await shifts.GetDeletedSnapshotAsync(request.ShiftId.Value, ct) ?? throw new NotFoundException("Shift", request.ShiftId.Value) }
             : await shifts.ListForReportingAsync(ct);
         if (request.ShiftIds is not null && candidates.Count != request.ShiftIds.Count)
-            throw new QualityCycleConflictException("One or more selected shifts no longer exist. Refresh the shift selection.");
+            throw new QualityCycleConflictException("One or more selected work orders no longer exist. Refresh the work order selection.");
         var reports = new List<QualityCycleShiftReport>();
         foreach (var shift in candidates)
         {

@@ -117,7 +117,7 @@ public class QualityCycleClockTests
         var error = await Assert.ThrowsAsync<QualityCycleConflictException>(() => handler.Handle(
             new(shift.Id, employee.Id, FromUtc.AddDays(1).AddHours(8), FromUtc.AddDays(1).AddHours(16)), default));
 
-        Assert.Equal("Future shifts cannot be started before their scheduled date.", error.Message);
+        Assert.Equal("Future work orders cannot be started before their scheduled date.", error.Message);
         forms.Verify(r => r.GetFormByShiftOccurrenceAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

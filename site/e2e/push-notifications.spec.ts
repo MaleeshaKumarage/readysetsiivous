@@ -60,7 +60,7 @@ test('service worker uses visible malformed fallback and rejects external clicks
   let wait: Promise<any> = Promise.resolve();
   handlers.push({ data: { json: () => { throw new Error(); } }, waitUntil: (p: Promise<any>) => wait = p }); await wait;
   expect(shown[0][1].body).toContain('work schedule');
-  for (const body of ['Your scheduled work starts soon. Open My shifts for details.', 'Your work is still running. Open My shifts to finish or submit it.', 'Notifications are ready on this device.', 'New work is available for your approval. Open your account to review it.']) {
+  for (const body of ['Your scheduled work starts soon. Open My work orders for details.', 'Your work is still running. Open My work orders to finish or submit it.', 'Notifications are ready on this device.', 'New work is available for your approval. Open your account to review it.']) {
     handlers.push({ data: { json: () => ({ body }) }, waitUntil: (p: Promise<any>) => wait = p }); await wait;
     expect(shown[shown.length - 1][1].body).toBe(body);
   }

@@ -21,14 +21,14 @@ public class SetShiftQualityCycleTemplateHandler(IShiftRepository shifts, IQuali
     public async Task<ShiftDto> Handle(SetShiftQualityCycleTemplateCommand request, CancellationToken ct)
     {
         var shift = await shifts.GetAsync(request.ShiftId, ct) ?? throw new NotFoundException("Shift", request.ShiftId);
-        if (!shift.IsActive) throw new ShiftConflictException("The shift is inactive.");
+        if (!shift.IsActive) throw new ShiftConflictException("The work order is inactive.");
         if (request.TemplateId.HasValue)
         {
             var template = await templates.GetTemplateAsync(request.TemplateId.Value, ct)
                 ?? throw new NotFoundException("QualityCycleTemplate", request.TemplateId.Value);
             if (!template.IsActive || (template.CompanyId.HasValue && template.CompanyId != shift.CompanyId)
                 || (template.BranchId.HasValue && template.BranchId != shift.BranchId))
-                throw new ShiftConflictException("Choose an active template belonging to this company/branch.");
+                throw new ShiftConflictException("Choose an active template belonging to this customer/branch.");
         }
         if (shift.QualityCycleTemplateId != request.TemplateId)
         {

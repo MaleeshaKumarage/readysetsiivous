@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { setupScheduler, column, panel, PAST } from './scheduler-fixture';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
-const DETAIL = 'Your account does not have shift calendar access. Ask an owner to enable Shift calendar for your employee record, then reload.';
+const DETAIL = 'Your account does not have work order calendar access. Ask an owner to enable Work order calendar for your employee record, then reload.';
 
 // The Scheduler reads work times from the shift calendar. When the server refuses it, the schedule still works
 // and the visit panel says why work times and photos are unavailable, with no retry that cannot succeed.

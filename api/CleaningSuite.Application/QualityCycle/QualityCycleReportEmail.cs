@@ -19,7 +19,7 @@ public static class QualityCycleReportEmail
         var period = string.Join("; ", periods.Select(p => p.From.Day == 1 && p.To == p.From.AddMonths(1).AddDays(-1)
             ? p.From.ToDateTime(TimeOnly.MinValue).ToString("MMMM yyyy", culture)
             : $"{p.From:dd.MM.yyyy} – {p.To:dd.MM.yyyy}"));
-        var title = T("Cleaning Quality Report");
+        var title = T("Cleaning Status Report");
         var subject = period.Length <= 120 ? $"{title} - {period}" : title;
         var zone = TenantTimeZone.Resolve(report.TimeZoneId);
         var expires = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(expiresUtc, DateTimeKind.Utc), zone);
@@ -29,9 +29,9 @@ public static class QualityCycleReportEmail
             $"<td style=\"padding:10px 8px;border-bottom:1px solid #e2e6ef;vertical-align:top;\">{E(s.BranchName)}</td>" +
             $"<td style=\"padding:10px 8px;border-bottom:1px solid #e2e6ef;vertical-align:top;\">{E(s.ShiftName)}</td></tr>"));
         var shifts = report.Shifts.Count == 0 ? "" : $"""
-            <h2 style="font-size:18px;margin:24px 0 10px;color:#0a1741;">{E(T("Included shifts"))}</h2>
+            <h2 style="font-size:18px;margin:24px 0 10px;color:#0a1741;">{E(T("Included work orders"))}</h2>
             <table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;"><thead><tr style="background:#f3f5fa;text-align:left;">
-            <th style="padding:10px 8px;">{E(T("Company"))}</th><th style="padding:10px 8px;">{E(T("Branch"))}</th><th style="padding:10px 8px;">{E(T("Shift"))}</th></tr></thead><tbody>{rows}</tbody></table>
+            <th style="padding:10px 8px;">{E(T("Customer"))}</th><th style="padding:10px 8px;">{E(T("Branch"))}</th><th style="padding:10px 8px;">{E(T("Work order"))}</th></tr></thead><tbody>{rows}</tbody></table>
             """;
         var html = $"""
             <!doctype html><html lang="{E(report.Language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(subject)}</title></head>
@@ -43,7 +43,7 @@ public static class QualityCycleReportEmail
             <table role="presentation" style="width:100%;border-collapse:collapse;"><tr><td style="width:72px;vertical-align:middle;"><img src="{E(logo)}" alt="ReadySet Siivous" width="60" height="60" style="display:block;border:0;"></td>
             <td style="vertical-align:middle;color:#ffffff;"><p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;color:#ddc067;">READYSET SIIVOUS</p><h1 style="margin:0;font-size:23px;line-height:1.3;color:#ffffff;">{E(title)}</h1></td></tr></table></td></tr>
             <tr><td style="padding:24px;">
-            <p style="margin:0 0 20px;">{E(T("Your cleaning quality report is ready to review."))}</p>
+            <p style="margin:0 0 20px;">{E(T("Your cleaning status report is ready to review."))}</p>
             <table role="presentation" style="width:100%;border-collapse:collapse;background:#f3f5fa;"><tr><td style="padding:14px 16px;border-left:4px solid #ddc067;">
             <p style="margin:0;font-size:12px;font-weight:bold;color:#536078;">{E(T("Reporting period"))}</p><p style="margin:3px 0 0;font-size:18px;font-weight:bold;color:#0a1741;">{E(period)}</p></td></tr></table>
             {shifts}

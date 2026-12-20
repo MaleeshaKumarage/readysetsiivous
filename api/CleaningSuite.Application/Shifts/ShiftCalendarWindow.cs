@@ -10,7 +10,7 @@ public record ShiftCalendarWindow(DateTime FromUtc, DateTime ToUtc, string FromL
     {
         var to = toDate is null ? today : ParseDate(toDate);
         var from = fromDate is null ? to.AddDays(-31) : ParseDate(fromDate);
-        if (to > today) throw new ValidationException("Past shifts end today or earlier. Choose an end date that has already passed.");
+        if (to > today) throw new ValidationException("Past work orders end today or earlier. Choose an end date that has already passed.");
         if (from > to) throw new ValidationException("The start date must be on or before the end date.");
         if ((to - from).TotalDays > 365) throw new ValidationException("Choose a date range of up to one year.");
         return new(TenantTimeZone.StartOfLocalDay(from, zone), TenantTimeZone.StartOfLocalDay(to.AddDays(1), zone),

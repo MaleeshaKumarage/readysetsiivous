@@ -20,6 +20,6 @@ public static class BranchNameRule
     {
         var wanted = Normalize(name);
         if (branchesInCompany.Any(b => b.Id != exceptBranchId && Normalize(b.Name).Equals(wanted, StringComparison.OrdinalIgnoreCase)))
-            throw new BranchNameConflictException($"A property named \"{wanted}\" already exists in this company. Choose another name.");
+            throw new BranchNameConflictException($"A branch named \"{wanted}\" already exists in this customer. Choose another name.");
     }
 }

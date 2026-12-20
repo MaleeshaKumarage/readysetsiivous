@@ -24,7 +24,7 @@ public class BranchNameRuleTests
         var companyId = Guid.NewGuid();
         var lake = Named(companyId, "Lake Apartment");
         var conflict = Assert.Throws<BranchNameConflictException>(() => BranchNameRule.EnsureUnique([lake], " lake   APARTMENT ", null));
-        Assert.Contains("already exists in this company", conflict.Message);
+        Assert.Contains("already exists in this customer", conflict.Message);
         BranchNameRule.EnsureUnique([lake], "Lake Apartment", lake.Id); // renaming a branch to its own name is fine
     }
 

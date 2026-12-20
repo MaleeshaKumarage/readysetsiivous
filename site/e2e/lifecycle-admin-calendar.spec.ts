@@ -5,7 +5,7 @@ import { setupAdminMocks, setNavOpen } from './admin-helpers';
 // Work times, review flags and photos from the shift calendar, recorded in the Scheduler's visit panel.
 // The mock serves the calendar and builds the Scheduler's employee schedule from the same visits.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
-const DENIED = 'Your account does not have shift calendar access. Ask an owner to enable Shift calendar for your employee record, then reload.';
+const DENIED = 'Your account does not have work order calendar access. Ask an owner to enable Work order calendar for your employee record, then reload.';
 const EMPLOYEES: Record<string, string> = { alice: 'Alice Employee', bob: 'Bob Employee', carol: 'Carol Done', dan: 'Dan Pending', special: 'Assigned Employee', 'partner-cleaner': 'Partner Employee' };
 
 async function setup(page: Page, allowed = true) {
@@ -169,7 +169,7 @@ test('revoked permission during save keeps the entry, shows the reason and turns
   await details(page).getByRole('button', { name: 'Record start and end' }).click();
   await reason(page).fill('Pending entry');
   await page.getByRole('button', { name: 'Save work times' }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('does not have shift calendar access');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('does not have work order calendar access');
   await page.getByRole('button', { name: 'Close work times' }).click();
   await expect(details(page).getByRole('button', { name: 'Record start and end' })).toBeDisabled();
   await expect(details(page).getByText(DENIED)).toBeVisible();

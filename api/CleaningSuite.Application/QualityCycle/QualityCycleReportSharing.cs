@@ -23,7 +23,7 @@ public class CreateQualityCycleReportShareHandler(QualityCycleMonthlyReportServi
 {
     public async Task<QualityCycleReportShareDto> Handle(CreateQualityCycleReportShareCommand request, CancellationToken ct) {
         if (!request.ShiftId.HasValue && !request.BranchId.HasValue && !request.CompanyId.HasValue)
-            throw new QualityCycleConflictException("Select a company, branch or shift before sharing a report.");
+            throw new QualityCycleConflictException("Select a customer, branch or work order before sharing a report.");
         var report = await reports.BuildAsync(new(request.Year, request.Month, request.CompanyId, request.BranchId, request.ShiftId), ct);
         // Freeze summary and approved submitted evidence, excluding full forms and
         // their employee identities/form tokens. Existing snapshots remain unchanged.

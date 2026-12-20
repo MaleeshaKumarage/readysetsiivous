@@ -18,10 +18,10 @@ namespace CleaningSuite.Tests.Notifications;
 public class DailySummaryTests
 {
     [Theory]
-    [InlineData(2, 2, 3, 1, 0, "2 visits today, 2 without a cleaner. Needs action: 3 visits, 1 partner request.")]
-    [InlineData(1, 0, 0, 0, 2, "1 visit today, all with a cleaner. Needs action: 2 bookings.")]
+    [InlineData(2, 2, 3, 1, 0, "2 visits today, 2 without an employee. Needs action: 3 visits, 1 partner request.")]
+    [InlineData(1, 0, 0, 0, 2, "1 visit today, all with an employee. Needs action: 2 bookings.")]
     [InlineData(0, 0, 0, 0, 0, "No visits today. Nothing needs action.")]
-    [InlineData(5, 1, 1, 2, 1, "5 visits today, 1 without a cleaner. Needs action: 1 visit, 2 partner requests, 1 booking.")]
+    [InlineData(5, 1, 1, 2, 1, "5 visits today, 1 without an employee. Needs action: 1 visit, 2 partner requests, 1 booking.")]
     public void Summary_text_names_todays_visits_the_unassigned_ones_and_what_needs_action(int today, int without, int visits, int partner, int bookings, string expected) =>
         Assert.Equal(expected, DailySummary.Text(new(today, without, visits, partner, bookings)));
 
@@ -123,7 +123,7 @@ public class DailySummaryRunnerDatabaseTests
         using var q = f.Store.QuerySession(f.Tenant);
         var items = await q.Query<StaffInboxItem>().Where(i => i.Kind == DailySummary.Kind).ToListAsync();
         Assert.Equal(new[] { admin.Id, manager.Id }.OrderBy(x => x), items.Select(i => i.EmployeeId).OrderBy(x => x));
-        Assert.All(items, i => Assert.Equal("Good morning. 2 visits today, 2 without a cleaner. Needs action: 2 visits.", i.Body));
+        Assert.All(items, i => Assert.Equal("Good morning. 2 visits today, 2 without an employee. Needs action: 2 visits.", i.Body));
         Assert.Equal("/admin/work-queue/", items.Single(i => i.EmployeeId == admin.Id).Link);
         Assert.Equal("/manager/work-queue/", items.Single(i => i.EmployeeId == manager.Id).Link);
 

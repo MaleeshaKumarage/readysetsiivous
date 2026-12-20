@@ -174,15 +174,15 @@ public class CompanyHandlers
         if (!enabled) { company.IsQualityCycleEnabled = false; company.QualityCycleTemplateId = null; return; }
         // Quality cycle belongs to partner companies: their company-wide template covers every property they request visits for.
         if (!company.IsPartnerEnabled)
-            throw new ValidationException([new FluentValidation.Results.ValidationFailure("IsQualityCycleEnabled", "Quality cycle is available for partner companies only. Turn on partner access first.")]);
+            throw new ValidationException([new FluentValidation.Results.ValidationFailure("IsQualityCycleEnabled", "Checklist is available for partner customers only. Turn on partner access first.")]);
         if (templateId is not Guid id)
-            throw new ValidationException([new FluentValidation.Results.ValidationFailure("QualityCycleTemplateId", "Choose a quality cycle template.")]);
+            throw new ValidationException([new FluentValidation.Results.ValidationFailure("QualityCycleTemplateId", "Choose a checklist template.")]);
         if (templates is not null)
         {
             var template = await templates.GetTemplateAsync(id, ct);
             // Company-level choice: branch-scoped templates would otherwise reach visits at other properties.
             if (template is null || !template.IsActive || template.BranchId.HasValue || (template.CompanyId.HasValue && template.CompanyId != company.Id))
-                throw new ValidationException([new FluentValidation.Results.ValidationFailure("QualityCycleTemplateId", "Choose an active company-wide quality cycle template for this company.")]);
+                throw new ValidationException([new FluentValidation.Results.ValidationFailure("QualityCycleTemplateId", "Choose an active customer-wide checklist template for this customer.")]);
         }
         company.IsQualityCycleEnabled = true; company.QualityCycleTemplateId = id;
     }
@@ -276,7 +276,7 @@ public class CompanyHandlers
             var active = (await _shifts.ListAsync(request.Id, null, ct)).Count(shift => shift.IsActive);
             if (active > 0)
                 throw new CleaningSuite.Application.Shifts.ShiftConflictException(
-                    $"This company still has {active} active shift(s). Deactivate or move them first, then deactivate the company.");
+                    $"This customer still has {active} active work order(s). Deactivate or move them first, then deactivate the customer.");
             company.Deactivate();
             await _repository.SaveAsync(company, ct);
         }
@@ -332,16 +332,16 @@ public class CompanyHandlers
             if (partnerStore is not null && (await partnerStore.Session.Query<PartnerCleaningRequest>().AnyAsync(x => x.CompanyId == request.Id, ct)
                 || await partnerStore.Session.Query<PartnerChangeRequest>().AnyAsync(x => x.CompanyId == request.Id, ct)
                 || await partnerStore.Session.Query<CleaningSuite.Domain.Employees.Employee>().AnyAsync(x => x.PartnerCompanyId == request.Id, ct)))
-                throw new InactiveRecordDeleteConflictException("This company has partner request history and must be retained.");
+                throw new InactiveRecordDeleteConflictException("This customer has partner request history and must be retained.");
             var company = await companies.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
-            if (company.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the company before deleting it.");
+            if (company.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the customer before deleting it.");
             if ((await branches.ListByCompanyAsync(company.Id, true, ct)).Count > 0)
-                throw new InactiveRecordDeleteConflictException("Delete or move the company's branches before deleting it.");
+                throw new InactiveRecordDeleteConflictException("Delete or move the customer's branches before deleting it.");
             if ((await shifts.ListForReportingAsync(ct)).Any(s => s.CompanyId == company.Id)
                 || (await forms.ListFormsAsync(null, null, null, ct, null, null, company.Id, null)).Count > 0)
-                throw new InactiveRecordDeleteConflictException("This company has shift or checklist history and must be retained.");
+                throw new InactiveRecordDeleteConflictException("This customer has work order or checklist history and must be retained.");
             if ((await agreements.ListByCompanyAsync(tenant.TenantId, company.Id, ct)).Count > 0)
-                throw new InactiveRecordDeleteConflictException("This company has agreement records and must be retained.");
+                throw new InactiveRecordDeleteConflictException("This customer has agreement records and must be retained.");
             await companies.DeleteAsync(company.Id, ct);
         }
     }
@@ -369,9 +369,9 @@ public class CompanyHandlers
 
             // Refusals are decided before anything is removed.
             if (openInvoices.Any(i => i.Status == Invoice.StatusPaid))
-                throw new InactiveRecordDeleteConflictException("This company has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.");
+                throw new InactiveRecordDeleteConflictException("This customer has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.");
             if (partnerStore is not null && await partnerStore.Session.Query<CleaningSuite.Domain.Employees.Employee>().AnyAsync(x => x.PartnerCompanyId == company.Id, ct))
-                throw new InactiveRecordDeleteConflictException("Partner user accounts belong to this company. Remove those accounts first, then clear again.");
+                throw new InactiveRecordDeleteConflictException("Partner user accounts belong to this customer. Remove those accounts first, then clear again.");
 
             var partnerRequests = new List<PartnerCleaningRequest>();
             var partnerChanges = new List<PartnerChangeRequest>();
@@ -454,7 +454,7 @@ public class CompanyHandlers
             catch (Exception ex)
             {
                 throw new InvalidOperationException(
-                    $"Clearing stopped after removing {removedShifts} of {companyShifts.Count} shift(s), {removedPlaces} of {companyBranches.Count} place(s) and voiding {voided} invoice(s). The company was not deactivated or deleted. Run Clear again to finish. ({ex.Message})", ex);
+                    $"Clearing stopped after removing {removedShifts} of {companyShifts.Count} work order(s), {removedPlaces} of {companyBranches.Count} branch(es) and voiding {voided} invoice(s). The customer was not deactivated or deleted. Run Clear again to finish. ({ex.Message})", ex);
             }
         }
     }
@@ -626,12 +626,12 @@ public class CompanyHandlers
                 if (partnerStore is not null && (await partnerStore.Session.Query<PartnerCleaningRequest>().AnyAsync(x => x.BranchId == request.Id, ct)
                     || await partnerStore.Session.Query<PartnerChangeRequest>().AnyAsync(x => x.BranchId == request.Id, ct)
                     || await partnerStore.Session.Query<PartnerNotification>().AnyAsync(x => x.BranchId == request.Id, ct)))
-                    throw new InactiveRecordDeleteConflictException("This property has partner request history and must be retained.");
+                    throw new InactiveRecordDeleteConflictException("This branch has partner request history and must be retained.");
                 var branch = await branches.GetAsync(request.Id, ct) ?? throw new NotFoundException("Branch", request.Id);
                 if (branch.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the branch before deleting it.");
                 if ((await shifts.ListForReportingAsync(ct)).Any(s => s.BranchId == branch.Id)
                     || (await forms.ListFormsAsync(null, null, null, ct, null, null, null, branch.Id)).Count > 0)
-                    throw new InactiveRecordDeleteConflictException("This branch has shift or checklist history and must be retained.");
+                    throw new InactiveRecordDeleteConflictException("This branch has work order or checklist history and must be retained.");
                 await branches.DeleteAsync(branch.Id, ct);
             }
         }
@@ -690,7 +690,7 @@ public class CompanyValidators
 {
     // Finnish business IDs: seven digits, a dash and one check digit, such as 1234567-8.
     public const string BusinessIdPattern = @"^\d{7}-\d$";
-    public const string BusinessIdMessage = "Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the company's registration, then try again.";
+    public const string BusinessIdMessage = "Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the customer's registration, then try again.";
 
     public class CreateCompanyCommandValidator : AbstractValidator<CreateCompanyCommand>
     {
@@ -699,8 +699,8 @@ public class CompanyValidators
             RuleFor(x => x.BusinessId).NotEmpty().WithMessage("Business ID is mandatory.");
             RuleFor(x => x.Name).NotEmpty().WithMessage("Name is mandatory.");
             RuleFor(x => x.BusinessId).Matches(BusinessIdPattern).WithMessage(BusinessIdMessage).When(x => !string.IsNullOrWhiteSpace(x.BusinessId));
-            RuleFor(x => x.Name).MaximumLength(200).WithMessage("Company name can be at most 200 characters. Shorten it, then save again.");
-            RuleFor(x => x.ContactEmail).EmailAddress().WithMessage("Enter a valid contact email, such as name@company.fi, or leave the field empty.").When(x => !string.IsNullOrWhiteSpace(x.ContactEmail));
+            RuleFor(x => x.Name).MaximumLength(200).WithMessage("Customer name can be at most 200 characters. Shorten it, then save again.");
+            RuleFor(x => x.ContactEmail).EmailAddress().WithMessage("Enter a valid contact email, such as name@customer.fi, or leave the field empty.").When(x => !string.IsNullOrWhiteSpace(x.ContactEmail));
         }
     }
 
@@ -713,8 +713,8 @@ public class CompanyValidators
             RuleFor(x => x.BusinessId).NotEmpty().WithMessage("Business ID is mandatory.");
             RuleFor(x => x.Name).NotEmpty().WithMessage("Name is mandatory.");
             RuleFor(x => x.BusinessId).Matches(BusinessIdPattern).WithMessage(BusinessIdMessage).When(x => !string.IsNullOrWhiteSpace(x.BusinessId));
-            RuleFor(x => x.Name).MaximumLength(200).WithMessage("Company name can be at most 200 characters. Shorten it, then save again.");
-            RuleFor(x => x.ContactEmail).EmailAddress().WithMessage("Enter a valid contact email, such as name@company.fi, or leave the field empty.").When(x => !string.IsNullOrWhiteSpace(x.ContactEmail));
+            RuleFor(x => x.Name).MaximumLength(200).WithMessage("Customer name can be at most 200 characters. Shorten it, then save again.");
+            RuleFor(x => x.ContactEmail).EmailAddress().WithMessage("Enter a valid contact email, such as name@customer.fi, or leave the field empty.").When(x => !string.IsNullOrWhiteSpace(x.ContactEmail));
         }
     }
 

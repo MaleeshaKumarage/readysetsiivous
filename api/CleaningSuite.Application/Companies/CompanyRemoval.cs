@@ -100,16 +100,16 @@ public static class CompanyRemoval
             var company = await companies.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
 
             // Refusals are decided before anything is staged.
-            if (company.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the company before deleting it.");
+            if (company.IsActive) throw new InactiveRecordDeleteConflictException("Deactivate the customer before deleting it.");
             var companyShifts = await CompanyShifts.ListAllAsync(shifts, company.Id, ct);
             if (request.Branches && !request.Shifts && companyShifts.Count > 0)
-                throw new InactiveRecordDeleteConflictException("Places can only be removed together with their shifts. Tick shifts as well.");
+                throw new InactiveRecordDeleteConflictException("Branches can only be removed together with their work orders. Tick work orders as well.");
             var companyBranches = await branches.ListByCompanyAsync(company.Id, true, ct);
             var branchIds = companyBranches.Select(b => b.Id).ToArray();
             var companyInvoices = await partnerStore.Session.Query<Invoice>().Where(x => x.CompanyId == company.Id).ToListAsync(ct);
             var paidCount = companyInvoices.Count(i => i.Status == Invoice.StatusPaid);
             if (request.Invoices && paidCount > 0 && !request.ConfirmPaidInvoices)
-                throw new InactiveRecordDeleteConflictException($"This company has {paidCount} paid invoice(s). Confirm their removal to continue.");
+                throw new InactiveRecordDeleteConflictException($"This customer has {paidCount} paid invoice(s). Confirm their removal to continue.");
 
             var session = partnerStore.Session;
             var full = request.Branches && request.Shifts && request.Invoices;

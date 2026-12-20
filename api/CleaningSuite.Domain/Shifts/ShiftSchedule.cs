@@ -80,7 +80,7 @@ public class ShiftSchedule
                 if ((WeeklyDay is null && (WeeklyDays is null || WeeklyDays.Count == 0))
                     || WeeklyStart is null || WeeklyEnd is null)
                     throw new ArgumentException(
-                        "Choose at least one weekday, plus a start and an end time, for a weekly shift.");
+                        "Choose at least one weekday, plus a start and an end time, for a weekly work order.");
                 if (WeeklyEnd <= WeeklyStart)
                     throw new ArgumentException(
                         "The weekly end time must be later than the start time. Choose a later end time.");
@@ -126,7 +126,7 @@ public class ShiftSchedule
                 break;
 
             default:
-                throw new ArgumentException("Choose a shift schedule type: daily, weekly, bi-weekly, monthly, one-time or on-call.");
+                throw new ArgumentException("Choose a work order schedule type: daily, weekly, bi-weekly, monthly, one-time or on-call.");
         }
     }
 }

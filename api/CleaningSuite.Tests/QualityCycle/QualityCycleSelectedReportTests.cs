@@ -177,7 +177,7 @@ public class QualityCycleSelectedReportTests
         Assert.NotNull(saved); var original = saved.ReportJson; var expiry = saved.ExpiresUtc;
         Assert.DoesNotContain("PRIVATE CLEANER", original); Assert.Empty(JsonSerializer.Deserialize<QualityCycleMonthlyReport>(original)!.Shifts.Single().Forms);
         Assert.DoesNotContain("reader@example.test", JsonSerializer.Serialize(ReportShareMapping.Public(saved)));
-        sender.Setup(s => s.SendAsync("reader@example.test", "Siivouksen laaturaportti - lokakuu 2026", It.Is<string>(html => html.Contains("/quality-report/?tenant=tenant-a") && html.Contains("Avaa raportti")), default)).Returns(Task.CompletedTask);
+        sender.Setup(s => s.SendAsync("reader@example.test", "Siivouksen tilaraportti - lokakuu 2026", It.Is<string>(html => html.Contains("/quality-report/?tenant=tenant-a") && html.Contains("Avaa raportti")), default)).Returns(Task.CompletedTask);
         f.Forms.Setup(r => r.GetReportShareAsync(saved.Id, default)).ReturnsAsync(saved);
         var retry = await new RetryQualityCycleReportEmailHandler(f.Forms.Object, delivery).Handle(new(saved.Id), default);
         Assert.Null(retry.EmailError); Assert.Equal(Now, retry.EmailSentUtc); Assert.Equal(original, saved.ReportJson); Assert.Equal(expiry, saved.ExpiresUtc);
@@ -198,9 +198,9 @@ public class QualityCycleSelectedReportTests
     }
 
     [Theory]
-    [InlineData("en", "Cleaning Quality Report", "Photos & Notes", "Page")]
-    [InlineData("fi", "Siivouksen laaturaportti", "Kuvat ja muistiinpanot", "Sivu")]
-    [InlineData("sv", "Kvalitetsrapport för städning", "Foton och anteckningar", "Sida")]
+    [InlineData("en", "Cleaning Status Report", "Photos & Notes", "Page")]
+    [InlineData("fi", "Siivouksen tilaraportti", "Kuvat ja muistiinpanot", "Sivu")]
+    [InlineData("sv", "Statusrapport för städning", "Foton och anteckningar", "Sida")]
     public async Task Localized_pdf_preserves_customer_notes_and_exact_selected_periods(string language, string title, string appendix, string pageLabel)
     {
         var f = new Fixture(); var sample = f.AddRecord(new(2026, 9, 30, 21, 30, 0, DateTimeKind.Utc));
@@ -213,7 +213,7 @@ public class QualityCycleSelectedReportTests
         }
         var report = await f.Reports.BuildAsync(new([f.Shift.Id], ["2026-10", "2026-12"], Language: language), default);
         var bytes = new QualityCyclePdfGenerator().GenerateMonthlyReportPdf(report);
-        Assert.Equal(title, ReportText.Get(language, "Cleaning Quality Report"));
+        Assert.Equal(title, ReportText.Get(language, "Cleaning Status Report"));
         Assert.Equal(appendix, ReportText.Get(language, "Photos & Notes"));
         Assert.Equal(pageLabel, ReportText.Get(language, "Page"));
         Assert.True(PDFtoImage.Conversion.GetPageCount(bytes) >= 3);

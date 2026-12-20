@@ -27,7 +27,7 @@ public static class VisitWorkAlerts
     {
         var branch = form.BranchId == Guid.Empty ? null : await store.Session.LoadAsync<Branch>(form.BranchId, ct);
         var time = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(atUtc, DateTimeKind.Utc), zone).ToString("HH:mm", CultureInfo.GetCultureInfo("en-GB"));
-        var who = string.IsNullOrWhiteSpace(form.EmployeeName) ? "A cleaner" : form.EmployeeName.Trim();
+        var who = string.IsNullOrWhiteSpace(form.EmployeeName) ? "An employee" : form.EmployeeName.Trim();
         var detail = $"{who} at {time}. {VisitDetail.Describe(branch?.Name ?? form.ShiftName, form.ShiftOccurrenceUtc, zone)}".Trim();
         // The person who did the work is not told about it, even when they are an admin or manager.
         await push.StageStaffAlertAsync(store.Session, kind, form.Id.ToString("N"), new DateTimeOffset(DateTime.SpecifyKind(atUtc, DateTimeKind.Utc)), ct, detail, except: form.EmployeeId);

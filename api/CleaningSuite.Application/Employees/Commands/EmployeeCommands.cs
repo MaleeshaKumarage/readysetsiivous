@@ -56,7 +56,7 @@ public class EmployeeFieldsValidator : AbstractValidator<EmployeeFields>
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Role).Must(r => r is Employee.RoleAdmin or Employee.RoleEmployee or Employee.RoleManager or Employee.RolePartner)
             .WithMessage("Choose a role: admin, manager, employee or partner. Then save again.");
-        RuleFor(x => x.PartnerCompanyId).Must(id => id.HasValue && id != Guid.Empty).When(x => x.Role == Employee.RolePartner).WithMessage("Choose a partner-enabled company.");
+        RuleFor(x => x.PartnerCompanyId).Must(id => id.HasValue && id != Guid.Empty).When(x => x.Role == Employee.RolePartner).WithMessage("Choose a partner-enabled customer.");
         RuleFor(x => x.PartnerCompanyId).Null().When(x => x.Role != Employee.RolePartner);
         RuleFor(x => x.BusinessId).Matches(@"^\d{7}-\d$")
             .WithMessage("Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the registration, then try again.")
@@ -246,7 +246,7 @@ public class DeactivateEmployeeHandler : IRequestHandler<DeactivateEmployeeComma
         var activeShifts = (await _shifts.ListByIdsAsync(shiftIds, ct)).Count(shift => shift.IsActive);
         if (activeShifts > 0)
             throw new CleaningSuite.Application.Shifts.ShiftConflictException(
-                $"This employee is still assigned to {activeShifts} active shift(s). Reassign or remove them first, then deactivate the employee.");
+                $"This employee is still assigned to {activeShifts} active work order(s). Reassign or remove them first, then deactivate the employee.");
     }
 }
 
@@ -281,7 +281,7 @@ public sealed class DeleteEmployeeHandler(IEmployeeRepository employees, IShiftR
         if ((await shifts.ListAssignmentHistoryByEmployeeAsync(employee.Id, ct)).Count > 0
             || (await bookings.HasHistoryForEmployeeAsync(employee.Id, ct))
             || (await forms.ListFormsAsync(null, null, null, ct, employee.Id, null, null, null)).Count > 0)
-            throw new InactiveRecordDeleteConflictException("This employee has shift, booking, or checklist history and must be retained.");
+            throw new InactiveRecordDeleteConflictException("This employee has work order, booking, or checklist history and must be retained.");
         await employees.DeleteAsync(employee.Id, ct);
         return Unit.Value;
     }

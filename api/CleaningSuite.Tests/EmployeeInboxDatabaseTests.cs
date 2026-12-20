@@ -30,7 +30,7 @@ public class EmployeeInboxDatabaseTests
         using var q = f.Store.QuerySession(f.Tenant);
         var item = Assert.Single(await q.Query<StaffInboxItem>().Where(i => i.EmployeeId == cleaner.Id).ToListAsync());
         Assert.Equal("ShiftUpdated", item.Kind);
-        Assert.Equal("Shift changed", item.Title);
+        Assert.Equal("Work order changed", item.Title);
         Assert.EndsWith("Lakeside Villa, 14 Nov 08:00.", item.Body);
         Assert.Equal("/me/shifts/", item.Link);
         Assert.Null(item.ReadUtc);

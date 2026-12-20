@@ -133,7 +133,7 @@ public class QualityCycleRepository : IQualityCycleRepository
         _session.Insert(form);
         try { await _session.SaveChangesAsync(ct); }
         catch (Exception error) when (IsDuplicate(error))
-        { throw new QualityCycleConflictException("The shift task changed. Reload your shifts and retry."); }
+        { throw new QualityCycleConflictException("The work order task changed. Reload your work orders and retry."); }
     }
 
     public async Task<bool> TryCreateFormAsync(QualityCycleForm form, CancellationToken ct = default)

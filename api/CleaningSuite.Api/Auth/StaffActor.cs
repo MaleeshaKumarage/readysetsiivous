@@ -11,7 +11,7 @@ public static class StaffActor
         var employee = http.Items["Employee"] as Employee;
         if (employee is null || !employee.IsActive || employee.IdentitySyncPending || !Employee.IsWorkRole(employee.Role)
             || string.IsNullOrWhiteSpace(employee.KeycloakUserId))
-            throw new UnauthorizedAccessException("An active linked staff account is required.");
+            throw new UnauthorizedAccessException("An active linked employee account is required.");
         return employee;
     }
 }

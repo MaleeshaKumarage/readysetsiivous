@@ -52,7 +52,7 @@ public class StaleAssignmentDatabaseTests
         });
 
         Assert.Equal(2, items.Count);
-        Assert.Contains(items, i => i.AssignmentId == staleOnDeactivated.Id && i.Reason == "Shift is deactivated");
+        Assert.Contains(items, i => i.AssignmentId == staleOnDeactivated.Id && i.Reason == "Work order is deactivated");
         Assert.Contains(items, i => i.AssignmentId == staleOnCancelled.Id && i.Reason == "Partner request is cancelled");
         Assert.DoesNotContain(items, i => i.AssignmentId == liveAssignment.Id);
 

@@ -34,12 +34,12 @@ public class FinanceStatementPdfTests
         var text = Text(ledger, new());
 
         Assert.Contains("Finance ledger", text); Assert.Contains("October 2026 · Whole month", text);
-        Assert.Contains("Profit and loss by company and location", text); Assert.Contains("Company A Oy", text); Assert.Contains("Location A1", text);
+        Assert.Contains("Profit and loss by customer and branch", text); Assert.Contains("Company A Oy", text); Assert.Contains("Location A1", text);
         // Three visits at €80; Aino 2 + 2 + 1 h and Mika 1 h of the shared visit.
         Assert.Contains("€240.00", text); Assert.Contains("€97.50", text); Assert.Contains("€142.50", text); Assert.Contains("59%", text);
         Assert.Contains("Pay by person", text); Assert.Contains("Aino Korhonen", text); Assert.Contains("Mika Laine", text);
         Assert.Contains("€16.50/h", text); Assert.Contains("€82.50", text); Assert.Contains("€103.13", text);
-        Assert.Contains("All companies", text); Assert.Contains("All people", text); Assert.Contains("€121.88", text);
+        Assert.Contains("All customers", text); Assert.Contains("All people", text); Assert.Contains("€121.88", text);
         Assert.Contains("Key request fees are not included yet.", text);
         Assert.Equal("finance-2026-10.pdf", FinanceStatementPdfRenderer.FileName(ledger, new()));
     }
@@ -51,12 +51,12 @@ public class FinanceStatementPdfTests
 
         var text = Text(ledger, new(f.Company.Id));
 
-        Assert.Contains("October 2026 · Company", text);
+        Assert.Contains("October 2026 · Customer", text);
         // 13:00 UTC on 2 Oct and 14:00 UTC on 30 Oct are both 16:00 in Helsinki, either side of the change to winter time.
         Assert.Contains("Fri 2 Oct", text); Assert.Contains("Fri 30 Oct", text); Assert.Contains("16:00–18:00", text);
         Assert.Contains("Aino Korhonen (1 h), Mika Laine", text); // the shared visit splits its 2 h
         Assert.Contains("Location A1 total", text); Assert.Contains("3 completed", text);
-        Assert.Contains("Cleaners' pay for this work", text);
+        Assert.Contains("Employees' pay for this work", text);
         Assert.DoesNotContain("Pay by person", text);
         Assert.Equal("finance-2026-10-company-a-oy.pdf", FinanceStatementPdfRenderer.FileName(ledger, new(f.Company.Id)));
     }
@@ -68,7 +68,7 @@ public class FinanceStatementPdfTests
 
         var text = Text(ledger, new(f.Company.Id, f.Branch.Id));
 
-        Assert.Contains("October 2026 · Location", text); Assert.Contains("One location of Company A Oy.", text); Assert.Contains("Location A1 total", text);
+        Assert.Contains("October 2026 · Branch", text); Assert.Contains("One branch of Company A Oy.", text); Assert.Contains("Location A1 total", text);
         Assert.Equal("finance-2026-10-company-a-oy-location-a1.pdf", FinanceStatementPdfRenderer.FileName(ledger, new(f.Company.Id, f.Branch.Id)));
     }
 
@@ -104,11 +104,11 @@ public class FinanceStatementPdfTests
         Assert.Contains("Special pay, work order: 2 h × €18.00/h + €10.00 extra · Far location", person);
         Assert.Contains("Special pay, this visit: 2 h × €16.50/h + €25.00 extra · Covered at short notice", person);
         Assert.Contains("€46.00", person); Assert.Contains("€58.00", person); Assert.Contains("€104.00", person);
-        Assert.Contains("Pay includes €38.00 special pay agreed with this cleaner over the profile rate.", person);
+        Assert.Contains("Pay includes €38.00 special pay agreed with this employee over the profile rate.", person);
         Assert.Contains("Aino Korhonen *", company);
         Assert.Contains("* Aino Korhonen: Special pay, work order: 2 h × €18.00/h + €10.00 extra · Far location", company);
         Assert.DoesNotContain("Mika Laine *", company); // Mika is paid the profile rate
-        Assert.Contains("Pay includes €38.00 special pay agreed with cleaners", month); Assert.Contains("or the special pay agreed with that cleaner", month);
+        Assert.Contains("Pay includes €38.00 special pay agreed with employees", month); Assert.Contains("or the special pay agreed with that employee", month);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class FinanceStatementPdfTests
         var month = Text(ledger, new());
         var person = Text(ledger, new(PersonId: f.Lea.Id));
 
-        Assert.Contains("Pay rate missing: 1 shift has no pay rate", month); Assert.Contains("Not set", month); Assert.Contains("No rate", month);
+        Assert.Contains("Pay rate missing: 1 work order has no pay rate", month); Assert.Contains("Not set", month); Assert.Contains("No rate", month);
         Assert.Contains("Pay rate missing", person); Assert.DoesNotContain("€0.00/h", person);
     }
 

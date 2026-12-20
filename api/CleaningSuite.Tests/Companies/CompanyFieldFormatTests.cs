@@ -18,7 +18,7 @@ public class CompanyFieldFormatTests
     {
         var result = new CompanyValidators.CreateCompanyCommandValidator().TestValidate(Create(businessId: businessId));
         result.ShouldHaveValidationErrorFor(x => x.BusinessId)
-            .WithErrorMessage("Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the company's registration, then try again.");
+            .WithErrorMessage("Business ID must look like 1234567-8: seven digits, a dash and one check digit. Check the customer's registration, then try again.");
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class CompanyFieldFormatTests
     public void Company_name_over_200_characters_is_refused_with_a_fix()
     {
         var result = new CompanyValidators.CreateCompanyCommandValidator().TestValidate(Create(name: new string('x', 201)));
-        result.ShouldHaveValidationErrorFor(x => x.Name).WithErrorMessage("Company name can be at most 200 characters. Shorten it, then save again.");
+        result.ShouldHaveValidationErrorFor(x => x.Name).WithErrorMessage("Customer name can be at most 200 characters. Shorten it, then save again.");
     }
 
     [Theory]

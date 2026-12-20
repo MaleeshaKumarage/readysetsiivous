@@ -156,7 +156,7 @@ public class ClearCompanyRelatedTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Handler().Handle(new(company.Id), default));
 
-        Assert.Contains("stopped after removing 1 of 2 shift(s)", ex.Message);
+        Assert.Contains("stopped after removing 1 of 2 work order(s)", ex.Message);
         Assert.Contains("Run Clear again", ex.Message);
         Assert.IsType<TimeoutException>(ex.InnerException);
         fixture.Shifts.Verify(x => x.DeleteAsync(first.Id, It.IsAny<CancellationToken>()), Times.Once);

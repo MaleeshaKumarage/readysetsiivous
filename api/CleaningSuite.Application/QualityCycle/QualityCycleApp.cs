@@ -108,7 +108,7 @@ public class QualityCycleHandlers
             throw new UnauthorizedAccessException();
         var shift = await shifts.GetAsync(form.ShiftId, ct);
         if (shift is not { IsActive: true } || form.ShiftDeletedUtc.HasValue)
-            throw new QualityCycleConflictException("This visit is no longer available. Open My Shifts to see assigned work.");
+            throw new QualityCycleConflictException("This visit is no longer available. Open My work orders to see assigned work.");
         // Recorded work belongs to the original owner even after roster changes.
         if (form.StartedAtUtc.HasValue || form.IsSubmitted) return;
         var (_, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
@@ -116,7 +116,7 @@ public class QualityCycleHandlers
             form.ShiftOccurrenceUtc.AddTicks(1), zone, ct);
         if (!roster.Any(x => x.Occurrence.StartUtc == form.ShiftOccurrenceUtc
             && x.Occurrence.EndUtc == form.ShiftOccurrenceEndUtc && x.EmployeeIds.Contains(form.EmployeeId)))
-            throw new QualityCycleConflictException("This visit was reassigned. Open My Shifts to see your current work.");
+            throw new QualityCycleConflictException("This visit was reassigned. Open My work orders to see your current work.");
     }
 
     private static async Task ValidateTemplateScopeAsync(ICompanyRepository companies, IBranchRepository branches,
@@ -204,7 +204,7 @@ public class QualityCycleHandlers
             if ((await _shifts.ListForReportingAsync(ct)).Any(s => s.QualityCycleTemplateId == template.Id
                     || s.QualityCyclePlans.Any(p => p.TemplateId == template.Id))
                 || (await _repository.ListFormsAsync(null, null, null, ct, null, template.Id, null, null)).Count > 0)
-                throw new InactiveRecordDeleteConflictException("This template is referenced by a shift or checklist history and must be retained.");
+                throw new InactiveRecordDeleteConflictException("This template is referenced by a work order or checklist history and must be retained.");
             await _repository.DeleteTemplateAsync(request.Id, ct);
         }
     }
@@ -374,7 +374,7 @@ public class QualityCycleHandlers
             if (!shift.IsActive || !employee.IsActive)
                 throw new UnauthorizedAccessException();
             if (end <= start || end - start > TimeSpan.FromDays(2))
-                throw new QualityCycleConflictException("Choose an actual scheduled shift occurrence.");
+                throw new QualityCycleConflictException("Choose an actual scheduled visit.");
             var (_, zone) = await TenantTimeZone.LoadAsync(_profiles, _tenant, ct);
             var (localFrom, localTo) = TenantTimeZone.LocalDatesForUtcRange(start, end, zone);
             var exceptionFrom = TenantTimeZone.StartOfLocalDay(localFrom, zone);
@@ -384,13 +384,13 @@ public class QualityCycleHandlers
                 fallbackAssignments: regular is null ? null : new[] { regular });
             var matching = resolved.Where(o => o.Occurrence.StartUtc == start && o.Occurrence.EndUtc == end).ToList();
             if (matching.Count == 0)
-                throw new QualityCycleConflictException("Choose an actual scheduled shift occurrence.");
+                throw new QualityCycleConflictException("Choose an actual scheduled visit.");
             // An extra visit can intentionally share the same time window as a scheduled
             // occurrence. Prefer the occurrence explicitly assigned to this employee, then
             // fall back to the regular shift assignment, instead of throwing on duplicates.
             if (!matching.Any(o => o.EmployeeIds.Contains(employee.Id))) throw new UnauthorizedAccessException();
             if (TenantTimeZone.LocalDate(start, zone) > TenantTimeZone.LocalDate(_clock.GetUtcNow().UtcDateTime, zone))
-                throw new QualityCycleConflictException("Future shifts cannot be started before their scheduled date.");
+                throw new QualityCycleConflictException("Future work orders cannot be started before their scheduled date.");
 
             var form = await _repository.GetFormByShiftOccurrenceAsync(shift.Id, employee.Id, start, ct);
             if (form == null)
@@ -400,11 +400,11 @@ public class QualityCycleHandlers
                 if (template?.IsActive != true) template = null;
                 if (template is not null && ((template.CompanyId.HasValue && template.CompanyId != shift.CompanyId)
                     || (template.BranchId.HasValue && template.BranchId != shift.BranchId)))
-                    throw new ShiftConflictException("The checklist does not belong to this shift.");
+                    throw new ShiftConflictException("The checklist does not belong to this work order.");
                 form = QualityCycleForm.Create(
                     shift.Id, shift.Name, employee.Id,
                     $"{employee.FirstName} {employee.LastName}",
-                    template?.Id ?? Guid.Empty, template?.Title ?? "Shift activities",
+                    template?.Id ?? Guid.Empty, template?.Title ?? "Visit activities",
                     start, template?.Items ?? new List<string>(), end);
                 form.Id = QualityCycleDispatcher.TaskId(shift.Id, employee.Id, start);
                 form.CompanyId = shift.CompanyId; form.BranchId = shift.BranchId;
@@ -417,7 +417,7 @@ public class QualityCycleHandlers
             if (form.EmployeeId != employee.Id || form.ShiftId != shift.Id || form.ShiftOccurrenceUtc != start)
                 throw new UnauthorizedAccessException();
             if (form.ShiftDeletedUtc.HasValue) throw new QualityCycleConflictException("This visit is no longer available.");
-            if (form.IsSubmitted) throw new QualityCycleConflictException("This shift task has already been completed.");
+            if (form.IsSubmitted) throw new QualityCycleConflictException("This work order task has already been completed.");
             if (form.StartedAtUtc.HasValue) return MapForm(form);
             form.Start(_clock.GetUtcNow().UtcDateTime);
             await VisitWorkAlerts.StageAsync(_push, _store, VisitWorkAlerts.Started, form, form.StartedAtUtc!.Value, zone, ct);
@@ -460,7 +460,7 @@ public class QualityCycleHandlers
 
             await ValidateWorkAccessAsync(form, _shifts, _employees, _profiles, _tenant, ct);
             if (!form.StartedAtUtc.HasValue)
-                throw new QualityCycleConflictException("Start your shift before ending it.");
+                throw new QualityCycleConflictException("Start your work order before ending it.");
 
             // Partner visits cannot end until each required photo section has at least one photo.
             var photoShift = await _shifts.GetAsync(form.ShiftId, ct);
@@ -585,10 +585,10 @@ public class QualityCycleHandlers
 
     private static void RecordActivity(QualityCycleForm form, List<QualityCycleFormItemDto>? items, List<string>? photoUrls, string? cleanerNotes, TimeProvider clock, List<QualityCyclePhoto>? photos)
     {
-            if (form.ShiftDeletedUtc.HasValue) throw new QualityCycleConflictException("This shift was deleted. Its checklist is retained as history.");
-            if (form.IsSubmitted) throw new QualityCycleConflictException("This shift task has already been completed.");
+            if (form.ShiftDeletedUtc.HasValue) throw new QualityCycleConflictException("This work order was deleted. Its checklist is retained as history.");
+            if (form.IsSubmitted) throw new QualityCycleConflictException("This work order task has already been completed.");
             if (!form.StartedAtUtc.HasValue && form.ShiftOccurrenceUtc > clock.GetUtcNow().UtcDateTime)
-                throw new QualityCycleConflictException("This shift task has not started yet.");
+                throw new QualityCycleConflictException("This work order task has not started yet.");
             var domainItems = items?.Select(i => new QualityCycleFormItem
             {
                 ItemText = i.ItemText,

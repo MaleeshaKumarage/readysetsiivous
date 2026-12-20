@@ -97,7 +97,7 @@ public class QualityCycleForm : BaseDocument
     public void Submit(List<QualityCycleFormItem> items, List<string>? photoUrls, string? cleanerNotes, List<QualityCyclePhoto>? photos = null, DateTime? endedAtUtc = null)
     {
         if (IsSubmitted)
-            throw new InvalidOperationException("Quality Cycle Form has already been submitted.");
+            throw new InvalidOperationException("Checklist has already been submitted.");
 
         if (items is null || items.Count != Items.Count
             || items.Where((item, i) => item.ItemText != Items[i].ItemText).Any())

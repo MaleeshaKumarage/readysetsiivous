@@ -49,7 +49,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         await using var lease = await reservation.AcquireAsync(ct);
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
         var failures = new List<ValidationFailure>();
-        if (body.BranchId == Guid.Empty) failures.Add(new("BranchId", "Choose the property for this visit."));
+        if (body.BranchId == Guid.Empty) failures.Add(new("BranchId", "Choose the branch for this visit."));
         if (body.FromDate == default) failures.Add(new("FromDate", "Choose the first day of the visit."));
         if (body.ToDate == default) failures.Add(new("ToDate", "Choose the last day of the visit."));
         if (!TimeOnly.TryParseExact(body.StartTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var startTime))
@@ -66,11 +66,11 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         if (end <= start) throw new ValidationException([new ValidationFailure("EndTime", "The end time must be after the start time.")]);
 
         var branch = await Db.LoadAsync<Branch>(body.BranchId, ct) ?? throw new NotFoundException("Branch", body.BranchId);
-        if (!branch.IsActive) throw new ShiftConflictException("This property is inactive.");
+        if (!branch.IsActive) throw new ShiftConflictException("This branch is inactive.");
         var company = await Db.LoadAsync<Company>(branch.CompanyId, ct) ?? throw new NotFoundException("Company", branch.CompanyId);
-        if (!company.IsActive) throw new ShiftConflictException("This company is inactive.");
+        if (!company.IsActive) throw new ShiftConflictException("This customer is inactive.");
         if (branch.Versions.Count == 0)
-            throw new ShiftConflictException("This property has no cleaning price yet. Set the property price before adding a visit, so the visit can be invoiced.");
+            throw new ShiftConflictException("This branch has no cleaning price yet. Set the branch price before adding a visit, so the visit can be invoiced.");
 
         var shift = await BranchMainShifts.FindOrCreateAsync(Db, branch, TenantTimeZone.LocalDate(start, zone), ct);
         var others = await Db.Query<ShiftOccurrenceException>().Where(x => x.ShiftId == shift.Id).ToListAsync(ct);
@@ -123,7 +123,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         var visit = await Visit(shift, visitId, ct);
         PartnerShiftGuard.EnsureOrdinary(visit);
         if (visit.OfferRevision != body.OfferRevision) throw new ShiftConflictException("This visit changed. Reload the visits and try again.");
-        if (!shift.IsActive) throw new ShiftConflictException("Activate the shift before assigning visits.");
+        if (!shift.IsActive) throw new ShiftConflictException("Activate the work order before assigning visits.");
         await EnsureUnstarted(shift.Id, visit.StartUtc, ct);
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
         var released = visit.EmployeeId;
@@ -268,7 +268,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     private async Task<Shift> Main(Guid shiftId, CancellationToken ct)
     {
         var shift = await Db.LoadAsync<Shift>(shiftId, ct) ?? throw new NotFoundException("Shift", shiftId);
-        if (!shift.IsBranchMain) throw new ShiftConflictException("This is not a property's main visit shift.");
+        if (!shift.IsBranchMain) throw new ShiftConflictException("This is not a branch's main visit work order.");
         return shift;
     }
 

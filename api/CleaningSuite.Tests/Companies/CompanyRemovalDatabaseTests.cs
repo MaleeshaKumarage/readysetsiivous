@@ -104,7 +104,7 @@ public class CompanyRemovalDatabaseTests
         var ex = await Assert.ThrowsAsync<InactiveRecordDeleteConflictException>(() =>
             handler.Handle(new(seeded.Company.Id, true, true, true, true), default));
 
-        Assert.Equal("Deactivate the company before deleting it.", ex.Message);
+        Assert.Equal("Deactivate the customer before deleting it.", ex.Message);
         using var read = store.QuerySession(seeded.Tenant);
         Assert.NotNull(await read.LoadAsync<Shift>(seeded.Shift.Id));
     }
@@ -119,7 +119,7 @@ public class CompanyRemovalDatabaseTests
         var ex = await Assert.ThrowsAsync<InactiveRecordDeleteConflictException>(() =>
             handler.Handle(new(seeded.Company.Id, Branches: true, Shifts: false, Invoices: false), default));
 
-        Assert.Contains("together with their shifts", ex.Message);
+        Assert.Contains("together with their work orders", ex.Message);
         using var read = store.QuerySession(seeded.Tenant);
         Assert.NotNull(await read.LoadAsync<Branch>(seeded.Branch.Id));
     }

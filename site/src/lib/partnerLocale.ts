@@ -185,16 +185,16 @@ function knownTranslation(message: string): string | undefined {
   const key = (Object.keys(en) as (keyof typeof en)[]).find(key => en[key] === message);
   if (key) return fi[key];
   const known: Record<string, string> = {
-    'This property is inactive.': 'Tämä toimipiste ei ole aktiivinen.',
+    'This branch is inactive.': 'Tämä toimipiste ei ole aktiivinen.',
     'The company must be active and enabled for partner work.': 'Yrityksen on oltava aktiivinen ja kuuluttava kumppaniohjelmaan.',
-    'Request a quote before booking this property.': 'Pyydä tarjous ennen siivouksen tilaamista tähän toimipisteeseen.',
+    'Request a quote before booking this branch.': 'Pyydä tarjous ennen siivouksen tilaamista tähän toimipisteeseen.',
     'A request identifier is required.': 'Pyynnön tunniste puuttuu. Avaa lomake uudelleen.',
-    'Choose the property for this cleaning.': 'Valitse siivouksen toimipiste.',
+    'Choose the branch for this cleaning.': 'Valitse siivouksen toimipiste.',
     'Choose the first day of the cleaning.': 'Valitse siivouksen ensimmäinen päivä.',
     'Choose the last day of the cleaning.': 'Valitse siivouksen viimeinen päivä.',
     'This request identifier has already been used.': 'Pyynnön tunniste on jo käytössä. Päivitä tiedot.',
     'Choose a supported inclusive date range of at most 367 days.': 'Valitse enintään 367 päivän aikaväli vuosien 2000 ja 2099 väliltä.',
-    'The property needs an estimated cleaning duration.': 'Toimipisteelle on määritettävä arvioitu siivousaika.',
+    'The branch needs an estimated cleaning duration.': 'Toimipisteelle on määritettävä arvioitu siivousaika.',
     'An exact appointment requires one date and a time in HH:mm format.': 'Tarkka varaus edellyttää yhtä päivämäärää ja kellonaikaa muodossa HH:mm.',
     'The complete cleaning must fit within the requested day.': 'Koko siivouksen on mahduttava valitun päivän sisään.',
     'Choose a local time outside the daylight-saving clock change.': 'Valitse aika kesäajan kellonsiirron ulkopuolelta.',
@@ -202,8 +202,8 @@ function knownTranslation(message: string): string | undefined {
     'Use at most 2000 characters for the general instructions.': 'Yleisissä ohjeissa voi olla enintään 2000 merkkiä.',
     'This visit has not been completed yet.': 'Käyntiä ei ole vielä merkitty valmiiksi.',
     'This request changed. Reload it before making another change.': 'Pyyntö on muuttunut. Päivitä tiedot ennen muokkaamista.',
-    'This request can no longer be edited directly. Ask staff for a change.': 'Pyyntöä ei voi enää muokata suoraan. Pyydä muutosta toimistolta.',
-    'Work has started. Use a separate staff correction process; this visit cannot be reassigned, moved or cancelled.': 'Työ on alkanut. Ota yhteyttä toimistoon: käyntiä ei voi enää siirtää tai peruuttaa suoraan.',
+    'This request can no longer be edited directly. Ask the office for a change.': 'Pyyntöä ei voi enää muokata suoraan. Pyydä muutosta toimistolta.',
+    'Work has started. Use a separate office correction process; this visit cannot be reassigned, moved or cancelled.': 'Työ on alkanut. Ota yhteyttä toimistoon: käyntiä ei voi enää siirtää tai peruuttaa suoraan.',
     'This visit has already been invoiced and cannot be changed.': 'Käynti on jo laskutettu, eikä sitä voi muuttaa.',
     'This change request has already been resolved.': 'Tämä muutospyyntö on jo käsitelty.',
     'Change description is required and must be at most 2000 characters.': 'Muutoksen kuvaus on pakollinen, ja siinä voi olla enintään 2000 merkkiä.',
@@ -213,7 +213,7 @@ function knownTranslation(message: string): string | undefined {
     'NetworkError when attempting to fetch resource.': fi.networkError,
     'Cleaning could not be saved. Please retry.': 'Siivouspyyntöä ei voitu tallentaa. Yritä uudelleen.',
     'There is no pending quote request to withdraw.': 'Toimipisteellä ei ole odottavaa tarjouspyyntöä.',
-    'This property has no pending quote request.': 'Toimipisteellä ei ole odottavaa tarjouspyyntöä.',
+    'This branch has no pending quote request.': 'Toimipisteellä ei ole odottavaa tarjouspyyntöä.',
   };
   if (known[message]) return known[message];
   if (/Request failed \((401|403)\)/.test(message)) return fi.accessError;

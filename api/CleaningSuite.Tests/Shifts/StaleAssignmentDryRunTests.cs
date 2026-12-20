@@ -38,7 +38,7 @@ public class StaleAssignmentDryRunTests
             ids => Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, id => id == cancelledRequest ? "Cancelled" : "Accepted")));
 
         Assert.Equal(2, items.Count);
-        Assert.Contains(items, i => i.AssignmentId == staleOnDeactivated.Id && i.Reason == "Shift is deactivated" && i.ShiftName == "Old shift");
+        Assert.Contains(items, i => i.AssignmentId == staleOnDeactivated.Id && i.Reason == "Work order is deactivated" && i.ShiftName == "Old shift");
         Assert.Contains(items, i => i.AssignmentId == staleOnCancelled.Id && i.Reason == "Partner request is cancelled" && i.ShiftName == "Partner shift");
         Assert.DoesNotContain(items, i => i.AssignmentId == liveAssignment.Id);
 

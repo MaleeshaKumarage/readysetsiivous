@@ -258,12 +258,12 @@ public sealed class ExpenseService(IExpenseRepository expenses, IExpenseReceiptS
         if (!Enum.IsDefined(input.Kind) || !Enum.IsDefined(input.PaidBy)) throw new ValidationException("Choose Company or Personal and who paid.");
         if (!expense.EmployeeId.HasValue && input.Kind == ExpenseKind.Personal)
             throw new ValidationException("An expense of the company itself is a company expense.");
-        if (input.BranchId.HasValue && !input.CompanyId.HasValue) throw new ValidationException("Choose the customer for the property.");
+        if (input.BranchId.HasValue && !input.CompanyId.HasValue) throw new ValidationException("Choose the customer for the branch.");
         if (input.CompanyId is { } companyId)
         {
             if (await companies.GetAsync(companyId, ct) is null) throw new ValidationException("Choose a customer.");
             if (input.BranchId is { } branchId && (await branches.GetAsync(branchId, ct))?.CompanyId != companyId)
-                throw new ValidationException("Choose a property of that customer.");
+                throw new ValidationException("Choose a branch of that customer.");
         }
 
         var (kind, paidBy) = Normalize(expense.EmployeeId.HasValue, input.Kind, input.PaidBy);

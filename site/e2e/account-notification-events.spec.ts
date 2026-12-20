@@ -5,9 +5,9 @@ import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization,Content-Type', 'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS' };
 
 const cleanerEvents = [
-  { key: 'ShiftAssigned', group: 'Employee', label: 'Assigned to a shift', description: 'A visit or shift is given to you.', app: true, emailAvailable: false },
-  { key: 'ShiftRemoved', group: 'Employee', label: 'Removed from a shift', description: 'A visit or shift is taken off your schedule.', app: true, emailAvailable: false },
-  { key: 'ShiftUpdated', group: 'Employee', label: 'Shift changed', description: 'Times or details of a shift you are on have changed.', app: true, emailAvailable: false },
+  { key: 'ShiftAssigned', group: 'Employee', label: 'Assigned to a work order', description: 'A visit or work order is given to you.', app: true, emailAvailable: false },
+  { key: 'ShiftRemoved', group: 'Employee', label: 'Removed from a work order', description: 'A visit or work order is taken off your schedule.', app: true, emailAvailable: false },
+  { key: 'ShiftUpdated', group: 'Employee', label: 'Work order changed', description: 'Times or details of a work order you are on have changed.', app: true, emailAvailable: false },
 ];
 const staffEvents = [
   { key: 'StaffVisitOfferDeclined', group: 'Staff', label: 'Employee declined a visit', description: 'An employee declined a visit offer.', app: true, emailAvailable: false },
@@ -40,7 +40,7 @@ test('an employee sees only employee events and can switch one off in the app', 
   await expect(page.getByRole('heading', { name: 'For employees', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'For the office', exact: true })).toHaveCount(0);
 
-  const removed = page.getByRole('switch', { name: 'Removed from a shift: in the app' });
+  const removed = page.getByRole('switch', { name: 'Removed from a work order: in the app' });
   await expect(removed).toBeChecked();
   await removed.uncheck();
   await expect(removed).not.toBeChecked();
@@ -48,7 +48,7 @@ test('an employee sees only employee events and can switch one off in the app', 
   expect(state.puts[0]).toEqual({ key: 'ShiftRemoved', body: { app: false } });
 
   // Email is shown for every event and cannot be switched on yet.
-  await expect(page.getByRole('switch', { name: 'Removed from a shift: email' })).toBeDisabled();
+  await expect(page.getByRole('switch', { name: 'Removed from a work order: email' })).toBeDisabled();
   await expect(page.getByText('Email (coming soon)').first()).toBeVisible();
   if (process.env.PORTAL_SHOT_DIR) await page.screenshot({ path: `${process.env.PORTAL_SHOT_DIR}/notification-events-cleaner.png`, fullPage: true });
 });
@@ -63,7 +63,7 @@ test('an administrator who is also an employee sees both groups', async ({ page 
 test('a failed save puts the switch back and says why', async ({ page }) => {
   const state = await setup(page, ['employee'], 'employee', cleanerEvents);
   state.failNext = true;
-  const assigned = page.getByRole('switch', { name: 'Assigned to a shift: in the app' });
+  const assigned = page.getByRole('switch', { name: 'Assigned to a work order: in the app' });
   await expect(assigned).toBeEnabled();
   // The switch flips straight back when the save fails, so assert the outcome rather than the flip (uncheck() would race it).
   await assigned.click();

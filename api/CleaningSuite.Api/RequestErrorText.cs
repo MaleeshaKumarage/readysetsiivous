@@ -35,7 +35,7 @@ public static class RequestErrorText
             errors = new Dictionary<string, string[]>
             {
                 ["clientRequestId"] = ["A request identifier is required."],
-                ["branchId"] = ["Choose the property for this cleaning."],
+                ["branchId"] = ["Choose the branch for this cleaning."],
                 ["fromDate"] = ["Choose the first day of the cleaning."],
                 ["toDate"] = ["Choose the last day of the cleaning."]
             };

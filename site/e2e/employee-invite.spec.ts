@@ -147,7 +147,7 @@ test('deactivating an employee who still has active shifts is refused with the r
   await setupAdminMocks(page, { authenticated: true });
   const REASON = 'This employee is still assigned to 2 active shift(s). Reassign or remove them first, then deactivate the employee.';
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, route => route.fulfill({ status: 200, headers, json: [{ id: 'employee-a', email: 'employee@example.invalid', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true, phone: '', defaultHours: {}, skills: [], serviceAreas: [] }] }));
-  await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 409, headers, json: { title: 'Shift conflict', detail: REASON } }));
+  await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, route => route.fulfill({ status: 409, headers, json: { title: 'Work order conflict', detail: REASON } }));
   await page.goto('/admin/employees/'); await rowAction(page, 'Deactivate');
   await expect(page.locator('.mantine-Notification-root').last()).toContainText(REASON);
   await expect(page.getByText('could not be confirmed')).toHaveCount(0);

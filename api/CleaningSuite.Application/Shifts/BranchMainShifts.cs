@@ -29,7 +29,7 @@ public static class BranchMainShifts
             shift.Id = id; shift.IsBranchMain = true;
         }
         // A deactivated main shift takes no new visits until an admin reactivates it, so new work never revives it silently.
-        if (!shift.IsActive) throw new ShiftConflictException("This property's visit shift is deactivated. Reactivate it before adding visits.");
+        if (!shift.IsActive) throw new ShiftConflictException("This branch's visit work order is deactivated. Reactivate it before adding visits.");
         shift.CoverVisitDate(visitLocalDate);
         return shift;
     }

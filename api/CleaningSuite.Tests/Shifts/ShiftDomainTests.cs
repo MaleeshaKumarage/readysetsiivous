@@ -269,7 +269,7 @@ public class ShiftDomainTests
 
         var schedule2 = new ShiftSchedule { Type = (ShiftScheduleType)99 };
         var unknown = Assert.ThrowsAny<ArgumentException>(() => schedule2.Validate());
-        Assert.Contains("Choose a shift schedule type", unknown.Message);
+        Assert.Contains("Choose a work order schedule type", unknown.Message);
         Assert.DoesNotContain("Parameter", unknown.Message);
     }
 }
