@@ -100,7 +100,7 @@ test('a company opens location by location with every completed shift, and a cle
 
   const a1 = panel(page, 'Location A1');
   await expect(a1).toContainText('1 still scheduled or not completed');
-  const shifts = a1.getByRole('table', { name: 'Shifts at Location A1' });
+  const shifts = a1.getByRole('table', { name: 'Work orders at Location A1' });
   await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('08:00–10:00');
   await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€80.00');
   await expect(shifts.getByRole('row').filter({ hasText: 'Mon 2 Nov' })).toContainText('€47.00');

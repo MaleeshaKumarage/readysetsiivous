@@ -34,7 +34,7 @@ test('future shifts for one day sit side by side on desktop and stack on phones'
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
   await page.getByRole('button', { name: /^Week of / }).click();
-  const day = page.getByRole('region', { name: 'Shifts on 2026-12-01' });
+  const day = page.getByRole('region', { name: 'Work orders on 2026-12-01' });
   await expect(day).toBeVisible();
   const first = await day.getByRole('group', { name: /Riverside clean/ }).boundingBox();
   const second = await day.getByRole('group', { name: /Oakfield clean/ }).boundingBox();

@@ -100,7 +100,7 @@ test('Today is default; past weeks show daily counts while folded, with only one
     .toEqual(['shift-week-2026-10-19', 'shift-week-2026-11-02']);
   const upcoming = page.getByRole('button', { name: /20\/10\/2026 Tuesday.*1 work order/ });
   await expect(upcoming.getByText('20/10/2026 Tuesday', { exact: true })).toBeVisible();
-  await expect(upcoming.getByText('1 shift', { exact: true })).toBeVisible();
+  await expect(upcoming.getByText('1 work order', { exact: true })).toBeVisible();
   const future = page.getByTestId('shift-week-2026-11-02');
   await future.getByRole('button', { name: /03\/11\/2026 Tuesday.*1 work order/ }).click();
   await expect(page.getByRole('heading', { name: 'Next month cleaning' })).toBeVisible();
@@ -135,9 +135,9 @@ test('future days and visits run nearest first even when the API returns them ou
   await page.goto('/me/shifts/');
   await page.getByRole('tab', { name: 'Future', exact: true }).click();
   const week = page.getByTestId('shift-week-2026-10-19');
-  await expect(week.getByLabel('Daily work order counts').getByRole('button').first()).toHaveAccessibleName('20/10/2026 Tuesday · 2 shifts');
+  await expect(week.getByLabel('Daily work order counts').getByRole('button').first()).toHaveAccessibleName('20/10/2026 Tuesday · 2 work orders');
   await week.getByRole('button', { name: /Week of/ }).click();
-  await expect(page.getByRole('region', { name: 'Shifts on 2026-10-20' }).getByRole('heading')).toHaveText(['Morning visit', 'Afternoon visit']);
+  await expect(page.getByRole('region', { name: 'Work orders on 2026-10-20' }).getByRole('heading')).toHaveText(['Morning visit', 'Afternoon visit']);
 });
 
 test('a delayed past response cannot replace the selected future calendar and tabs support keyboard navigation', async ({ page }) => {

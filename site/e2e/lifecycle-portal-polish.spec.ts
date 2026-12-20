@@ -137,7 +137,7 @@ test('employee evidence is touch-friendly and preserves required photos, optiona
   await page.getByLabel('Add work order photos',{exact:true}).focus();
   await expect(page.getByLabel('Add work order photos',{exact:true})).toBeFocused();
   expect(await addPhoto.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('solid');
-  const end = page.getByRole('button',{name:'End shift',exact:true});
+  const end = page.getByRole('button',{name:'End work order',exact:true});
   await expect(end).toBeDisabled();
   await page.getByLabel('Attach After photo',{exact:true}).setInputFiles(photo);
   const remove = page.getByRole('button',{name:'Remove photo',exact:true});

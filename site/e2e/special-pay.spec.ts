@@ -233,7 +233,7 @@ test('the ledger shows special pay worked out per line, tagged with its source, 
   await expect(plain.getByText(/Special pay/)).toHaveCount(0);
 
   await page.goto('/admin/finance/?month=2026-12&company=c1&branch=b1');
-  const visits = page.getByRole('table', { name: 'Shifts at Niemenkatu 7 A 28' });
+  const visits = page.getByRole('table', { name: 'Work orders at Niemenkatu 7 A 28' });
   await expect(visits.getByRole('row').filter({ hasText: 'Wed 2 Dec' }).getByText('Special pay · work order')).toBeVisible();
   await expect(visits.getByRole('row').filter({ hasText: 'Sat 5 Dec' }).getByText(/Special pay/)).toHaveCount(0);
 });
