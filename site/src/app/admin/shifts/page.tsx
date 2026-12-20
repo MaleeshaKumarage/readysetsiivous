@@ -42,7 +42,7 @@ const defaultPriceVersion = (versions?: { effectiveFrom: string }[] | null) => {
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** The Show visits filter of a work order's visits panel. */
 type VisitFilter = 'all' | 'scheduled' | 'ongoing' | 'completed' | 'cancelled' | 'noclean';
-const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'No employee']];
+const VISIT_FILTERS: [VisitFilter, string][] = [['all', 'All'], ['scheduled', 'Scheduled'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['noclean', 'Unassigned']];
 /** The employees a main shift visit's employee picker starts with: its own or offered employee, then any extra employees. */
 const visitEmployeePicks = (v: ShiftOccurrence): string[] => {
   const primary = v.employeeId ?? v.offeredEmployeeId ?? null;
