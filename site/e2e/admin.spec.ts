@@ -433,7 +433,7 @@ test.describe('Admin Panel - Agreements Page', () => {
 
     // Submit without required PDF/Customer/Title
     await page.getByRole('button', { name: 'Create' }).click();
-    await expect(page.getByText('Company, title and PDF are required.')).toBeVisible();
+    await expect(page.getByText('Customer, title and PDF are required.')).toBeVisible();
 
     // Test adding and removing signer dynamic row
     await page.getByRole('button', { name: 'Add signer' }).click();

@@ -58,13 +58,13 @@ test('agreement company picker reaches later pages and preserves the document an
   await dialog.getByRole('textbox', { name: 'Title', exact: true }).fill('Agreement');
   await dialog.locator('input[type=file]').setInputFiles({ name: 'agreement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
   await dialog.getByRole('textbox', { name: 'Customer', exact: true }).click();
-  await expect(page.getByText('50 of 130 companies', { exact: true })).toBeVisible();
+  await expect(page.getByText('50 of 130 customers', { exact: true })).toBeVisible();
   state.failMore = true;
   await page.getByRole('button', { name: 'Load more customers' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not load companies' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not load customers' })).toBeVisible();
   state.failMore = false;
   await page.getByRole('button', { name: 'Retry customers' }).click();
-  await expect(page.getByText('100 of 130 companies', { exact: true })).toBeVisible();
+  await expect(page.getByText('100 of 130 customers', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Load more customers' }).click();
   await page.getByRole('option', { name: 'Company 125', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveValue('Company 125');
@@ -83,13 +83,13 @@ test('shift company search finds a company beyond 100 and uses it for the new sh
   await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await dialog.getByRole('textbox', { name: 'Customer', exact: true }).click();
-  await expect(page.getByText('50 of 130 companies', { exact: true })).toBeVisible();
+  await expect(page.getByText('50 of 130 customers', { exact: true })).toBeVisible();
   state.failMore = true;
   await page.getByRole('button', { name: 'Load more customers' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not load companies' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not load customers' })).toBeVisible();
   state.failMore = false;
   await page.getByRole('button', { name: 'Retry customers' }).click();
-  await expect(page.getByText('100 of 130 companies', { exact: true })).toBeVisible();
+  await expect(page.getByText('100 of 130 customers', { exact: true })).toBeVisible();
   await expect(page.getByRole('option', { name: 'Company 075', exact: true })).toHaveCount(1);
   await page.getByRole('textbox', { name: 'Search customers' }).fill('B-125');
   await expect(page.getByRole('option', { name: 'Company 125', exact: true })).toBeVisible();
@@ -110,9 +110,9 @@ test('search failures retry, empty results are distinct, and stale responses can
   await page.goto('/admin/agreements/'); await page.getByRole('button', { name: 'New agreement', exact: true }).click();
   const company = page.getByRole('dialog').getByRole('textbox', { name: 'Customer', exact: true });
   await company.click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not load companies' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not load customers' })).toBeVisible();
   await expect(page.getByText('No customers found.', { exact: true })).toHaveCount(0);
-  state.fail = false; await page.getByRole('button', { name: 'Retry companies' }).click();
+  state.fail = false; await page.getByRole('button', { name: 'Retry customers' }).click();
   await page.getByRole('option', { name: 'Company 001', exact: true }).click();
   await company.click();
   const search = page.getByRole('textbox', { name: 'Search customers' });
@@ -202,8 +202,8 @@ test('selected-company load failure retains the edit identity and can be retried
   await shiftAction(page, 'Old shift', 'Edit schedule');
   const dialog = page.getByRole('dialog', { name: 'Edit schedule', exact: true });
   await expect(page.locator('.mantine-Notification-root').filter({ hasText: 'Your selection is kept' })).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveValue('Selected company (unavailable)');
-  state.failSelection = false; await dialog.getByRole('button', { name: 'Retry selected company', exact: true }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveValue('Selected customer (unavailable)');
+  state.failSelection = false; await dialog.getByRole('button', { name: 'Retry selected customer', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveValue('Company 125 (inactive)');
 });
 
