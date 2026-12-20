@@ -51,7 +51,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`admin with ${sch
       return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/legacy-repairs') ? { agreements: [] } : path.endsWith('/companies') ? { items: [], total: 0 } : path.endsWith('/issuer') ? null : path.endsWith('/shifts/page') ? { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } } : [] });
     });
     await setupAdminMocks(page); await standaloneDarkSite(page);
-    for (const [path, title] of [['companies', 'Companies'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Quality cycle']]) {
+    for (const [path, title] of [['companies', 'Companies'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Checklists']]) {
       await page.goto(`/admin/${path}/`);
       await readable(page.getByRole('heading', { name: title, exact: true }));
     }

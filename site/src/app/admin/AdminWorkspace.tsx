@@ -34,7 +34,7 @@ import { ACCESS_VERIFY_ERROR, ACCESS_RETRY_LABEL, AccessVerificationError, verif
 const NAV_GROUPS = [
   // The dashboard heads the list on its own; a section label over a single row only adds height.
   { label: '', items: [{ href: '', label: 'Dashboard', icon: LayoutDashboard }] },
-  { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Quality cycle', icon: CheckSquare }] },
+  { label: 'Operations', items: [{ href: 'shifts', label: 'Work orders', icon: CalendarClock }, { href: 'bookings', label: 'Bookings', icon: CalendarCheck2 }, { href: 'shifts/scheduler', label: 'Scheduler', icon: CalendarDays }, { href: 'work-queue', label: 'Work queue', icon: ListChecks }, { href: 'quality-cycle', label: 'Checklists', icon: CheckSquare }] },
   { label: 'Customers', items: [{ href: 'leads', label: 'Leads', icon: Users }, { href: 'companies', label: 'Companies', icon: Building2 }, ] },
   { label: 'People', items: [{ href: 'employees', label: 'Employees', icon: Users }] },
   { label: 'Finance', items: [{ href: 'finance', label: 'Ledger', icon: BookOpenCheck }, { href: 'expenses', label: 'Expenses', icon: Wallet }, { href: 'invoices', label: 'Invoices', icon: Receipt }] },

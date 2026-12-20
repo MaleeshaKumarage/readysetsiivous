@@ -179,7 +179,7 @@ export default function AdminQualityCyclePage() {
 
   return (
     <Stack gap="lg">
-      <PageHeader title="Quality cycle" description="Create checklist templates and prepare, export or share client quality reports."
+      <PageHeader title="Checklists" description="Create checklist templates and prepare, export or share client status reports."
         actions={<SegmentedControl
           value={activeTab}
           onChange={(val) => setActiveTab(val as 'templates' | 'submissions')}
@@ -210,7 +210,7 @@ export default function AdminQualityCyclePage() {
                     </Text>
                   </Group>
                 ) : templates.length === 0 ? (
-                  <EmptyState icon={ClipboardList}>No quality cycle templates created yet.</EmptyState>
+                  <EmptyState icon={ClipboardList}>No checklist templates created yet.</EmptyState>
                 ) : visibleTemplates.length === 0 ? (
                   <EmptyState icon={ClipboardList}>No {templateStatus} checklist templates. Select {templateStatus === 'active' ? 'Inactive' : 'Active'} to view your other templates.</EmptyState>
                 ) : (

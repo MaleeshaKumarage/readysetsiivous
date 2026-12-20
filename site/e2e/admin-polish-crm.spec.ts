@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 import { openRowMenu } from './row-menu-helpers';
 
-// Bookings, Quality cycle and Leads polish: bookings open from the row's ⋯ menu and filter in the shared filter bar,
-// the view switch sits in the page header and is never cut short on a phone, and Quality cycle keeps New template on its
+// Bookings, Checklists and Leads polish: bookings open from the row's ⋯ menu and filter in the shared filter bar,
+// the view switch sits in the page header and is never cut short on a phone, and Checklists keeps New template on its
 // templates card with the shared empty state. Runs on chromium-desktop and mobile-touch.
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS' };
@@ -50,13 +50,13 @@ test('bookings: the view switch is in the header, status filters in the filter b
   await expect(page.getByRole('search', { name: 'Filter bookings' })).toHaveCount(0);
 });
 
-test('quality cycle: New template sits on the templates card, and an empty list is the shared empty card', async ({ page }, info) => {
+test('checklists: New template sits on the templates card, and an empty list is the shared empty card', async ({ page }, info) => {
   await setupAdminMocks(page);
   await page.goto('/admin/quality-cycle/');
   const card = page.locator('.mantine-Paper-root').filter({ hasText: 'Existing templates' });
   await expect(card).toBeVisible({ timeout: 15000 });
   await showAll(page, info.project.name);
   await expect(card.getByRole('button', { name: 'New template' })).toBeVisible();
-  await expect(card.locator('.admin-empty')).toContainText('No quality cycle templates created yet.');
+  await expect(card.locator('.admin-empty')).toContainText('No checklist templates created yet.');
   expect(await labelsFit(page)).toBe(true);
 });

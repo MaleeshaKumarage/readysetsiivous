@@ -60,10 +60,10 @@ export default function QualityCyclePublicClient() {
           setSubmitted(true);
         }
       } else {
-        setError('Quality Cycle Form not found or link has expired.');
+        setError('Checklist not found or link has expired.');
       }
     } catch {
-      setError('An error occurred loading the Quality Cycle Form.');
+      setError('An error occurred loading the checklist.');
     } finally {
       setLoading(false);
     }
@@ -156,7 +156,7 @@ export default function QualityCyclePublicClient() {
       <div className="min-h-screen bg-gradient-to-br from-accent-50 via-white to-brand-50 dark:from-gray-950 dark:via-gray-950 dark:to-gray-900 flex flex-col items-center justify-center p-4">
         <div className="flex items-center gap-3 text-accent-800 dark:text-gray-200 font-medium">
           <Loader2 className="w-6 h-6 animate-spin text-brand-500" />
-          <span>Loading Quality Cycle Form...</span>
+          <span>Loading checklist...</span>
         </div>
       </div>
     );
@@ -188,7 +188,7 @@ export default function QualityCyclePublicClient() {
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Thank You!</h1>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Your Quality Cycle Form for <strong>{form?.shiftName}</strong> has been successfully submitted.
+            Your checklist for <strong>{form?.shiftName}</strong> has been successfully submitted.
           </p>
           <div className="pt-2 text-xs text-gray-400 dark:text-gray-500 border-t border-gray-100 dark:border-gray-700">
             Submission Date: {form?.submittedUtc ? new Date(form.submittedUtc).toLocaleString() : new Date().toLocaleString()}
@@ -369,7 +369,7 @@ export default function QualityCyclePublicClient() {
                   <Loader2 className="w-5 h-5 animate-spin" /> Submitting Form...
                 </span>
               ) : (
-                'Submit Quality Cycle Form'
+                'Submit checklist'
               )}
             </Button>
           </form>
