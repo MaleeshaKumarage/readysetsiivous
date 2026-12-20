@@ -421,7 +421,7 @@
       "validUntil": "Voimassa asti",
       "assign": "Määritä työntekijä",
       "selectedEmployees": "Määrätyt työntekijät",
-      "occurrences": "Toteumakerrat",
+      "occurrences": "Käynnit",
       "create": "Luo työtilaus",
       "deactivate": "Poista käytöstä"
     }

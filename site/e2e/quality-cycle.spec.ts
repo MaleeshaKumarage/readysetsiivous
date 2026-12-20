@@ -347,7 +347,7 @@ test('selected reports show summary columns, support a custom inclusive range an
   await page.getByRole('button', { name: 'Load report', exact: true }).click();
   const weekdays = page.getByRole('row').filter({ hasText: 'Weekday 2 hours' });
   await expect(weekdays).toContainText('44.00'); await expect(weekdays).toContainText('43.50');
-  await expect(page.getByRole('columnheader')).toHaveText(['Company', 'Branch', 'Work order', 'Scheduled occurrences', 'Completed occurrences', 'Scheduled hours', 'Actual hours', 'Actions']);
+  await expect(page.getByRole('columnheader')).toHaveText(['Company', 'Branch', 'Work order', 'Scheduled visits', 'Completed visits', 'Scheduled hours', 'Actual hours', 'Actions']);
   await expect(page.getByRole('row').filter({ hasText: 'Biweekly 3 hours' })).toContainText('Not available');
   await page.screenshot({ path: testInfo.outputPath('report-workspace.png'), fullPage: true });
   await page.getByText('Date range', { exact: true }).click();

@@ -10,6 +10,8 @@ const RETIRED: Array<[RegExp, string]> = [
   [/quality[ -]cycles?(?![A-Za-z])/i, 'Checklist'],
   [/quality reports?\b|laaturaport|kvalitetsrapport/i, 'Status report'],
   [/\bshifts?\b|\bvuoro(t|n|ja)?\b|arbetspass/i, 'Work order'],
+  // A lead's recurring follow-up keeps "occurrence"; a cleaning occurrence is a visit.
+  [/(?<!future )\boccurrences?\b/i, 'Visit'],
 ];
 
 const root = join(import.meta.dirname, '..');
