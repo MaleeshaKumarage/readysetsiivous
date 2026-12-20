@@ -59,20 +59,20 @@ test('company shifts show localized empty state, dates and statuses while preser
 
 test('owner creates a property, requests its quote and sends property changes without setting company or prices', async ({ page }) => {
   const state = await owner(page); await page.goto('/partner/');
-  await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Add property', exact: true });
-  await form.getByRole('button', { name: 'Save property', exact: true }).click(); expect(state.writes).toHaveLength(0);
-  await form.getByLabel('Property name', { exact: true }).fill('Abandoned draft'); await form.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(form).toHaveCount(0); expect(state.writes).toHaveLength(0);
-  await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  for (const [label, value] of [['Property name', 'Forest apartment'], ['Street', 'Forest road 9'], ['Postal code', '90100'], ['City', 'Oulu'], ['Country', 'FI'], ['Contact phone', '+358401234567'], ['Contact email', 'property@example.invalid'], ['Rooms (optional)', '3'], ['Beds (optional)', '4']]) await form.getByLabel(label, { exact: true }).fill(value);
-  await form.getByRole('button', { name: 'Save property', exact: true }).click();
+  await page.getByRole('button', { name: 'Add branch', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Add branch', exact: true });
+  await form.getByRole('button', { name: 'Save branch', exact: true }).click(); expect(state.writes).toHaveLength(0);
+  await form.getByLabel('Branch name', { exact: true }).fill('Abandoned draft'); await form.getByRole('button', { name: 'Cancel', exact: true }).click(); await expect(form).toHaveCount(0); expect(state.writes).toHaveLength(0);
+  await page.getByRole('button', { name: 'Add branch', exact: true }).click();
+  for (const [label, value] of [['Branch name', 'Forest apartment'], ['Street', 'Forest road 9'], ['Postal code', '90100'], ['City', 'Oulu'], ['Country', 'FI'], ['Contact phone', '+358401234567'], ['Contact email', 'property@example.invalid'], ['Rooms (optional)', '3'], ['Beds (optional)', '4']]) await form.getByLabel(label, { exact: true }).fill(value);
+  await form.getByRole('button', { name: 'Save branch', exact: true }).click();
   const property = page.getByRole('article', { name: 'Forest apartment', exact: true }); await expect(property).toBeVisible();
   expect(state.writes[0]).toEqual({ path: '/branches', method: 'POST', body: { name: 'Forest apartment', street: 'Forest road 9', postalCode: '90100', city: 'Oulu', country: 'FI', contactPhone: '+358401234567', contactEmail: 'property@example.invalid', roomCount: 3, bedCount: 4 } });
   await expect(property.getByRole('button', { name: 'Request cleaning', exact: true })).toBeDisabled();
   await property.getByRole('button', { name: 'Request quote', exact: true }).click(); await expect(property.getByText('Quote requested — awaiting staff pricing')).toBeVisible(); await expect(property.getByRole('button', { name: 'Request quote', exact: true })).toBeDisabled();
   expect(state.writes[1]).toEqual({ path: '/branches/new-property/quote-request', method: 'POST', body: null });
   await expect(property.getByText('Quote requested', { exact: true })).toHaveClass(/text-red-800/);
-  await property.getByRole('button', { name: 'Request property changes', exact: true }).click(); await page.getByLabel('Describe the requested change').fill('Please add one sofa bed.'); await page.getByRole('button', { name: 'Send change request', exact: true }).click();
+  await property.getByRole('button', { name: 'Request branch changes', exact: true }).click(); await page.getByLabel('Describe the requested change').fill('Please add one sofa bed.'); await page.getByRole('button', { name: 'Send change request', exact: true }).click();
   await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible(); expect(state.writes[2]).toEqual({ path: '/branches/new-property/change-requests', method: 'POST', body: { message: 'Please add one sofa bed.' } });
   await page.getByRole('tab', { name: 'Change requests', exact: true }).click(); await expect(page.getByText('Please add one sofa bed.', { exact: true })).toBeVisible(); await expect(page.getByText('Awaiting staff response', { exact: true })).toBeVisible();
 });
@@ -169,23 +169,23 @@ test('Finnish property, quote, change and validation messages preserve entered c
   await page.route(/\/api\/v1\/partner\/requests$/, route => route.request().method() === 'POST'
     ? route.fulfill({ status: 409, headers, json: { detail: 'Request a quote before booking this property.' } }) : route.fallback());
   await page.goto('/partner/'); await page.getByRole('button', { name: 'Suomi', exact: true }).click();
-  await page.getByRole('button', { name: 'Lisää kohde', exact: true }).click();
-  const propertyForm = page.getByRole('dialog', { name: 'Lisää kohde', exact: true });
-  await propertyForm.getByLabel('Kohteen nimi', { exact: true }).fill('Mökki Oulussa');
+  await page.getByRole('button', { name: 'Lisää toimipiste', exact: true }).click();
+  const propertyForm = page.getByRole('dialog', { name: 'Lisää toimipiste', exact: true });
+  await propertyForm.getByLabel('Toimipisteen nimi', { exact: true }).fill('Mökki Oulussa');
   await propertyForm.getByLabel('Kaupunki', { exact: true }).fill('Oulu');
   await propertyForm.getByLabel('Huoneita (valinnainen)', { exact: true }).fill('3');
-  await propertyForm.getByRole('button', { name: 'Tallenna kohde', exact: true }).click();
+  await propertyForm.getByRole('button', { name: 'Tallenna toimipiste', exact: true }).click();
   const property = page.getByRole('article', { name: 'Mökki Oulussa', exact: true });
   await property.getByRole('button', { name: 'Pyydä tarjous', exact: true }).click();
   await expect(property.getByText('Tarjous pyydetty', { exact: true })).toHaveClass(/text-red-800/);
-  await property.getByRole('button', { name: 'Pyydä kohteen muutosta', exact: true }).click();
+  await property.getByRole('button', { name: 'Pyydä toimipisteen muutosta', exact: true }).click();
   await page.getByLabel('Kuvaile toivottu muutos').fill('Add one sofa bed, please.');
   await page.getByRole('button', { name: 'Lähetä muutospyyntö', exact: true }).click();
   await expect(page.getByText('Muutospyyntö lähetetty henkilökunnalle.', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Muutospyynnöt', exact: true }).click();
   await expect(page.getByText('Add one sofa bed, please.', { exact: true })).toBeVisible();
   await expect(page.getByText('Odottaa henkilökunnan vastausta', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Kohteet', exact: true }).click();
+  await page.getByRole('tab', { name: 'Toimipisteet', exact: true }).click();
   await page.getByRole('article', { name: priced.name, exact: true }).getByRole('button', { name: 'Pyydä siivous', exact: true }).click();
   const cleaning = page.getByRole('dialog', { name: /siivouspyyntö/i });
   await cleaning.getByRole('button', { name: 'Tallenna siivouspyyntö', exact: true }).click();
@@ -196,7 +196,7 @@ test('Finnish property, quote, change and validation messages preserve entered c
   await expect(cleaning.getByRole('alert')).toHaveText('Loppupäivän on oltava sama tai myöhempi kuin alkupäivä.');
   await cleaning.getByLabel('Loppupäivä', { exact: true }).fill('2026-12-11');
   await cleaning.getByRole('button', { name: 'Tallenna siivouspyyntö', exact: true }).click();
-  await expect(cleaning.getByRole('alert')).toHaveText('Pyydä tarjous ennen siivouksen tilaamista tähän kohteeseen.');
+  await expect(cleaning.getByRole('alert')).toHaveText('Pyydä tarjous ennen siivouksen tilaamista tähän toimipisteeseen.');
   await expect(cleaning.getByLabel('Alkupäivä', { exact: true })).toHaveValue('2026-12-10');
   expect(state.writes.find(write => write.path === '/branches')?.body).toMatchObject({ name: 'Mökki Oulussa', city: 'Oulu', roomCount: 3 });
 });
@@ -213,7 +213,7 @@ test.describe('Finnish browser defaults', () => {
     const property = page.getByRole('article', { name: priced.name, exact: true }).locator('.partner-surface');
     await expect(property).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(page.getByRole('img', { name: 'ReadySetSiivous', exact: true })).toBeVisible();
-    const properties = page.getByRole('tab', { name: 'Kohteet', exact: true });
+    const properties = page.getByRole('tab', { name: 'Toimipisteet', exact: true });
     await properties.focus(); await properties.press('ArrowRight');
     await expect(page.getByRole('tab', { name: 'Siivouspyynnöt', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Siivouspyynnöt', exact: true }).press('Home');
@@ -336,7 +336,7 @@ test('owner load failure is distinct from an empty company and explicit refresh 
     loads++;
     return route.fulfill(loads === 1 ? { status: 503, headers, json: { detail: 'Properties are temporarily unavailable.' } } : { headers, json: [priced] });
   });
-  await page.goto('/partner/'); await expect(page.getByText('Properties are temporarily unavailable.', { exact: true })).toBeVisible(); await expect(page.getByText('No properties yet. Add a property and request a quote.', { exact: true })).toHaveCount(0);
+  await page.goto('/partner/'); await expect(page.getByText('Properties are temporarily unavailable.', { exact: true })).toBeVisible(); await expect(page.getByText('No branches yet. Add a branch and request a quote.', { exact: true })).toHaveCount(0);
   expect(loads).toBe(1); expect(state.writes).toHaveLength(0);
   await page.getByRole('button', { name: 'Refresh partner data', exact: true }).click();
   await expect(page.getByRole('article', { name: priced.name, exact: true })).toBeVisible(); await expect(page.getByText('Properties are temporarily unavailable.', { exact: true })).toHaveCount(0); expect(loads).toBe(2); expect(state.writes).toHaveLength(0);

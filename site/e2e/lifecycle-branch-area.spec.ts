@@ -5,7 +5,7 @@ import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const company = { id: 'company', name: 'AAA', businessId: '1234567-8', isActive: true, isPartnerEnabled: false, billingEmail: null, billingStreet: null, billingPostalCode: null, billingCity: null, billingCountry: null, invoiceNumberPrefix: null, paymentTermDays: 14 };
 
-test('admin adds a property with its size and cleaning type, and both are saved on the property', async ({ page }) => {
+test('admin adds a property with its size and cleaning type, and both are saved on the branch', async ({ page }) => {
   await setupAdminMocks(page);
   const writes: Record<string, unknown>[] = []; let branches: Record<string, unknown>[] = [];
   await page.route(/\/api\/v1\/admin\//, route => {
@@ -36,7 +36,7 @@ test('admin adds a property with its size and cleaning type, and both are saved 
   expect(writes[0]).toMatchObject({ name: 'Imatra apartment', sizeM2: 45 });
 });
 
-test('admin changes a property size and the new size is saved on the property', async ({ page }) => {
+test('admin changes a property size and the new size is saved on the branch', async ({ page }) => {
   await setupAdminMocks(page);
   const writes: Record<string, unknown>[] = [];
   const existing = { id: 'branch', companyId: 'company', name: 'Imatra apartment', street: null, postalCode: null, city: 'Imatra', country: null, contactPhone: null, contactEmail: null, isActive: true, sizeM2: 45, roomCount: null, bedCount: null, priceNet: null, vatRatePercent: null, estimatedDurationMinutes: null, pricingReady: false, priceVersions: [] };

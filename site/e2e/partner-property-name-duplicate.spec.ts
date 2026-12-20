@@ -31,13 +31,13 @@ async function fixture(page: Page) {
 test('partner adding a property with a name already used by their company sees the duplicate message and keeps the entered values', async ({ page }) => {
   const state = await fixture(page);
   await page.goto('/partner/');
-  await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add property', exact: true });
-  await dialog.getByLabel('Property name', { exact: true }).fill('lake apartment');
-  await dialog.getByRole('button', { name: 'Save property', exact: true }).click();
+  await page.getByRole('button', { name: 'Add branch', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add branch', exact: true });
+  await dialog.getByLabel('Branch name', { exact: true }).fill('lake apartment');
+  await dialog.getByRole('button', { name: 'Save branch', exact: true }).click();
 
   await expect.poll(() => state.posts.length).toBe(1);
   await expect(page.getByText(DUPLICATE, { exact: true }).first()).toBeVisible();
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Property name', { exact: true })).toHaveValue('lake apartment');
+  await expect(dialog.getByLabel('Branch name', { exact: true })).toHaveValue('lake apartment');
 });

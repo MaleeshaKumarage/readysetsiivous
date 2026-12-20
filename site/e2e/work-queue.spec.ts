@@ -342,7 +342,7 @@ test.describe('Partner work in the queue', () => {
     await expect(panel(page).locator('.facts')).toContainText('Any time in the window');
     await expect(panel(page).locator('.facts')).toContainText('€180.00 excl. VAT (25.5%)');
     await expect(panel(page).getByText('Offer to', { exact: true })).toBeVisible();
-    await expect(card(page).getByText('The length comes from the property’s estimate.')).toBeVisible();
+    await expect(card(page).getByText('The length comes from the branch’s estimate.')).toBeVisible();
     await expect(card(page).getByRole('slider', { name: /End of the visit/ })).toHaveCount(0);
     await expect(card(page).locator('.pp-day strong')).toHaveText('Thu 17 Jan');
     await card(page).getByRole('button', { name: /Next day for/ }).click();

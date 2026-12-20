@@ -34,10 +34,10 @@ async function createShift(page: Page, property: Record<string, unknown>) {
   return writes[0].name;
 }
 
-test('Add shift has no Name field and names the shift from the property in the decided format', async ({ page }) => {
+test('Add shift has no Name field and names the shift from the branch in the decided format', async ({ page }) => {
   const name = await createShift(page, fullProperty);
   expect(name).toBe('Cleaning - Kauppakatu 1, 55100 Imatra |34m2|2H|3V');
-  // The row shows the property address on its first line; the shift name is still on the row for screen readers.
+  // The row shows the branch address on its first line; the shift name is still on the row for screen readers.
   await expect(page.getByRole('row').filter({ hasText: String(name) })).toBeVisible();
   await expect(page.getByText('Kauppakatu 1, 55100 Imatra', { exact: true })).toBeVisible();
 });

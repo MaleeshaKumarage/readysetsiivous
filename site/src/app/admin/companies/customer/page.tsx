@@ -14,7 +14,7 @@ import { useErrorToast } from '@/lib/useErrorToast';
 // Expenses and reports are not shown: E01 is not implemented and report shares store the company only inside report JSON.
 const SECTIONS = ['overview', 'properties', 'agreements', 'work', 'invoices'] as const;
 type Section = (typeof SECTIONS)[number];
-const SECTION_LABELS: Record<Section, string> = { overview: 'Overview', properties: 'Properties', agreements: 'Agreements', work: 'Work', invoices: 'Invoices' };
+const SECTION_LABELS: Record<Section, string> = { overview: 'Overview', properties: 'Branches', agreements: 'Agreements', work: 'Work', invoices: 'Invoices' };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const money = (value: number) => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(value);
 const dateOnly = (value?: string | null) => (value ? value.slice(0, 10) : '—');
@@ -177,10 +177,10 @@ export default function CustomerWorkspacePage() {
               <Tabs.Panel value="properties" pt="md">
                 <Stack gap="xs">
                   <Group justify="space-between" wrap="wrap" gap="xs">
-                    <Text size="sm" fw={600}>Properties</Text>
-                    <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Manage properties</Button>
+                    <Text size="sm" fw={600}>Branches</Text>
+                    <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Manage branches</Button>
                   </Group>
-                  {branches.length === 0 ? <Text size="sm" c="dimmed">No properties yet.</Text> : branches.map(branch => (
+                  {branches.length === 0 ? <Text size="sm" c="dimmed">No branches yet.</Text> : branches.map(branch => (
                     <Group key={branch.id} gap="xs" wrap="wrap">
                       <Text size="sm">{branch.name}{branch.city ? ` · ${branch.city}` : ''}</Text>
                       {!branch.isActive && <Badge color="gray" size="xs">Inactive</Badge>}
@@ -211,7 +211,7 @@ export default function CustomerWorkspacePage() {
                       return (
                         <Table.ScrollContainer minWidth={520}>
                           <Table className="admin-card-table" striped withTableBorder>
-                            <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Property</Table.Th><Table.Th>Status</Table.Th><Table.Th>Valid from</Table.Th><Table.Th>Valid until</Table.Th></Table.Tr></Table.Thead>
+                            <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Branch</Table.Th><Table.Th>Status</Table.Th><Table.Th>Valid from</Table.Th><Table.Th>Valid until</Table.Th></Table.Tr></Table.Thead>
                             <Table.Tbody>
                               {visible.map(shift => (
                                 <Table.Tr key={shift.id}>

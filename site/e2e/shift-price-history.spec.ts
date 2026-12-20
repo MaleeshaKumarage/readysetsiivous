@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
-// The work order menu opens the property's price history; the visits filter stays on one row; and a network failure reads as a sentence.
+// The work order menu opens the branch's price history; the visits filter stays on one row; and a network failure reads as a sentence.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const COMPANY = '11111111-1111-4111-8111-111111111111';
 const BRANCH = '33333333-3333-4333-8333-333333333333';

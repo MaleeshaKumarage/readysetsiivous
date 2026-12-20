@@ -398,7 +398,7 @@ test('a lost save response explains that the save may have happened; reloading s
 
 test('a partner-accepted visit can be recorded from the keyboard and its saved time is shown', async ({ page }) => {
   const state = await setup(page);
-  // Partner acceptance names the visit after the property; the recording contract is the same as any company visit.
+  // Partner acceptance names the visit after the branch; the recording contract is the same as any company visit.
   state.override = date => date !== '2026-10-30' ? [] : [{
     shiftId: 'partner-shift', shiftName: 'Cleaning — Lake apartment', companyName: 'Owner company', branchName: 'Lake apartment',
     startUtc: '2026-10-30T08:00:00Z', endUtc: '2026-10-30T10:00:00Z', exceptionId: 'partner-visit', cancelled: false, ambiguous: false, needsReview: !state.saved,

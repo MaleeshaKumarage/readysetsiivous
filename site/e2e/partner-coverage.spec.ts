@@ -19,7 +19,7 @@ test('owner sees a helpful empty state on every section before anything is booke
   const backend = new PartnerFlowBackend();
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await expect(page.getByText('No properties yet. Add a property and request a quote.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No branches yet. Add a branch and request a quote.', { exact: true })).toBeVisible();
   await ownerTab(page, 'Cleaning requests');
   await expect(page.getByText('No cleaning requests yet.', { exact: true })).toBeVisible();
   await ownerTab(page, 'Company work orders');
@@ -33,7 +33,7 @@ test('owner property change request is sent to staff and the reply comes back on
   const backend = new PartnerFlowBackend({ priced: true });
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request property changes', exact: true }).click();
+  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request branch changes', exact: true }).click();
   await page.getByLabel('Describe the requested change', { exact: true }).fill('The bathroom needs a new mirror.');
   await page.getByRole('button', { name: 'Send change request', exact: true }).click();
   await expect(page.getByText('Change request sent to staff.', { exact: true })).toBeVisible();
@@ -54,7 +54,7 @@ test('owner portal shows that a save is in progress and blocks a second submissi
   backend.writeDelayMs = 800;
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request property changes', exact: true }).click();
+  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request branch changes', exact: true }).click();
   await page.getByLabel('Describe the requested change', { exact: true }).fill('Please check the lock.');
   await page.getByRole('button', { name: 'Send change request', exact: true }).click();
   await expect(page.getByText('Saving changes…', { exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test('owner and employee see a readable message when the server gives no detail'
   const backend = new PartnerFlowBackend({ priced: true });
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request property changes', exact: true }).click();
+  await page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request branch changes', exact: true }).click();
   await page.getByLabel('Describe the requested change', { exact: true }).fill('Check the window.');
   backend.failNext('POST', /^partner\/branches\/.+\/change-requests$/, 500, '');
   await page.getByRole('button', { name: 'Send change request', exact: true }).click();

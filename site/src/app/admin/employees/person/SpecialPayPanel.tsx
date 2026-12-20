@@ -190,7 +190,7 @@ function TermsDialog({ employee, today, agreement, onClose, onSaved }: { employe
             {!agreement && <TextInput label="Until (optional)" type="date" value={until} min={from} onChange={event => setUntil(event.currentTarget.value)} miw={200} />}
           </Group>
         )}
-        <Textarea label="Reason" required autosize minRows={2} maxLength={500} placeholder="For example: far location, agreed on 28 Nov" value={reason} onChange={event => setReason(event.currentTarget.value)} />
+        <Textarea label="Reason" required autosize minRows={2} maxLength={500} placeholder="For example: far-away branch, agreed on 28 Nov" value={reason} onChange={event => setReason(event.currentTarget.value)} />
         <Paper radius="md" p="sm" data-testid="special-pay-preview" style={{ background: 'var(--brand-gold-soft, #fbf6ea)', border: '1px solid var(--brand-gold-border, #ebdba0)' }}>
           <Text size="sm" fw={600}>Pay for a 2 h visit {visit ? '' : 'there'}</Text>
           <Group justify="space-between" gap="xs"><Text size="sm" c="dimmed">Profile rate</Text><Text size="sm">{profile != null ? `2 h × ${money(profile)} = ${money(2 * profile)}` : 'Not set'}</Text></Group>

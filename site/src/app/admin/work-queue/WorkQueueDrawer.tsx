@@ -98,13 +98,13 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       const fixed = !!r.exactStartLocalTime && r.fromDate === r.toDate;
       return { days: daysBetween(r.fromDate, r.toDate), day: r.fromDate, start: timeOf(r.exactStartLocalTime) ?? 9, len: r.estimatedDurationMinutes / 60,
         canMove: !fixed, canResize: false,
-        fixedNote: fixed ? 'The partner asked for this exact start. The length comes from the property’s estimate.' : 'The length comes from the property’s estimate.' };
+        fixedNote: fixed ? 'The partner asked for this exact start. The length comes from the branch’s estimate.' : 'The length comes from the branch’s estimate.' };
     }
     if (p.t === 'change' && p.changeKind === 'reschedule' && p.request) {
       const r = p.request, c = p.change;
       const from = c.proposedFromDate ?? r.fromDate, to = c.proposedToDate ?? from;
       return { days: daysBetween(from, to), day: from, start: timeOf(c.proposedExactStartLocalTime) ?? timeOf(r.exactStartLocalTime) ?? 9,
-        len: r.estimatedDurationMinutes / 60, canMove: true, canResize: false, fixedNote: 'The length comes from the property’s estimate.' };
+        len: r.estimatedDurationMinutes / 60, canMove: true, canResize: false, fixedNote: 'The length comes from the branch’s estimate.' };
     }
     if (p.t === 'key' && !p.key.assignedEmployeeId) return { days: [p.key.date], day: p.key.date, start: null, len: 0, canMove: false, canResize: false };
     return null;
@@ -259,7 +259,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       ['Start', q.exactStartLocalTime ? q.exactStartLocalTime.slice(0, 5) : 'Any time in the window'], ['Duration', lenText(q.estimatedDurationMinutes / 60)],
       // Deep cleaning is billed with a surcharge per visit, so staff see it before arranging the visit.
       ['Cleaning type', q.cleaningType === 'Deep' ? `${row.cleanType ?? 'Deep clean'}${q.deepSurchargeNet != null ? ` · adds ${formatEuro(q.deepSurchargeNet)} excl. VAT` : ''}` : row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
-    if (p.t === 'quote') return [['Company', row.customer], ['Property', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
+    if (p.t === 'quote') return [['Company', row.customer], ['Branch', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
     if (p.t === 'change') return [['Company', row.customer], ['About', row.reference], ['Sent', row.when.replace('Sent ', '')],
       ...(p.request ? [['Visit now', `${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}${p.request.acceptedCleanerName ? ` with ${p.request.acceptedCleanerName}` : ''}`] as [string, string]] : [])];
     const k = p.key;
@@ -314,7 +314,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       {p.t === 'change' && p.changeKind !== 'message' && <div className="row"><button type="button" className="btn btn-ghost" disabled={busy} onClick={decline}>Decline the request</button></div>}
 
       {p.t === 'quote' && <>
-        <span className="row" style={{ gap: 4 }}><strong style={{ fontSize: 15 }}>Price for this property</strong><Info text="New requests for this property use this price. Existing requests keep their agreed price." /></span>
+        <span className="row" style={{ gap: 4 }}><strong style={{ fontSize: 15 }}>Price for this branch</strong><Info text="New requests for this branch use this price. Existing requests keep their agreed price." /></span>
         <div className="two">
           <label className="field">Price excl. VAT (€)<input className="input" type="number" min="0" step="0.01" value={price} onChange={event => { setPrice(event.target.value); setProblem(''); }} /></label>
           <label className="field">VAT (%)<input className="input" type="number" min="0" max="100" step="0.01" value={vat} onChange={event => setVat(event.target.value)} /></label>

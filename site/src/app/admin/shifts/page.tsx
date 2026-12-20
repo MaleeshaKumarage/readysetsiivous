@@ -518,7 +518,7 @@ export default function ShiftsAdminPage() {
     // Create names the shift from its property and schedule. Editing saves the name in the field, which starts from the stored name.
     // The server builds every shift name from the property, so the name sent here is only a placeholder.
     const shiftName = autoShiftName(branches.find(b => b.id === branchId));
-    if (!shiftName) { setError('Could not name this work order. Choose a property and schedule, then save again.'); return; }
+    if (!shiftName) { setError('Could not name this work order. Choose a branch and schedule, then save again.'); return; }
     // Editing always sends the price choice; the server clears the shift's own price when 'Property price' is chosen.
     const priceFields = pricingChoice === 'branch'
       ? { changePrice: true, pricingMode: null, rateNet: null, vatRatePercent: null }
@@ -847,7 +847,7 @@ export default function ShiftsAdminPage() {
       const address = branch ? [branch.street?.trim(), [branch.postalCode?.trim(), branch.city?.trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '';
       return [s.name, address, companyChoices.find(c => c.value === s.companyId)?.label ?? '', scheduleLabel(s), lifecycle === 'inactive' ? 'Inactive' : 'Active'].map(quote).join(',');
     });
-    const csv = ['Property,Address,Company,Schedule,Tab', ...rows].join('\n');
+    const csv = ['Branch,Address,Company,Schedule,Tab', ...rows].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url; link.download = `work-orders-${lifecycle}.csv`; link.click();
@@ -864,7 +864,7 @@ export default function ShiftsAdminPage() {
   const shownVisits = occurrences.filter(v => visitMatchesFilter(v, expandedFilter));
   return (
     <>
-      <PageHeader title="Work orders" description="One work order per property. Its visits are the cleanings."
+      <PageHeader title="Work orders" description="One work order per branch. Its visits are the cleanings."
         actions={<>
           <Button variant="default" disabled={visibleRows.length === 0} onClick={() => exportWorkOrders()}>Export</Button>
           <Button leftSection={<Plus size={16} />} disabled={!schedulingReady} onClick={openCreate}>New work order</Button>
@@ -873,7 +873,7 @@ export default function ShiftsAdminPage() {
       {shiftNotice && <Text role="status" aria-live="polite" mb="md">{shiftNotice}</Text>}
 
       <FilterBar label="Find work orders">
-        <TextInput label="Search work orders" placeholder="Property, address or company" value={propertySearch}
+        <TextInput label="Search work orders" placeholder="Branch, address or company" value={propertySearch}
           onChange={(e) => setPropertySearch(e.currentTarget.value)} />
         <Select label="Filter by company" placeholder="All companies" clearable searchable data={companyChoices.filter(c => c.isActive || c.value === filterCompany).map(({ value, label }) => ({ value, label }))} value={filterCompany}
           onChange={(value) => { setFilterCompany(value); setShiftPage(1); }} />
@@ -890,7 +890,7 @@ export default function ShiftsAdminPage() {
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             {/* Headers take the shared quiet table style (admin.css): cream step, muted text. */}
             <Table.Thead>
-              <Table.Tr><Table.Th>Property</Table.Th><Table.Th>Missing details</Table.Th><Table.Th>Visits</Table.Th><Table.Th w={200}><span className="sr-only">Actions</span></Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Branch</Table.Th><Table.Th>Missing details</Table.Th><Table.Th>Visits</Table.Th><Table.Th w={200}><span className="sr-only">Actions</span></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {visibleRows.map((s) => (
@@ -1252,13 +1252,13 @@ export default function ShiftsAdminPage() {
           <CompanyPicker allowedInactiveCompanyId={editingShift?.companyId} value={companyId} onChange={(v) => { setBranches([]); setCompanyId(v); setBranchId(null); setQualityCycleTemplateId(null); }} />
           <Select label="Branch" data={branches.filter(b => b.isActive !== false || b.id === editingShift?.branchId).map((b) => ({ value: b.id, label: `${b.name}${b.isActive === false ? ' (inactive)' : ''}` }))} value={branchId} onChange={v => { setBranchId(v); setPriceFrom(null); setQualityCycleTemplateId(null); }} searchable disabled={!companyId} />
           {editingShift && <Group align="flex-end" gap="xs" wrap="nowrap">
-            <TextInput label="Name" readOnly style={{ flex: 1 }} value={name} description="Generated from the property: cleaning type, address, size, rooms and beds." />
+            <TextInput label="Name" readOnly style={{ flex: 1 }} value={name} description="Generated from the branch: cleaning type, address, size, rooms and beds." />
           </Group>}
-          {!editingShift && (branches.find(b => b.id === branchId)?.priceVersions?.length ?? 0) > 1 && <Select label="Price version" description="The property price this work order is billed at. Defaults to the price in force today." allowDeselect={false} value={priceFrom && (branches.find(b => b.id === branchId)?.priceVersions ?? []).some(v => v.effectiveFrom === priceFrom) ? priceFrom : defaultPriceVersion(branches.find(b => b.id === branchId)?.priceVersions)} onChange={setPriceFrom}
+          {!editingShift && (branches.find(b => b.id === branchId)?.priceVersions?.length ?? 0) > 1 && <Select label="Price version" description="The branch price this work order is billed at. Defaults to the price in force today." allowDeselect={false} value={priceFrom && (branches.find(b => b.id === branchId)?.priceVersions ?? []).some(v => v.effectiveFrom === priceFrom) ? priceFrom : defaultPriceVersion(branches.find(b => b.id === branchId)?.priceVersions)} onChange={setPriceFrom}
             data={(branches.find(b => b.id === branchId)?.priceVersions ?? []).map(v => ({ value: v.effectiveFrom, label: `From ${v.effectiveFrom} · €${v.priceNet.toFixed(2)} excl. VAT` }))} />}
-          <Select label="Price for this work order" description="Property price uses the property's price. A work order price applies to this work order only." allowDeselect={false} value={pricingChoice}
+          <Select label="Price for this work order" description="Branch price uses the branch's price. A work order price applies to this work order only." allowDeselect={false} value={pricingChoice}
             onChange={value => setPricingChoice((value ?? 'branch') as 'branch' | 'Monthly' | 'PerVisit')}
-            data={[{ value: 'branch', label: 'Property price' }, { value: 'Monthly', label: 'Monthly fee' }, { value: 'PerVisit', label: 'Price per completed visit' }]} />
+            data={[{ value: 'branch', label: 'Branch price' }, { value: 'Monthly', label: 'Monthly fee' }, { value: 'PerVisit', label: 'Price per completed visit' }]} />
           {pricingChoice !== 'branch' && <Group grow>
             <TextInput label={pricingChoice === 'Monthly' ? 'Monthly fee excl. VAT (€)' : 'Price per visit excl. VAT (€)'} type="number" min={0} step="0.01" value={contractRate} onChange={e => setContractRate(e.target.value)} />
             <TextInput label="VAT (%)" type="number" min={0} max={100} step="0.1" value={contractVat} onChange={e => setContractVat(e.target.value)} />

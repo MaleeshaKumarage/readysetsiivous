@@ -31,7 +31,7 @@ async function mockAdmin(page: Page, seeded: any[] = [], options: { failFirstCre
     const method = route.request().method();
     const path = new URL(route.request().url()).pathname;
     if (method === 'OPTIONS') return route.fulfill({ headers });
-    // One-time visits are no longer created as shifts: Add visit posts them to the property's main shift.
+    // One-time visits are no longer created as shifts: Add visit posts them to the branch's main shift.
     if (path.endsWith('/branch-visits') && method === 'POST') {
       const body = route.request().postDataJSON();
       mock.visitPosts.push(body);
@@ -75,16 +75,16 @@ async function openAddShift(page: Page) {
 }
 
 async function fillCommon(page: Page, dialog: Locator) {
-  // Names are generated from the property, so the create form has no Name field to fill.
+  // Names are generated from the branch, so the create form has no Name field to fill.
   await expect(dialog.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0);
   await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
 }
 
-// A single visit is added to the property's shift with Add visit; only the property, date and times are asked for.
+// A single visit is added to the branch's shift with Add visit; only the branch, date and times are asked for.
 async function openAddVisit(page: Page) {
   await page.goto('/admin/shifts/');
-  // Opened from the property's row, so the company and property are already fixed and not asked again.
+  // Opened from the branch's row, so the company and property are already fixed and not asked again.
   await shiftAction(page, 'AAA1 property', 'Add visit');
   return page.getByRole('dialog', { name: 'Add visit', exact: true });
 }

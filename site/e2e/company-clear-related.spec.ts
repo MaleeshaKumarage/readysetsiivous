@@ -7,8 +7,8 @@ const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Meth
 const SHIFT_REASON = 'This company still has 2 active shift(s). Deactivate or move them first, then deactivate the company.';
 const HISTORY_REASON = 'This company has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.';
 const BRANCH_REASON = "Delete or move the company's branches before deleting it.";
-const CLEAR_BUTTON = 'Delete related work orders, unassign employees and clear all places';
-const DIALOG = 'Clear related work orders and places?';
+const CLEAR_BUTTON = 'Delete related work orders, unassign employees and clear all branches';
+const DIALOG = 'Clear related work orders and branches?';
 const PARTNER_REASON = 'This company has partner request history and must be retained.';
 
 const activeCompany = { id: 'company-a', businessId: '1234567-8', name: 'Busy Oy', contactName: '', contactEmail: '', contactPhone: '', notes: '', isActive: true, isPartnerEnabled: false };
@@ -151,7 +151,7 @@ test('a refused delete opens the removal dialog with what it will remove', async
 
   const dialog = await openRemovalFromDelete(page);
   await expect(dialog.getByText(BRANCH_REASON)).toBeVisible();
-  await expect(dialog.getByRole('checkbox', { name: /^Places \(1\)/ })).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: /^Branches \(1\)/ })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Work orders \(2, 1 with completed checklists\)/ })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: /^Invoices \(3, 1 paid\)/ })).toBeVisible();
   expect(bodies).toEqual([]);
@@ -165,7 +165,7 @@ test('places need their shifts: ticking places ticks shifts, unticking shifts un
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  const places = dialog.getByRole('checkbox', { name: /^Places/ });
+  const places = dialog.getByRole('checkbox', { name: /^Branches/ });
   const shifts = dialog.getByRole('checkbox', { name: /^Work orders/ });
   await places.check();
   await expect(shifts).toBeChecked();
@@ -182,7 +182,7 @@ test('ticking places and shifts removes those and keeps the company and its invo
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('button', { name: 'Remove selected' }).click();
   await expect(dialog).toBeHidden();
   expect(bodies).toEqual([{ branches: true, shifts: true, invoices: false, confirmPaidInvoices: false }]);
@@ -197,7 +197,7 @@ test('ticking all three shows what else goes, and paid invoices need the company
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('checkbox', { name: /^Invoices/ }).check();
   await expect(dialog.getByText(/also removes the company record/)).toBeVisible();
   await expect(dialog.getByText(/1 signed agreement/)).toBeVisible();
@@ -239,7 +239,7 @@ test('a refused removal shows the reason and keeps the dialog open', async ({ pa
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('button', { name: 'Remove selected' }).click();
   await expect(dialog.getByRole('alert').filter({ hasText: HISTORY_REASON })).toBeVisible();
   await expect(dialog).toBeVisible();
@@ -255,7 +255,7 @@ test('a partner refusal on delete also opens the removal dialog, which names the
 
   const dialog = await openRemovalFromDelete(page);
   await expect(dialog.getByText(PARTNER_REASON)).toBeVisible();
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('checkbox', { name: /^Invoices/ }).check();
   await expect(dialog.getByText(/1 partner account\(s\) are deactivated and their login is disabled/)).toBeVisible();
 });
@@ -276,7 +276,7 @@ test('a successful removal of the whole company shows the summary lines and drop
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('checkbox', { name: /^Invoices/ }).check();
   await expect(dialog.getByText(/4 checklist submission\(s\) and 2 partner request\(s\)/)).toBeVisible();
   await expect(dialog.getByText(/1 template\(s\) and 1 lead\(s\) are kept and unlinked/)).toBeVisible();
@@ -302,7 +302,7 @@ test('while a removal is running, Cancel is disabled and Escape does not close t
   await page.goto('/admin/companies/');
 
   const dialog = await openRemovalFromDelete(page);
-  await dialog.getByRole('checkbox', { name: /^Places/ }).check();
+  await dialog.getByRole('checkbox', { name: /^Branches/ }).check();
   await dialog.getByRole('button', { name: 'Remove selected' }).click();
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   await page.keyboard.press('Escape');

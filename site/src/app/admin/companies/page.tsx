@@ -335,7 +335,7 @@ export default function CompaniesAdminPage() {
     setBranchLoadError(''); setBranchLoading(null); branchGeneration.current++;
     setExpanded(null); setPinned(null);
     if (clearFailure) {
-      setRelatedError(clearFailure instanceof Error ? clearFailure.message : 'Could not clear related work orders and places. Please retry.');
+      setRelatedError(clearFailure instanceof Error ? clearFailure.message : 'Could not clear related work orders and branches. Please retry.');
       setRelatedBusy(false);
       await reload();
       return;
@@ -345,7 +345,7 @@ export default function CompaniesAdminPage() {
       closeRelatedPrompt();
     } catch (failure) {
       closeRelatedPrompt();
-      setActionError(failure instanceof Error ? failure.message : 'Work orders and places were cleared, but the company could not be finished. Please retry.');
+      setActionError(failure instanceof Error ? failure.message : 'Work orders and branches were cleared, but the company could not be finished. Please retry.');
     } finally {
       setRelatedBusy(false);
       await reload();
@@ -362,7 +362,7 @@ export default function CompaniesAdminPage() {
 
   return (
     <>
-      <PageHeader title="Companies" description="Manage customer companies and branch locations."
+      <PageHeader title="Companies" description="Manage customer companies and their branches."
         actions={<Button leftSection={<Plus size={16} />} onClick={() => { setEditingCompany(null); setForm(emptyForm); setError(''); setModalOpen(true); void loadQualityTemplates(); }}>Add company</Button>} />
 
       <form onSubmit={e => { e.preventDefault(); setPage(1); setQuery(searchText.trim()); }}>
@@ -467,7 +467,7 @@ export default function CompaniesAdminPage() {
 
       <Modal opened={modalOpen} onClose={() => { setModalOpen(false); setEditingCompany(null); }} title={editingCompany ? 'Edit company' : 'Add company'} radius="md">
         <Stack gap="sm">
-          <Checkbox label="Enable partner access" checked={form.isPartnerEnabled} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isPartnerEnabled: checked, ...(checked ? {} : { isQualityCycle: false, qualityCycleTemplateId: '' }) })); }} description="Partners linked to this company can access its properties and request cleanings. Disabling this removes their portal access." />
+          <Checkbox label="Enable partner access" checked={form.isPartnerEnabled} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isPartnerEnabled: checked, ...(checked ? {} : { isQualityCycle: false, qualityCycleTemplateId: '' }) })); }} description="Partners linked to this company can access its branches and request cleanings. Disabling this removes their portal access." />
           {form.isPartnerEnabled && <>
           <Checkbox label="Checklist" checked={form.isQualityCycle} onChange={event => { const checked = event.currentTarget.checked; setForm(current => ({ ...current, isQualityCycle: checked })); }} description="Every partner cleaning request accepted for this company gets the chosen checklist. Staff cover it through My work orders like a normal cleaning." />
           {form.isQualityCycle && <Select label="Checklist template" required searchable data={qualityTemplates.map(template => ({ value: template.id, label: template.title }))} value={form.qualityCycleTemplateId || null} onChange={value => setForm(current => ({ ...current, qualityCycleTemplateId: value ?? '' }))} />}
@@ -486,13 +486,13 @@ export default function CompaniesAdminPage() {
         </Stack>
       </Modal>
 
-      <Modal opened={!!relatedPrompt} onClose={() => { if (!relatedBusy) closeRelatedPrompt(); }} title="Clear related work orders and places?" radius="md">
+      <Modal opened={!!relatedPrompt} onClose={() => { if (!relatedBusy) closeRelatedPrompt(); }} title="Clear related work orders and branches?" radius="md">
         {relatedPrompt && (
           <Stack gap="sm">
             <Text>{relatedPrompt.reason}</Text>
             <Text size="sm" c="dimmed">This deletes the company&apos;s branches and work orders, unassigns every employee from them, removes its partner requests and voids its open invoices. Checklist submissions are kept as separate records. Paid invoices stop the clear: issue a credit note first. Nothing is changed if the clear is refused.</Text>
             <Checkbox label="Also delete this company&apos;s signed agreements" description="Off keeps the signed agreements on record." checked={relatedDeleteAgreements} onChange={event => setRelatedDeleteAgreements(event.currentTarget.checked)} disabled={relatedBusy} />
-            <Button color="red" loading={relatedBusy} onClick={() => void clearRelatedAndContinue()}>Delete related work orders, unassign employees and clear all places</Button>
+            <Button color="red" loading={relatedBusy} onClick={() => void clearRelatedAndContinue()}>Delete related work orders, unassign employees and clear all branches</Button>
             <Button variant="default" disabled={relatedBusy} onClick={closeRelatedPrompt}>Skip deletion</Button>
           </Stack>
         )}
@@ -508,7 +508,7 @@ export default function CompaniesAdminPage() {
             <Stack gap="sm">
               <Text>{removal.reason}</Text>
               <Text size="sm" c="dimmed">Tick what to remove from {removal.company.name}. Anything not ticked is kept.</Text>
-              <Checkbox label={`Places (${removal.summary.branches})`} description="The company's branches. Removing places also removes their work orders."
+              <Checkbox label={`Branches (${removal.summary.branches})`} description="Removing branches also removes their work orders."
                 checked={removal.branches} onChange={event => setPlaces(event.currentTarget.checked)} disabled={removal.busy} />
               <Checkbox label={`Work orders (${removal.summary.shifts}, ${removal.summary.shiftsWithChecklists} with completed checklists)`}
                 description="Unassigns employees and removes the work orders, including completed ones." checked={removal.shifts}

@@ -102,20 +102,20 @@ async function chooseProperty(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
   await dialog.getByRole('textbox', { name: 'Company', exact: true }).click();
   await page.getByRole('option', { name: 'Acme Hotels', exact: true }).click();
-  await dialog.getByRole('textbox', { name: 'Property', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Branch', exact: true }).click();
   // An inactive property cannot take a visit, so it is not offered.
   await expect(page.getByRole('option', { name: 'Closed Office', exact: true })).toHaveCount(0);
   await page.getByRole('option', { name: 'Helsinki Office', exact: true }).click();
   return dialog;
 }
 
-test('admin adds a single-day visit by choosing only the property, date and time', async ({ page }) => {
+test('admin adds a single-day visit by choosing only the branch, date and time', async ({ page }) => {
   const state = await setup(page);
   await shiftAction(page, MAIN, 'Add visit');
-  // Opened from the property's row, so the company and property are fixed; they are not asked again.
+  // Opened from the branch's row, so the company and property are fixed; they are not asked again.
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
-  await expect(dialog.getByLabel('Property', { exact: true })).toHaveValue(MAIN);
-  // Company details and prices are never asked for: they come from the property.
+  await expect(dialog.getByLabel('Branch', { exact: true })).toHaveValue(MAIN);
+  // Company details and prices are never asked for: they come from the branch.
   await expect(dialog.getByLabel(/price|vat|business id|address/i)).toHaveCount(0);
   await dialog.getByLabel(/^Date/).fill('2026-11-12');
   await dialog.getByLabel(/^Start time/).fill('09:00');
@@ -147,8 +147,8 @@ test('a date range is one visit, and a chosen employee is sent an offer', async 
   const state = await setup(page);
   await shiftAction(page, MAIN, 'Add visit');
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
-  // Opened from the shift: the property is fixed and no company has to be picked.
-  await expect(dialog.getByLabel('Property', { exact: true })).toHaveValue(MAIN);
+  // Opened from the shift: the branch is fixed and no company has to be picked.
+  await expect(dialog.getByLabel('Branch', { exact: true })).toHaveValue(MAIN);
   await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveCount(0);
   await dialog.getByLabel(/^Date/).fill('2026-11-21');
   await dialog.getByLabel('Last day (optional)').fill('2026-11-25');
@@ -346,8 +346,8 @@ test('the details of a main shift explain visits, and its row menu has no whole-
   await page.getByRole('menuitem', { name: 'View details', exact: true }).click();
   const workspace = page.getByRole('dialog', { name: `Manage — ${MAIN}`, exact: true });
   await expect(workspace.getByRole('status')).toHaveText('Next step: Admin: add a visit. It is offered to the default employee, or to the employee you choose.');
-  await expect(workspace).toContainText('Every booking and every added visit for this property is a numbered visit on this work order.');
-  await expect(workspace).toContainText('Each visit uses the property price in force on its date.');
+  await expect(workspace).toContainText('Every booking and every added visit for this branch is a numbered visit on this work order.');
+  await expect(workspace).toContainText('Each visit uses the branch price in force on its date.');
   // As with menus, Escape closes the dialog once focus is inside it.
   await expect.poll(() => hasFocusWithin(workspace)).toBe(true);
   await page.keyboard.press('Escape');
@@ -357,7 +357,7 @@ test('the details of a main shift explain visits, and its row menu has no whole-
   await expect(page.getByRole('menuitem', { name: 'Pricing', exact: true })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Add visit', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
-  await expect(dialog.getByLabel('Property', { exact: true })).toHaveValue(MAIN);
+  await expect(dialog.getByLabel('Branch', { exact: true })).toHaveValue(MAIN);
   await dialog.getByLabel(/^Date/).fill('2026-11-19');
   await dialog.getByRole('button', { name: 'Add visit', exact: true }).click();
   await expect(dialog).toHaveCount(0);

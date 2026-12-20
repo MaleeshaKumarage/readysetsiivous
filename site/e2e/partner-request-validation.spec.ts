@@ -48,7 +48,7 @@ for (const language of ['en', 'fi'] as const) {
     const alert = dialog.getByRole('alert');
     await expect(alert).toHaveText(language === 'en'
       ? 'A request identifier is required. Choose the property for this cleaning. Choose the first day of the cleaning. Choose the last day of the cleaning.'
-      : 'Pyynnön tunniste puuttuu. Avaa lomake uudelleen. Valitse siivouksen kohde. Valitse siivouksen ensimmäinen päivä. Valitse siivouksen viimeinen päivä.');
+      : 'Pyynnön tunniste puuttuu. Avaa lomake uudelleen. Valitse siivouksen toimipiste. Valitse siivouksen ensimmäinen päivä. Valitse siivouksen viimeinen päivä.');
     expect(posts).toHaveLength(1);
   });
 }

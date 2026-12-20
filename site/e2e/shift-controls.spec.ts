@@ -63,7 +63,7 @@ test('Export downloads the work orders on this page as a CSV file', async ({ pag
   expect(file.suggestedFilename()).toBe('work-orders-active.csv');
   const path = await file.path();
   const text = require('fs').readFileSync(path, 'utf8') as string;
-  expect(text.split('\n')[0]).toBe('Property,Address,Company,Schedule,Tab');
+  expect(text.split('\n')[0]).toBe('Branch,Address,Company,Schedule,Tab');
   expect(text).toContain('"Morning clean"');
   expect(text).toContain('"Evening clean"');
   await expect(page.getByRole('status')).toHaveText('Exported 2 work orders.');

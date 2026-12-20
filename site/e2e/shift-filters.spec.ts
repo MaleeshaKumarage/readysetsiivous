@@ -34,7 +34,7 @@ test('the work orders page has the design header and no separate today board', a
   await page.route(/\/api\/v1\/admin\/shifts\/page/, route => route.fulfill({ headers, json: { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } } }));
   await page.goto('/admin/shifts/');
   await expect(page.getByRole('heading', { name: 'Work orders', exact: true })).toBeVisible();
-  await expect(page.getByText('One work order per property. Its visits are the cleanings.')).toBeVisible();
+  await expect(page.getByText('One work order per branch. Its visits are the cleanings.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New work order', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Today' })).toHaveCount(0);
@@ -49,5 +49,5 @@ test('the list shows Property, Visits and Actions; assignees are not a list colu
   await page.goto('/admin/shifts/');
   // The list has no Employees column: assignees are managed from the row's Assign employees action and each visit's cleaner.
   const columnHeaders = page.getByRole('region', { name: 'Work orders table' }).getByRole('columnheader');
-  await expect(columnHeaders).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
+  await expect(columnHeaders).toHaveText(['Branch', 'Missing details', 'Visits', 'Actions']);
 });

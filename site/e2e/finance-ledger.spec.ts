@@ -79,7 +79,7 @@ test('the Finance menu opens the ledger: profit and loss by company and location
   await expect(page.getByText('€269.00', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('alert', { name: 'Pay rate missing' })).toContainText('1 work order has no pay rate');
 
-  const pl = page.getByRole('table', { name: 'Profit and loss by company and location' });
+  const pl = page.getByRole('table', { name: 'Profit and loss by company and branch' });
   await expect(pl.getByRole('row')).toHaveCount(8);
   await expect(pl.getByRole('row').filter({ hasText: 'Location A2' })).toContainText('Loss');
   await expect(pl.getByRole('row').filter({ hasText: 'Location A2' })).toContainText('−€2.50');
@@ -94,7 +94,7 @@ test('the Finance menu opens the ledger: profit and loss by company and location
 test('a company opens location by location with every completed shift, and a cleaner opens their pay', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/finance/?month=2026-11');
-  await page.getByRole('table', { name: 'Profit and loss by company and location' }).getByRole('button', { name: 'Company A Oy' }).click();
+  await page.getByRole('table', { name: 'Profit and loss by company and branch' }).getByRole('button', { name: 'Company A Oy' }).click();
   await expect(page).toHaveURL(/month=2026-11&company=ca$/);
   await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible();
 
@@ -121,7 +121,7 @@ test('a company opens location by location with every completed shift, and a cle
 test('a location opens on its own, can show all locations again, and the breadcrumb returns to the month', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/finance/?month=2026-11');
-  await page.getByRole('table', { name: 'Profit and loss by company and location' }).getByRole('button', { name: 'Location B1' }).click();
+  await page.getByRole('table', { name: 'Profit and loss by company and branch' }).getByRole('button', { name: 'Location B1' }).click();
   await expect(page).toHaveURL(/company=cb&branch=b1$/);
   await expect(page.getByRole('heading', { name: 'Location B1', level: 1 })).toBeVisible();
   const row = panel(page, 'Location B1').getByRole('row').filter({ hasText: 'Sat 7 Nov' });
@@ -209,7 +209,7 @@ test('a ledger that cannot be read offers Retry', async ({ page }) => {
   await expect(page.getByRole('alert').filter({ hasText: 'The ledger could not be loaded.' })).toBeVisible();
   down = false;
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('table', { name: 'Profit and loss by company and location' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Profit and loss by company and branch' })).toBeVisible();
 });
 
 for (const [name, url, heading] of [['month', '/admin/finance/?month=2026-11', 'Finance ledger'], ['company', '/admin/finance/?month=2026-11&company=ca', 'Company A Oy'], ['person', '/admin/finance/?month=2026-11&person=aino', 'Aino Korhonen']] as const)

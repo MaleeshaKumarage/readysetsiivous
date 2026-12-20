@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-// B10: a partner books one cleaning, so the property card shows what one cleaning costs. An hourly property shows the
+// B10: a partner books one cleaning, so the branch card shows what one cleaning costs. An hourly property shows the
 // rate times the estimated hours; a monthly-fee property cannot be booked directly and says to ask the office.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const base = { companyId: 'company-one', street: 'Lake road 1', city: 'Tampere', isActive: true, roomCount: 2, bedCount: 3, vatRatePercent: 25.5, estimatedDurationMinutes: 120, pricingReady: true };
@@ -39,7 +39,7 @@ test('a monthly-fee property cannot be booked directly and tells the partner to 
   await partnerSetup(page); await page.goto('/partner/');
   const monthly = page.getByRole('article', { name: 'Monthly office', exact: true });
   await expect(monthly.getByTestId('property-price')).toContainText(/800[.,]00\s*per month/);
-  await expect(monthly.getByText('This property has a monthly fee. Ask the office for the price of an extra cleaning.')).toBeVisible();
+  await expect(monthly.getByText('This branch has a monthly fee. Ask the office for the price of an extra cleaning.')).toBeVisible();
   await expect(monthly.getByRole('button', { name: 'Request cleaning' })).toBeDisabled();
   await expect(monthly.getByText('Ready to book')).toHaveCount(0);
 });

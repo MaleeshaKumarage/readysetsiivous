@@ -46,7 +46,7 @@ test('work order rows show the address and size, and the Visits button opens the
   await expect(month).toHaveValue(chosen ?? '');
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath('shift-rows-expanded.png'), fullPage: true });
-  // The drawer closes from its × button and reopens from the property cell.
+  // The drawer closes from its × button and reopens from the branch cell.
   await visits.getByRole('button', { name: 'Close visits', exact: true }).click();
   await expect(visits).toHaveCount(0);
   await rowAction(row, 'Visits');
