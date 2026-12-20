@@ -91,7 +91,7 @@ test('workspace Edit schedule opens the existing Edit work order dialog for that
   await expect(page.getByRole('dialog', { name: 'Manage — Workspace shift', exact: true })).toHaveCount(0);
   const edit = page.getByRole('dialog', { name: 'Edit schedule', exact: true });
   await expect(edit).toBeVisible();
-  // Work order names are generated from the property, so a shift opened for editing shows its name read-only.
+  // Work order names are generated from the branch, so a shift opened for editing shows its name read-only.
   await expect(edit.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Workspace shift');
 });
 

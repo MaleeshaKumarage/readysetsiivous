@@ -104,7 +104,7 @@ test('Customer workspace opens with Overview and the implemented tabs only', asy
   await page.goto(ws(CUSTOMER));
   await expect(page.getByRole('heading', { name: 'Acme Oy' })).toBeVisible();
   const tabs = page.getByRole('tablist', { name: 'Customer sections' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Overview', 'Properties', 'Agreements', 'Work', 'Invoices']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Overview', 'Branches', 'Agreements', 'Work', 'Invoices']);
   await expect(tabs.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Properties: 1 active · 1 inactive')).toBeVisible();
 });
@@ -252,12 +252,12 @@ test('Back steps back through workspace tabs', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER));
-  await page.getByRole('tab', { name: 'Properties' }).click();
+  await page.getByRole('tab', { name: 'Branches' }).click();
   await expect(page).toHaveURL(/section=properties/);
   await page.getByRole('tab', { name: 'Work' }).click();
   await expect(page).toHaveURL(/section=work/);
   await page.goBack();
-  await expect(page.getByRole('tab', { name: 'Properties' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Branches' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('empty state: customer has no agreements', async ({ page }) => {
@@ -272,7 +272,7 @@ test('properties tab shows an empty state when the customer has no branches', as
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(EMPTY, 'properties'));
-  await expect(page.getByText('No properties yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No branches yet.', { exact: true })).toBeVisible();
 });
 
 test('work tab shows inactive shifts only on the Inactive tab', async ({ page }) => {
@@ -306,7 +306,7 @@ test('manage properties link opens the pinned customer', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER, 'properties'));
-  await page.getByRole('link', { name: 'Manage properties' }).click();
+  await page.getByRole('link', { name: 'Manage branches' }).click();
   await expect(page).toHaveURL(url => url.pathname === '/admin/companies/' && url.searchParams.get('company') === CUSTOMER);
   await expect(page.getByRole('group', { name: 'Branch Harbour flat' })).toBeVisible();
 });
@@ -317,8 +317,8 @@ test('populated properties list shows branches and inactive badges', async ({ pa
   await page.goto(ws(CUSTOMER, 'properties'));
   await expect(page.getByText('Harbour flat · Helsinki', { exact: true })).toBeVisible();
   await expect(page.getByText('Old office · Espoo', { exact: true })).toBeVisible();
-  await expect(page.getByRole('tabpanel', { name: 'Properties' }).getByText('Inactive', { exact: true })).toBeVisible();
-  await expect(page.getByText('No properties yet.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tabpanel', { name: 'Branches' }).getByText('Inactive', { exact: true })).toBeVisible();
+  await expect(page.getByText('No branches yet.', { exact: true })).toHaveCount(0);
 });
 
 test('work tab shows an error and retry reloads shifts once', async ({ page }) => {
@@ -430,8 +430,8 @@ test('keyboard can switch workspace sections', async ({ page }) => {
   await page.goto(ws(CUSTOMER));
   await page.getByRole('tab', { name: 'Overview' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Properties' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('No properties yet.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Branches' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('No branches yet.', { exact: true })).toHaveCount(0);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/section=properties/);
 });

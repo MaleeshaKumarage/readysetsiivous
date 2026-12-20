@@ -16,7 +16,7 @@ import { PartnerKeyRequests } from '@/components/PartnerKeyRequests';
 import './partner.css';
 
 const sections = [
-  { key: 'Properties', label: 'properties', icon: Building2 },
+  { key: 'Branches', label: 'properties', icon: Building2 },
   { key: 'Cleaning requests', label: 'requests', icon: CalendarClock },
   { key: 'Company work orders', label: 'shifts', icon: CalendarClock },
   { key: 'Change requests', label: 'changes', icon: MessageSquare },
@@ -36,7 +36,7 @@ export default function PartnerPage() {
   const [changes, setChanges] = useState<PartnerChange[]>([]);
   const [access, setAccess] = useState('pending'), [error, setError] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
   const [requestView, setRequestView] = useState<'active' | 'completed' | 'cancelled'>('active'), [requestPage, setRequestPage] = useState(1);
-  const [tab, setTab] = useState<Section>('Properties'), [adding, setAdding] = useState(false), [editingProperty, setEditingProperty] = useState<Branch | null>(null), [target, setTarget] = useState<Branch | null>(null), [editing, setEditing] = useState<CleaningRequest | null>(null);
+  const [tab, setTab] = useState<Section>('Branches'), [adding, setAdding] = useState(false), [editingProperty, setEditingProperty] = useState<Branch | null>(null), [target, setTarget] = useState<Branch | null>(null), [editing, setEditing] = useState<CleaningRequest | null>(null);
   // Property list filter: '' shows every city. Cities come from the properties themselves.
   const [cityFilter, setCityFilter] = useState('');
   // One-time visit setup: the photo sections every requested visit needs. Loaded with the portal data.
@@ -195,7 +195,7 @@ export default function PartnerPage() {
           </button>)}
         </div>
         <div role="tabpanel" id="partner-section" aria-labelledby={'partner-tab-' + selectedIndex}>
-          {tab === 'Properties' && <section className="partner-section">
+          {tab === 'Branches' && <section className="partner-section">
             <div className="partner-section-heading"><div><h2>{t.properties}</h2><p>{t.propertiesHint}</p></div><Button variant="gold" disabled={busy} onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" />{t.addProperty}</Button></div>
             {!branches.length && <Card className="partner-surface partner-empty">{t.noProperties}</Card>}
             {branches.length > 0 && <div className="partner-filter"><label htmlFor="partner-city-filter" className="block mb-1.5 text-sm font-semibold">{t.filterCity}</label>

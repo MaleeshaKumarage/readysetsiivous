@@ -48,14 +48,14 @@ test('owner edits property details from the card; the price and active state are
   const state = await owner(page, [priced]);
   await page.goto('/partner/');
   const card = page.getByRole('article', { name: 'Lake apartment', exact: true });
-  await card.getByRole('button', { name: 'Edit property', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit property', exact: true });
-  await expect(dialog.getByLabel('Property name', { exact: true })).toHaveValue('Lake apartment');
+  await card.getByRole('button', { name: 'Edit branch', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit branch', exact: true });
+  await expect(dialog.getByLabel('Branch name', { exact: true })).toHaveValue('Lake apartment');
   await expect(dialog.getByLabel('City', { exact: true })).toHaveValue('Tampere');
-  await dialog.getByLabel('Property name', { exact: true }).fill('Lake cottage');
+  await dialog.getByLabel('Branch name', { exact: true }).fill('Lake cottage');
   await dialog.getByLabel('City', { exact: true }).fill('Espoo');
-  await dialog.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.getByText('Property details saved.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save branch', exact: true }).click();
+  await expect(page.getByText('Branch details saved.', { exact: true })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Lake cottage', exact: true })).toBeVisible();
   const write = state.writes.find(item => item.method === 'PUT');
   expect(write?.path).toBe('/branches/lake-branch');
@@ -68,7 +68,7 @@ test('owner edits property details from the card; the price and active state are
 test('an inactive property cannot be edited from the owner portal', async ({ page }) => {
   await owner(page, [{ ...priced, id: 'old-branch', name: 'Old flat', isActive: false }]);
   await page.goto('/partner/');
-  await expect(page.getByRole('article', { name: 'Old flat', exact: true }).getByRole('button', { name: 'Edit property', exact: true })).toBeDisabled();
+  await expect(page.getByRole('article', { name: 'Old flat', exact: true }).getByRole('button', { name: 'Edit branch', exact: true })).toBeDisabled();
 });
 
 test('owner withdraws a pending quote request and the quote badge goes away', async ({ page }) => {
@@ -87,7 +87,7 @@ test('owner sees the staff reason for a declined quote and can request a quote a
   const state = await owner(page, [declinedQuote]);
   await page.goto('/partner/');
   const card = page.getByRole('article', { name: 'Remote cabin', exact: true });
-  await expect(card.getByRole('status')).toHaveText('Staff could not quote this property: Outside the service area');
+  await expect(card.getByRole('status')).toHaveText('Staff could not quote this branch: Outside the service area');
   await card.getByRole('button', { name: 'Request quote', exact: true }).click();
   await expect(page.getByText('Quote requested.', { exact: true })).toBeVisible();
   await expect(card.getByRole('status')).toHaveCount(0);
@@ -102,12 +102,12 @@ test('Finnish owner labels cover property edit, quote withdrawal and a declined 
   await expect(page.getByRole('main')).toHaveAttribute('lang', 'fi');
   const cabin = page.getByRole('article', { name: 'Cabin', exact: true });
   await expect(cabin.getByRole('button', { name: 'Peruuta tarjouspyyntö', exact: true })).toBeVisible();
-  await expect(cabin.getByRole('button', { name: 'Muokkaa kohdetta', exact: true })).toBeEnabled();
+  await expect(cabin.getByRole('button', { name: 'Muokkaa toimipistettä', exact: true })).toBeEnabled();
   const remote = page.getByRole('article', { name: 'Remote cabin', exact: true });
-  await expect(remote.getByRole('status')).toHaveText('Henkilökunta ei voinut hinnoitella tätä kohdetta: Outside the service area');
-  await cabin.getByRole('button', { name: 'Muokkaa kohdetta', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Muokkaa kohdetta', exact: true });
-  await expect(dialog.getByRole('button', { name: 'Tallenna kohde', exact: true })).toBeVisible();
+  await expect(remote.getByRole('status')).toHaveText('Henkilökunta ei voinut hinnoitella tätä toimipistettä: Outside the service area');
+  await cabin.getByRole('button', { name: 'Muokkaa toimipistettä', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Muokkaa toimipistettä', exact: true });
+  await expect(dialog.getByRole('button', { name: 'Tallenna toimipiste', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Peruuta', exact: true }).click();
   await cabin.getByRole('button', { name: 'Peruuta tarjouspyyntö', exact: true }).click();
   await expect(page.getByText('Tarjouspyyntö peruutettu.', { exact: true })).toBeVisible();
@@ -155,13 +155,13 @@ test('changes from companies without partner access stay out of the Changes list
   await setNavOpen(page, true); await expect(page.getByLabel('2 pending partner actions')).toHaveCount(1, { timeout: 20000 }); await setNavOpen(page, false);
 });
 
-test('owner edit and quote withdrawal work from the keyboard, and Escape returns focus to Edit property', async ({ page }) => {
+test('owner edit and quote withdrawal work from the keyboard, and Escape returns focus to Edit branch', async ({ page }) => {
   const state = await owner(page, [pendingQuote]);
   await page.goto('/partner/');
   const card = page.getByRole('article', { name: 'Cabin', exact: true });
-  const edit = card.getByRole('button', { name: 'Edit property', exact: true });
+  const edit = card.getByRole('button', { name: 'Edit branch', exact: true });
   await edit.focus(); await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Edit property', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Edit branch', exact: true });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

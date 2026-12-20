@@ -40,7 +40,7 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     // Agreements are no longer a menu or dashboard item: they live inside each company and employee.
     await expect(page.getByText('Upload agreements and collect e-signatures.')).toHaveCount(0);
     await expect(page.getByText('Manage staff profiles, availability, skills and certifications.')).toBeVisible();
-    await expect(page.getByText('Manage customer companies and branch locations.')).toBeVisible();
+    await expect(page.getByText('Manage customer companies and their branches.')).toBeVisible();
     await expect(page.getByText('Create and assign recurring work orders across company branches.')).toBeVisible();
 
     // Direct navigation checks

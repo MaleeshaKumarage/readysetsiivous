@@ -17,7 +17,7 @@ test('owner sets the photo sections once, and each new visit request shows them'
   await expect(page.getByText('Photo sections saved. New visits will require them.', { exact: true })).toBeVisible();
   expect(backend.photoLabels).toEqual(['Before', 'Keys', 'Balcony']);
 
-  await page.getByRole('tab', { name: /^Properties/ }).click();
+  await page.getByRole('tab', { name: /^Branches/ }).click();
   await page.getByRole('button', { name: 'Request cleaning', exact: true }).click();
   await expect(page.getByText('Photos the employee must attach: Before, Keys, Balcony', { exact: true })).toBeVisible();
 });
@@ -39,7 +39,7 @@ test('owner sets general instructions once; each new visit request shows that th
   await page.getByRole('tab', { name: /^Settings/ }).click();
   await expect(page.getByRole('textbox', { name: 'General instructions', exact: true })).toHaveValue('Use the side door. Key safe code 4321.');
 
-  await page.getByRole('tab', { name: /^Properties/ }).click();
+  await page.getByRole('tab', { name: /^Branches/ }).click();
   await page.getByRole('button', { name: 'Request cleaning', exact: true }).click();
   await expect(page.getByText('The employee reads your general instructions first, then the instructions for this visit.', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Cleaning instructions', { exact: true })).toHaveValue('');

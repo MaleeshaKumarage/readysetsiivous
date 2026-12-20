@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 import { selectDailyScheduleIfEmpty } from './admin-helpers';
 
-// A shift can carry its own contract price: a monthly fee, a price per completed visit, or the property price.
+// A shift can carry its own contract price: a monthly fee, a price per completed visit, or the branch price.
 // Runs on chromium-desktop and mobile-touch.
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -50,7 +50,7 @@ test('a shift priced per completed visit sends the per-visit mode', async ({ pag
   expect(created).toEqual([expect.objectContaining({ pricingMode: 1, rateNet: 40 })]);
 });
 
-test('a shift with the property price sends no shift price', async ({ page }) => {
+test('a shift with the branch price sends no shift price', async ({ page }) => {
   const { modal, created } = await openCreate(page);
   await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);

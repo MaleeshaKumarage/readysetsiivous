@@ -79,7 +79,7 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
         <Stack gap={4} component="section" aria-labelledby={`ws-visits-${shift.id}`}>
           <Title order={5} id={`ws-visits-${shift.id}`}><ListChecks size={16} aria-hidden="true" className="shift-section-icon" />Visits</Title>
           {isOnCall && <Text size="sm">On-call work orders have no automatic visits. Schedule each one with a date, time and employee.</Text>}
-          {isMain && <Text size="sm">Every booking and every added visit for this property is a numbered visit on this work order.</Text>}
+          {isMain && <Text size="sm">Every booking and every added visit for this branch is a numbered visit on this work order.</Text>}
           {!isMain && !isOnCall && <Text size="sm">Visits follow the schedule above.</Text>}
         </Stack>
 
@@ -90,7 +90,7 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
 
         <Stack gap={4} component="section" aria-labelledby={`ws-pricing-${shift.id}`}>
           <Title order={5} id={`ws-pricing-${shift.id}`}><Receipt size={16} aria-hidden="true" className="shift-section-icon" />Pricing</Title>
-          <Text size="sm">{isMain ? 'Each visit uses the property price in force on its date. A partner booking keeps the price it was booked at.' : 'Pricing is set from the More actions menu.'}</Text>
+          <Text size="sm">{isMain ? 'Each visit uses the branch price in force on its date. A partner booking keeps the price it was booked at.' : 'Pricing is set from the More actions menu.'}</Text>
         </Stack>
       </Stack>
     </Modal>

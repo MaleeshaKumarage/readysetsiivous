@@ -118,7 +118,7 @@ test('create shift lets the admin pick an older branch price version', async ({ 
   await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('dialog', { name: 'New work order' })).toHaveCount(0);
   expect(created).toEqual([expect.objectContaining({ priceEffectiveFrom: '2020-01-01' })]);
-  // The shift is named from the property, so the name sent is the generated one.
+  // The shift is named from the branch, so the name sent is the generated one.
   expect(String(created[0].name)).toMatch(/Cleaning/);
 });
 
@@ -142,7 +142,7 @@ test('pricing dialog for a branch-linked shift shows its version and saves a dif
   await page.goto('/admin/shifts/'); await shiftAction(page, 'Biweekly', 'Pricing');
   const dialog = page.getByRole('dialog').filter({ hasText: 'Work order pricing — Biweekly' });
   await expect(dialog.getByRole('textbox', { name: 'Price version', exact: true })).toHaveValue('From 2020-01-01 · Fixed monthly fee · €100.00 excl. VAT · VAT 25.5%');
-  await expect(dialog.getByText('Price history for this property')).toBeVisible();
+  await expect(dialog.getByText('Price history for this branch')).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: 'Rate before VAT (€)', exact: true })).toHaveCount(0);
 
   await dialog.getByRole('textbox', { name: 'Price version', exact: true }).click();

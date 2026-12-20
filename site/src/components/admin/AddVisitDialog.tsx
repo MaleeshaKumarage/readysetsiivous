@@ -55,13 +55,13 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
   }, [opened, preset, companyId]);
 
   const companyDeepPrice = deepPrice && deepPrice.companyId === companyId ? deepPrice.priceNet : undefined;
-  const propertyName = preset?.propertyName ?? branches.find(branch => branch.id === branchId)?.name ?? 'the property';
+  const propertyName = preset?.propertyName ?? branches.find(branch => branch.id === branchId)?.name ?? 'the branch';
   const lastDay = toDate || fromDate;
   const days = fromDate && lastDay >= fromDate ? Math.round((Date.parse(lastDay) - Date.parse(fromDate)) / 86400000) + 1 : 0;
 
   const save = async () => {
     if (saving) return;
-    if (!branchId) { setError('Choose the property for this visit.'); return; }
+    if (!branchId) { setError('Choose the branch for this visit.'); return; }
     if (!fromDate) { setError('Choose the date of the visit.'); return; }
     if (lastDay < fromDate) { setError('The last day must be on or after the first day.'); return; }
     if (!startTime || !endTime) { setError('Enter the start and end time.'); return; }
@@ -83,9 +83,9 @@ export function AddVisitDialog({ opened, onClose, onAdded, employees, timeZoneId
       closeOnClickOutside={!saving} title="Add visit" size="lg" radius="md">
       <Stack gap="sm">
         <Text size="sm" c="dimmed">The visit is added to the property&apos;s shift. Company details and the price come from the property. Times use the tenant time zone: {timeZoneId}.</Text>
-        {preset ? <TextInput label="Property" readOnly value={preset.propertyName} /> : <>
+        {preset ? <TextInput label="Branch" readOnly value={preset.propertyName} /> : <>
           <CompanyPicker value={companyId} onChange={value => { setBranches([]); setCompanyId(value); setBranchId(null); }} />
-          <Select label="Property" placeholder={companyId ? 'Choose a property' : 'Choose a company first'} disabled={!companyId} allowDeselect={false}
+          <Select label="Branch" placeholder={companyId ? 'Choose a branch' : 'Choose a company first'} disabled={!companyId} allowDeselect={false}
             data={branches.filter(branch => branch.isActive !== false).map(branch => ({ value: branch.id, label: branch.name }))} value={branchId} onChange={setBranchId} />
         </>}
         <Group grow wrap="wrap" gap="xs">

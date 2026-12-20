@@ -104,7 +104,7 @@ test('administrator prices a quote and offers work only to staff', async ({ page
   expect(writes[0].body).toEqual({ priceNet: 85, vatRatePercent: 25.5, estimatedDurationMinutes: 90 });
   await page.getByLabel('Type').selectOption('cleaning');
   await page.getByRole('button', { name: /^Offer cleaning/ }).click();
-  // Only office staff can be offered work: the property owner's account is not in the list.
+  // Only office staff can be offered work: the branch owner's account is not in the list.
   const employee = page.getByRole('dialog').getByRole('combobox', { name: 'Employee' });
   await expect(employee.locator('option', { hasText: 'Property Owner' })).toHaveCount(0);
   await employee.selectOption('employee');

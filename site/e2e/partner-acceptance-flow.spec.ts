@@ -62,15 +62,15 @@ test('one visit from owner request to employee acceptance and back to the owner'
   try {
     // 1. Owner adds a property and asks staff for a quote.
     await page.goto('/partner/');
-    await page.getByRole('button', { name: 'Add property', exact: true }).click();
-    await page.getByLabel('Property name', { exact: true }).fill(PROPERTY);
+    await page.getByRole('button', { name: 'Add branch', exact: true }).click();
+    await page.getByLabel('Branch name', { exact: true }).fill(PROPERTY);
     await page.getByLabel('Street', { exact: true }).fill('Lake road 1');
     await page.getByLabel('Postal code', { exact: true }).fill('33100');
     await page.getByLabel('City', { exact: true }).fill('Tampere');
     await page.getByLabel('Rooms (optional)', { exact: true }).fill('2');
     await page.getByLabel('Beds (optional)', { exact: true }).fill('3');
-    await page.getByRole('button', { name: 'Save property', exact: true }).click();
-    await expect(page.getByText('Property created. Request a quote to enable cleaning requests.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Save branch', exact: true }).click();
+    await expect(page.getByText('Branch created. Request a quote to enable cleaning requests.', { exact: true })).toBeVisible();
     const property = page.getByRole('article', { name: PROPERTY, exact: true });
     await property.getByRole('button', { name: 'Request quote', exact: true }).click();
     await expect(page.getByText('Quote requested.', { exact: true })).toBeVisible();
@@ -95,7 +95,7 @@ test('one visit from owner request to employee acceptance and back to the owner'
 
     // 3. Owner sees the price and books one visit inside the date window.
     await ownerOpenRequests(page);
-    await page.getByRole('tab', { name: 'Properties', exact: true }).click();
+    await page.getByRole('tab', { name: 'Branches', exact: true }).click();
     await expect(property.getByText('€85.00', { exact: false })).toBeVisible();
     await property.getByRole('button', { name: 'Request cleaning', exact: true }).click();
     await page.getByLabel('From date', { exact: true }).fill(WINDOW.fromDate);
@@ -190,21 +190,21 @@ test('owner property creation explains missing and invalid fields and saves exac
   const backend = new PartnerFlowBackend();
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await page.getByRole('button', { name: 'Add property', exact: true }).click();
-  await page.getByRole('button', { name: 'Save property', exact: true }).click();
+  await page.getByRole('button', { name: 'Add branch', exact: true }).click();
+  await page.getByRole('button', { name: 'Save branch', exact: true }).click();
   await expect(page.locator('p[role="alert"]').filter({ hasText: 'Complete the required fields before saving.' })).toContainText('Complete the required fields before saving.');
   expect(backend.writes).toHaveLength(0);
 
-  await page.getByLabel('Property name', { exact: true }).fill('Harbour flat');
+  await page.getByLabel('Branch name', { exact: true }).fill('Harbour flat');
   await page.getByLabel('Contact email', { exact: true }).fill('owner-at-example');
-  await page.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.locator('p[role="alert"]').filter({ hasText: 'Enter a valid property contact email.' })).toContainText('Enter a valid property contact email.');
+  await page.getByRole('button', { name: 'Save branch', exact: true }).click();
+  await expect(page.locator('p[role="alert"]').filter({ hasText: 'Enter a valid branch contact email.' })).toContainText('Enter a valid branch contact email.');
   expect(backend.writes).toHaveLength(0);
-  await expect(page.getByLabel('Property name', { exact: true })).toHaveValue('Harbour flat');
+  await expect(page.getByLabel('Branch name', { exact: true })).toHaveValue('Harbour flat');
 
   await page.getByLabel('Contact email', { exact: true }).fill('owner@example.invalid');
-  await page.getByRole('button', { name: 'Save property', exact: true }).click();
-  await expect(page.getByText('Property created. Request a quote to enable cleaning requests.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save branch', exact: true }).click();
+  await expect(page.getByText('Branch created. Request a quote to enable cleaning requests.', { exact: true })).toBeVisible();
   expect(backend.branches.filter(branch => branch.name === 'Harbour flat')).toHaveLength(1);
   await expect(page.getByRole('article', { name: 'Harbour flat', exact: true }).getByRole('button', { name: 'Request quote', exact: true })).toBeEnabled();
 });
@@ -223,7 +223,7 @@ test('a property with a quote request cannot be quoted twice and the staff queue
 
   await prepareRolePage(page, backend, 'owner');
   await page.goto('/partner/');
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
+  await page.getByRole('tab', { name: 'Branches', exact: true }).click();
   const forest = page.getByRole('article', { name: 'Forest flat', exact: true });
   await expect(forest.getByRole('button', { name: 'Request quote', exact: true })).toBeDisabled();
   await expect(forest.getByText('Quote requested — awaiting staff pricing', { exact: true })).toBeVisible();
@@ -430,7 +430,7 @@ test('a deactivated property blocks the owner from booking it until the office r
   expect(await setActive(true)).toBe(200);
   expect(backend.writes.at(-1)!.body).toMatchObject({ isActive: true });
   await page.reload();
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
+  await page.getByRole('tab', { name: 'Branches', exact: true }).click();
   await expect(page.getByRole('article', { name: PROPERTY, exact: true }).getByRole('button', { name: 'Request cleaning', exact: true })).toBeEnabled();
   await staff.context.close();
 });
@@ -485,7 +485,7 @@ test('an employee may accept a visit without a start time, which becomes flexibl
   await cleaner.context.close();
 });
 
-test('owner keeps the agreed price when staff reprice the property', async ({ page, browser }, testInfo) => {
+test('owner keeps the agreed price when staff reprice the branch', async ({ page, browser }, testInfo) => {
   // Repricing an already priced property happens outside the Work queue; the staff pricing route is called directly.
   const backend = new PartnerFlowBackend({ priced: true });
   backend.seedRequest(backend.branches[0], WINDOW);
@@ -500,7 +500,7 @@ test('owner keeps the agreed price when staff reprice the property', async ({ pa
 
   await ownerOpenRequests(page);
   await expect(ownerCard(page).getByText(/Agreed price €85\.00/)).toBeVisible();
-  await page.getByRole('tab', { name: 'Properties', exact: true }).click();
+  await page.getByRole('tab', { name: 'Branches', exact: true }).click();
   await expect(page.getByText('€120.00', { exact: false })).toBeVisible();
   await staff.context.close();
 });

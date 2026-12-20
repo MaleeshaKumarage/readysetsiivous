@@ -118,7 +118,7 @@ test('on-call shifts keep scheduling dated visits and remain available for new s
       return route.fulfill({ headers, json: visits });
     }
     return route.fulfill({ headers, json: isShiftsRoute(path) ? shiftsResponse(shifts, route.request().url())
-      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'AAA', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'Property', isActive: true }] }
+      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'AAA', isActive: true }, branches: [{ id: 'branch', companyId: 'company', name: 'Branch', isActive: true }] }
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'AAA', isActive: true }], total: 1 }
       : path.endsWith('/employees') ? [{ id: 'employee', firstName: 'Test', lastName: 'Employee', role: 'employee', isActive: true }]
       : path.endsWith('/tenant') ? { timeZoneId: 'Europe/Helsinki' } : [] });
@@ -127,7 +127,7 @@ test('on-call shifts keep scheduling dated visits and remain available for new s
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const create = page.getByRole('dialog', { name: 'New work order', exact: true });
   await create.getByLabel('Schedule', { exact: true }).click();
-  // One-time is retired for new shifts: a single visit is added to the property's shift with Add visit.
+  // One-time is retired for new shifts: a single visit is added to the branch's shift with Add visit.
   await expect(page.getByRole('option', { name: 'One-time', exact: true })).toHaveCount(0);
   await expect(page.getByRole('option', { name: 'On-call / flexible', exact: true })).toBeVisible();
   await page.getByRole('option', { name: 'On-call / flexible', exact: true }).click();

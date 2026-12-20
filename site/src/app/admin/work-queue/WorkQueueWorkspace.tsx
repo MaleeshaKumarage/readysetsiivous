@@ -187,7 +187,7 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
       <div className="filters">
         <label className="field">Source<select className="input" value={source} onChange={event => filter({ source: event.target.value as SourceFilter })}>{sources.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
         <label className="field">Type<select className="input" value={type} onChange={event => filter({ type: event.target.value as TypeFilter })}>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
-        <label className="field">Search<input className="input" type="search" placeholder="Customer, property or reference" value={query} onChange={event => filter({ q: event.target.value })} /></label>
+        <label className="field">Search<input className="input" type="search" placeholder="Customer, branch or reference" value={query} onChange={event => filter({ q: event.target.value })} /></label>
         <label className="field">Sort<select className="input" value={sort} onChange={event => filter({ sort: event.target.value as Sort })}><option value="asc">Date, earliest first</option><option value="desc">Date, latest first</option></select></label>
       </div>
 

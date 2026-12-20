@@ -4,7 +4,7 @@ import { setupAdminMocks } from './admin-helpers';
 
 // The Shifts list matches the design: Property, Visits and Actions columns. Visits shows a progress ring
 // whose hover/focus text counts completed, ongoing, scheduled and cancelled visits. Missing cleaner,
-// Missing checklist and Missing price tags sit on the property row.
+// Missing checklist and Missing price tags sit on the branch row.
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 const COMPANY = '11111111-1111-4111-8111-111111111111';
 const BRANCH = '33333333-3333-4333-8333-333333333333';
@@ -36,7 +36,7 @@ test('the Shifts list shows Property, Visits and Actions with the visit progress
 
   const table = page.getByRole('region', { name: 'Work orders table' }).getByRole('table');
   const headerRow = table.getByRole('row').first();
-  await expect(headerRow.getByRole('columnheader')).toHaveText(['Property', 'Missing details', 'Visits', 'Actions']);
+  await expect(headerRow.getByRole('columnheader')).toHaveText(['Branch', 'Missing details', 'Visits', 'Actions']);
 
   // The work order has no end date, so the ring counts the year from its start (B21: an unlimited range was refused).
   const window = `${day(1)} and ${new Date(Date.parse(day(1)) + 364 * 86_400_000).toISOString().slice(0, 10)}`;

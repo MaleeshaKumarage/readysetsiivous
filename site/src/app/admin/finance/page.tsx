@@ -144,8 +144,8 @@ export default function FinancePage() {
             <Title order={2} component="h1">{title}</Title>
             <Text size="sm" c="dimmed">
               {person ? 'Every completed work order, paid on its scheduled hours at the rate in force when it was done.'
-                : company ? 'Every completed work order, location by location: what the customer pays, what the cleaners are paid, and what is left.'
-                : 'What each location brings in at its agreed price, what cleaners are paid for the work done there, and what is left.'}
+                : company ? 'Every completed work order, branch by branch: what the customer pays, what the cleaners are paid, and what is left.'
+                : 'What each branch brings in at its agreed price, what cleaners are paid for the work done there, and what is left.'}
             </Text>
           </div>
           <Group gap="sm" wrap="wrap">
@@ -154,7 +154,7 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed location price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
+        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the cleaner · amounts excl. VAT unless marked · key request fees not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (
@@ -204,10 +204,10 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
   return (
     <>
       <Stack gap="xs">
-        <Title order={3} component="h2">Profit and loss by company and location</Title>
+        <Title order={3} component="h2">Profit and loss by company and branch</Title>
         <Table.ScrollContainer minWidth={720}>
-          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Profit and loss by company and location">
-            <Table.Thead><Table.Tr><Table.Th>Company / location</Table.Th><Table.Th ta="right">Visits</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th><Table.Th ta="right">Margin</Table.Th></Table.Tr></Table.Thead>
+          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Profit and loss by company and branch">
+            <Table.Thead><Table.Tr><Table.Th>Company / branch</Table.Th><Table.Th ta="right">Visits</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th><Table.Th ta="right">Margin</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {ledger.companies.map(c => (
                 <Fragment key={c.companyId}>
@@ -392,7 +392,7 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
         <Title order={3} component="h2">Work orders</Title>
         <Table.ScrollContainer minWidth={800}>
           <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders by ${person.name}`}>
-            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › location</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › branch</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {person.lines.map(l => (
                 <Table.Tr key={`${l.shiftId}-${l.startUtc}`}>

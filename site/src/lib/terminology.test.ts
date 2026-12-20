@@ -6,12 +6,15 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const RETIRED: Array<[RegExp, string]> = [
+// The optional third entry names files where the old word is still right.
+const RETIRED: Array<[RegExp, string, RegExp?]> = [
   [/quality[ -]cycles?(?![A-Za-z])/i, 'Checklist'],
   [/quality reports?\b|laaturaport|kvalitetsrapport/i, 'Status report'],
   [/\bshifts?\b|\bvuoro(t|n|ja)?\b|arbetspass/i, 'Work order'],
   // A lead's recurring follow-up keeps "occurrence"; a cleaning occurrence is a visit.
   [/(?<!future )\boccurrences?\b/i, 'Visit'],
+  // The public website speaks to home customers about their property; the app calls a customer site a branch.
+  [/\bpropert(y|ies)\b|\bkohte(et|en|ita|ella|elle|eseen|esta)?\b|\bkohde(tta)?\b/i, 'Branch', /^i18n\//],
 ];
 
 const root = join(import.meta.dirname, '..');
@@ -32,14 +35,18 @@ test('user-visible text uses the agreed product terms', () => {
       // Only string contents and JSX text are prose; identifiers, paths and slugs are not.
       // A line holding only words is JSX text that wraps onto its own line.
       const jsxText = /^\s*[A-Za-z][^<>{}=;()'"`]*$/.test(line) && !/^\s*((type|import|export|const|let|return)\b|\w+:)/.test(line) ? [line.trim()] : [];
-      const prose = [...jsxText, ...[...line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
+      // A value compared with === is an enum the API sends, not text.
+      // A quoted object key ('Message from the API': translation) is a lookup key, not text.
+      const text = line.replace(/[!=]==\s*'[^']*'/g, '').replace(/'[^']*'\s*:/g, '');
+      const prose = [...jsxText, ...[...text.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}();=\n]*)</g)]
         .map(match => match.slice(1).find(part => part !== undefined) ?? '')]
         // A lone lowercase word ('shift', 'booking') is a code key, not prose.
         .filter(text => !/^[a-z]+$/.test(text))
         .join(' | ')
         .replace(/\$\{[^}]*\}/g, '')
         .replace(/[\w$]*[a-z][A-Z][\w$]*/g, '').replace(/[\w-]*\/[\w/.-]*/g, '').replace(/\b[a-z0-9]+(?:-[a-z0-9]*)+/g, '');
-      for (const [pattern, term] of RETIRED) {
+      for (const [pattern, term, allowedIn] of RETIRED) {
+        if (allowedIn?.test(file.slice(root.length + 1))) continue;
         if (pattern.test(prose)) hits.push(`${file.slice(root.length + 1)}:${index + 1} use "${term}": ${line.trim().slice(0, 120)}`);
       }
     });
