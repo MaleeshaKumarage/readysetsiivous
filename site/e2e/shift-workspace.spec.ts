@@ -75,7 +75,7 @@ test('workspace next step reports assigned employees when a shift is staffed', a
   await openShiftWorkspace(page, 'Workspace staffed');
   const dialog = page.getByRole('dialog', { name: 'Manage — Workspace staffed', exact: true });
   await expect(dialog.getByText('1 assigned', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('Next step: Assigned employees see visits in My work orders. Admin: review visit changes under Occurrences.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Next step: Assigned employees see visits in My work orders. Admin: review visit changes under Visits.', { exact: true })).toBeVisible();
 });
 
 test('workspace assign action closes the workspace and opens the existing assignment panel', async ({ page }) => {

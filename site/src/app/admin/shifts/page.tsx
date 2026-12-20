@@ -827,7 +827,7 @@ export default function ShiftsAdminPage() {
     if (!occurrenceShift || !occurrence.exceptionId) return;
     setOccurrenceSaving(true); setOccurrenceError('');
     try { await adminShifts.deleteOccurrenceException(occurrenceShift.id, occurrence.exceptionId); await loadOccurrences(); }
-    catch (failure) { setOccurrenceError(errorMessage(failure, 'Could not restore this occurrence.')); }
+    catch (failure) { setOccurrenceError(errorMessage(failure, 'Could not restore this visit.')); }
     finally { setOccurrenceSaving(false); setUndoingVisit(null); }
   };
 
@@ -1234,7 +1234,7 @@ export default function ShiftsAdminPage() {
           <Text>{templateShift?.name}</Text>
           <Select label="Checklist template" placeholder="None" clearable value={assignedTemplate} onChange={setAssignedTemplate}
             data={templates.filter(t => (!t.companyId || t.companyId === templateShift?.companyId) && (!t.branchId || t.branchId === templateShift?.branchId)).map(t => ({ value: t.id, label: t.title }))} />
-          <Text size="sm">Applies to upcoming occurrences and the current occurrence if it has no checklist yet. Started and submitted checklists keep their original items.</Text>
+          <Text size="sm">Applies to upcoming visits and the current visit if it has no checklist yet. Started and submitted checklists keep their original items.</Text>
           <Button loading={templateSaving} onClick={async () => {
             if (!templateShift) return;
             setTemplateSaving(true); setTemplateError('');

@@ -34,7 +34,7 @@ export function VisitAssigneesDialog({ shiftId, visit, employees, timeZone, onCl
       const occurrences = (await adminShifts.occurrences(conflict.shiftId, from, to)) ?? [];
       const clash = occurrences.find(o => o.startUtc === conflict.startUtc)
         ?? occurrences.find(o => o.startUtc < conflict.endUtc && o.endUtc > conflict.startUtc);
-      if (!clash) throw new Error('That overlapping visit is no longer scheduled. Reload occurrences and preview again.');
+      if (!clash) throw new Error('That overlapping visit is no longer scheduled. Reload visits and preview again.');
       const clashCurrent = clash.overrideEmployeeIds ?? clash.assigneeIds ?? [];
       const clashing = clashCurrent.filter(id => selected.includes(id));
       if (clashing.length === 0) throw new Error('The selected employees are no longer on the overlapping visit. Preview again to continue.');
@@ -47,7 +47,7 @@ export function VisitAssigneesDialog({ shiftId, visit, employees, timeZone, onCl
       });
       removed = true;
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : 'Could not remove the overlapping employee. Reload occurrences and retry.';
+      const message = failure instanceof Error ? failure.message : 'Could not remove the overlapping employee. Reload visits and retry.';
       setError(message); showError(message, 'Overlap not changed');
       return;
     } finally {
@@ -80,7 +80,7 @@ export function VisitAssigneesDialog({ shiftId, visit, employees, timeZone, onCl
       else { await onSaved(); onClose(); }
     } catch (failure) {
       if (failure instanceof VisitConflictError) setConflicts(failure.conflicts);
-      const message = failure instanceof Error ? failure.message : 'Could not change assignments. Retry or reload occurrences.';
+      const message = failure instanceof Error ? failure.message : 'Could not change assignments. Retry or reload visits.';
       setError(message); showError(message, 'Assignment not saved');
     }
     finally { setBusy(false); }
@@ -89,7 +89,7 @@ export function VisitAssigneesDialog({ shiftId, visit, employees, timeZone, onCl
     <Stack>
       <Text>{new Date(visit.startUtc).toLocaleString(undefined, { timeZone })} ({timeZone})</Text>
       <Select label="Apply to" value={scope} disabled={busy} onChange={value => { setScope(value ?? 'visit'); if (value === 'future' && mode === '0') setMode('1'); changed(); }}
-        data={[{ value: 'visit', label: 'This occurrence only' }, { value: 'future', label: 'From this date onward' }]} />
+        data={[{ value: 'visit', label: 'This visit only' }, { value: 'future', label: 'From this date onward' }]} />
       <Select label="Assignment action" value={mode} disabled={busy} onChange={value => { setMode(value ?? '1'); changed(); }}
         data={[{ value: '1', label: 'Replace regular assignees' }, { value: '2', label: 'Add extra employees' }, ...(scope === 'visit' ? [{ value: '0', label: 'Restore recurring assignment' }] : [])]} />
       {mode !== '0' && <MultiSelect label="Employees" searchable required disabled={busy}

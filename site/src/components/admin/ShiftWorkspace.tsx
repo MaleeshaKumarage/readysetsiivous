@@ -36,7 +36,7 @@ export function nextStep(shift: Shift, employeeCount: number | undefined) {
   if (shift.schedule.type === 4) return 'Admin: schedule a dated visit, then assign an employee.';
   if (employeeCount === undefined) return 'Assignments loading.';
   if (employeeCount === 0) return 'Admin: assign employees to this work order.';
-  return 'Assigned employees see visits in My work orders. Admin: review visit changes under Occurrences.';
+  return 'Assigned employees see visits in My work orders. Admin: review visit changes under Visits.';
 }
 
 export type ShiftWorkspaceProps = {
@@ -72,7 +72,7 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
 
         <Stack gap={4} component="section" aria-labelledby={`ws-assignees-${shift.id}`}>
           <Title order={5} id={`ws-assignees-${shift.id}`}><Users size={16} aria-hidden="true" className="shift-section-icon" />Assignees</Title>
-          {isMain ? <Text size="sm">Each visit has its own employee. Set the default employee for new visits under Occurrences.</Text>
+          {isMain ? <Text size="sm">Each visit has its own employee. Set the default employee for new visits under Visits.</Text>
             : <Text size="sm">{employeeCount === undefined ? 'Loading assignments…' : `${employeeCount} assigned`}</Text>}
         </Stack>
 
