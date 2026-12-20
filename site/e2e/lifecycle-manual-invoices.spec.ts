@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -60,7 +61,7 @@ test('manual rows preview VAT and issue into existing history and PDF download',
   expect(calls.issues).toEqual([{ ...calls.previews[0], previewToken: 'manual-token' }]);
   expect(calls.issues[0].lines).toEqual([{ description: 'Additional agreed service', quantity: 2, unitPriceNet: 50 }, { description: 'Materials', quantity: 1, unitPriceNet: 20 }]);
   expect(calls.issues[0].shiftIds).toBeUndefined(); expect(calls.issues[0].submissionId).toMatch(/^[0-9a-f-]{36}$/);
-  await page.getByRole('button', { name: 'PDF', exact: true }).click(); await expect.poll(() => calls.downloads).toBe(1);
+  await rowAction(page, 'PDF'); await expect.poll(() => calls.downloads).toBe(1);
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Row 1 description', exact: true })).toHaveValue('');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

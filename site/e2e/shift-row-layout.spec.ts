@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // Each work order row shows its property address and size, and its Visits button opens the visits panel.
@@ -30,7 +31,7 @@ test('work order rows show the address and size, and the Visits button opens the
   await page.screenshot({ path: testInfo.outputPath('shift-rows.png'), fullPage: true });
 
   await expect(page.getByTestId('row-visits')).toHaveCount(0);
-  await row.getByRole('button', { name: 'Visits', exact: true }).click();
+  await rowAction(row, 'Visits');
   const visits = page.getByTestId('row-visits');
   await expect(visits).toBeVisible();
   await expect(visits.getByRole('cell', { name: /^Deep/ })).toBeVisible();
@@ -48,7 +49,7 @@ test('work order rows show the address and size, and the Visits button opens the
   // The drawer closes from its × button and reopens from the property cell.
   await visits.getByRole('button', { name: 'Close visits', exact: true }).click();
   await expect(visits).toHaveCount(0);
-  await row.getByRole('button', { name: 'Visits', exact: true }).click();
+  await rowAction(row, 'Visits');
   await expect(visits.getByRole('cell', { name: /^Deep/ })).toBeVisible();
   await visits.getByRole('button', { name: 'Close visits', exact: true }).click();
   await expect(visits).toHaveCount(0);
@@ -77,7 +78,7 @@ test('the expanded visits stay readable when the device is in dark mode', async 
   } }));
   await page.goto('/admin/shifts/');
   const row = page.getByRole('row').filter({ hasText: 'Lake apartment' }).or(page.getByRole('row').filter({ hasText: 'Lakeside 4' }));
-  await row.getByRole('button', { name: 'Visits', exact: true }).click();
+  await rowAction(row, 'Visits');
   const visits = page.getByTestId('row-visits');
   await expect(visits.getByRole('cell', { name: /^Deep/ })).toBeVisible();
 

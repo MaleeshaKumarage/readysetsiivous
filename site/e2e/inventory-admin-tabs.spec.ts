@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
@@ -116,7 +117,7 @@ test('Cancel closes the item dialog without saving', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Edit Keys' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Keys', exact: true }) }), 'Edit');
   await page.getByRole('dialog').getByLabel('Unit', { exact: true }).fill('box');
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -205,7 +206,7 @@ test('a location can be edited, deactivated, and an edit can be cancelled', asyn
   await page.goto('/admin/inventory/');
   await page.getByRole('tab', { name: 'Locations', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Edit Main store' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Main store', exact: true }) }), 'Edit');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/^Name/).fill('Main store East');
   await dialog.getByText('Active', { exact: true }).click();
@@ -214,7 +215,7 @@ test('a location can be edited, deactivated, and an edit can be cancelled', asyn
   await expect(page.getByText('Location saved.')).toBeVisible();
   expect(state.puts.at(-1)?.body).toEqual({ name: 'Main store East', isActive: false, version: 'v1' });
 
-  await page.getByRole('button', { name: 'Edit Main store East' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Main store East', exact: true }) }), 'Edit');
   // The deactivation was saved, so the reopened dialog shows the Active switch off.
   await expect(page.getByRole('dialog').getByRole('switch', { name: 'Active' })).not.toBeChecked();
   await page.getByRole('dialog').getByLabel(/^Name/).fill('Something else');
@@ -257,7 +258,7 @@ test('an existing item can be edited from the Items tab', async ({ page }) => {
   await page.goto('/admin/inventory/');
   await page.getByRole('tab', { name: 'Items', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Edit Keys' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Keys', exact: true }) }), 'Edit');
   await page.getByRole('dialog').getByLabel('Unit', { exact: true }).fill('set');
   await page.getByRole('dialog').getByText('Active', { exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();

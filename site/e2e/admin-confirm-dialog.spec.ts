@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 import { confirmDialog } from './confirm-helpers';
 
 // Changes that are hard to undo are confirmed in the office's own dialog, the same on every page: a title naming the
@@ -22,7 +23,7 @@ test('deleting an inactive service asks in the office dialog; Cancel and Escape 
   });
   await page.goto('/admin/services/');
   await page.getByRole('tab', { name: /^Inactive/ }).click();
-  const remove = page.getByRole('button', { name: 'Delete', exact: true });
+  const remove = { click: () => rowAction(page, 'Delete') };
 
   await remove.click();
   const dialog = confirmDialog(page);

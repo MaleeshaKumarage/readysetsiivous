@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openRowMenu, rowMenuButton } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // The office pages behave and look alike: status labels in sentence case and never cut short, a row's actions in one
-// style (on one line when there is room, never spilling out of the table),
+// place (one ⋯ menu per row, destructive actions last and in red),
 // the same numbered pager on every list, and the same month switcher and status filter on Ledger and Expenses.
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS' };
@@ -24,15 +25,20 @@ test('status labels read in sentence case, not capitals', async ({ page }) => {
   expect(await badge.evaluate(el => getComputedStyle(el).textTransform)).toBe('none');
 });
 
-test('a row keeps its actions in one style and on one line when there is room: neutral ones light, Deactivate red', async ({ page }, info) => {
-  test.skip(info.project.name !== 'chromium-desktop', 'Phones show each row as a card whose buttons may wrap.');
+test('every row keeps its actions behind one ⋯ button: ordinary ones first, then a divider and the red ones', async ({ page }) => {
   await employeesPage(page);
   const row = page.getByRole('row').filter({ hasText: 'Person00' });
-  const tops = await row.locator('.admin-row-actions .mantine-Button-root').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
-  expect(tops.length).toBeGreaterThanOrEqual(3);
-  expect(new Set(tops).size).toBe(1);
-  for (const name of ['Open Person00 Employee', 'Edit', 'Invite']) await expect(row.getByRole(name.startsWith('Open') ? 'link' : 'button', { name, exact: true })).toHaveAttribute('data-variant', 'light');
-  await expect(row.getByRole('button', { name: 'Deactivate', exact: true })).toHaveAttribute('data-variant', 'subtle');
+  // The row shows no action buttons of its own, only the menu button.
+  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(row.getByRole('button', { name: 'Actions for Person00 Employee', exact: true })).toBeVisible();
+  const menu = await openRowMenu(row);
+  const items = await menu.getByRole('menuitem').allTextContents();
+  expect(items).toEqual(['Open', 'Edit', 'Invite', 'Deactivate']);
+  await expect(menu.locator('.mantine-Menu-divider')).toHaveCount(1);
+  const red = await menu.getByRole('menuitem', { name: 'Deactivate', exact: true }).evaluate(el => getComputedStyle(el).color);
+  const plain = await menu.getByRole('menuitem', { name: 'Edit', exact: true }).evaluate(el => getComputedStyle(el).color);
+  expect(red).not.toBe(plain);
+  expect(Number(red.match(/\d+/)![0])).toBeGreaterThan(150);
 });
 
 test('lists share one numbered pager that names the current page', async ({ page }) => {
@@ -65,15 +71,17 @@ test('Ledger and Expenses use the same month switcher, and Expenses filters stat
   await expect(page.getByRole('group', { name: 'Month' })).toHaveClass(/admin-month-switcher/);
 });
 
-test('status labels are never cut short and a row with many actions stays inside the table', async ({ page }, info) => {
+test('status labels are never cut short and a row with many actions keeps them all in its menu', async ({ page }, info) => {
   test.skip(info.project.name !== 'chromium-desktop', 'Phones show each row as a card.');
   await employeesPage(page);
   const clipped = await page.locator('tbody .mantine-Badge-label').evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
   expect(clipped).toEqual([]);
-  // The admin row has five actions (shift calendar and setup email as well); none of them spills past the table.
+  // The admin row has more actions (shift calendar and setup email as well); they are all in its menu, and the menu
+  // button stays inside the table.
   const admin = page.getByRole('row').filter({ hasText: 'Person01' });
-  await expect(admin.getByRole('button', { name: 'Resend setup email' })).toBeVisible();
   const container = (await page.locator('.mantine-TableScrollContainer-scrollContainer').first().boundingBox())!;
-  for (const box of await admin.locator('.admin-row-actions .mantine-Button-root').evaluateAll(els => els.map(el => el.getBoundingClientRect().right)))
-    expect(box).toBeLessThanOrEqual(container.x + container.width + 1);
+  const button = (await rowMenuButton(admin).boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(container.x + container.width + 1);
+  const menu = await openRowMenu(admin);
+  for (const name of ['Resend setup email', 'Enable work order calendar']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
 });

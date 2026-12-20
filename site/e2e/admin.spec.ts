@@ -2,6 +2,7 @@ import { selectDailyScheduleIfEmpty } from './admin-helpers';
 import { test, expect } from '@playwright/test';
 import { shiftAction, confirmShiftPopup } from './shift-actions';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { autoShiftName } from '../src/lib/shiftName';
 const AAMUVUORO_NAME = autoShiftName({ street: null, city: null, roomCount: null, bedCount: null });
 
@@ -264,7 +265,7 @@ test.describe('Admin Panel - Services Page', () => {
     });
 
     await page.goto('/admin/services/');
-    await page.getByRole('button', { name: 'Edit' }).click();
+    await rowAction(page, 'Edit');
 
     // Prefilled from each language
     await expect(page.getByLabel('Name (Finnish)')).toHaveValue('Syväsiivous');
@@ -332,7 +333,7 @@ test.describe('Admin Panel - Services Page', () => {
     });
 
     await page.goto('/admin/services/');
-    await page.getByRole('button', { name: 'Edit' }).click();
+    await rowAction(page, 'Edit');
 
     await page.getByLabel('Name (English)').fill('');
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -503,8 +504,7 @@ test.describe('Admin Panel - Employees Page', () => {
     await expect(page.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
 
     // Deactivate employee
-    const deactivateBtn = page.getByRole('button', { name: 'Deactivate' });
-    await deactivateBtn.click({ force: true });
+    await rowAction(page, 'Deactivate');
     await page.getByRole('tab', { name: /^Inactive/ }).click();
     await expect(page.getByRole('cell', { name: 'Inactive', exact: true })).toBeVisible();
   });
@@ -535,17 +535,20 @@ test.describe('Admin Panel - Employees Page', () => {
 
     // Not invited -> Invite button
     await expect(page.getByText('Not invited', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Invite' })).toBeVisible();
+    await expect(await rowMenuItem(page, 'Invite')).toBeVisible();
+  await closeRowMenu(page);
 
     // Invite -> Invited + Resend invite
-    await page.getByRole('button', { name: 'Invite' }).click();
+    await rowAction(page, 'Invite');
     await expect(page.getByText('Invited', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Resend setup email' })).toBeVisible();
+    await expect(await rowMenuItem(page, 'Resend setup email')).toBeVisible();
+  await closeRowMenu(page);
 
     // Resend still works while unregistered
-    await page.getByRole('button', { name: 'Resend setup email' }).click();
+    await rowAction(page, 'Resend setup email');
     await expect(page.getByText('Invited', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Resend setup email' })).toBeVisible();
+    await expect(await rowMenuItem(page, 'Resend setup email')).toBeVisible();
+  await closeRowMenu(page);
   });
 
   test('worst path: required field validation and server error', async ({ page }) => {

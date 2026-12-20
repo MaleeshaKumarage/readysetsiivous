@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 // The work order menu opens the property's price history; the visits filter stays on one row; and a network failure reads as a sentence.
@@ -45,7 +46,7 @@ test('the work order menu opens the price history table, newest change first', a
 
 test('the month and visits dropdowns sit on one row without a horizontal scrollbar', async ({ page }) => {
   await setup(page);
-  await page.getByRole('button', { name: 'Visits', exact: true }).click();
+  await rowAction(page, 'Visits');
   const month = page.getByRole('dialog', { name: /^Visits of/ }).getByRole('combobox', { name: 'Month', exact: true });
   const shows = page.getByRole('dialog', { name: /^Visits of/ }).getByRole('combobox', { name: 'Show visits', exact: true });
   await expect(shows).toBeVisible();

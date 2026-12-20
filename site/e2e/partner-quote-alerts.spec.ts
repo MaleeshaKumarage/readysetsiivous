@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks, setNavOpen } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 import type { Branch } from '../src/lib/adminApi';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -136,7 +137,7 @@ test('pricing through Companies clears the shared banner and branch badge immedi
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
   await expect(page.getByText('Quote requested', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Edit', exact: true }).last().click();
+  await rowAction(page.getByRole('group', { name: /^Branch / }).last(), 'Edit');
   const dialog = page.getByRole('dialog', { name: 'Edit branch' });
   await dialog.getByLabel('Fixed cleaning price, excl. VAT (€)').fill('90');
   await dialog.getByLabel('Estimated cleaning duration (minutes)').fill('120');

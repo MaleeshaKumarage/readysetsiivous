@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 for (const scenario of ['existing', 'denied', 'unsupported', 'created']) {
   const denied = scenario === 'denied';
@@ -40,7 +41,7 @@ for (const scenario of ['existing', 'denied', 'unsupported', 'created']) {
       await creation.locator('input[type="file"]').setInputFiles({ name: 'agreement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic') });
       await creation.getByRole('button', { name: 'Create', exact: true }).click();
       await expect(page.getByRole('dialog', { name: 'Agreement Created Successfully' })).toBeVisible();
-    } else await page.getByRole('button', { name: 'Signers', exact: true }).click();
+    } else await rowAction(page, 'Signers');
     const dialog = page.getByRole('dialog');
     const expectedLink = 'http://localhost:3000/fi/sign?token=token%2B%26value';
     const mailto = new URL((await dialog.getByRole('link', { name: 'Open mail app (plain text)' }).getAttribute('href'))!);

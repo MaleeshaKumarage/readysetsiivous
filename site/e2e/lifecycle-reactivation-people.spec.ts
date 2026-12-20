@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
 test('inactive employee reactivation shows failure then restores same invited profile', async ({ page }) => {
@@ -12,9 +13,10 @@ test('inactive employee reactivation shows failure then restores same invited pr
     employee.isActive = true; return r.fulfill({ headers, status: 204 });
   });
   await page.goto('/admin/employees/'); await page.getByRole('tab', { name: /Inactive/ }).click();
-  await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await rowAction(page, 'Reactivate');
   await expect(page.locator('.mantine-Notification-root')).toContainText('Login synchronization failed');
-  await page.getByRole('button', { name: 'Retry reactivation', exact: true }).click();
+  // Retry is offered above the list, where the failed reactivation left the employee.
+  await page.getByRole('button', { name: 'Retry reactivation' }).click();
   await expect(page.getByRole('status')).toContainText('reactivated');
   await page.getByRole('tab', { name: /^Active/ }).click();
   await expect(page.getByRole('row').filter({ hasText: 'old@example.invalid' })).toContainText('Invited');
@@ -43,9 +45,11 @@ test('signed agreement restores activity without changing completed status; canc
   await page.route(/\/agreements\/signed-a\/activate$/, r => { if (r.request().method() !== 'OPTIONS') signed.isActive = true; return r.fulfill({ headers, status: 204 }); });
   await page.goto('/admin/agreements/'); await page.getByRole('tab', { name: /Inactive/ }).click();
   const row = page.getByRole('row').filter({ hasText: 'Signed preserved' });
-  await expect(row.getByRole('button', { name: 'PDF', exact: true })).toBeEnabled();
-  await expect(page.getByRole('row').filter({ hasText: 'Cancelled preserved' }).getByRole('button', { name: 'Reactivate' })).toBeDisabled();
-  await row.getByRole('button', { name: 'Reactivate' }).click(); await expect(row).toHaveCount(0);
+  await expect(await rowMenuItem(row, 'PDF')).toBeEnabled();
+  await closeRowMenu(page);
+  await expect(await rowMenuItem(page.getByRole('row').filter({ hasText: 'Cancelled preserved' }), 'Reactivate')).toBeDisabled();
+  await closeRowMenu(page);
+  await rowAction(row, 'Reactivate'); await expect(row).toHaveCount(0);
   await page.getByRole('tab', { name: /^Active/ }).click(); await expect(row).toContainText('Completed');
 });
 
@@ -55,7 +59,8 @@ test('pending identity sync offers retry after page reload on active profile', a
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, r => r.fulfill({ headers, json: [employee] }));
   await page.route(/\/employees\/pending-a\/reactivate$/, r => { if (r.request().method() !== 'OPTIONS') employee.identitySyncPending = false; return r.fulfill({ headers, status: 204 }); });
   await page.goto('/admin/employees/'); await page.reload();
-  await page.getByRole('button', { name: 'Retry reactivation', exact: true }).click();
+  await rowAction(page, 'Retry reactivation');
   await expect(page.getByRole('status')).toContainText('reactivated');
-  await expect(page.getByRole('button', { name: 'Retry reactivation', exact: true })).toHaveCount(0);
+  await expect(await rowMenuItem(page, 'Retry reactivation')).toHaveCount(0);
+  await closeRowMenu(page);
 });

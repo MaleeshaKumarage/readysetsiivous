@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -16,7 +17,11 @@ test('deactivating a company with active shifts is refused with the reason and t
     return route.fulfill({ headers, json: { items: [company], total: 1 } });
   });
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+  await rowAction(page, 'Deactivate');
   await expect(page.getByRole('alert').filter({ hasText: REASON }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Deactivate', exact: true }).first()).toBeVisible();
+  // The refusal offers to clear the related shifts; skipping it leaves the company active, still offering Deactivate.
+  await page.getByRole('dialog', { name: 'Clear related work orders and places?' }).getByRole('button', { name: 'Skip deletion' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(await rowMenuItem(page, 'Deactivate')).toBeVisible();
+  await closeRowMenu(page);
 });

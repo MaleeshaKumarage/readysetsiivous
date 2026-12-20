@@ -2,7 +2,7 @@
 
 import { showError } from '@/lib/toast';
 import { useEffect, useState } from 'react';
-import { Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
+import { ThemeIcon, Button, Table, Modal, TextInput, Textarea, Group, Stack, Text, Loader, Badge, NumberInput } from '@mantine/core';
 import { Plus } from 'lucide-react';
 import { serviceFieldsFromForm } from '@/lib/serviceFields';
 import { adminServices } from '@/lib/adminApi';
@@ -13,6 +13,8 @@ import { useErrorToast } from '../../../lib/useErrorToast';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
+import { RowMenu } from '@/components/admin/RowMenu';
+import { serviceIcon } from '@/lib/icons';
 
 type ServiceRowLocal = { id: string; slug: string; category: string; name: { values: Record<string, string> }; description: { values: Record<string, string> }; additionalInfo: { values: Record<string, string> } | null; icon: string; imageUrl?: string | null; currency?: string; durationMinutes: number; priceNet: number; vatRatePercent: number; isActive: boolean; isFeatured: boolean; sortOrder: number };
 
@@ -134,7 +136,7 @@ export default function ServicesAdminPage() {
             <Table.Tbody>
               {visibleServices.map((s) => (
                 <Table.Tr key={s.id}>
-                  <Table.Td fw={500}>{s.name?.values?.fi ?? s.name?.values?.en ?? ''}</Table.Td>
+                  <Table.Td fw={500}><Group gap="sm" wrap="nowrap"><ServiceIcon name={s.icon} /><span>{s.name?.values?.fi ?? s.name?.values?.en ?? ''}</span></Group></Table.Td>
                   <Table.Td>{s.priceNet?.toFixed(2)} € excl. VAT{s.vatRatePercent != null ? ` (${s.vatRatePercent}%)` : ''}</Table.Td>
                   <Table.Td>{s.durationMinutes} min</Table.Td>
                   <Table.Td>
@@ -142,21 +144,13 @@ export default function ServicesAdminPage() {
                       ? <Badge color="green">Active</Badge>
                       : <Badge color="gray">Inactive</Badge>}
                   </Table.Td>
-                  <Table.Td>
-                    <Group gap={6} wrap="nowrap">
-                      <Button size="xs" variant="light" onClick={() => openEdit(s)}>Edit</Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color={s.isActive ? 'red' : 'green'}
-                        loading={activityBusy === s.id}
-                        disabled={activityBusy !== null && activityBusy !== s.id}
-                        onClick={() => toggleStatus(s)}
-                      >
-                        {s.isActive ? 'Deactivate' : 'Reactivate'}
-                      </Button>
-                      {!s.isActive && <Button size="xs" variant="subtle" color="red" loading={activityBusy === s.id} disabled={activityBusy !== null && activityBusy !== s.id} onClick={() => deleteService(s)}>Delete</Button>}
-                    </Group>
+                  <Table.Td className="admin-card-actions" aria-label="Actions">
+                    <RowMenu label={s.name?.values?.fi ?? s.name?.values?.en ?? s.slug} busy={activityBusy === s.id} actions={[
+                      { label: 'Edit', onClick: () => openEdit(s) },
+                      !s.isActive && { label: 'Reactivate', disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void toggleStatus(s) },
+                      s.isActive && { label: 'Deactivate', danger: true, disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void toggleStatus(s) },
+                      !s.isActive && { label: 'Delete', danger: true, disabled: activityBusy !== null && activityBusy !== s.id, onClick: () => void deleteService(s) },
+                    ]} />
                   </Table.Td>
                 </Table.Tr>
               ))}
@@ -194,4 +188,10 @@ export default function ServicesAdminPage() {
       </Modal>
     </>
   );
+}
+
+/** The service's own icon (as on the website), in a soft circle. Decorative: the name beside it is what is read out. */
+function ServiceIcon({ name }: { name?: string }) {
+  const Icon = serviceIcon(name);
+  return <ThemeIcon variant="light" radius="xl" size={32} aria-hidden="true" className="admin-service-icon"><Icon size={16} strokeWidth={1.75} /></ThemeIcon>;
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 import { setupAdminMocks, shiftsResponse } from './admin-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
@@ -26,10 +27,10 @@ test('company and branch reactivation preserves metadata and independent lifecyc
   await page.getByRole('button', { name: 'Branches', exact: true }).click();
   const branchTabs = page.getByRole('tablist', { name: 'Branch activity' });
   await branchTabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
-  await page.getByRole('group', { name: 'Branch Archived office', exact: true }).getByRole('button', { name: 'Reactivate' }).click();
+  await rowAction(page.getByRole('group', { name: 'Branch Archived office', exact: true }), 'Reactivate');
   await expect(branchTabs.getByRole('tab', { name: 'Inactive (0)', exact: true })).toBeVisible();
   expect(company.isActive).toBe(false); expect(branch.street).toBe('Keep street');
-  await page.getByRole('row').filter({ has: page.getByText('Archived client', { exact: true }) }).first().getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('Archived client', { exact: true }) }).first(), 'Reactivate');
   await expect(companyTabs.getByRole('tab', { name: 'Inactive (0)', exact: true })).toBeVisible();
   expect(company.notes).toBe('Keep notes'); expect(branch.isActive).toBe(true);
   expect(commands).toEqual(['/api/v1/admin/companies/branches/branch/reactivate', '/api/v1/admin/companies/company/reactivate']);
@@ -53,14 +54,15 @@ test('checklist reactivation failure settles and retry preserves scope and items
   await page.goto('/admin/quality-cycle/');
   const tabs = page.getByRole('tablist', { name: 'Checklist template activity' });
   await tabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
-  await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await rowAction(page, 'Reactivate');
   await expect(page.locator('.mantine-Notification-root')).toContainText('Temporarily unavailable. Please retry.');
-  await expect(page.getByRole('button', { name: 'Reactivate', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Reactivate', exact: true }).click();
+  await expect(await rowMenuItem(page, 'Reactivate')).toBeEnabled();
+  await closeRowMenu(page);
+  await rowAction(page, 'Reactivate');
   await expect(tabs.getByRole('tab', { name: 'Inactive (0)', exact: true })).toBeVisible();
   await tabs.getByRole('tab', { name: 'Active (1)', exact: true }).click();
   await expect(page.getByText('Archived checklist', { exact: true })).toBeVisible();
   expect(template.items).toEqual(['Floor', 'Windows']); expect(template.branchId).toBe('branch');
-  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await rowAction(page, 'Deactivate');
   await expect(tabs.getByRole('tab', { name: 'Active (0)', exact: true })).toBeVisible();
 });
