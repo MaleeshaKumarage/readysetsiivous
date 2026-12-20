@@ -480,9 +480,9 @@ export default function MyShiftsPage() {
           <div className="flex min-w-0 items-center gap-3">
             <Logo size="md" withWordmark={false} className="sm:hidden" />
             <Logo size="md" className="hidden sm:inline-flex" />
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">My work orders</h1>
+            <h1 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100">My work orders</h1>
           </div>
-          <nav className="flex flex-nowrap items-center justify-end gap-1 min-w-0">
+          <nav className="flex shrink-0 flex-nowrap items-center justify-end gap-1">
             {officeTarget && <PortalSwitch current="employee" officeHref={officeTarget.href} officeLabel={officeTarget.label} tenant={authTenant()} />}
             <NotificationBell settingsHref={`/account/profile/?tenant=${encodeURIComponent(authTenant())}#notifications`} />
             <Link href={`/account/profile/?tenant=${encodeURIComponent(authTenant())}`} className="notify-bell" aria-label="Profile" title="Profile"><UserRound size={22} aria-hidden="true" /></Link>
