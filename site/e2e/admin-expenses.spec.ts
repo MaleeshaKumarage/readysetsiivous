@@ -180,6 +180,8 @@ test('an expense added for an employee asks whose cost it is and who paid', asyn
   await page.goto('/admin/expenses/');
   await page.getByRole('button', { name: 'Add expense' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add expense' });
+  // The dialog moves focus inside once it has opened; a click before that has its drop-down closed by that move.
+  await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
   await dialog.getByRole('textbox', { name: 'For', exact: true }).click();
   await page.getByRole('option', { name: 'Mika Laine' }).click();
   await dialog.getByRole('radio', { name: 'Company expense' }).check();
