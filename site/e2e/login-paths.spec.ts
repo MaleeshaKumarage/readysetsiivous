@@ -40,6 +40,18 @@ async function setup(page: Page, options: { signedOut?: boolean; roles?: string[
 }
 
 const signedOut = (page: Page) => page.evaluate(() => sessionStorage.getItem('__MOCK_LOGGED_OUT__'));
+
+/**
+ * The mocked sign-in and sign-out reload the page. A reload is a navigation, so wait for it to load before
+ * checking the result. Under the dev server a first compile can reload the page once more, so the first check
+ * after it gets the same allowance LOGIN-08 uses.
+ */
+async function clickAndWaitForReload(page: Page, button: import('@playwright/test').Locator) {
+  const reloaded = page.waitForEvent('load');
+  await button.click();
+  await reloaded;
+}
+const AFTER_RELOAD = { timeout: 15_000 };
 const employee = (role: string, isActive = true) => ({ id: 'emp-1', firstName: 'Aino', lastName: 'Korhonen', role, isActive });
 
 test.describe('account page', () => {
@@ -52,8 +64,8 @@ test.describe('account page', () => {
     await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0);
     expect(api.reads).toEqual([]);
 
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Account ready' })).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign in', exact: true }));
+    await expect(page.getByRole('heading', { name: 'Account ready' })).toBeVisible(AFTER_RELOAD);
     const portals = page.getByRole('navigation', { name: 'Choose a section' }).getByRole('link');
     await expect(portals).toHaveCount(1);
     await expect(portals.first()).toHaveAccessibleName('Office portal');
@@ -69,8 +81,8 @@ test.describe('account page', () => {
     await page.goto('/account/');
     await expect(page.getByRole('alert').filter({ hasText: 'Your login is not linked to an employee. Contact your tenant administrator.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Account ready' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign out' }));
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible(AFTER_RELOAD);
     expect(await signedOut(page)).toBe('true');
   });
 
@@ -94,11 +106,11 @@ test.describe('account page', () => {
     await expect(portals).toHaveCount(1);
     await expect(portals.first()).toHaveAccessibleName('Employee portal');
 
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign out' }));
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible(AFTER_RELOAD);
     const readsAfterSignOut = api.reads.length;
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible(AFTER_RELOAD);
     await expect(page.getByRole('heading', { name: 'Account ready' })).toHaveCount(0);
     expect(api.reads).toHaveLength(readsAfterSignOut);
   });
@@ -112,8 +124,8 @@ test.describe('office (admin)', () => {
     await expect(page.getByRole('navigation')).toHaveCount(0);
     expect(api.reads).toEqual([]);
 
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Add employee' })).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign in', exact: true }));
+    await expect(page.getByRole('button', { name: 'Add employee' })).toBeVisible(AFTER_RELOAD);
     await expect(page).toHaveURL(/\/admin\/employees\/$/);
   });
 
@@ -125,8 +137,8 @@ test.describe('office (admin)', () => {
     await expect(page.getByRole('link', { name: 'Portals' })).toHaveAttribute('href', '/account/?tenant=readysetsiivous');
     expect(api.adminReads()).toEqual([]);
 
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByText('Sign in with your ReadySetSiivous admin account.')).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign out' }));
+    await expect(page.getByText('Sign in with your ReadySetSiivous admin account.')).toBeVisible(AFTER_RELOAD);
   });
 
   test('LOGIN-07 an administrator whose employee profile is deactivated is refused the office', async ({ page }) => {
@@ -163,8 +175,8 @@ test.describe('manager, employee and partner portals', () => {
     await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
     expect(api.reads).toEqual([]);
 
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await clickAndWaitForReload(page, page.getByRole('button', { name: 'Sign in', exact: true }));
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible(AFTER_RELOAD);
     await expect(page.getByText('Checking access…')).toHaveCount(0);
     await expect(page.getByText('Access denied. Tenant manager or administrator access is required.')).toHaveCount(0);
   });
