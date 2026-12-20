@@ -1,0 +1,36 @@
+// Guards the product vocabulary: one name per concept in user-visible text.
+// Each entry is a retired phrase and the term that replaced it. Code identifiers,
+// routes and API paths (qualityCycle, /quality-cycle/) are not checked.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const RETIRED: Array<[RegExp, string]> = [
+  [/quality[ -]cycles?(?![A-Za-z])/i, 'Checklist'],
+  [/quality reports?\b|laaturaport|kvalitetsrapport/i, 'Status report'],
+];
+
+const root = join(import.meta.dirname, '..');
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap(name => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return files(path);
+    return /\.(tsx?|json)$/.test(name) && !/\.(test|stories)\./.test(name) ? [path] : [];
+  });
+}
+
+test('user-visible text uses the agreed product terms', () => {
+  const hits: string[] = [];
+  for (const file of files(root)) {
+    readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+      // Strip identifiers and paths so only prose is checked.
+      const prose = line.replace(/[\w$]*[a-z][A-Z][\w$]*/g, '').replace(/[\w-]*\/[\w/.-]*/g, '').replace(/\b[a-z0-9]+(?:-[a-z0-9]+)+\b/g, '');
+      for (const [pattern, term] of RETIRED) {
+        if (pattern.test(prose)) hits.push(`${file.slice(root.length + 1)}:${index + 1} use "${term}": ${line.trim().slice(0, 120)}`);
+      }
+    });
+  }
+  assert.deepEqual(hits, []);
+});

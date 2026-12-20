@@ -127,7 +127,7 @@ test('phone tabs and buttons meet the 44px touch target on every admin nav page'
   }
 });
 
-test('quality cycle template list uses the full content width on desktop', async ({ page }) => {
+test('checklist template list uses the full content width on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
   await openAdmin(page, '/admin/quality-cycle/');

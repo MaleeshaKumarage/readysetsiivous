@@ -1,7 +1,7 @@
 {
   "name": "ReadySetSiivous Admin",
   "short_name": "Siivous Admin",
-  "description": "ReadySetSiivous Admin Panel for Managing Services, Agreements, Employees, Shifts, Companies, and Quality Cycles",
+  "description": "ReadySetSiivous Admin Panel for Managing Services, Agreements, Employees, Shifts, Companies, and Checklists",
   "start_url": "/admin/",
   "scope": "/",
   "display": "standalone",
