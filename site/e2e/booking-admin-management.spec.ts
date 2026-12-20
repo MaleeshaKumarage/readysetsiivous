@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { setupAdminMocks, setNavOpen } from './admin-helpers';
+import { rowAction } from './row-menu-helpers';
 
 const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization' };
 
@@ -76,7 +77,7 @@ test('new booking offers confirm and cancel, and confirming updates the row', as
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel booking', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mark completed', exact: true })).toHaveCount(0);
@@ -92,7 +93,7 @@ test('admin cancels a new booking once and the status and row update', async ({ 
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await page.getByRole('button', { name: 'Cancel booking', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('BK-1001 is now Cancelled.');
   await expect(page.getByRole('row', { name: /BK-1001/ })).toContainText('Cancelled');
@@ -104,7 +105,7 @@ test('admin cancels a confirmed booking once and the status and row update', asy
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1002/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1002/ }), 'Details');
   await page.getByRole('button', { name: 'Cancel booking', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('BK-1002 is now Cancelled.');
   await expect(page.getByRole('row', { name: /BK-1002/ })).toContainText('Cancelled');
@@ -129,13 +130,13 @@ test('confirmed booking can be completed and then offers no further actions', as
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1002/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1002/ }), 'Details');
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mark completed', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('BK-1002 is now Completed.');
   expect(actions).toEqual([{ id: 'b-confirmed', action: 'complete' }]);
 
-  await page.getByRole('row', { name: /BK-1002/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1002/ }), 'Details');
   await expect(page.getByText('No further changes are available.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel booking', exact: true })).toHaveCount(0);
 });
@@ -145,7 +146,7 @@ test('completed and cancelled bookings expose no change actions', async ({ page 
   await mockBookings(page, fixtures());
   await page.goto('/admin/bookings/');
   for (const number of ['BK-1003', 'BK-1004']) {
-    await page.getByRole('row', { name: new RegExp(number) }).getByRole('button', { name: 'Details', exact: true }).click();
+    await rowAction(page.getByRole('row', { name: new RegExp(number) }), 'Details');
     await expect(page.getByText('No further changes are available.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cancel booking', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -158,7 +159,7 @@ test('failed action keeps the booking status and shows a recoverable error', asy
   const bookings = fixtures();
   await mockBookings(page, bookings, { failAction: 'confirm' });
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Could not confirm' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeVisible();
@@ -276,7 +277,7 @@ test('admin assigns an open booking to an employee and the row shows the assigne
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await expect(page.getByRole('button', { name: 'Unassign', exact: true })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Assign to', exact: true }).click();
   await page.getByRole('option', { name: 'Ada Employee', exact: true }).click();
@@ -291,7 +292,7 @@ test('admin unassigns a confirmed booking and the row shows it as unassigned', a
   const bookings = fixtures();
   const { actions } = await mockBookings(page, bookings);
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1002/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1002/ }), 'Details');
   await page.getByRole('button', { name: 'Unassign', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('BK-1002 is unassigned.');
   await expect(page.getByRole('row', { name: /BK-1002/ })).toContainText('Unassigned');
@@ -302,7 +303,7 @@ test('terminal bookings offer no assignment controls', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockBookings(page, fixtures());
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1003/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1003/ }), 'Details');
   await expect(page.getByRole('textbox', { name: 'Assign to', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Unassign', exact: true })).toHaveCount(0);
 });
@@ -312,7 +313,7 @@ test('failed assignment keeps the booking unassigned and shows a recoverable err
   const bookings = fixtures();
   await mockBookings(page, bookings, { failAction: 'assign' });
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await page.getByRole('textbox', { name: 'Assign to', exact: true }).click();
   await page.getByRole('option', { name: 'Ada Employee', exact: true }).click();
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
@@ -328,7 +329,7 @@ test('a failed employee list shows an alert in the assign control instead of an 
     return route.fulfill({ status: 500, headers, json: { detail: 'Employee service unavailable' } });
   });
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await expect(page.getByRole('alert').filter({ hasText: 'Employees could not be loaded, so bookings cannot be assigned.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Assign', exact: true })).toBeDisabled();
 });
@@ -337,7 +338,7 @@ test('booking detail shows its status history', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockBookings(page, fixtures(), { history: [{ status: 'New', atUtc: '2026-11-05T08:00:00Z', by: 'customer', note: 'Booked online' }, { status: 'Confirmed', atUtc: '2026-11-05T09:30:00Z', by: 'admin', note: null }] });
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1002/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1002/ }), 'Details');
   await expect(page.getByText('History', { exact: true })).toBeVisible();
   await expect(page.getByText('2026-11-05 08:00 UTC · New · customer · Booked online')).toBeVisible();
   await expect(page.getByText('2026-11-05 09:30 UTC · Confirmed · admin', { exact: true })).toBeVisible();
@@ -429,7 +430,7 @@ test('day view can show a deactivated employee schedule, while assignment offers
   expect(scheduleQueries.some(q => q.includes('employeeId=e-2'))).toBe(true);
 
   await page.getByText('Bookings', { exact: true }).last().click();
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await page.getByRole('textbox', { name: 'Assign to', exact: true }).click();
   await expect(page.getByRole('option', { name: 'Ben Former', exact: true })).toHaveCount(0);
   await expect(page.getByRole('option', { name: 'Ada Employee', exact: true })).toBeVisible();
@@ -443,7 +444,7 @@ test('a failed history load shows a message in the booking detail', async ({ pag
     return route.fulfill({ status: 500, headers, json: { detail: 'History unavailable' } });
   });
   await page.goto('/admin/bookings/');
-  await page.getByRole('row', { name: /BK-1001/ }).getByRole('button', { name: 'Details', exact: true }).click();
+  await rowAction(page.getByRole('row', { name: /BK-1001/ }), 'Details');
   await expect(page.getByRole('alert').filter({ hasText: 'History could not be loaded.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeVisible();
 });

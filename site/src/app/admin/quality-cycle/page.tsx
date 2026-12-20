@@ -21,6 +21,7 @@ import {
 } from '@mantine/core';
 import {
   Plus,
+  ClipboardList,
   Trash2,
   FileText,
   Download,
@@ -35,6 +36,7 @@ import { useErrorToast } from '../../../lib/useErrorToast';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { RowMenu } from '@/components/admin/RowMenu';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 export default function AdminQualityCyclePage() {
   const [activeTab, setActiveTab] = useState<'templates' | 'submissions'>('templates');
@@ -189,14 +191,14 @@ export default function AdminQualityCyclePage() {
 
       {activeTab === 'templates' && (
         <Stack gap="md">
-          <Group justify="flex-end">
-            <Button leftSection={<Plus size={14} />} onClick={openNewTemplate}>New template</Button>
-          </Group>
           <Paper p="md" radius="md" withBorder>
               <Stack gap="md">
-                <Text fw={600} size="lg">
-                  Existing templates
-                </Text>
+                <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+                  <Text fw={600} size="lg">
+                    Existing templates
+                  </Text>
+                  <Button leftSection={<Plus size={14} />} onClick={openNewTemplate}>New template</Button>
+                </Group>
                 <LifecycleTabs value={templateStatus} onChange={setTemplateStatus} label="Checklist template activity"
                   activeCount={loadingTemplates ? undefined : templates.filter(template => template.isActive).length}
                   inactiveCount={loadingTemplates ? undefined : templates.filter(template => !template.isActive).length}>
@@ -208,13 +210,9 @@ export default function AdminQualityCyclePage() {
                     </Text>
                   </Group>
                 ) : templates.length === 0 ? (
-                  <Text size="sm" c="dimmed">
-                    No checklist templates created yet.
-                  </Text>
+                  <EmptyState icon={ClipboardList}>No checklist templates created yet.</EmptyState>
                 ) : visibleTemplates.length === 0 ? (
-                  <Text size="sm" c="dimmed">
-                    No {templateStatus} checklist templates. Select {templateStatus === 'active' ? 'Inactive' : 'Active'} to view your other templates.
-                  </Text>
+                  <EmptyState icon={ClipboardList}>No {templateStatus} checklist templates. Select {templateStatus === 'active' ? 'Inactive' : 'Active'} to view your other templates.</EmptyState>
                 ) : (
                   <Stack gap="sm">
                     {visibleTemplates.map((t) => (
