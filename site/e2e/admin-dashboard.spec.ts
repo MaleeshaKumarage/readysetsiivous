@@ -48,7 +48,7 @@ test('the dashboard title shows today and the destinations are quiet link lists'
   await expect(page.getByRole('main').getByRole('img', { name: 'ReadySetSiivous' })).toHaveCount(0);
 
   for (const [section, links] of [
-    ['Operations', ['Work orders', 'Quality cycle']],
+    ['Operations', ['Work orders', 'Checklists']],
     ['Customers', ['Leads', 'Companies']],
     ['Business administration', ['Employees', 'Invoices', 'Services']],
   ] as const) {

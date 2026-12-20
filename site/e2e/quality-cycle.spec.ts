@@ -59,9 +59,9 @@ async function selectReportShifts(page: Page) {
 }
 
 for (const [language, title, acknowledge, done] of [
-  ['en', 'Cleaning Quality Report', 'Acknowledge receipt', 'Receipt acknowledged'],
-  ['fi', 'Siivouksen laaturaportti', 'Kuittaa vastaanotto', 'Vastaanotto kuitattu'],
-  ['sv', 'Kvalitetsrapport för städning', 'Bekräfta mottagandet', 'Mottagandet bekräftat'],
+  ['en', 'Cleaning Status Report', 'Acknowledge receipt', 'Receipt acknowledged'],
+  ['fi', 'Siivouksen tilaraportti', 'Kuittaa vastaanotto', 'Vastaanotto kuitattu'],
+  ['sv', 'Statusrapport för städning', 'Bekräfta mottagandet', 'Mottagandet bekräftat'],
 ]) {
   test(`public report ${language} requires explicit acknowledgment and survives reconnect`, async ({ page }, testInfo) => {
     let posts = 0; let acknowledgedUtc: string | null = null;
@@ -104,7 +104,7 @@ test('month multi-select keeps selections across years without treating interven
   expect(calls.previews[0].from).toBeUndefined();
 });
 
-test.describe('Admin Panel - Quality Cycle Page', () => {
+test.describe('Admin Panel - Checklists Page', () => {
   test('navigation, tab switching, template creation, edit and preserving deactivation', async ({ page }) => {
     await setupAdminMocks(page, { authenticated: true });
 
@@ -176,8 +176,8 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     await page.goto('/admin/quality-cycle/');
 
     // Page header checks
-    await expect(page.getByRole('heading', { name: 'Quality cycle' })).toBeVisible();
-    await expect(page.getByText('No quality cycle templates created yet.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Checklists' })).toBeVisible();
+    await expect(page.getByText('No checklist templates created yet.')).toBeVisible();
 
     // Open the template dialog, then fill it
     await page.getByRole('button', { name: 'New template', exact: true }).click();
@@ -240,8 +240,8 @@ test.describe('Admin Panel - Quality Cycle Page', () => {
     expect(calls.exports[1].shiftIds).toEqual(['weekday']);
   });
 });
-test.describe('Public Quality Cycle Page', () => {
-  test('happy path: complete and submit quality cycle form', async ({ page }) => {
+test.describe('Public Checklist Page', () => {
+  test('happy path: complete and submit checklist', async ({ page }) => {
     const mockForm = {
       id: 'form-100',
       shiftId: 'shift-100',
@@ -303,11 +303,11 @@ test.describe('Public Quality Cycle Page', () => {
     await page.getByPlaceholder('Any additional notes or observations...').fill('Floor was extra dirty, mopped twice.');
 
     // Submit form
-    await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+    await page.getByRole('button', { name: 'Submit checklist' }).click();
 
     // Verify submission thank-you screen
     await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
-    await expect(page.getByText('Your Quality Cycle Form for Evening Office Cleaning has been successfully submitted.')).toBeVisible();
+    await expect(page.getByText('Your checklist for Evening Office Cleaning has been successfully submitted.')).toBeVisible();
   });
 
   test('worst path: missing or invalid form token', async ({ page }) => {
@@ -374,14 +374,14 @@ test('legacy photo submission requires a note and retains evidence after server 
   await page.getByRole('textbox', { name: 'Notes / Comments' }).fill('General shift note');
   const note = page.getByRole('textbox', { name: 'Photo 1 note' });
   await expect(note).toHaveAttribute('aria-required', 'true');
-  await note.fill('  '); await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await note.fill('  '); await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('Add a separate note for each photo.');
   await expect(note).toBeFocused(); expect(requests).toBe(0);
-  await note.fill('Corridor entrance cleaned.'); await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await note.fill('Corridor entrance cleaned.'); await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('alert', { name: 'Form error' })).toHaveText('The form was not submitted. Your answers are kept; check your connection and submit again.');
   await expect(note).toHaveValue('Corridor entrance cleaned.');
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
   expect(submitted.photos).toHaveLength(1); expect(submitted.photos[0].note).toBe('Corridor entrance cleaned.'); expect(submitted.cleanerNotes).toBe('General shift note');
 });
@@ -398,10 +398,10 @@ test('token form preserves distinct notes for multiple photos', async ({ page })
   const photo = { name: 'corridor.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') };
   await page.getByLabel('Add shift photos').setInputFiles([photo, { ...photo, name: 'gym.png' }]);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor cleaned');
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('textbox', { name: 'Photo 2 note' })).toBeFocused(); expect(requests).toBe(0);
   await page.getByRole('textbox', { name: 'Photo 2 note' }).fill('Gym cleaned');
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
   expect(submitted.photos.map((p: any) => p.note)).toEqual(['Corridor cleaned', 'Gym cleaned']); expect(submitted.cleanerNotes).toBe('');
 });
@@ -447,7 +447,7 @@ test('dropped photos are attached with the same notes rules as the file picker',
   await expect(page.getByRole('button', { name: 'Remove photo' })).toHaveCount(2);
   await page.getByRole('textbox', { name: 'Photo 1 note' }).fill('Corridor cleaned');
   await page.getByRole('textbox', { name: 'Photo 2 note' }).fill('Gym cleaned');
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
   expect(submitted.photos.map((p: any) => p.note)).toEqual(['Corridor cleaned', 'Gym cleaned']);
 });
@@ -506,7 +506,7 @@ test('a drop is ignored and cancelled while the form is submitting', async ({ pa
   });
   await page.goto('/quality-cycle/?token=busy-token');
   await expect(page.getByTestId('photo-dropzone')).toBeVisible();
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('button', { name: 'Submitting Form...' })).toBeVisible();
   const zone = page.getByTestId('photo-dropzone');
   // A cancelled dragover is what stops the browser from opening a dropped file and leaving the form.
@@ -535,7 +535,7 @@ test('legacy form permits notes without images and removing the final image make
   await page.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByRole('textbox', { name: 'Notes / Comments' })).toHaveAttribute('aria-required', 'false');
   await page.getByRole('textbox', { name: 'Notes / Comments' }).fill('Gym unavailable today.');
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
   expect(submitted.photos).toEqual([]); expect(submitted.cleanerNotes).toBe('Gym unavailable today.');
 });
@@ -550,7 +550,7 @@ test('employee records selected activities without completing every item or addi
   });
   await page.goto('/quality-cycle/?tenant=tenant-a&token=activity-token');
   await page.getByText('Corridor', { exact: true }).click();
-  await page.getByRole('button', { name: 'Submit Quality Cycle Form' }).click();
+  await page.getByRole('button', { name: 'Submit checklist' }).click();
   await expect(page.getByRole('heading', { name: 'Thank You!' })).toBeVisible();
   expect(submitted.items).toEqual([{ itemText: 'Corridor', isChecked: true }, { itemText: 'Gym', isChecked: false }]);
   expect(submitted.cleanerNotes).toBe('');

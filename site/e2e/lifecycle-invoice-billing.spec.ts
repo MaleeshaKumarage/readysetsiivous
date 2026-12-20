@@ -50,7 +50,7 @@ test('preview exposes the real billing validation reason', async ({ page }) => {
   await setup(page, { failPreview: true }); await fillInvoice(page); await page.getByRole('button', { name: 'Preview invoice', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('alert').filter({ hasText: 'No pricing is configured' })).toHaveText('No pricing is configured for this billing period.'); await expect(page.getByRole('button', { name: 'Issue invoice', exact: true })).toHaveCount(0);
 });
-test('admin saves an effective monthly rate before VAT outside quality cycle', async ({ page }) => {
+test('admin saves an effective monthly rate before VAT outside a checklist customer', async ({ page }) => {
   const calls = await setup(page); await page.goto('/admin/shifts/'); await shiftAction(page, 'Biweekly', 'Pricing');
   await page.getByRole('textbox', { name: 'Rate before VAT (€)', exact: true }).fill('150'); await page.getByRole('textbox', { name: 'Effective from', exact: true }).fill('2026-10-01');
   await page.getByRole('button', { name: 'Save price', exact: true }).click(); await expect(page.getByRole('dialog')).toHaveCount(0);

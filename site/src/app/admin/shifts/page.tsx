@@ -918,7 +918,7 @@ export default function ShiftsAdminPage() {
                               {branch?.roomCount != null && <Badge variant="outline">{branch.roomCount} {branch.roomCount === 1 ? 'room' : 'rooms'}</Badge>}
                               {branch?.bedCount != null && <Badge variant="outline">{branch.bedCount} {branch.bedCount === 1 ? 'bed' : 'beds'}</Badge>}
                             </Group>
-                            {/* A missing template already shows as the "Missing quality cycle" warning, so only a set one is named. */}
+                            {/* A missing template already shows as the "Missing checklist" warning, so only a set one is named. */}
                             {checklist && <Text size="sm" c="dimmed">{`Checklist template: ${checklist}`}</Text>}
                           </Stack>
                         );
@@ -929,7 +929,7 @@ export default function ShiftsAdminPage() {
                         const branch = propertyById[s.branchId];
                         const missing = [
                           assignmentCounts && assignmentCounts[s.id] === 0 ? 'Missing cleaner' : null,
-                          !s.qualityCycleTemplateId ? 'Missing quality cycle' : null,
+                          !s.qualityCycleTemplateId ? 'Missing checklist' : null,
                           !branch?.pricingReady && s.isBranchMain !== false ? 'Missing price' : null,
                           // A one-time shift whose day has passed still needs its completion checked.
                           s.schedule.type === 6 && !s.isCompleted && s.schedule.oneTimeDate && s.schedule.oneTimeDate.slice(0, 10) < localInputValue(new Date().toISOString(), timeZoneId).slice(0, 10) ? 'Check completion' : null,
@@ -1311,7 +1311,7 @@ export default function ShiftsAdminPage() {
           )}
           <TextInput label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
           <Select
-            label="Quality cycle template"
+            label="Checklist template"
             placeholder="None"
             clearable
             data={templates.filter(t => (!t.companyId || t.companyId === companyId) && (!t.branchId || t.branchId === branchId)).map((t) => ({ value: t.id, label: t.title }))}

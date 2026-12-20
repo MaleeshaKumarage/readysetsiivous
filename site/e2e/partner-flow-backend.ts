@@ -11,7 +11,7 @@ export const TENANT_TIME_ZONE = 'Europe/Helsinki';
 const HELSINKI_WINTER_OFFSET = '+02:00';
 
 export type ActorKey = 'owner' | 'admin' | 'manager' | 'employee' | 'autoCleaner' | 'newCleaner' | 'unlinked';
-// What the employee submitted on a visit: Quality Cycle checklists, notes and photos. Mirrors the server's completed-visit view.
+// What the employee submitted on a visit: checklists, notes and photos. Mirrors the server's completed-visit view.
 export interface VisitSeed { templateTitle?: string; tasks: { text: string; done: boolean }[]; cleanerNotes?: string | null; photos?: { url: string; note: string }[] }
 interface Person { id: string; firstName: string; lastName: string; role: string; isActive: boolean; autoAcceptWork?: boolean; keycloakUserId?: string | null }
 const ROLE_FOR_ACTOR: Record<ActorKey, string[]> = { owner: ['partner'], admin: ['admin'], manager: ['manager'], employee: ['employee'], autoCleaner: ['employee'], newCleaner: ['employee'], unlinked: ['employee'] };

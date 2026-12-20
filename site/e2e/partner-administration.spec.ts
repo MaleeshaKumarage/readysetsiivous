@@ -84,7 +84,7 @@ test('partner employee requires one active partner-enabled company and can be re
   await expect(row).not.toContainText('Second property owner'); await row.getByRole('button', { name: 'Edit', exact: true }).click(); await expect(dialog.getByLabel('Role', { exact: true })).toHaveValue('employee'); await expect(dialog.getByLabel(/^Partner company/)).toHaveCount(0);
 });
 
-test('quality cycle option requires a template and persists through create and edit', async ({ page }) => {
+test('checklist option requires a template and persists through create and edit', async ({ page }) => {
   await setupAdminMocks(page);
   const template = { id: 'template-monthly', title: 'Monthly checklist', description: null, items: ['Corridor'], companyId: null, branchId: null, isActive: true, createdUtc: '2026-11-01T00:00:00Z', updatedUtc: '2026-11-01T00:00:00Z' };
   let company: any = null; const writes: any[] = [];
@@ -102,34 +102,34 @@ test('quality cycle option requires a template and persists through create and e
   });
   await page.goto('/admin/companies/'); await page.getByRole('button', { name: 'Add company', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  // Quality cycle is offered only for partner companies, so the checkbox is absent until partner access is on.
-  await expect(dialog.getByLabel('Quality cycle', { exact: true })).toHaveCount(0);
-  await expect(dialog.getByLabel('Quality cycle template')).toHaveCount(0);
+  // The checklist is offered only for partner companies, so the checkbox is absent until partner access is on.
+  await expect(dialog.getByLabel('Checklist', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel('Checklist template')).toHaveCount(0);
   await dialog.getByLabel('Business ID').fill(initialCompany.businessId); await dialog.getByLabel(/^Name/).fill(initialCompany.name);
   await dialog.getByLabel('Enable partner access').check();
-  await expect(dialog.getByLabel('Quality cycle', { exact: true })).not.toBeChecked();
-  await dialog.getByLabel('Quality cycle', { exact: true }).check();
-  await expect(dialog.getByLabel('Quality cycle template')).toBeVisible();
-  // Turning partner access off hides the quality cycle choice and clears it.
+  await expect(dialog.getByLabel('Checklist', { exact: true })).not.toBeChecked();
+  await dialog.getByLabel('Checklist', { exact: true }).check();
+  await expect(dialog.getByLabel('Checklist template')).toBeVisible();
+  // Turning partner access off hides the checklist choice and clears it.
   await dialog.getByLabel('Enable partner access').uncheck();
-  await expect(dialog.getByLabel('Quality cycle', { exact: true })).toHaveCount(0);
-  await expect(dialog.getByLabel('Quality cycle template')).toHaveCount(0);
+  await expect(dialog.getByLabel('Checklist', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel('Checklist template')).toHaveCount(0);
   await dialog.getByLabel('Enable partner access').check();
-  await expect(dialog.getByLabel('Quality cycle', { exact: true })).not.toBeChecked();
-  await dialog.getByLabel('Quality cycle', { exact: true }).check();
-  await expect(dialog.getByLabel('Quality cycle template')).toBeVisible();
+  await expect(dialog.getByLabel('Checklist', { exact: true })).not.toBeChecked();
+  await dialog.getByLabel('Checklist', { exact: true }).check();
+  await expect(dialog.getByLabel('Checklist template')).toBeVisible();
   await dialog.getByRole('button', { name: 'Create company' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Choose a quality cycle template.');
+  await expect(dialog.getByRole('alert')).toHaveText('Choose a checklist template.');
   expect(writes).toHaveLength(0);
-  await dialog.getByLabel('Quality cycle template').click(); await expect(page.getByRole('option', { name: 'Property only checklist' })).toHaveCount(0);
+  await dialog.getByLabel('Checklist template').click(); await expect(page.getByRole('option', { name: 'Property only checklist' })).toHaveCount(0);
   await page.getByRole('option', { name: 'Monthly checklist' }).click();
   await dialog.getByRole('button', { name: 'Create company' }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes[0]).toMatchObject({ method: 'POST', body: { isPartnerEnabled: true, isQualityCycleEnabled: true, qualityCycleTemplateId: template.id } });
   await page.getByRole('row').filter({ has: page.getByRole('cell', { name: initialCompany.name, exact: true }) }).getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(dialog.getByLabel('Quality cycle', { exact: true })).toBeChecked();
-  await expect(dialog.getByLabel('Quality cycle template')).toHaveValue('Monthly checklist');
-  await dialog.getByLabel('Quality cycle', { exact: true }).uncheck(); await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog.getByLabel('Checklist', { exact: true })).toBeChecked();
+  await expect(dialog.getByLabel('Checklist template')).toHaveValue('Monthly checklist');
+  await dialog.getByLabel('Checklist', { exact: true }).uncheck(); await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes[1]).toMatchObject({ method: 'PUT', body: { id: initialCompany.id, isQualityCycleEnabled: false, qualityCycleTemplateId: null } });
 });

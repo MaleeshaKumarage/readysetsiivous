@@ -58,7 +58,7 @@ test('template lifecycle tabs filter locally and remain independent of submissio
   await tabs.getByRole('tab', { name: 'Inactive (1)', exact: true }).click();
   await page.getByText('Reports', { exact: true }).click();
   await expect(tabs).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Quality reports', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Status reports', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load report', exact: true })).toBeDisabled();
   await page.getByText('Checklist templates', { exact: true }).click();
   await expect(page.getByText('Archived checklist', { exact: true })).toBeVisible();
@@ -89,9 +89,9 @@ test('editing inactive templates preserves lifecycle and scope; creation returns
 test('empty templates retain first-use messaging in either tab', async ({ page }) => {
   await mockTemplates(page, []);
   await page.goto('/admin/quality-cycle/');
-  await expect(page.getByText('No quality cycle templates created yet.')).toBeVisible();
+  await expect(page.getByText('No checklist templates created yet.')).toBeVisible();
   await page.getByRole('tab', { name: 'Inactive (0)', exact: true }).click();
-  await expect(page.getByText('No quality cycle templates created yet.')).toBeVisible();
+  await expect(page.getByText('No checklist templates created yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'New template', exact: true })).toBeVisible();
 });
 
