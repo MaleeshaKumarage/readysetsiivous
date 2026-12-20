@@ -7,6 +7,8 @@ import { adminBookings, adminEmployees, type Booking } from '@/lib/adminApi';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { LoadError } from '@/components/admin/LoadError';
+import { FilterBar } from '@/components/admin/FilterBar';
+import { RowMenu } from '@/components/admin/RowMenu';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -186,17 +188,19 @@ export default function BookingsAdminPage() {
   return (
     <>
       <PageHeader title="Bookings" description="Cleanings booked by customers, their status and who does them."
-        actions={<Select aria-label="Filter by status" data={STATUS_OPTIONS} value={statusFilter} onChange={value => setStatusFilter(value ?? '')} allowDeselect={false} w={200} />} />
+        actions={<SegmentedControl value={view} onChange={value => setView(value as 'bookings' | 'day')} data={[{ value: 'bookings', label: 'Bookings' }, { value: 'day', label: 'Day view' }]} />} />
 
-      <SegmentedControl mb="md" value={view} onChange={value => setView(value as 'bookings' | 'day')} data={[{ value: 'bookings', label: 'Bookings' }, { value: 'day', label: 'Day view' }]} />
+      {view === 'bookings' && <FilterBar label="Filter bookings">
+        <Select label="Filter by status" data={STATUS_OPTIONS} value={statusFilter} onChange={value => setStatusFilter(value ?? '')} allowDeselect={false} maw={320} />
+      </FilterBar>}
 
       {message && <Text role="status" c="green" mb="sm">{message}</Text>}
       {view === 'day' ? (
         <>
-          <Group align="flex-end" mb="md" wrap="wrap">
-            <TextInput type="date" label="Day" value={dayDate} onChange={e => changeDaySelection(e.currentTarget.value, dayEmployeeId)} w={200} />
-            <Select label="Employee" searchable disabled={Boolean(employeesError)} placeholder="Choose employee" data={employees.map(e => ({ value: e.id, label: e.name }))} value={dayEmployeeId} onChange={value => changeDaySelection(dayDate, value)} w={240} />
-          </Group>
+          <FilterBar label="Choose day and employee">
+            <TextInput type="date" label="Day" value={dayDate} onChange={e => changeDaySelection(e.currentTarget.value, dayEmployeeId)} maw={260} />
+            <Select label="Employee" searchable disabled={Boolean(employeesError)} placeholder="Choose employee" data={employees.map(e => ({ value: e.id, label: e.name }))} value={dayEmployeeId} onChange={value => changeDaySelection(dayDate, value)} maw={320} />
+          </FilterBar>
           {!dayDate || !dayEmployeeId ? (
             <Text c="dimmed">Choose a day and an employee to see their bookings.</Text>
           ) : dayLoading ? <Loader /> : dayError ? null : dayRows.length === 0 ? (
@@ -234,18 +238,18 @@ export default function BookingsAdminPage() {
         <Table.ScrollContainer minWidth={600}>
           <Table className="admin-card-table" striped highlightOnHover withTableBorder>
             <Table.Thead>
-              <Table.Tr><Table.Th>Booking</Table.Th><Table.Th>When</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Service</Table.Th><Table.Th>Status</Table.Th><Table.Th>Employee</Table.Th><Table.Th w={110}></Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Booking</Table.Th><Table.Th>When</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Service</Table.Th><Table.Th>Status</Table.Th><Table.Th>Employee</Table.Th><Table.Th><span className="admin-visually-hidden">Actions</span></Table.Th></Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {bookings.map(booking => (
                 <Table.Tr key={booking.id}>
-                  <Table.Td fw={500}>{booking.bookingNumber}</Table.Td>
+                  <Table.Td fw={600}>{booking.bookingNumber}</Table.Td>
                   <Table.Td>{booking.startLocalDate} {booking.startLocalTime}</Table.Td>
                   <Table.Td>{booking.customer.name}</Table.Td>
                   <Table.Td>{booking.service.nameFi}</Table.Td>
                   <Table.Td><Badge color={STATUS_COLOR[booking.status] ?? 'gray'}>{booking.status}</Badge></Table.Td>
-                  <Table.Td>{booking.employeeName ?? 'Unassigned'}</Table.Td>
-                  <Table.Td><Button size="xs" variant="light" onClick={() => { setSelected(booking); setActionError(''); setAssigneeId(null); }}>Details</Button></Table.Td>
+                  <Table.Td>{booking.employeeName ?? <Text span size="sm" c="dimmed">Unassigned</Text>}</Table.Td>
+                  <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`booking ${booking.bookingNumber}`} actions={[{ label: 'Details', onClick: () => { setSelected(booking); setActionError(''); setAssigneeId(null); } }]} /></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

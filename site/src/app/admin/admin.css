@@ -301,3 +301,9 @@ html:root[data-admin-theme='light'] { --mantine-color-body: var(--brand-cream); 
 .admin-fact dt { font-size: 13px; font-weight: 600; color: var(--mantine-color-dimmed); margin-bottom: 2px; }
 .admin-fact dd { margin: 0; color: var(--brand-navy); overflow-wrap: anywhere; }
 @media (max-width: 47.99em) { .admin-facts { grid-template-columns: 1fr; } }
+
+/* Phones: a view switch in the page header spans the width, so its labels are never cut short. */
+@media (max-width: 640px) {
+  .admin-page-header-actions:has(> .mantine-SegmentedControl-root) { width: 100%; }
+  .admin-page-header-actions > .mantine-SegmentedControl-root { width: 100%; }
+}
