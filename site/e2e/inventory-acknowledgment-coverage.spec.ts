@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { setup, enterPartner, headers, acknowledgment, usage, company, photo } from './inventory-acknowledgment-helpers';
+import { rowAction } from './row-menu-helpers';
 
 // Coverage for the inventory acknowledgment review threads: column alignment, selection rules, recovery paths,
 // the request modal, the admin status modal, evidence loading, and the partner inbox controls.
@@ -26,8 +27,9 @@ test('log columns line up and selection rules disable ineligible rows and clear'
   await page.goto('/admin/inventory/');
 
   const table = page.getByRole('table');
-  await expect(table.getByRole('columnheader')).toHaveCount(9);
-  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveCount(9);
+  // Nine data columns plus the row menu.
+  await expect(table.getByRole('columnheader')).toHaveCount(10);
+  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveCount(10);
   await expect(table.getByRole('columnheader').nth(2)).toHaveText('Employee');
   await expect(table.getByRole('row').nth(1).getByRole('cell').nth(2)).toHaveText('Private Employee');
 
@@ -104,14 +106,14 @@ test('admin send shows the entry as awaiting acknowledgment in the log', async (
   await dialog.getByRole('checkbox', { name: /I confirm/ }).check();
   await dialog.getByRole('button', { name: 'Send acknowledgment request' }).click();
   await expect(page.getByText('Acknowledgment request sent to the partner portal.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Awaiting acknowledgment', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('cell', { name: 'Awaiting acknowledgment', exact: true })).toHaveCount(1);
   expect(state.requests).toHaveLength(1);
 });
 
 test('admin status button opens the partner acknowledgment details', async ({ page }) => {
   await setup(page, { pending: true });
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'Awaiting acknowledgment', exact: true }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Awaiting acknowledgment', exact: true }) }), 'View acknowledgment');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Keys · Partner One')).toBeVisible();
   await expect(dialog.getByText('Awaiting acknowledgment', { exact: true })).toBeVisible();
@@ -374,7 +376,8 @@ test('admin rows show Status unavailable when the acknowledgment lookup fails', 
   await page.goto('/admin/inventory/');
   await expect(page.getByText(/Acknowledgment statuses could not be loaded/)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Status unavailable', exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Awaiting acknowledgment', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'Awaiting acknowledgment', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'View acknowledgment' })).toHaveCount(0);
 });
 
 test('partner inbox shows the empty message when nothing needs acknowledgment', async ({ page }) => {

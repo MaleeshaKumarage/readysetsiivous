@@ -98,7 +98,7 @@ test('each admin tab renders its own panel', async ({ page }) => {
 test('the photo dialog closes with its close button', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'View 2' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('2 photos', { exact: true }) }).first(), 'View photos');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('img', { name: 'Keys photo 1' })).toBeVisible();
   // Mantine's close button has no accessible name, and it is the only button in the photo dialog.
@@ -132,7 +132,8 @@ test('an entry whose photos were purged shows Deleted and no photo button', asyn
   await page.goto('/admin/inventory/');
   const purgedRow = page.getByRole('row').filter({ hasText: 'Bedsheets' });
   await expect(purgedRow.getByText('Deleted', { exact: true })).toBeVisible();
-  await expect(purgedRow.getByRole('button', { name: /View/ })).toHaveCount(0);
+  // Its row menu has no photo action left to offer.
+  await expect(purgedRow.getByRole('button', { name: /^Actions for / })).toHaveCount(0);
 });
 
 test('after a photo fails to load, opening another entry shows its photos', async ({ page }) => {
@@ -146,12 +147,12 @@ test('after a photo fails to load, opening another entry shows its photos', asyn
   });
   await page.goto('/admin/inventory/');
 
-  await page.getByRole('button', { name: 'View 2' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('2 photos', { exact: true }) }).first(), 'View photos');
   await expect(page.getByText('Photos could not be loaded.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'View 1' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('1 photo', { exact: true }) }).first(), 'View photos');
   await expect(page.getByRole('dialog').getByRole('img', { name: 'Tissues photo 1' })).toBeVisible();
   await expect(page.getByText('Photos could not be loaded.')).toHaveCount(0);
 });
@@ -173,7 +174,7 @@ test('the employee filter sends the chosen employee and narrows the log, includi
 test('the photo dialog opens for an entry and closes with Escape', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'View 2' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('2 photos', { exact: true }) }).first(), 'View photos');
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('img', { name: 'Keys photo 1' })).toBeVisible();
@@ -185,7 +186,7 @@ test('the photo dialog opens for an entry and closes with Escape', async ({ page
 test('an entry with no photos says so instead of loading forever', async ({ page }) => {
   await setup(page, { pageOneRows: [{ ...keysRow, photoIds: [], photosPurged: false }] });
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'View 0' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('No photos', { exact: true }) }).first(), 'View photos');
   await expect(page.getByText('No photos were attached to this entry.')).toBeVisible();
 });
 
@@ -291,7 +292,7 @@ test('a photo that fails to load shows an error instead of spinning', async ({ p
   await setup(page);
   await page.route(/\/api\/v1\/admin\/inventory\/usage\/[^/]+\/photos\/[^/?]+(\?.*)?$/, route => route.fulfill({ status: 503, headers }));
   await page.goto('/admin/inventory/');
-  await page.getByRole('button', { name: 'View 2' }).click();
+  await rowAction(page.getByRole('row').filter({ has: page.getByText('2 photos', { exact: true }) }).first(), 'View photos');
   await expect(page.getByText('Photos could not be loaded.')).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('img', { name: 'Keys photo 1' })).toHaveCount(0);
 });

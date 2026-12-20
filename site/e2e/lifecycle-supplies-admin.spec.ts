@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
+import { rowAction, rowMenuItem, closeRowMenu } from './row-menu-helpers';
 
 // Admin and manager review of supply requests: filter by status, approve, decline, and fulfil.
 // Runs on chromium-desktop and mobile-touch.
@@ -46,23 +47,24 @@ test('Requested is the default filter and lists only requested entries', async (
   const state = await setup(page);
   await openSupplies(page);
   await expect(page.getByRole('cell', { name: 'Ana Keeper' })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible();
+  await expect(await rowMenuItem(page, 'Approve')).toBeVisible();
+  await closeRowMenu(page);
   expect(state.filters[0]).toBe('Requested');
 });
 
 test('Approve sends the decision with the request version and refreshes the list', async ({ page }) => {
   const state = await setup(page);
   await openSupplies(page);
-  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await rowAction(page, 'Approve');
   await expect.poll(() => state.decisions.length).toBe(1);
   expect(state.decisions[0]).toEqual({ id: 'req-1', decision: 'approve', version: 'v1', note: null });
-  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Actions for supply request/ })).toHaveCount(0);
 });
 
 test('Decline sends a decline decision', async ({ page }) => {
   const state = await setup(page);
   await openSupplies(page);
-  await page.getByRole('button', { name: 'Decline', exact: true }).click();
+  await rowAction(page, 'Decline');
   await expect.poll(() => state.decisions.length).toBe(1);
   expect(state.decisions[0]).toMatchObject({ id: 'req-1', decision: 'decline', version: 'v1' });
 });
@@ -71,7 +73,7 @@ test('an approved request can be marked fulfilled', async ({ page }) => {
   const state = await setup(page);
   await openSupplies(page);
   await page.getByRole('tab', { name: 'Approved', exact: true }).click();
-  await page.getByRole('button', { name: 'Mark fulfilled', exact: true }).click();
+  await rowAction(page, 'Mark fulfilled');
   await expect.poll(() => state.decisions.length).toBe(1);
   expect(state.decisions[0]).toMatchObject({ id: 'req-2', decision: 'fulfil', version: 'v2' });
 });
@@ -79,6 +81,6 @@ test('an approved request can be marked fulfilled', async ({ page }) => {
 test('a stale decision shows the reason and keeps the request for review', async ({ page }) => {
   await setup(page, { decideStatus: 409 });
   await openSupplies(page);
-  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await rowAction(page, 'Approve');
   await expect(page.getByText('This was changed by someone else. Refresh the page and try again.')).toBeVisible();
 });

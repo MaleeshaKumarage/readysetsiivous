@@ -19,6 +19,8 @@ import {
 import { PageHeader } from '@/components/admin/PageHeader';
 import { LoadError } from '@/components/admin/LoadError';
 import { RowMenu } from '@/components/admin/RowMenu';
+import { FilterBar } from '@/components/admin/FilterBar';
+import { EmptyState } from '@/components/admin/EmptyState';
 
 const PAGE_SIZE = 100;
 
@@ -121,10 +123,7 @@ function LogTab() {
     <Stack>
       <Text size="sm" c="dimmed">Select up to 50 entries with available photos to request partner acknowledgment. Responses do not change the inventory log.</Text>
       {ackError && <Alert color="red">{ackError}<Button variant="subtle" onClick={() => load(applied, 0)}>Reload log</Button></Alert>}
-      <Group><Button style={{ minHeight: 44 }} disabled={!selected.length || loading || !!ackError} onClick={() => setRequesting(true)}>Request acknowledgment ({selected.length})</Button>
-        {selected.length > 0 && <Button variant="subtle" onClick={() => setSelected([])}>Clear selection</Button>}
-      </Group>
-      <Group align="flex-end" wrap="wrap">
+      <FilterBar label="Filter the take log">
         <Select
           label="Employee"
           aria-label="Employee"
@@ -138,16 +137,22 @@ function LogTab() {
         />
         <TextInput type="date" label="From" aria-label="From" value={draft.from} onChange={e => setDraft({ ...draft, from: e.currentTarget.value })} />
         <TextInput type="date" label="To" aria-label="To" value={draft.to} onChange={e => setDraft({ ...draft, to: e.currentTarget.value })} />
-        <Button onClick={apply}>Apply</Button>
-        <Button variant="light" leftSection={<Download size={16} aria-hidden="true" />} onClick={exportCsv}>Export CSV</Button>
+        <Group gap="sm" wrap="nowrap" style={{ flexGrow: 0 }}>
+          <Button onClick={apply}>Apply</Button>
+          <Button variant="light" leftSection={<Download size={16} aria-hidden="true" />} onClick={exportCsv}>Export CSV</Button>
+        </Group>
+      </FilterBar>
+      <Group gap="sm" wrap="wrap">
+        <Button style={{ minHeight: 44 }} disabled={!selected.length || loading || !!ackError} onClick={() => setRequesting(true)}>Request acknowledgment ({selected.length})</Button>
+        {selected.length > 0 && <Button variant="subtle" onClick={() => setSelected([])}>Clear selection</Button>}
       </Group>
 
       {rows === null && loading && <Loader size="sm" aria-label="Loading the inventory log" />}
       {logFailed && !loading && <LoadError title={logFailed.skip ? 'More entries could not be loaded.' : 'The inventory log could not be loaded.'} onRetry={() => void load(applied, logFailed.skip)} />}
-      {rows !== null && rows.length === 0 && <Text c="dimmed">No entries match these filters.</Text>}
+      {rows !== null && rows.length === 0 && <EmptyState>No entries match these filters.</EmptyState>}
       {rows !== null && rows.length > 0 && (
         <Table.ScrollContainer minWidth={720}>
-          <Table className="admin-card-table" striped withTableBorder>
+          <Table className="admin-card-table" highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Select</Table.Th>
@@ -159,6 +164,7 @@ function LogTab() {
                 <Table.Th>Note</Table.Th>
                 <Table.Th>Photos</Table.Th>
                 <Table.Th>Acknowledgment</Table.Th>
+                <Table.Th><span className="admin-visually-hidden">Actions</span></Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -167,20 +173,23 @@ function LogTab() {
                   <Table.Td><Checkbox styles={{ root: { minHeight: 44, display: 'flex', alignItems: 'center' } }} aria-label={`Select ${row.itemName} by ${row.employeeName}`} checked={selected.includes(row.id)}
                     disabled={loading || !!ackError || !!acknowledgments[row.id] || row.photosPurged || row.photoIds.length === 0 || (!selected.includes(row.id) && selected.length >= 50)}
                     onChange={event => { const checked = event.currentTarget.checked; setSelected(previous => checked ? [...previous, row.id] : previous.filter(id => id !== row.id)); }} /></Table.Td>
-                  <Table.Td>{takenLabel(row.takenUtc)}</Table.Td>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{takenLabel(row.takenUtc)}</Table.Td>
                   <Table.Td>{row.employeeName}</Table.Td>
                   <Table.Td>{row.locationName}</Table.Td>
-                  <Table.Td>{row.itemName}</Table.Td>
-                  <Table.Td>{row.quantity} {row.unit}</Table.Td>
+                  <Table.Td fw={600}>{row.itemName}</Table.Td>
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{row.quantity} {row.unit}</Table.Td>
                   <Table.Td>{row.note}</Table.Td>
-                  <Table.Td>
-                    {row.photosPurged ? <Text size="sm" c="dimmed">Deleted</Text> : (
-                      <Button size="xs" variant="light" onClick={() => setPhotoView(row)}>View {row.photoIds.length}</Button>
-                    )}
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    {row.photosPurged ? <Text size="sm" c="dimmed">Deleted</Text> : row.photoIds.length === 0 ? <Text size="sm" c="dimmed">No photos</Text>
+                      : `${row.photoIds.length} ${row.photoIds.length === 1 ? 'photo' : 'photos'}`}
                   </Table.Td>
-                  <Table.Td>{ackError ? <Text size="sm" c="dimmed">Status unavailable</Text> : acknowledgments[row.id] ? <Button variant="subtle" size="xs" onClick={() => setResponseView(acknowledgments[row.id])}>
-                    {acknowledgments[row.id].status === 'Pending' ? 'Awaiting acknowledgment' : acknowledgments[row.id].status === 'Acknowledged' ? 'Acknowledged' : 'Issue reported'}
-                  </Button> : <Text size="sm" c="dimmed">Not requested</Text>}</Table.Td>
+                  <Table.Td>{ackError ? <Text size="sm" c="dimmed">Status unavailable</Text> : acknowledgments[row.id]
+                    ? <Text size="sm" fw={600} c={acknowledgments[row.id].status === 'Pending' ? undefined : acknowledgments[row.id].status === 'Acknowledged' ? 'green.8' : 'red.8'}>{ackLabel(acknowledgments[row.id].status)}</Text>
+                    : <Text size="sm" c="dimmed">Not requested</Text>}</Table.Td>
+                  <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${row.itemName} by ${row.employeeName}`} actions={[
+                    !row.photosPurged && { label: 'View photos', onClick: () => setPhotoView(row) },
+                    !ackError && acknowledgments[row.id] && { label: 'View acknowledgment', onClick: () => setResponseView(acknowledgments[row.id]) },
+                  ]} /></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -465,4 +474,9 @@ export default function InventoryAdminPage() {
       </Tabs>
     </Stack>
   );
+}
+
+/** The acknowledgment status of a take-log entry, as the office reads it. */
+function ackLabel(status: string) {
+  return status === 'Pending' ? 'Awaiting acknowledgment' : status === 'Acknowledged' ? 'Acknowledged' : 'Issue reported';
 }

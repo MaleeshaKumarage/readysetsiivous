@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button, Group, Stack, Table, Text } from '@mantine/core';
 import { showError, showSuccess } from '@/lib/toast';
+import { RowMenu } from '@/components/admin/RowMenu';
+import { EmptyState } from '@/components/admin/EmptyState';
 import { supplyRequests, type SupplyDecision, type SupplyRequest, type SupplyStatus } from '@/lib/supplyRequestApi';
 
 const FILTERS: { value: SupplyStatus | 'All'; label: string }[] = [
@@ -50,24 +52,20 @@ export function AdminSupplyRequests() {
       {FILTERS.map(f => <Button key={f.value} role="tab" aria-selected={filter === f.value} variant={filter === f.value ? 'filled' : 'light'} size="xs" onClick={() => setFilter(f.value)}>{f.label}</Button>)}
     </Group>
     {items === null && <Text c="dimmed">Loading…</Text>}
-    {items !== null && items.length === 0 && <Text c="dimmed">No supply requests for this status.</Text>}
-    {items !== null && items.length > 0 && <Table.ScrollContainer minWidth={720}><Table striped withTableBorder>
-      <Table.Thead><Table.Tr><Table.Th>Employee</Table.Th><Table.Th>Items</Table.Th><Table.Th>Note</Table.Th><Table.Th>Status</Table.Th><Table.Th>Actions</Table.Th></Table.Tr></Table.Thead>
+    {items !== null && items.length === 0 && <EmptyState>No supply requests for this status.</EmptyState>}
+    {items !== null && items.length > 0 && <Table.ScrollContainer minWidth={720}><Table className="admin-card-table" highlightOnHover withTableBorder>
+      <Table.Thead><Table.Tr><Table.Th>Employee</Table.Th><Table.Th>Items</Table.Th><Table.Th>Note</Table.Th><Table.Th>Status</Table.Th><Table.Th><span className="admin-visually-hidden">Actions</span></Table.Th></Table.Tr></Table.Thead>
       <Table.Tbody>
         {items.map(request => <Table.Tr key={request.id}>
-          <Table.Td>{request.employeeName}</Table.Td>
-          <Table.Td>{request.lines.map(line => `${line.quantity} ${line.unit} ${line.itemName}`).join(', ')}</Table.Td>
+          <Table.Td fw={600}>{request.employeeName}</Table.Td>
+          <Table.Td data-label="Items">{request.lines.map(line => `${line.quantity} ${line.unit} ${line.itemName}`).join(', ')}</Table.Td>
           <Table.Td>{request.note || '—'}</Table.Td>
           <Table.Td><Badge variant="light">{request.status}</Badge></Table.Td>
-          <Table.Td>
-            <Group gap="xs">
-              {request.status === 'Requested' && <>
-                <Button size="xs" loading={busyId === request.id} onClick={() => void decide(request, 'approve')}>Approve</Button>
-                <Button size="xs" variant="light" color="red" loading={busyId === request.id} onClick={() => void decide(request, 'decline')}>Decline</Button>
-              </>}
-              {request.status === 'Approved' && <Button size="xs" loading={busyId === request.id} onClick={() => void decide(request, 'fulfil')}>Mark fulfilled</Button>}
-            </Group>
-          </Table.Td>
+          <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`supply request from ${request.employeeName}`} busy={busyId === request.id} actions={[
+            request.status === 'Requested' && { label: 'Approve', onClick: () => void decide(request, 'approve') },
+            request.status === 'Approved' && { label: 'Mark fulfilled', onClick: () => void decide(request, 'fulfil') },
+            request.status === 'Requested' && { label: 'Decline', danger: true, onClick: () => void decide(request, 'decline') },
+          ]} /></Table.Td>
         </Table.Tr>)}
       </Table.Tbody>
     </Table></Table.ScrollContainer>}
