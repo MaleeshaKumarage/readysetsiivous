@@ -52,7 +52,7 @@ async function setup(page: Page, options: { assignees?: string[]; agreements?: R
 
 test('cleaner pay shows each cleaner\'s pay for the visit and saves an extra for one cleaner, this visit only', async ({ page }) => {
   const { sent, dialog } = await setup(page);
-  await expect(dialog).toContainText('2 h visit, 2 cleaners: 1 h each');
+  await expect(dialog).toContainText('2 h visit, 2 employees: 1 h each');
   const table = dialog.getByRole('table', { name: 'Pay for this visit' });
   const niro = table.getByRole('row').filter({ hasText: 'Niroshan Perera' });
   await expect(niro).toContainText('1 h × €18.00 + €10.00');
