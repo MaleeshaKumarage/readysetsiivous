@@ -1,0 +1,35 @@
+name: osv-scanner
+
+# Dependency vulnerability scan on every pull request, a free stand-in for the
+# deprecated Aikido GitHub Action. It scans main and the PR head and fails only on
+# vulnerabilities the PR adds, so the existing npm backlog (see dependency-audit in
+# ci-build-test.yml) does not turn every PR red. It also covers the Keycloak
+# extension's Maven dependencies (pom.xml), which no other CI job scans.
+#
+# Google's reusable workflow is pinned by commit SHA (v2.8.0), and it pins every
+# action it uses by SHA too. Do not switch to a tag: tags can be moved.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-scanner-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scan-pr:
+    permissions:
+      # The reusable workflow uploads its SARIF results to Security > Code scanning.
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    with:
+      # .agents holds local agent-skill helper scripts that never ship.
+      scan-args: |-
+        -r
+        --experimental-exclude=.agents
+        ./
