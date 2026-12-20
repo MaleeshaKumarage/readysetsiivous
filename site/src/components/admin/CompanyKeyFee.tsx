@@ -17,7 +17,7 @@ export function CompanyKeyFee({ companyId, feeNet }: { companyId: string; feeNet
     const result = await adminCompanies.setKeyRequestFee(companyId, value);
     setBusy(false);
     if (!result.ok) { showError(result.message, 'Key fee not saved'); return; }
-    showSuccess(value === null ? 'This company now uses the default key fee.' : `Key fee saved: €${value.toFixed(2)} excl. VAT. New key requests use it.`);
+    showSuccess(value === null ? 'This customer now uses the default key fee.' : `Key fee saved: €${value.toFixed(2)} excl. VAT. New key requests use it.`);
   };
   return (
     <form aria-label="Key handling fee" onSubmit={save}>

@@ -55,7 +55,7 @@ test('lifecycle tabs show full-tenant counts and the server status filter', asyn
   await setupAdminMocks(page, { authenticated: true });
   const requests = await mockCompanies(page);
   await page.goto('/admin/companies/');
-  const tabs = page.getByRole('tablist', { name: 'Company activity' });
+  const tabs = page.getByRole('tablist', { name: 'Customer activity' });
   await expect(tabs.getByRole('tab', { name: 'Active (100)', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Company 100', exact: true })).not.toBeVisible();
@@ -74,7 +74,7 @@ test('pages and page size are served by the server and a size change returns to 
   await page.getByRole('button', { name: '2', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Company 25', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/page=2/);
-  await page.getByRole('textbox', { name: 'Companies per page' }).click();
+  await page.getByRole('textbox', { name: 'Customers per page' }).click();
   await page.getByRole('option', { name: '50', exact: true }).click();
   await expect(page).toHaveURL(/size=50/);
   await expect(page).toHaveURL(/page=1/);
@@ -86,19 +86,19 @@ test('search filters by name or business ID and resets to page one', async ({ pa
   await mockCompanies(page);
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: '2', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Search companies' }).fill('Company 10');
-  await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
+  await page.getByRole('textbox', { name: 'Search customers' }).fill('Company 10');
+  await page.getByRole('textbox', { name: 'Search customers' }).press('Enter');
   await expect(page.getByRole('cell', { name: 'Company 10', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).not.toBeVisible();
   await expect(page).toHaveURL(/q=Company(\+|%20)10/);
   await expect(page).toHaveURL(/page=1/);
-  await page.getByRole('textbox', { name: 'Search companies' }).fill('ID-10');
-  await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
+  await page.getByRole('textbox', { name: 'Search customers' }).fill('ID-10');
+  await page.getByRole('textbox', { name: 'Search customers' }).press('Enter');
   await expect(page.getByRole('cell', { name: 'Company 10', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).not.toBeVisible();
-  await page.getByRole('textbox', { name: 'Search companies' }).fill('no-such-company');
-  await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
-  await expect(page.getByText('No companies match this search.', { exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Search customers' }).fill('no-such-company');
+  await page.getByRole('textbox', { name: 'Search customers' }).press('Enter');
+  await expect(page.getByText('No customers match this search.', { exact: true })).toBeVisible();
 });
 
 test('Back restores the previous page and status after a filter change', async ({ page }) => {
@@ -107,7 +107,7 @@ test('Back restores the previous page and status after a filter change', async (
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: '2', exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
-  await page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: /^Inactive/ }).click();
+  await page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page).toHaveURL(/status=inactive/);
   await page.goBack();
   await expect(page).toHaveURL(/page=2/);
@@ -128,9 +128,9 @@ test('list failure shows a retryable error and refresh loads the current page', 
   const failure = { value: true };
   await mockCompanies(page, { failAll: failure });
   await page.goto('/admin/companies/');
-  await expect(page.getByRole('alert').filter({ hasText: 'Companies could not be loaded. Refresh to retry.' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Customers could not be loaded. Refresh to retry.' })).toBeVisible();
   failure.value = false;
-  await page.getByRole('button', { name: 'Refresh companies' }).click();
+  await page.getByRole('button', { name: 'Refresh customers' }).click();
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).toBeVisible();
 });
 
@@ -139,11 +139,11 @@ test('creating a company from a later page returns to the Active tab, page one, 
   const list = [...companies];
   await mockCompanies(page, { list });
   await page.goto('/admin/companies/?status=inactive&page=1&size=25');
-  await page.getByRole('button', { name: 'Add company', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add company', exact: true });
+  await page.getByRole('button', { name: 'Add customer', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add customer', exact: true });
   await dialog.getByRole('textbox', { name: 'Business ID', exact: true }).fill('NEW-ID');
   await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Brand New Oy');
-  await dialog.getByRole('button', { name: 'Create company', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create customer', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/status=active/);
   await expect(page).toHaveURL(/page=1/);
@@ -162,7 +162,7 @@ test('company detail deep link opens its activity tab and branch list', async ({
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page);
   await page.goto('/admin/companies/?company=company-100');
-  await expect(page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: /^Inactive/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: /^Inactive/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Active branch', { exact: true })).toBeVisible();
 });
 
@@ -170,14 +170,14 @@ test('empty states distinguish no companies, an empty tab and no search match', 
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page, { list: [] });
   await page.goto('/admin/companies/');
-  await expect(page.getByText('No companies yet. Add one to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No customers yet. Add one to get started.', { exact: true })).toBeVisible();
 });
 
 test('an empty tab names its status while the other status still has companies', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page, { list: companies.filter(c => c.isActive) });
   await page.goto('/admin/companies/?status=inactive');
-  await expect(page.getByText('No inactive companies.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No inactive customers.', { exact: true })).toBeVisible();
   await expect(page.getByText('No companies yet.', { exact: false })).not.toBeVisible();
 });
 
@@ -186,7 +186,7 @@ test('summary failure keeps the list and hides only the tab counts', async ({ pa
   await mockCompanies(page, { failSummary: true });
   await page.goto('/admin/companies/');
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).toBeVisible();
-  const tabs = page.getByRole('tablist', { name: 'Company activity' });
+  const tabs = page.getByRole('tablist', { name: 'Customer activity' });
   await expect(tabs.getByRole('tab', { name: 'Active', exact: true })).toBeVisible();
   await expect(tabs.getByRole('tab', { name: /Active \(/ })).not.toBeVisible();
 });
@@ -197,7 +197,7 @@ test('changing the status tab from a later page returns to page one', async ({ p
   await page.goto('/admin/companies/');
   await page.getByRole('button', { name: '2', exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
-  await page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: /^Inactive/ }).click();
+  await page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page).toHaveURL(/status=inactive/);
   await expect(page).toHaveURL(/page=1/);
 });
@@ -211,7 +211,7 @@ test('branch tabs stay scoped to the open company across company tab changes', a
   await branchTabs.getByRole('tab', { name: /^Inactive/ }).click();
   await expect(page.getByText('Inactive branch', { exact: true })).toBeVisible();
   await expect(page.getByText('Active branch', { exact: true })).not.toBeVisible();
-  await page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: /^Active/ }).click();
+  await page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: /^Active/ }).click();
   await expect(branchTabs).not.toBeVisible();
 });
 
@@ -219,7 +219,7 @@ test('a direct URL restores the search text and filtered results', async ({ page
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page);
   await page.goto('/admin/companies/?status=active&page=1&size=25&q=Company%2010');
-  await expect(page.getByRole('textbox', { name: 'Search companies' })).toHaveValue('Company 10');
+  await expect(page.getByRole('textbox', { name: 'Search customers' })).toHaveValue('Company 10');
   await expect(page.getByRole('cell', { name: 'Company 10', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).not.toBeVisible();
 });
@@ -228,11 +228,11 @@ test('Back after a search restores the unfiltered list and empty search box', as
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page);
   await page.goto('/admin/companies/');
-  await page.getByRole('textbox', { name: 'Search companies' }).fill('Company 10');
-  await page.getByRole('textbox', { name: 'Search companies' }).press('Enter');
+  await page.getByRole('textbox', { name: 'Search customers' }).fill('Company 10');
+  await page.getByRole('textbox', { name: 'Search customers' }).press('Enter');
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).not.toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('textbox', { name: 'Search companies' })).toHaveValue('');
+  await expect(page.getByRole('textbox', { name: 'Search customers' })).toHaveValue('');
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).toBeVisible();
 });
 
@@ -243,16 +243,16 @@ test('a slow summary never holds the company rows and counts appear when it reso
   await mockCompanies(page, { summaryGate: gate });
   await page.goto('/admin/companies/');
   await expect(page.getByRole('cell', { name: 'Company 0', exact: true })).toBeVisible();
-  await expect(page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: 'Active (100)', exact: true })).not.toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: 'Active (100)', exact: true })).not.toBeVisible();
   release();
-  await expect(page.getByRole('tablist', { name: 'Company activity' }).getByRole('tab', { name: 'Active (100)', exact: true })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Customer activity' }).getByRole('tab', { name: 'Active (100)', exact: true })).toBeVisible();
 });
 
 test('with the summary unavailable an empty tab does not claim there are no companies', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
   await mockCompanies(page, { list: [], failSummary: true });
   await page.goto('/admin/companies/');
-  await expect(page.getByText('No active companies.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No active customers.', { exact: true })).toBeVisible();
   await expect(page.getByText('No companies yet.', { exact: false })).not.toBeVisible();
 });
 

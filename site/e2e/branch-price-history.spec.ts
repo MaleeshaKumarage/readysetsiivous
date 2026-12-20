@@ -107,7 +107,7 @@ test('create shift lets the admin pick an older branch price version', async ({ 
   await page.goto('/admin/shifts/');
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const modal = page.getByRole('dialog', { name: 'New work order' });
-  await modal.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await modal.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
   await modal.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'Main', exact: true }).click();
 
   // With history, the version in force today is the default.

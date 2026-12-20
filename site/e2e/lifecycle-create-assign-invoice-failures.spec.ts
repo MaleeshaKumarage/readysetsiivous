@@ -66,14 +66,14 @@ async function setup(page: Page, failures: Failures = {}) {
 async function fillShiftDialog(page: Page) {
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'Main branch', exact: true }).click();
   return dialog;
 }
 
 async function fillInvoice(page: Page) {
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).click(); await page.getByRole('option', { name: 'Methehe Oy', exact: true }).click();
   await page.getByRole('textbox', { name: 'Invoice work orders', exact: true }).click(); await page.getByRole('option', { name: 'Flow clean', exact: true }).click(); await page.keyboard.press('Escape');
   await page.getByLabel('Invoice from', { exact: true }).fill('2026-11-01'); await page.getByLabel('Invoice to (inclusive)', { exact: true }).fill('2026-11-30');
   await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street');
@@ -89,7 +89,7 @@ test('a refused shift save shows the reason in the dialog, keeps the company and
   await expect(page.getByText('Work order not created').first()).toBeVisible();
   await expect(dialog.getByText('A shift named Flow clean already exists for this branch.')).toBeVisible();
   // The chosen company and branch are kept for the retry.
-  await expect(dialog.getByLabel('Company', { exact: true })).toHaveValue('Methehe Oy');
+  await expect(dialog.getByLabel('Customer', { exact: true })).toHaveValue('Methehe Oy');
   await expect(dialog.getByRole('textbox', { name: 'Start date', exact: true })).toHaveValue(/.+/);
   await expect(dialog.getByLabel('Branch', { exact: true })).toHaveValue('Main branch');
   await expect(page.getByRole('row').filter({ hasText: FLOW_NAME })).toHaveCount(0);

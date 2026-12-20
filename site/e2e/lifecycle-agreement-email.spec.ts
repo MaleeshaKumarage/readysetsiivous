@@ -33,7 +33,7 @@ for (const scenario of ['existing', 'denied', 'unsupported', 'created']) {
     if (scenario === 'created') {
       await page.getByRole('button', { name: 'New agreement', exact: true }).click();
       const creation = page.getByRole('dialog');
-      await creation.getByRole('textbox', { name: /^Company/ }).click();
+      await creation.getByRole('textbox', { name: /^Customer/ }).click();
       await page.getByRole('option', { name: 'Fixture Oy' }).click();
       await creation.getByRole('textbox', { name: /^Title/ }).fill(agreement.title);
       await creation.getByPlaceholder('Name', { exact: true }).fill('A <img src=x onerror=alert(1)>');

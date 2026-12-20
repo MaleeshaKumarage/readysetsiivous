@@ -19,7 +19,7 @@ test('a refused shift save explains the fix as a toast and in the dialog, and ke
   await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order' }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await selectDailyScheduleIfEmpty(page);
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-01');
   await dialog.getByRole('button', { name: 'Create work order' }).click();
@@ -44,7 +44,7 @@ test('a field validation failure names the field problem instead of a generic ti
   await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order' }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await selectDailyScheduleIfEmpty(page);
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-10');
   await dialog.getByRole('button', { name: 'Create work order' }).click();
@@ -96,7 +96,7 @@ for (const [status, expected] of [
     await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order' }).click();
     const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
     await selectDailyScheduleIfEmpty(page);
-    await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+    await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
     await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
     await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-11');
     await dialog.getByRole('button', { name: 'Create work order' }).click();

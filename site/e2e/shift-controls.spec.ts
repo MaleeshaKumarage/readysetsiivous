@@ -47,7 +47,7 @@ test('property search narrows the list by name and clearing it restores every wo
 
 test('the company and type filters send their choice to the server', async ({ page }) => {
   const { pageUrls } = await setup(page);
-  await page.getByRole('textbox', { name: 'Filter by company', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Filter by customer', exact: true }).click();
   await page.getByRole('option', { name: 'Beta Oy', exact: true }).click();
   await expect.poll(() => pageUrls.some(url => url.includes('companyId=c-2'))).toBe(true);
   await page.getByRole('textbox', { name: 'Filter by type', exact: true }).click();
@@ -63,7 +63,7 @@ test('Export downloads the work orders on this page as a CSV file', async ({ pag
   expect(file.suggestedFilename()).toBe('work-orders-active.csv');
   const path = await file.path();
   const text = require('fs').readFileSync(path, 'utf8') as string;
-  expect(text.split('\n')[0]).toBe('Branch,Address,Company,Schedule,Tab');
+  expect(text.split('\n')[0]).toBe('Branch,Address,Customer,Schedule,Tab');
   expect(text).toContain('"Morning clean"');
   expect(text).toContain('"Evening clean"');
   await expect(page.getByRole('status')).toHaveText('Exported 2 work orders.');

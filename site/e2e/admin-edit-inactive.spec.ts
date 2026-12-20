@@ -27,7 +27,7 @@ test('company and branch can be edited in Inactive without reactivating', async 
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   const companyRow = page.getByRole('row').filter({ hasText: 'OLD-1' });
   await rowAction(companyRow, 'Edit');
-  const companyDialog = page.getByRole('dialog', { name: 'Edit company' });
+  const companyDialog = page.getByRole('dialog', { name: 'Edit customer' });
   await companyDialog.getByLabel('Name').fill('Updated company');
   await companyDialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(companyRow).toContainText('Updated company');

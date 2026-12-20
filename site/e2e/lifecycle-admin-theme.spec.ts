@@ -51,7 +51,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`admin with ${sch
       return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: path.endsWith('/legacy-repairs') ? { agreements: [] } : path.endsWith('/companies') ? { items: [], total: 0 } : path.endsWith('/issuer') ? null : path.endsWith('/shifts/page') ? { items: [], total: 0, counts: { active: 0, completed: 0, inactive: 0 } } : [] });
     });
     await setupAdminMocks(page); await standaloneDarkSite(page);
-    for (const [path, title] of [['companies', 'Companies'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Checklists']]) {
+    for (const [path, title] of [['companies', 'Customers'], ['shifts', 'Work orders'], ['employees', 'Employees'], ['invoices', 'Invoices'], ['agreements', 'Agreements'], ['services', 'Services'], ['quality-cycle', 'Checklists']]) {
       await page.goto(`/admin/${path}/`);
       await readable(page.getByRole('heading', { name: title, exact: true }));
     }
@@ -109,7 +109,7 @@ for (const width of [375, 768, 1440]) test(`workspace navigation and surfaces at
   const burger = page.getByRole('button', { name: 'Toggle navigation' });
   if (width < 768) { await burger.click(); await expect(burger).toHaveAttribute('aria-expanded', 'true'); }
   await expect(navigation.getByText('Operations', { exact: true })).toBeVisible();
-  await expect(navigation.getByText('Customers', { exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Customers', exact: true })).toBeVisible();
   await expect(navigation.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
   await navigation.getByRole('link', { name: 'Leads', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toBeVisible();
@@ -225,7 +225,7 @@ test('dashboard groups link to workspaces and sidebar brand returns home on phon
   await setupPopulatedWorkspace(page);
   await page.goto('/admin/');
   const burger = page.getByRole('button', { name: 'Toggle navigation' });
-  for (const [group, destination, heading] of [['Operations', 'shifts', 'Work orders'], ['Customers', 'companies', 'Companies'], ['Business administration', 'services', 'Services']]) {
+  for (const [group, destination, heading] of [['Operations', 'shifts', 'Work orders'], ['Customers', 'companies', 'Customers'], ['Business administration', 'services', 'Services']]) {
     await expect(page.getByRole('heading', { name: group, exact: true })).toBeVisible();
     const section = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: group, exact: true }) });
     await section.locator(`a[href="/admin/${destination}/"]`).click();

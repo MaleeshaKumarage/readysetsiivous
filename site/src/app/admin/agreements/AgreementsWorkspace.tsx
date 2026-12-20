@@ -176,7 +176,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
   const create = async () => {
     const validSigners = signers.filter((s) => s.name.trim() && s.email.trim());
     const partyId = forEmployees ? employeeId : companyId;
-    if (!pdf || !partyId || !title.trim()) { setError(`${forEmployees ? 'Employee' : 'Company'}, title and PDF are required.`); return; }
+    if (!pdf || !partyId || !title.trim()) { setError(`${forEmployees ? 'Employee' : 'Customer'}, title and PDF are required.`); return; }
     if (validSigners.length === 0) { setError('At least one signer with name and email is required.'); return; }
     setSubmitting(true); setError('');
     const res = await adminAgreements.create(title.trim(), forEmployees ? { employeeId: partyId } : { companyId: partyId }, pdf, validSigners);
@@ -257,7 +257,7 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
     if (!selectedAgreement) return;
     const email = moveEmail.trim();
     if (!email) { setDetailError('Enter the employee\'s email address.'); return; }
-    if (!(await confirmAction({ title: 'Move agreement', confirmLabel: 'Move agreement', message: `Move “${selectedAgreement.title}” to the employee ${email}? It leaves this company's agreements. Signed copies, signatures and links are kept.` }))) return;
+    if (!(await confirmAction({ title: 'Move agreement', confirmLabel: 'Move agreement', message: `Move “${selectedAgreement.title}” to the employee ${email}? It leaves this customer's agreements. Signed copies, signatures and links are kept.` }))) return;
     setDetailBusy(true); setDetailError('');
     const result = await adminAgreements.moveToEmployee(selectedAgreement.id, email);
     setDetailBusy(false);
@@ -328,28 +328,28 @@ export function AgreementsWorkspace({ party, companyId: fixedCompanyId, employee
       {listFailed && <LoadError title="Agreements could not be loaded." onRetry={() => void load()} retryLabel="Retry agreements" />}
       {embedded && !forEmployees && !repairLoading && repairPreview && repairPreview.agreements.length > 0 && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
-          <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this company' : 'a company'} only if it belongs here.</Text></div>
+          <div><Text fw={600}>Legacy agreements needing a customer link</Text><Text size="sm" c="dimmed">These unsigned agreements lost their company. Link one to {companyId ? 'this customer' : 'a customer'} only if it belongs here.</Text></div>
           <Table.ScrollContainer minWidth={520}><Table className="admin-card-table" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
               <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
-              <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!!repairBusy} onClick={() => linkHere(item.agreementId, item.expectedVersion)}>Link to this company</Button></Table.Td>
+              <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!!repairBusy} onClick={() => linkHere(item.agreementId, item.expectedVersion)}>Link to this customer</Button></Table.Td>
             </Table.Tr>)}</Table.Tbody>
           </Table></Table.ScrollContainer>
         </Stack>
       </Paper>}
       {!forEmployees && !embedded && (repairLoading || repairLoadFailed || (repairPreview && repairPreview.agreements.length > 0)) && <Paper withBorder p="md" mb="md" radius="md">
         <Stack gap="sm">
-          <div><Text fw={600}>Legacy agreements needing a company link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct company. Signed agreements are excluded.</Text></div>
+          <div><Text fw={600}>Legacy agreements needing a customer link</Text><Text size="sm" c="dimmed">Review each unsigned agreement and select its correct customer. Signed agreements are excluded.</Text></div>
           {repairLoading && <Loader size="sm" />}
           {!repairLoading && repairLoadFailed && <LoadError title="Legacy agreement links could not be loaded." onRetry={() => void loadRepairPreview()} />}
           {!repairLoading && repairPreview?.agreements.length === 0 && <Text size="sm" c="dimmed">No eligible legacy agreements need repair.</Text>}
           {!repairLoading && repairPreview && repairPreview.agreements.length > 0 && <>
           <Table.ScrollContainer minWidth={650}><Table className="admin-card-table" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Company</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>Agreement</Table.Th><Table.Th>Status</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Action</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>{repairPreview.agreements.map(item => <Table.Tr key={item.agreementId}>
               <Table.Td>{item.title}</Table.Td><Table.Td>{item.status}</Table.Td>
-              <Table.Td><Select aria-label={`Company for ${item.title}`} placeholder="Choose company" searchable data={repairPreview.companies.map(company => ({ value: company.id, label: `${company.name}${company.isActive ? '' : ' (inactive)'}` }))} value={repairSelections[item.agreementId] ?? null} onChange={value => setRepairSelections(current => ({ ...current, [item.agreementId]: value }))} /></Table.Td>
+              <Table.Td><Select aria-label={`Customer for ${item.title}`} placeholder="Choose customer" searchable data={repairPreview.companies.map(company => ({ value: company.id, label: `${company.name}${company.isActive ? '' : ' (inactive)'}` }))} value={repairSelections[item.agreementId] ?? null} onChange={value => setRepairSelections(current => ({ ...current, [item.agreementId]: value }))} /></Table.Td>
               <Table.Td><Button size="xs" loading={repairBusy === item.agreementId} disabled={!repairSelections[item.agreementId] || !!repairBusy} onClick={() => repairCompany(item.agreementId)}>Apply reviewed link</Button></Table.Td>
             </Table.Tr>)}</Table.Tbody>
           </Table></Table.ScrollContainer>

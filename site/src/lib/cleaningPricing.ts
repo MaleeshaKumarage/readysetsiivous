@@ -6,8 +6,8 @@ export function formatEuro(value: number): string { return `€${value.toFixed(2
 
 /** The note shown next to a Deep choice: what it adds, or that the company has no price yet. Undefined means not loaded yet. */
 export function deepPriceNote(priceNet: number | null | undefined, subject = 'this visit'): string {
- if (priceNet === undefined) return `Deep cleaning adds the company's deep cleaning price excl. VAT to ${subject}.`;
+ if (priceNet === undefined) return `Deep cleaning adds the customer's deep cleaning price excl. VAT to ${subject}.`;
   return priceNet === null
-    ? 'This company has no deep cleaning price yet. Set it on the company\'s page before choosing Deep.'
+    ? 'This customer has no deep cleaning price yet. Set it on the customer\'s page before choosing Deep.'
     : `Deep cleaning adds ${formatEuro(priceNet)} excl. VAT to ${subject}.`;
 }

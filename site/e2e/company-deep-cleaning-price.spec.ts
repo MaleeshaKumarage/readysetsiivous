@@ -31,7 +31,7 @@ test('a company without a deep price says its visits cannot be Deep, and saving 
   const form = page.getByRole('form', { name: 'Deep cleaning price' });
   const input = form.getByLabel('Deep cleaning price, excl. VAT (€)');
   await expect(input).toHaveValue('');
-  await expect(form.getByText(/Not set: this company's visits cannot be made Deep yet\./)).toBeVisible();
+  await expect(form.getByText(/Not set: this customer's visits cannot be made Deep yet\./)).toBeVisible();
   await expect(form.getByText(/a €45\.00 visit with a €15\.00 deep price is billed €60\.00/)).toBeVisible();
   await input.fill('15');
   await form.getByRole('button', { name: 'Save deep price' }).click();

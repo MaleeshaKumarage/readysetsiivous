@@ -259,8 +259,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       ['Start', q.exactStartLocalTime ? q.exactStartLocalTime.slice(0, 5) : 'Any time in the window'], ['Duration', lenText(q.estimatedDurationMinutes / 60)],
       // Deep cleaning is billed with a surcharge per visit, so staff see it before arranging the visit.
       ['Cleaning type', q.cleaningType === 'Deep' ? `${row.cleanType ?? 'Deep clean'}${q.deepSurchargeNet != null ? ` · adds ${formatEuro(q.deepSurchargeNet)} excl. VAT` : ''}` : row.cleanType ?? 'Normal'], ['Price', `€${q.priceNet.toFixed(2)} excl. VAT (${q.vatRatePercent}%)`], ['Notes', q.notes || 'No notes']]; }
-    if (p.t === 'quote') return [['Company', row.customer], ['Branch', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
-    if (p.t === 'change') return [['Company', row.customer], ['About', row.reference], ['Sent', row.when.replace('Sent ', '')],
+    if (p.t === 'quote') return [['Customer', row.customer], ['Branch', row.reference], ['Rooms', String(p.branch.roomCount ?? 'Not set')], ['Beds', String(p.branch.bedCount ?? 'Not set')], ['Requested', row.when.replace('Waiting since ', '')]];
+    if (p.t === 'change') return [['Customer', row.customer], ['About', row.reference], ['Sent', row.when.replace('Sent ', '')],
       ...(p.request ? [['Visit now', `${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}${p.request.acceptedCleanerName ? ` with ${p.request.acceptedCleanerName}` : ''}`] as [string, string]] : [])];
     const k = p.key;
     return [['Customer', row.customer], ['Request', k.kind === 'Handover' ? 'Key handover' : 'Key pickup'], ['Date', dateText(k.date)],

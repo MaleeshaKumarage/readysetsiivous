@@ -12,12 +12,12 @@ test('a rejected company save explains the duplicate business ID as a toast and 
     return route.fulfill({ headers, json: { items: [], total: 0 } });
   });
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Add company' }).click();
+  await page.getByRole('button', { name: 'Add customer' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Business ID/).fill('1234567-8');
   await dialog.getByLabel(/^Name/).fill('Duplicate Oy');
   await dialog.getByRole('button', { name: /^(Create|Save)/ }).click();
-  await expect(page.getByText('Company not saved').first()).toBeVisible();
+  await expect(page.getByText('Customer not saved').first()).toBeVisible();
   await expect(page.getByText(DUPLICATE).first()).toBeVisible();
   await expect(dialog.getByLabel(/Business ID/)).toHaveValue('1234567-8');
 });

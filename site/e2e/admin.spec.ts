@@ -40,8 +40,8 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     // Agreements are no longer a menu or dashboard item: they live inside each company and employee.
     await expect(page.getByText('Upload agreements and collect e-signatures.')).toHaveCount(0);
     await expect(page.getByText('Manage staff profiles, availability, skills and certifications.')).toBeVisible();
-    await expect(page.getByText('Manage customer companies and their branches.')).toBeVisible();
-    await expect(page.getByText('Create and assign recurring work orders across company branches.')).toBeVisible();
+    await expect(page.getByText('Manage customers and their branches.')).toBeVisible();
+    await expect(page.getByText('Create and assign recurring work orders across customer branches.')).toBeVisible();
 
     // Direct navigation checks
     await page.goto('/admin/services/');
@@ -54,7 +54,7 @@ test.describe('Admin Panel - Auth & Dashboard Navigation', () => {
     await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible();
 
     await page.goto('/admin/companies/');
-    await expect(page.getByRole('heading', { name: 'Companies' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
 
     await page.goto('/admin/shifts/');
     await expect(page.getByRole('heading', { name: 'Work orders' })).toBeVisible();
@@ -389,8 +389,8 @@ test.describe('Admin Panel - Agreements Page', () => {
 
     await page.waitForTimeout(300);
 
-    // Select company from Mantine Select input
-    await modal.getByLabel('Company').click();
+    // Select customer from Mantine Select input
+    await modal.getByLabel('Customer').click();
     await page.getByRole('option', { name: 'Acme Oy' }).click();
 
     await page.getByLabel('Title').fill('Siivoussopimus 2025');
@@ -431,9 +431,9 @@ test.describe('Admin Panel - Agreements Page', () => {
     await page.goto('/admin/agreements/');
     await page.getByRole('button', { name: 'New agreement' }).click();
 
-    // Submit without required PDF/Company/Title
+    // Submit without required PDF/Customer/Title
     await page.getByRole('button', { name: 'Create' }).click();
-    await expect(page.getByText('Company, title and PDF are required.')).toBeVisible();
+    await expect(page.getByText('Customer, title and PDF are required.')).toBeVisible();
 
     // Test adding and removing signer dynamic row
     await page.getByRole('button', { name: 'Add signer' }).click();
@@ -643,17 +643,17 @@ test.describe('Admin Panel - Companies & Branches Page', () => {
     });
 
     await page.goto('/admin/companies/');
-    await expect(page.getByText('No companies yet. Add one to get started.')).toBeVisible();
+    await expect(page.getByText('No customers yet. Add one to get started.')).toBeVisible();
 
     // Create Company
-    await page.getByRole('button', { name: 'Add company' }).click();
+    await page.getByRole('button', { name: 'Add customer' }).click();
     await page.getByLabel('Business ID').fill('9999999-9');
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Nordic Clean Ltd');
     await page.getByLabel('Contact name').fill('Anna Manager');
 
-    await page.getByRole('button', { name: 'Create company' }).click();
+    await page.getByRole('button', { name: 'Create customer' }).click();
 
-    await expect(page.getByRole('dialog', { name: 'Add company' })).not.toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add customer' })).not.toBeVisible();
     await expect(page.getByRole('cell', { name: 'Nordic Clean Ltd', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: '9999999-9' })).toBeVisible();
 
@@ -685,9 +685,9 @@ test.describe('Admin Panel - Companies & Branches Page', () => {
     });
 
     await page.goto('/admin/companies/');
-    await page.getByRole('button', { name: 'Add company' }).click();
+    await page.getByRole('button', { name: 'Add customer' }).click();
 
-    await page.getByRole('button', { name: 'Create company' }).click();
+    await page.getByRole('button', { name: 'Create customer' }).click();
     await expect(page.getByText('Business ID and name are required.')).toBeVisible();
   });
 });
@@ -780,10 +780,10 @@ test.describe('Admin Panel - Shifts Page', () => {
     // Create work order
     await page.getByRole('button', { name: 'New work order' }).click();
 
-    // Select company and branch
+    // Select customer and branch
     const modal = page.getByRole('dialog', { name: 'New work order' });
 
-    await modal.getByLabel('Company').click();
+    await modal.getByLabel('Customer').click();
     await page.getByRole('option', { name: 'CleanTech Oy' }).click();
 
     await page.waitForTimeout(500);
@@ -858,12 +858,12 @@ test.describe('Admin Panel - Shifts Page', () => {
 
     // Submit empty fields
     await selectDailyScheduleIfEmpty(page); await page.getByRole('button', { name: 'Create work order' }).click();
-    await expect(page.getByText('Company and branch are required.')).toBeVisible();
+    await expect(page.getByText('Customer and branch are required.')).toBeVisible();
 
-    // Select company, branch, name, but choose Specific Days without selecting any day
+    // Select customer, branch, name, but choose Specific Days without selecting any day
     const modal = page.getByRole('dialog', { name: 'New work order' });
 
-    await modal.getByLabel('Company').click();
+    await modal.getByLabel('Customer').click();
     await page.getByRole('option', { name: 'CleanTech Oy' }).click();
 
     await page.waitForTimeout(500);
@@ -925,7 +925,7 @@ test.describe('Admin Panel - Shifts Page', () => {
     await page.getByRole('button', { name: 'New work order' }).click();
     const modal = page.getByRole('dialog', { name: 'New work order' });
 
-    await modal.getByLabel('Company').click();
+    await modal.getByLabel('Customer').click();
     await page.getByRole('option', { name: 'CleanTech Oy' }).click();
     await page.waitForTimeout(300);
 
@@ -953,7 +953,7 @@ test.describe('Admin Panel - Shifts Page', () => {
 
     // Create Monthly shift
     await page.getByRole('button', { name: 'New work order' }).click();
-    await modal.getByLabel('Company').click();
+    await modal.getByLabel('Customer').click();
     await page.getByRole('option', { name: 'CleanTech Oy' }).click();
     await page.waitForTimeout(300);
 

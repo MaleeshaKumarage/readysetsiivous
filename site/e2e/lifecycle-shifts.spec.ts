@@ -60,7 +60,7 @@ test('admin creating from Inactive returns to Active and deactivation moves the 
   await page.getByRole('tab', { name: /^Inactive/ }).click();
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const modal = page.getByRole('dialog', { name: 'New work order' });
-  await modal.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'Company', exact: true }).click();
+  await modal.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'Company', exact: true }).click();
   await modal.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'Branch', exact: true }).click();
   await selectDailyScheduleIfEmpty(page); await modal.getByRole('button', { name: 'Create work order' }).click();
   await expect(page.getByRole('tab', { name: 'Active (2)', exact: true })).toHaveAttribute('aria-selected', 'true');

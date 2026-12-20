@@ -40,7 +40,7 @@ export function KeyRequestFee() {
         <NumberInput label="Default key request fee, excl. VAT (€)" min={0} max={10000} step={0.01} decimalScale={2} fixedDecimalScale value={fee} onChange={setFee} disabled={!loaded} w={260} />
         <Button type="submit" variant="default" disabled={!loaded} loading={busy}>Save fee</Button>
       </Group>
-      <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the company has its own key fee. New requests use the new fee.</Text>
+      <Text size="sm" c="dimmed" mt="xs">Charged for each key pickup or handover, unless the customer has its own key fee. New requests use the new fee.</Text>
       {loadFailed && noStaffProfile && <Text role="alert" size="sm" mt="xs">Your sign-in has no employee profile in this company, so the key fee cannot be shown or changed. Ask an administrator to add you as an employee under People, then reload this page.</Text>}
       {loadFailed && !noStaffProfile && <div style={{ marginTop: 8 }}><LoadError title="The key request fee could not be loaded." onRetry={load} /></div>}
     </Paper>

@@ -49,7 +49,7 @@ test('the dashboard title shows today and the destinations are quiet link lists'
 
   for (const [section, links] of [
     ['Operations', ['Work orders', 'Checklists']],
-    ['Customers', ['Leads', 'Companies']],
+    ['Customers', ['Leads', 'Customers']],
     ['Business administration', ['Employees', 'Invoices', 'Services']],
   ] as const) {
     const region = page.getByRole('region', { name: section, exact: true });

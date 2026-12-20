@@ -7,7 +7,7 @@ const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Meth
 const companyId = '11111111-1111-4111-8111-111111111111';
 const existing: Branch = { id: '22222222-2222-4222-8222-222222222222', companyId, name: 'Lake apartment', isActive: true, street: 'Lake road 1', city: 'Tampere', roomCount: 2, bedCount: 3, priceNet: 70, vatRatePercent: 25.5, estimatedDurationMinutes: 120, pricingReady: true };
 const identity: PartnerIdentity = { realm: 'readysetsiivous', person: { id: 'owner-profile', firstName: 'Test', lastName: 'Owner', role: 'partner', isActive: true }, company: { id: companyId, name: 'Owner company', isActive: true, isPartnerEnabled: true }, timeZoneId: 'Europe/Helsinki' };
-const DUPLICATE = 'A property named "lake apartment" already exists in this company. Choose another name.';
+const DUPLICATE = 'A property named "lake apartment" already exists in this customer. Choose another name.';
 
 async function fixture(page: Page) {
   await setupAdminMocks(page);

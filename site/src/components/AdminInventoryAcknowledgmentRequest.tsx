@@ -54,11 +54,11 @@ export function AdminInventoryAcknowledgmentRequest({ rows, onClose, onSent }: {
   return <Modal opened onClose={() => { if (!saving) onClose(); }} title="Request partner acknowledgment" size="lg" closeOnClickOutside={!saving} closeOnEscape={!saving}>
     <Stack>
       <Text>Share {rows.length} inventory {rows.length === 1 ? 'entry' : 'entries'} with one partner company. Review the notes and photos before sending.</Text>
-      <Select label="Partner company" placeholder={loading ? 'Searching partners…' : 'Search active partner companies'} searchable clearable
+      <Select label="Customer" placeholder={loading ? 'Searching partners…' : 'Search active partner customers'} searchable clearable
         searchValue={search} onSearchChange={setSearch} value={partner} disabled={saving}
-        data={options.map(option => ({ value: option.id, label: option.name }))} nothingFoundMessage={loading ? 'Searching…' : 'No matching partner companies'}
+        data={options.map(option => ({ value: option.id, label: option.name }))} nothingFoundMessage={loading ? 'Searching…' : 'No matching partner customers'}
         onChange={value => { changed(); setPartner(value); setSelectedOption(options.find(option => option.id === value) ?? null); setConfirmed(false); }} />
-      <Text size="sm" c="dimmed">Showing up to 25 companies. Type to search for another partner.</Text>
+      <Text size="sm" c="dimmed">Showing up to 25 customers. Type to search for another partner.</Text>
       {searchError && <Alert color="red">{searchError}<Button variant="subtle" onClick={() => setRetry(value => value + 1)}>Retry partner search</Button></Alert>}
       {rows.map(row => <Stack gap="xs" key={row.id} style={{ borderBottom: '1px solid #ddd', paddingBottom: 12 }}>
         <Text fw={600}>{row.itemName} · {row.quantity} {row.unit} · {row.locationName}</Text>

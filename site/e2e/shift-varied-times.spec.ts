@@ -28,7 +28,7 @@ test('a varied-times shift saves the default times of each chosen weekday', asyn
   const created = await setup(page);
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
-  await dialog.getByLabel('Company').click();
+  await dialog.getByLabel('Customer').click();
   await page.getByRole('option', { name: 'Acme Hotels', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Branch', exact: true }).click();
   await page.getByRole('option', { name: 'Helsinki Office', exact: true }).click();
@@ -53,7 +53,7 @@ test('a varied-times shift is refused when a chosen weekday has an end before it
   const created = await setup(page);
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
-  await dialog.getByLabel('Company').click();
+  await dialog.getByLabel('Customer').click();
   await page.getByRole('option', { name: 'Acme Hotels', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Branch', exact: true }).click();
   await page.getByRole('option', { name: 'Helsinki Office', exact: true }).click();

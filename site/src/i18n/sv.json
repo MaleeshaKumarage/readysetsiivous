@@ -382,23 +382,23 @@
   },
   "admin": {
     "companies": {
-      "title": "Företag",
+      "title": "Kunder",
       "businessId": "FO-nummer",
-      "name": "Företagsnamn",
+      "name": "Kundnamn",
       "contactName": "Kontaktperson",
       "contactEmail": "E-post",
       "contactPhone": "Telefon",
       "notes": "Anteckningar",
       "isActive": "Aktiv",
-      "create": "Lägg till företag",
-      "edit": "Redigera företag",
+      "create": "Lägg till kund",
+      "edit": "Redigera kund",
       "deactivate": "Avaktivera",
-      "branches": "Avdelningar",
-      "branchName": "Avdelningsnamn",
+      "branches": "Verksamhetsställen",
+      "branchName": "Verksamhetsställets namn",
       "street": "Gata",
       "postalCode": "Postnummer",
       "city": "Stad",
-      "branchDeactivate": "Avaktivera avdelning"
+      "branchDeactivate": "Avaktivera verksamhetsställe"
     },
     "shifts": {
       "title": "Skift",

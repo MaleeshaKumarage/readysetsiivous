@@ -31,7 +31,7 @@ test('completion month offers exactly 36 months without older shifts and can be 
   await page.goto('/admin/invoices/');
   await companiesLoaded;
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  const companyField = page.getByRole('textbox', { name: 'Company', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
+  const companyField = page.getByRole('textbox', { name: 'Customer', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
   const month = page.getByRole('textbox', { name: 'Completion month', exact: true });
   await month.click();
   await expect(page.getByRole('option', { name: 'November 2026', exact: true })).toBeAttached();
@@ -79,7 +79,7 @@ test('partner month previews all company visits and issues the exact approved pa
   await companiesLoaded;
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
   await expect(page.getByLabel('Completed cleaning month', { exact: true })).not.toBeChecked();
-  const companyField = page.getByRole('textbox', { name: 'Company', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
+  const companyField = page.getByRole('textbox', { name: 'Customer', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
   await expect(page.getByLabel('Completed cleaning month', { exact: true })).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Completion month', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Completion month', exact: true }).click();
@@ -142,7 +142,7 @@ test('a month with several completed visits of one shift previews one line per v
   await page.goto('/admin/invoices/');
   await companiesLoaded;
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  const companyField = page.getByRole('textbox', { name: 'Company', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
+  const companyField = page.getByRole('textbox', { name: 'Customer', exact: true }); if ((await companyField.inputValue()) !== 'Owner company') { await companyField.click(); await expect(page.getByRole('option', { name: 'Owner company', exact: true })).toBeAttached(); await companyField.fill('Owner company'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); }
   await page.getByRole('textbox', { name: 'Completion month', exact: true }).click();
   await pickMonth(page, 'October 2026');
   await page.getByLabel(/^Billing street/).fill('Customer road 2'); await page.getByLabel(/^Billing postal code/).fill('33100'); await page.getByLabel(/^Billing city/).fill('Tampere');

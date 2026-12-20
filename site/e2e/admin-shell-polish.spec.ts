@@ -18,7 +18,7 @@ test('the shell uses brand tabs, a full-size menu button and a named install but
   await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
   // The page's main content has rendered once its search field is visible; the tab strip follows.
-  await expect(page.getByLabel('Search companies')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('Search customers')).toBeVisible({ timeout: 15000 });
   const active = page.getByRole('tab', { name: /^Active/ }).first();
   await expect(active).toBeVisible();
   expect(await active.evaluate(el => getComputedStyle(el).borderBottomColor)).toBe('rgb(20, 33, 77)');
@@ -34,7 +34,7 @@ test('the shell uses brand tabs, a full-size menu button and a named install but
   const sidebar = testInfo.project.name !== 'chromium-desktop'
     ? page.getByRole('dialog', { name: 'Administration' })
     : page.getByRole('navigation', { name: 'Administration' });
-  await expect(sidebar.getByRole('link', { name: 'Companies' })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Customers' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: /^Install App: / })).toBeVisible();
 });
 
@@ -52,13 +52,13 @@ test('the whole office navigation is reachable without scrolling and keeps touch
   await setupAdminMocks(page);
   await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
-  await expect(page.getByLabel('Search companies')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByLabel('Search customers')).toBeVisible({ timeout: 15000 });
   if (!desktop) {
     await page.evaluate(() => document.getElementById('mock-test-style')?.remove());
     await page.getByRole('button', { name: 'Toggle navigation' }).click();
   }
   const sidebar = desktop ? page.getByRole('navigation', { name: 'Administration' }) : page.getByRole('dialog', { name: 'Administration' });
-  const labels = ['Dashboard', 'Work orders', 'Bookings', 'Scheduler', 'Work queue', 'Checklists', 'Leads', 'Companies', 'Employees', 'Ledger', 'Expenses', 'Invoices', 'Services', 'Inventory'];
+  const labels = ['Dashboard', 'Work orders', 'Bookings', 'Scheduler', 'Work queue', 'Checklists', 'Leads', 'Customers', 'Employees', 'Ledger', 'Expenses', 'Invoices', 'Services', 'Inventory'];
   await expect(sidebar.getByRole('link', { name: 'Inventory', exact: true })).toBeVisible();
   for (const label of labels) {
     const box = (await sidebar.getByRole('link', { name: label, exact: true }).boundingBox())!;
@@ -85,7 +85,7 @@ test('shell labels and headings are sentence case at a quiet weight', async ({ p
   await setupAdminMocks(page);
   await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
-  const heading = page.getByRole('heading', { name: 'Companies', level: 1 });
+  const heading = page.getByRole('heading', { name: 'Customers', level: 1 });
   await expect(heading).toBeVisible({ timeout: 15000 });
   expect(await heading.evaluate(el => getComputedStyle(el).fontWeight)).toBe('600');
   const eyebrow = page.getByText('Tenant administration', { exact: true });

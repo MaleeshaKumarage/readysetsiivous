@@ -297,7 +297,7 @@ test('edit in companies list link opens the pinned customer', async ({ page }) =
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER));
-  await page.getByRole('link', { name: 'Edit in companies list' }).click();
+  await page.getByRole('link', { name: 'Edit in customers list' }).click();
   await expect(page).toHaveURL(url => url.pathname === '/admin/companies/' && url.searchParams.get('company') === CUSTOMER);
   await expect(page.getByRole('group', { name: 'Branch Harbour flat' })).toBeVisible();
 });
@@ -385,11 +385,11 @@ test('new agreement inside a customer is with that customer', async ({ page }) =
   await setupAdminMocks(page, { authenticated: true });
   await mockWorkspace(page);
   await page.goto(ws(CUSTOMER, 'agreements'));
-  // Inside the company, the agreement is always with this company: the form has no company picker.
+  // Inside the company, the agreement is always with this customer: the form has no company picker.
   await page.getByRole('button', { name: 'New agreement', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New agreement', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`section=agreements`));
 });
 
@@ -402,7 +402,7 @@ test('add shift link preselects this customer', async ({ page }) => {
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Company', exact: true })).toHaveValue('Acme Oy');
+  await expect(dialog.getByRole('textbox', { name: 'Customer', exact: true })).toHaveValue('Acme Oy');
 });
 
 test('agreement summaries show the customer name', async ({ page }) => {
@@ -466,6 +466,6 @@ test('a company key fee is saved, and clearing it returns to the default fee', a
   await expect(page.getByText('Key fee saved: €10.00 excl. VAT. New key requests use it.')).toBeVisible();
   await fee.getByLabel('Key handling fee, excl. VAT (€)').fill('');
   await fee.getByRole('button', { name: 'Save key fee' }).click();
-  await expect(page.getByText('This company now uses the default key fee.')).toBeVisible();
+  await expect(page.getByText('This customer now uses the default key fee.')).toBeVisible();
   expect(saved).toEqual([{ feeNet: 10 }, { feeNet: null }]);
 });

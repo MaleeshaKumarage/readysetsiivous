@@ -24,7 +24,7 @@ async function setup(page: Page, options: { failPreview?: boolean; delayPreview?
 async function fillInvoice(page: Page) {
   await page.goto('/admin/invoices/');
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
   await page.getByRole('textbox', { name: 'Invoice work orders', exact: true }).click(); await page.getByRole('option', { name: 'Biweekly', exact: true }).click(); await page.keyboard.press('Escape');
   await page.getByLabel('Invoice from', { exact: true }).fill('2026-10-01'); await page.getByLabel('Invoice to (inclusive)', { exact: true }).fill('2026-10-31');
   await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Customer street'); await page.getByRole('textbox', { name: 'Billing postal code', exact: true }).fill('00100'); await page.getByRole('textbox', { name: 'Billing city', exact: true }).fill('Helsinki');
@@ -81,7 +81,7 @@ test('company selection loads later pages and retries an initial data failure', 
   });
   await page.goto('/admin/invoices/'); await expect(page.getByRole('button', { name: 'Retry loading invoice data' })).toBeVisible(); fail = false; const priorAttempts = attempts; await page.getByRole('button', { name: 'Retry loading invoice data' }).click();
   await page.getByRole('button', { name: 'New invoice', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Company', exact: true }).fill('Methehe'); await expect(page.getByRole('option', { name: 'Methehe', exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).fill('Methehe'); await expect(page.getByRole('option', { name: 'Methehe', exact: true })).toBeVisible();
   expect(attempts - priorAttempts).toBe(2);
 });
 
@@ -321,16 +321,16 @@ test('choosing a company fills in the billing address from its latest invoice', 
   for (const name of ['Billing street address', 'Billing postal code', 'Billing city', 'Billing country']) await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
   await expect(page.getByText(/Billing postalCode|Billing street$/)).toHaveCount(0);
 
-  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('Customer road 2');
   await expect(page.getByRole('textbox', { name: 'Billing postal code', exact: true })).toHaveValue('33100');
   await expect(page.getByRole('textbox', { name: 'Billing city', exact: true })).toHaveValue('Tampere');
   await expect(page.getByTestId('billing-address-source')).toHaveText("Filled in from invoice INV-1. Change it if the customer's address has changed.");
 
   // A company without invoices starts empty; an address typed for it stays when the company is chosen again.
-  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Newcomer', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).click(); await page.getByRole('option', { name: 'Newcomer', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('');
   await page.getByRole('textbox', { name: 'Billing street address', exact: true }).fill('Typed street 5');
-  await page.getByRole('textbox', { name: 'Company', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Customer', exact: true }).click(); await page.getByRole('option', { name: 'Methehe', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Billing street address', exact: true })).toHaveValue('Typed street 5');
 });

@@ -204,10 +204,10 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
   return (
     <>
       <Stack gap="xs">
-        <Title order={3} component="h2">Profit and loss by company and branch</Title>
+        <Title order={3} component="h2">Profit and loss by customer and branch</Title>
         <Table.ScrollContainer minWidth={720}>
-          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Profit and loss by company and branch">
-            <Table.Thead><Table.Tr><Table.Th>Company / branch</Table.Th><Table.Th ta="right">Visits</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th><Table.Th ta="right">Margin</Table.Th></Table.Tr></Table.Thead>
+          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Profit and loss by customer and branch">
+            <Table.Thead><Table.Tr><Table.Th>Customer / branch</Table.Th><Table.Th ta="right">Visits</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th><Table.Th ta="right">Margin</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {ledger.companies.map(c => (
                 <Fragment key={c.companyId}>
@@ -234,7 +234,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
                 </Fragment>
               ))}
               <Table.Tr className="fin-total-row">
-                <Table.Td>All companies</Table.Td><Table.Td ta="right" className="fin-num">{ledger.companies.reduce((t, c) => t + c.branches.reduce((s, b) => s + b.completedVisits, 0), 0)}</Table.Td>
+                <Table.Td>All customers</Table.Td><Table.Td ta="right" className="fin-num">{ledger.companies.reduce((t, c) => t + c.branches.reduce((s, b) => s + b.completedVisits, 0), 0)}</Table.Td>
                 <Table.Td ta="right" className="fin-num">{money(ledger.incomeNet)}</Table.Td><Table.Td ta="right" className="fin-num">{money(ledger.payNet)}</Table.Td>
                 <Table.Td ta="right" className="fin-num"><Profit value={ledger.profitNet} /></Table.Td><Table.Td ta="right" className="fin-num">{margin(ledger.profitNet, ledger.incomeNet)}</Table.Td>
               </Table.Tr>
@@ -255,7 +255,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
                   <Table.Tr key={e.id}>
                     <Table.Td>{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${e.paidOn}T00:00:00Z`))}</Table.Td>
                     <Table.Td>{e.description}</Table.Td>
-                    <Table.Td>{e.reimbursable ? `${e.employeeName} (${e.status === 'Reimbursed' ? 'reimbursed' : 'to reimburse'})` : 'Company'}</Table.Td>
+                    <Table.Td>{e.reimbursable ? `${e.employeeName} (${e.status === 'Reimbursed' ? 'reimbursed' : 'to reimburse'})` : 'Customer'}</Table.Td>
                     <Table.Td ta="right" className="fin-num">{money(e.netAmount)}</Table.Td>
                     <Table.Td ta="right" className="fin-num">{money(e.vatAmount)}</Table.Td>
                     <Table.Td ta="right" className="fin-num">{money(e.amountGross)}</Table.Td>
@@ -392,7 +392,7 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
         <Title order={3} component="h2">Work orders</Title>
         <Table.ScrollContainer minWidth={800}>
           <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders by ${person.name}`}>
-            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › branch</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Customer › branch</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {person.lines.map(l => (
                 <Table.Tr key={`${l.shiftId}-${l.startUtc}`}>

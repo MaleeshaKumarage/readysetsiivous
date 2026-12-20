@@ -44,7 +44,7 @@ test('schedule is explicit and on-call creation does not invent a daily visit', 
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await expect(dialog.getByRole('textbox', { name: /^Schedule/ })).toHaveValue('');
-  await dialog.getByLabel('Company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Synthetic company', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click();
   await page.getByRole('option', { name: 'Synthetic branch', exact: true }).click();
@@ -146,7 +146,7 @@ test('after creating an on-call work order, the Add visit dialog is prefilled an
   });
   await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
-  await dialog.getByLabel('Company', { exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click();
   await page.getByRole('option', { name: 'Synthetic company', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click();
   await page.getByRole('option', { name: 'Synthetic branch', exact: true }).click();

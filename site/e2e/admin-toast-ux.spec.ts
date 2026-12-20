@@ -48,13 +48,13 @@ test('a toast raised while a dialog is open stays clear of the dialog actions', 
     return route.fulfill({ headers, json: { items: [], total: 0 } });
   });
   await page.goto('/admin/companies/');
-  await page.getByRole('button', { name: 'Add company' }).click();
+  await page.getByRole('button', { name: 'Add customer' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Business ID/).fill('1234567-8');
   await dialog.getByLabel(/^Name/).fill('Toast Oy');
   const save = dialog.getByRole('button', { name: /^(Create|Save)/ });
   await save.click();
-  const toast = page.locator('.mantine-Notification-root').filter({ hasText: 'Company not saved' });
+  const toast = page.locator('.mantine-Notification-root').filter({ hasText: 'Customer not saved' });
   await expect(toast).toBeVisible();
   await expect.poll(() => overlaps(toast, save)).toBe(false);
   await expect.poll(() => overlaps(toast, dialog.getByRole('button', { name: 'Cancel' }))).toBe(false);

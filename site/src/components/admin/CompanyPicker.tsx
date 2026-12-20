@@ -47,7 +47,7 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
         if (!active) return;
         if (!detail?.company || detail.company.id !== value) throw new Error('unavailable');
         companies.current.set(value, detail.company); setSelected(detail.company);
-      }).catch(() => { if (active) setSelectionError('The selected company could not be loaded. Your selection is kept.'); });
+      }).catch(() => { if (active) setSelectionError('The selected customer could not be loaded. Your selection is kept.'); });
     }
     return () => { active = false; };
   }, [value, selectionAttempt]);
@@ -66,7 +66,7 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
       setTotal(result.total); setOffset(skip + result.items.length);
       store.resetSelectedOption();
     } catch {
-      if (version === generation.current) setError('Could not load companies. Retry to keep searching.');
+      if (version === generation.current) setError('Could not load customers. Retry to keep searching.');
     } finally { if (version === generation.current) setLoading(false); }
   }
 
@@ -93,12 +93,12 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
       setSelected(company); onChange(id); store.closeDropdown();
     }}>
       <Combobox.Target withExpandedAttribute>
-        <InputBase label="Company" required={required} readOnly value={selected ? label(selected) : value ? selectionError ? 'Selected company (unavailable)' : 'Selected company (loading)' : ''}
-          placeholder="Select company" rightSection={<Combobox.Chevron />} rightSectionPointerEvents="none"
+        <InputBase label="Customer" required={required} readOnly value={selected ? label(selected) : value ? selectionError ? 'Selected customer (unavailable)' : 'Selected customer (loading)' : ''}
+          placeholder="Select customer" rightSection={<Combobox.Chevron />} rightSectionPointerEvents="none"
           onClick={() => store.openDropdown()} aria-busy={Boolean(value && !selected && !selectionError)} />
       </Combobox.Target>
       <Combobox.Dropdown>
-        <Combobox.Search aria-label="Search companies" placeholder="Search name or business ID" value={search}
+        <Combobox.Search aria-label="Search customers" placeholder="Search name or business ID" value={search}
           onChange={event => changeSearch(event.currentTarget.value)} />
         <Combobox.Options>
           <ScrollArea.Autosize mah={240} type="auto">
@@ -106,19 +106,19 @@ export function CompanyPicker({ value, onChange, required, allowedInactiveCompan
               active={value === company.id}>
               <Text size="sm">{label(company)}</Text>{company.businessId && <Text size="xs" c="dimmed">{company.businessId}</Text>}
             </Combobox.Option>)}
-            {!loading && !error && !shown.length && <Combobox.Empty>No companies found.</Combobox.Empty>}
+            {!loading && !error && !shown.length && <Combobox.Empty>No customers found.</Combobox.Empty>}
           </ScrollArea.Autosize>
         </Combobox.Options>
         <Combobox.Footer>
           <Group justify="space-between" gap="xs">
-            <Text size="xs" c="dimmed" role="status">{loading ? 'Loading companies…' : `${shown.length} of ${total} companies`}</Text>
+            <Text size="xs" c="dimmed" role="status">{loading ? 'Loading customers…' : `${shown.length} of ${total} customers`}</Text>
             {loading && <Loader size="xs" />}
-            {!loading && error && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, retryOffset.current)}>Retry companies</Button>}
-            {!loading && !error && offset < total && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, offset)}>Load more companies</Button>}
+            {!loading && error && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, retryOffset.current)}>Retry customers</Button>}
+            {!loading && !error && offset < total && <Button size="xs" variant="light" onClick={() => void load(currentSearch.current, offset)}>Load more customers</Button>}
           </Group>
         </Combobox.Footer>
       </Combobox.Dropdown>
     </Combobox>
-    {selectionError && <Group gap="xs"><Button size="xs" variant="subtle" onClick={() => setSelectionAttempt(attempt => attempt + 1)}>Retry selected company</Button></Group>}
+    {selectionError && <Group gap="xs"><Button size="xs" variant="subtle" onClick={() => setSelectionAttempt(attempt => attempt + 1)}>Retry selected customer</Button></Group>}
   </div>;
 }

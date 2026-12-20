@@ -25,7 +25,7 @@ async function createShift(page: Page, property: Record<string, unknown>) {
   await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
   await expect(dialog.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0);
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-01');
   await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();
@@ -55,7 +55,7 @@ test('a property without size is refused, and the dialog says why', async ({ pag
   });
   await page.goto('/admin/shifts/'); await page.getByRole('button', { name: 'New work order', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New work order', exact: true });
-  await dialog.getByLabel('Company', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
+  await dialog.getByLabel('Customer', { exact: true }).click(); await page.getByRole('option', { name: 'AAA', exact: true }).click();
   await dialog.getByLabel('Branch', { exact: true }).click(); await page.getByRole('option', { name: 'AAA1', exact: true }).click();
   await dialog.getByRole('textbox', { name: 'Start date', exact: true }).fill('2026-11-01');
   await selectDailyScheduleIfEmpty(page); await dialog.getByRole('button', { name: 'Create work order', exact: true }).click();

@@ -11,7 +11,7 @@ test('Work orders has the shared header and its search and filters on one bar; t
   await expect(page.locator('.admin-page-header h1')).toHaveText('Work orders');
   await expect(page.locator('.admin-page-header')).not.toContainText('shown');
   const bar = page.getByRole('search', { name: 'Find work orders' });
-  for (const name of ['Search work orders', 'Filter by company', 'Filter by type']) await expect(bar.getByRole('textbox', { name, exact: true })).toBeVisible();
+  for (const name of ['Search work orders', 'Filter by customer', 'Filter by type']) await expect(bar.getByRole('textbox', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Work orders pages' })).toContainText('Showing 1–25 of');
   // The search covers the address and the company, as its placeholder says.
   await bar.getByRole('textbox', { name: 'Search work orders', exact: true }).fill('00020');
@@ -23,7 +23,7 @@ test('Work orders has the shared header and its search and filters on one bar; t
 test('Companies and Leads put their search on the same bar', async ({ page }) => {
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
-  await expect(page.getByRole('search', { name: 'Find companies' }).getByRole('textbox', { name: 'Search companies' })).toBeVisible();
+  await expect(page.getByRole('search', { name: 'Find customers' }).getByRole('textbox', { name: 'Search customers' })).toBeVisible();
   await page.route('**/api/v1/admin/leads**', route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { items: [], total: 0 } }));
   await page.goto('/admin/leads/');
   const bar = page.getByRole('search', { name: 'Find leads' });
@@ -37,7 +37,7 @@ test('on a phone each filter takes the full width of the bar', async ({ page }, 
   await page.goto('/admin/shifts/');
   const bar = page.getByRole('search', { name: 'Find work orders' });
   const barBox = (await bar.boundingBox())!;
-  for (const name of ['Search work orders', 'Filter by company', 'Filter by type']) {
+  for (const name of ['Search work orders', 'Filter by customer', 'Filter by type']) {
     const box = (await bar.getByRole('textbox', { name, exact: true }).boundingBox())!;
     expect(box.width).toBeGreaterThan(barBox.width * 0.8);
   }

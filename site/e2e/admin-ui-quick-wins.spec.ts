@@ -10,20 +10,20 @@ test('the page name shows once: in the header on a desktop, and on a phone only 
   await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData());
   await page.goto('/admin/companies/');
   const header = page.getByRole('banner');
-  await expect(page.getByRole('heading', { name: 'Companies', level: 1 })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('heading', { name: 'Customers', level: 1 })).toBeVisible({ timeout: 15000 });
   if (info.project.name === 'chromium-desktop') {
     await expect(header.getByText('Tenant administration', { exact: true })).toBeVisible();
-    await expect(header.getByText('Companies', { exact: true })).toBeVisible();
+    await expect(header.getByText('Customers', { exact: true })).toBeVisible();
     return;
   }
   await expect(header.getByText('Tenant administration', { exact: true })).toHaveCount(0);
-  await expect(header.getByText('Companies', { exact: true })).toHaveCount(0);
+  await expect(header.getByText('Customers', { exact: true })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 800));
-  await expect(header.getByText('Companies', { exact: true })).toBeVisible();
+  await expect(header.getByText('Customers', { exact: true })).toBeVisible();
   // It never pushes the header actions off the screen.
   await expect(header.getByRole('button', { name: 'Sign out' })).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(header.getByText('Companies', { exact: true })).toHaveCount(0);
+  await expect(header.getByText('Customers', { exact: true })).toHaveCount(0);
 });
 
 test('with reduce motion on, dialogs appear without moving', async ({ page }) => {

@@ -42,7 +42,7 @@ test('work orders: each row is a card on a phone, with its warnings and actions 
   expect(await noSideways(page)).toBe(true);
 });
 
-for (const [path, title] of [['/admin/employees/', 'Employees'], ['/admin/services/', 'Services'], ['/admin/companies/', 'Companies']] as const) {
+for (const [path, title] of [['/admin/employees/', 'Employees'], ['/admin/services/', 'Services'], ['/admin/companies/', 'Customers']] as const) {
   test(`${title}: rows are labelled cards on a phone and the page never scrolls sideways`, async ({ page }, info) => {
     await setupAdminMocks(page); await installScaleRoutes(page, buildScaleData()); await lists(page);
     await page.goto(path);
