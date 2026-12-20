@@ -12,15 +12,15 @@ self.addEventListener('push', (event) => {
   const safe = payload && typeof payload === 'object' ? payload : {};
   const url = safePushUrl(safe.url);
   const genericBodies = [
-    'Your scheduled work starts soon. Open My shifts for details.',
-    'Your work is still running. Open My shifts to finish or submit it.',
+    'Your scheduled work starts soon. Open My work orders for details.',
+    'Your work is still running. Open My work orders to finish or submit it.',
     'A new partner cleaning request is ready for review.',
     'New work is available for your approval. Open your account to review it.',
-    'Your work schedule has changed. Open My shifts for the latest details.',
+    'Your work schedule has changed. Open My work orders for the latest details.',
     'Notifications are ready on this device.',
   ];
   event.waitUntil(self.registration.showNotification('ReadySetSiivous', {
-    body: genericBodies.includes(safe.body) ? safe.body : 'Your work schedule has an update. Open My shifts for details.',
+    body: genericBodies.includes(safe.body) ? safe.body : 'Your work schedule has an update. Open My work orders for details.',
     icon: '/brand/readyset-logo-badge.png',
     tag: typeof safe.tag === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(safe.tag) ? safe.tag : 'readyset-work-update',
     data: { url },
