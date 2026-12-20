@@ -206,7 +206,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
       <Stack gap="xs">
         <Title order={3} component="h2">Profit and loss by company and location</Title>
         <Table.ScrollContainer minWidth={720}>
-          <Table className="admin-card-table" aria-label="Profit and loss by company and location">
+          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Profit and loss by company and location">
             <Table.Thead><Table.Tr><Table.Th>Company / location</Table.Th><Table.Th ta="right">Visits</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th><Table.Th ta="right">Margin</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {ledger.companies.map(c => (
@@ -248,7 +248,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
           <Group justify="space-between" align="flex-end"><Title order={3} component="h2">Expenses</Title>
             <Anchor href={`/admin/expenses/`} size="sm">All expenses</Anchor></Group>
           <Table.ScrollContainer minWidth={640}>
-            <Table className="admin-card-table" aria-label="Expenses paid this month">
+            <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Expenses paid this month">
               <Table.Thead><Table.Tr><Table.Th>Paid on</Table.Th><Table.Th>What</Table.Th><Table.Th>Paid by</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">Amount</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {expenses.map(e => (
@@ -274,7 +274,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
       <Stack gap="xs">
         <Title order={3} component="h2">Pay by person</Title>
         <Table.ScrollContainer minWidth={760}>
-          <Table className="admin-card-table" aria-label="Pay by person">
+          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label="Pay by person">
             <Table.Thead><Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Work orders</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th ta="right">Rate</Table.Th><Table.Th ta="right">Net pay</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {ledger.people.map(p => (
@@ -332,7 +332,7 @@ function CompanyView({ company, branch, onPerson, onAll, dateText, timeText }: {
               </Group>
             </Group>
             <Table.ScrollContainer minWidth={760}>
-              <Table className="admin-card-table" aria-label={`Work orders at ${b.name}`}>
+              <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders at ${b.name}`}>
                 <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Hours</Table.Th><Table.Th>Cleaner</Table.Th><Table.Th ta="right">Income</Table.Th><Table.Th ta="right">Pay</Table.Th><Table.Th ta="right">Profit</Table.Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {done.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text size="sm" c="dimmed">No completed work orders this month.</Text></Table.Td></Table.Tr>}
@@ -391,7 +391,7 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
       <Stack gap="xs">
         <Title order={3} component="h2">Work orders</Title>
         <Table.ScrollContainer minWidth={800}>
-          <Table className="admin-card-table" aria-label={`Work orders by ${person.name}`}>
+          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders by ${person.name}`}>
             <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Company › location</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {person.lines.map(l => (

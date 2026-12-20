@@ -25,13 +25,15 @@ test('companies list pages through every active company at scale', async ({ page
   await expect(page.getByText('Company 02 Ltd', { exact: true })).toHaveCount(0);
 });
 
-test('invoices list renders every generated invoice and its table stays reachable', async ({ page }) => {
+test('invoices list pages through every generated invoice and its table stays reachable', async ({ page }) => {
   const data = buildScaleData();
   await setupAdminMocks(page);
   await installScaleRoutes(page, data);
   await page.goto('/admin/invoices/');
   await expect(page.getByRole('heading', { name: 'Issued invoices', exact: true })).toBeAttached({ timeout: 15000 });
-  await expect(page.getByRole('row').filter({ has: page.getByRole('cell') })).toHaveCount(SCALE.companies);
+  // Every invoice is counted, 25 to a page.
+  await expect(page.getByRole('navigation', { name: 'Invoice pages' }).getByText(`Showing 1–25 of ${SCALE.companies}`)).toBeAttached();
+  await expect(page.getByRole('row').filter({ has: page.getByRole('cell') })).toHaveCount(Math.min(25, SCALE.companies));
   await expect(page.getByRole('row').filter({ has: page.getByRole('cell') }).filter({ hasText: data.invoices[0].invoiceNumber })).toHaveCount(1);
   await page.getByRole('heading', { name: 'Issued invoices', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('heading', { name: 'Issued invoices', exact: true })).toBeVisible();

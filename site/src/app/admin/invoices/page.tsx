@@ -10,6 +10,8 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { confirmAction } from '@/components/admin/ConfirmDialog';
 import { RowMenu } from '@/components/admin/RowMenu';
+import { FilterBar } from '@/components/admin/FilterBar';
+import { ListPager, paginate } from '@/components/ListPager';
 
 const unstartedKey = (visit: Pick<UnstartedVisit, 'shiftId' | 'startUtc'>) => `${visit.shiftId}|${visit.startUtc}`;
 const emptyAddress: BillingAddress = { street: '', postalCode: '', city: '', country: 'FI' };
@@ -54,6 +56,13 @@ export default function InvoicesPage() {
   const [overrideShift, setOverrideShift] = useState<string | null>(null); const [overrideMonth, setOverrideMonth] = useState(''); const [overrideAmount, setOverrideAmount] = useState<number | string>(0); const [overrideReason, setOverrideReason] = useState('');
   const [preview, setPreview] = useState<ShiftInvoice | null>(null); const [previewInput, setPreviewInput] = useState<ShiftInvoiceInput | ManualInvoiceInput | null>(null);
   const [error, setError] = useState(''); const [status, setStatus] = useState(''); const [busy, setBusy] = useState(false); const [showIssuer, setShowIssuer] = useState(false); const [createOpen, setCreateOpen] = useState(false);
+  const [invoiceQuery, setInvoiceQuery] = useState(''); const [invoiceStatus, setInvoiceStatus] = useState('all'); const [invoicePage, setInvoicePage] = useState(1);
+  const shownInvoices = useMemo(() => {
+    const query = invoiceQuery.trim().toLowerCase();
+    return invoices.filter(invoice => (invoiceStatus === 'all' || invoice.status === invoiceStatus)
+      && (!query || invoice.invoiceNumber.toLowerCase().includes(query) || invoice.customer.name.toLowerCase().includes(query)));
+  }, [invoices, invoiceQuery, invoiceStatus]);
+  const invoicePaging = paginate(shownInvoices, invoicePage);
   const [loadAttempt, setLoadAttempt] = useState(0); const [loadFailed, setLoadFailed] = useState(false);
   const version = useRef(0); const pending = useRef(false);
   const invalidate = () => { version.current++; setPreview(null); setPreviewInput(null); setStatus(''); };
@@ -216,11 +225,19 @@ export default function InvoicesPage() {
       </Stack>}
       <Text fw={700}>Net {money(preview.total.net)} · VAT {money(preview.total.vat)} · Total {money(preview.total.gross)}</Text><Text size="sm">Issuing saves an immutable invoice. Check dates, address and totals first.</Text><Button loading={busy} disabled={!preview.previewToken} onClick={issue}>{uncertain ? 'Retry issuing invoice' : 'Issue invoice'}</Button>
     </Stack>}</Modal>
-    <Title order={2}>Issued invoices</Title><Table.ScrollContainer minWidth={680} tabIndex={0} role="region" aria-label="Issued invoices table" className="admin-card-table"><Table><Table.Thead><Table.Tr><Table.Th>Invoice</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Issued / due</Table.Th><Table.Th>Total</Table.Th><Table.Th>Status</Table.Th><Table.Th>Actions</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{invoices.map(invoice => <Table.Tr key={invoice.id}><Table.Td className="admin-card-title"><Text fw={600} size="sm" style={{ whiteSpace: 'nowrap' }}>{invoice.invoiceNumber}</Text>{invoice.issuerIsSample && <Badge mt={4} variant="light" size="md" tt="none" styles={{ root: { background: '#fff4e6', color: '#9a3a06' }, label: { fontSize: '0.75rem' } }}>Sample issuer details</Badge>}</Table.Td><Table.Td data-label="Customer">{invoice.customer.name}</Table.Td><Table.Td data-label="Issued / due"><Text size="sm" style={{ whiteSpace: 'nowrap' }}>{invoice.issueDate.slice(0, 10)}</Text><Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>due {invoice.dueDate.slice(0, 10)}</Text></Table.Td><Table.Td data-label="Total" style={{ whiteSpace: 'nowrap' }}>{money(invoice.total.gross)}</Table.Td><Table.Td data-label="Status"><InvoiceStatusBadge status={invoice.status} /></Table.Td><Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`invoice ${invoice.invoiceNumber}`} busy={busy} actions={[
+    <Title order={2}>Issued invoices</Title>
+    {invoices.length > 0 && <FilterBar label="Find invoices">
+      <TextInput label="Search" placeholder="Invoice number or customer" value={invoiceQuery} onChange={event => { setInvoiceQuery(event.currentTarget.value); setInvoicePage(1); }} />
+      <Select label="Status" allowDeselect={false} value={invoiceStatus} onChange={value => { setInvoiceStatus(value ?? 'all'); setInvoicePage(1); }}
+        data={[{ value: 'all', label: 'All' }, { value: 'Issued', label: 'Issued' }, { value: 'Paid', label: 'Paid' }, { value: 'Void', label: 'Void' }]} />
+    </FilterBar>}
+    <Table.ScrollContainer minWidth={680} tabIndex={0} role="region" aria-label="Issued invoices table" className="admin-card-table"><Table highlightOnHover withTableBorder><Table.Thead><Table.Tr><Table.Th>Invoice</Table.Th><Table.Th>Customer</Table.Th><Table.Th>Issued / due</Table.Th><Table.Th>Total</Table.Th><Table.Th>Status</Table.Th><Table.Th><span className="admin-visually-hidden">Actions</span></Table.Th></Table.Tr></Table.Thead><Table.Tbody>{invoicePaging.pageItems.map(invoice => <Table.Tr key={invoice.id}><Table.Td className="admin-card-title"><Text fw={600} size="sm" style={{ whiteSpace: 'nowrap' }}>{invoice.invoiceNumber}</Text>{invoice.issuerIsSample && <Badge mt={4} variant="light" size="md" tt="none" styles={{ root: { background: '#fff4e6', color: '#9a3a06' }, label: { fontSize: '0.75rem' } }}>Sample issuer details</Badge>}</Table.Td><Table.Td data-label="Customer">{invoice.customer.name}</Table.Td><Table.Td data-label="Issued / due"><Text size="sm" style={{ whiteSpace: 'nowrap' }}>{invoice.issueDate.slice(0, 10)}</Text><Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>due {invoice.dueDate.slice(0, 10)}</Text></Table.Td><Table.Td data-label="Total" style={{ whiteSpace: 'nowrap' }}>{money(invoice.total.gross)}</Table.Td><Table.Td data-label="Status"><InvoiceStatusBadge status={invoice.status} /></Table.Td><Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`invoice ${invoice.invoiceNumber}`} busy={busy} actions={[
       { label: 'PDF', onClick: () => void run(() => invoiceBillingApi.download(invoice.id)) },
       invoice.status === 'Issued' && { label: 'Mark paid', onClick: () => void run(async () => { await invoiceBillingApi.markPaid(invoice.id); await loadInvoices(); setStatus('Invoice marked paid.'); }) },
       invoice.status === 'Issued' && { label: 'Void', danger: true, onClick: async () => { if (await confirmAction({ title: 'Void invoice', confirmLabel: 'Void invoice', danger: true, message: `Void invoice ${invoice.invoiceNumber}? It stays on record as void and can no longer be paid.` })) void run(async () => { await invoiceBillingApi.void(invoice.id); await loadInvoices(); setStatus('Invoice voided.'); }); } },
-    ]} /></Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer>{!invoices.length && <EmptyState>No invoices yet.</EmptyState>}
+    ]} /></Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer>
+    {!invoices.length ? <EmptyState>No invoices yet.</EmptyState> : !shownInvoices.length && <EmptyState>No invoices match the search.</EmptyState>}
+    <ListPager label="Invoice" total={shownInvoices.length} page={invoicePaging.page} pageCount={invoicePaging.pageCount} onPage={setInvoicePage} />
   </Stack>;
 }
 
