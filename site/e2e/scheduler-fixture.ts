@@ -38,7 +38,7 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       // Hietaniemi office Oy has a deep cleaning price; Virtanen Oy has none, so the server refuses Deep for it.
       const cleaningType = path.match(/\/branch-visits\/shifts\/([^/]+)\/cleaning-type$/);
       if (cleaningType) {
-        if (body.cleaningType === 'Deep' && cleaningType[1] !== 'hietaniemi')
+        if ((body.cleaningType === 'Deep' || body.cleaningType === 'SuperDeep') && cleaningType[1] !== 'hietaniemi')
           return route.fulfill({ status: 409, headers, json: { detail: 'Virtanen Oy has no deep cleaning price yet. Set it on the company\'s page under Deep cleaning price, then mark the visit Deep.' } });
         state.cleaning[cleaningType[1]] = body.cleaningType;
         return route.fulfill({ headers, json: { shiftId: cleaningType[1], startUtc: body.startUtc, cleaningType: body.cleaningType } });
@@ -137,7 +137,7 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
       { id: 'ville', firstName: 'Ville', lastName: 'Rantanen', role: 'employee', isActive: true, defaultHours: hours('07:00', '15:00') },
       { id: 'minna', firstName: 'Minna', lastName: 'Salo', role: 'employee', isActive: true, defaultHours: {} },
     ] });
-    if (path.endsWith('/companies/hietaniemi-oy')) return route.fulfill({ headers, json: { company: { id: 'hietaniemi-oy', name: 'Hietaniemi office Oy', isActive: true, deepCleaningPriceNet: 20 }, branches: [] } });
+    if (path.endsWith('/companies/hietaniemi-oy')) return route.fulfill({ headers, json: { company: { id: 'hietaniemi-oy', name: 'Hietaniemi office Oy', isActive: true, deepCleaningPriceNet: 20, superDeepCleaningPriceNet: 35 }, branches: [] } });
     if (path.endsWith('/companies/virtanen')) return route.fulfill({ headers, json: { company: { id: 'virtanen', name: 'Virtanen Oy', isActive: true, deepCleaningPriceNet: null }, branches: [] } });
     if (path.endsWith('/tenant')) return route.fulfill({ headers, json: { companyName: 'QA', timeZoneId: 'Europe/Helsinki' } });
     if (path.endsWith('/partner/key-requests')) return state.failKeys ? route.fulfill({ status: 500, headers, json: {} })

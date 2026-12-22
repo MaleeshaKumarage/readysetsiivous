@@ -214,6 +214,7 @@ public class Branch : BaseDocument
 public static class CleaningTypes
 {
     public const string Deep = "Deep";
+    public const string SuperDeep = "SuperDeep";
     public const string Normal = "Normal";
     /// <summary>
     /// Net, excl. VAT, billed for a Deep visit marked before each company had its own deep cleaning price. Such a visit
@@ -224,11 +225,17 @@ public static class CleaningTypes
     /// <summary>The deep cleaning price a visit bills: its frozen price, or the legacy amount when it has none.</summary>
     public static decimal DeepSurchargeOf(decimal? frozen) => frozen ?? LegacyDeepSurchargeNet;
 
-    /// <summary>True for Deep or Normal. Null is not a known type.</summary>
-    public static bool IsKnown(string? value) => value is Deep or Normal;
+    /// <summary>The refusal for an unknown cleaning type.</summary>
+    public const string UnknownTypeMessage = "Cleaning type must be Normal, Deep or SuperDeep.";
 
-    /// <summary>A missing type is Normal. Anything other than Deep or Normal is refused.</summary>
+    /// <summary>True for Normal, Deep or SuperDeep. Null is not a known type.</summary>
+    public static bool IsKnown(string? value) => value is Deep or SuperDeep or Normal;
+
+    /// <summary>True for a type billed with a surcharge on top of the visit's price: Deep or SuperDeep.</summary>
+    public static bool HasSurcharge(string? value) => value is Deep or SuperDeep;
+
+    /// <summary>A missing type is Normal. Anything other than Normal, Deep or SuperDeep is refused.</summary>
     public static string Normalize(string? value) => string.IsNullOrEmpty(value) ? Normal
         : IsKnown(value) ? value!
-        : throw new ArgumentException("Cleaning type must be Deep or Normal.");
+        : throw new ArgumentException(UnknownTypeMessage);
 }

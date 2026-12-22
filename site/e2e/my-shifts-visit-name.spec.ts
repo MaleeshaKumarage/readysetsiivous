@@ -70,3 +70,12 @@ test('a deep cleaning visit is marked as deep, and a normal one is not', async (
   await expect(normal.getByTestId('visit-name')).toBeVisible();
   await expect(normal.getByTestId('cleaning-type')).toHaveCount(0);
 });
+
+test('a super deep cleaning visit is marked as super deep', async ({ page }) => {
+  await setupEmployee(page, [{ ...adminVisit, cleaningType: 'SuperDeep' }]);
+  await page.goto('/me/shifts/');
+  await page.getByRole('tab', { name: 'Future', exact: true }).click();
+  await page.getByRole('button', { name: /10\/11\/2026 Tuesday.*1 work order/ }).click();
+  const visit = page.getByRole('group', { name: new RegExp(`${adminVisit.startUtc}`) });
+  await expect(visit.getByTestId('cleaning-type')).toHaveText('Super deep cleaning');
+});

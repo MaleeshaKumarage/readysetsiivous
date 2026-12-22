@@ -238,11 +238,25 @@ test('+ Visit can schedule a deep clean', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'New visit' });
   await expect(dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByLabel('Work order').selectOption({ label: 'Helsinki showroom' });
-  await dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Deep' }).click();
+  await expect(dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button')).toHaveText(['Normal', 'Deep', 'Super deep']);
+  await dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Deep', exact: true }).click();
   await expect(dialog.getByText('Billed as a deep clean.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Save visit' }).click();
   await expect(page.getByRole('status')).toContainText('Scheduled a deep clean at Helsinki showroom for Anna Korhonen');
   expect(state.saved.find(item => item.path.endsWith('/branch-visits'))!.body).toMatchObject({ branchId: 'helsinki-branch', cleaningType: 'Deep', employeeId: 'anna' });
+});
+
+test('+ Visit can schedule a super deep clean', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await page.getByRole('button', { name: 'Add visit for Anna Korhonen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New visit' });
+  await dialog.getByLabel('Work order').selectOption({ label: 'Helsinki showroom' });
+  await dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Super deep', exact: true }).click();
+  await expect(dialog.getByRole('group', { name: 'Cleaning type' }).getByRole('button', { name: 'Super deep', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText('Billed as a super deep clean.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save visit' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled a super deep clean at Helsinki showroom for Anna Korhonen');
+  expect(state.saved.find(item => item.path.endsWith('/branch-visits'))!.body).toMatchObject({ branchId: 'helsinki-branch', cleaningType: 'SuperDeep', employeeId: 'anna' });
 });
 
 test('+ Visit creates a key handling request for the work order, shown on the schedule', async ({ page }) => {
@@ -534,6 +548,36 @@ test('an admin marks a visit Deep from its panel; the company deep price is show
   await details.getByRole('button', { name: 'Save cleaning type' }).click();
   await expect(page.getByRole('status')).toContainText('Hietaniemi office is now a normal cleaning.');
   await expect(column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office, 10:00–14:00, Scheduled, overlaps/ })).toBeVisible();
+});
+
+test('an admin marks a visit Super deep from its panel; the company super deep price is shown and the visit is labelled', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office/ }).click();
+  const details = panel(page);
+  const type = details.getByLabel('Cleaning type for this visit');
+  await expect(type.locator('option')).toHaveText(['Normal', 'Deep', 'Super deep']);
+  await type.selectOption('SuperDeep');
+  await expect(details.getByTestId('visit-deep-price')).toHaveText('Super deep cleaning adds €35.00 excl. VAT to this visit.');
+  await details.getByRole('button', { name: 'Save cleaning type' }).click();
+
+  await expect(page.getByRole('status')).toContainText('Hietaniemi office is now a super deep cleaning.');
+  expect(state.saved.filter(entry => entry.path.endsWith('/cleaning-type'))).toEqual([{ method: 'PUT', path: '/api/v1/admin/branch-visits/shifts/hietaniemi/cleaning-type',
+    body: { startUtc: `${DAY}T08:00:00Z`, cleaningType: 'SuperDeep', exceptionId: null } }]);
+  const card = column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office, 10:00–14:00, Scheduled, super deep clean/ });
+  await expect(card.getByText('Super deep clean', { exact: true })).toBeVisible();
+  await expect(details.getByText('Super deep clean', { exact: true })).toBeVisible();
+  await expect(type).toHaveValue('SuperDeep');
+});
+
+test('a company without a super deep price says so before saving', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Kallio, Ville R\./ }).click();
+  const details = panel(page);
+  await details.getByLabel('Cleaning type for this visit').selectOption('SuperDeep');
+  await expect(details.getByTestId('visit-deep-price')).toHaveText("This customer has no super deep cleaning price yet. Set it on the customer's page before choosing Super deep.");
+  await details.getByRole('button', { name: 'Save cleaning type' }).click();
+  await expect(details.getByRole('alert')).toBeVisible();
+  expect(state.cleaning['kallio-ville']).toBeUndefined();
 });
 
 test('a company without a deep price says so, and the refused save shows where to set it', async ({ page }) => {

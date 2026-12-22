@@ -47,6 +47,33 @@ test('the owner sees the Deep price frozen on the request and the total under th
   await expect(page.getByTestId('owner-deep-breakdown')).toHaveText('Deep cleaning surcharge €20.00 excl. VAT · Total €105.00 excl. VAT');
 });
 
+test('the employee sees Super deep cleaning on the visit offer', async ({ page, browser }, testInfo) => {
+  const { backend, branch } = pricedBackend();
+  const request = backend.seedRequest(branch, WINDOW);
+  request.cleaningType = 'SuperDeep';
+  backend.seedOffer(request, 'employee', null);
+  const cleaner = await openActor(browser, testInfo, backend, 'employee');
+  try {
+    await cleaner.page.goto('/me/shifts/');
+    await chooseEmployeeSection(cleaner.page, 'Offers');
+    const offer = cleaner.page.getByRole('article', { name: 'Lake apartment offer', exact: true });
+    await expect(offer.getByTestId('offer-cleaning-type')).toHaveText('Super deep cleaning');
+  } finally { await cleaner.context.close(); }
+  void page;
+});
+
+test('the owner sees the Super deep price frozen on the request and the total under the agreed price', async ({ page }) => {
+  const { backend, branch } = pricedBackend();
+  const superDeep = backend.seedRequest(branch, WINDOW);
+  superDeep.cleaningType = 'SuperDeep';
+  superDeep.deepSurchargeNet = 35;
+  await prepareRolePage(page, backend, 'owner');
+  await page.goto('/partner/');
+  await page.getByRole('tab', { name: 'Cleaning requests', exact: true }).click();
+  await expect(page.getByTestId('owner-deep-breakdown')).toHaveText('Super deep cleaning surcharge €35.00 excl. VAT · Total €120.00 excl. VAT');
+  await expect(page.getByText('Cleaning type: Super deep', { exact: true })).toBeVisible();
+});
+
 test('a Normal request on the owner card shows no surcharge line', async ({ page }) => {
   const { backend, branch } = pricedBackend();
   backend.seedRequest(branch, WINDOW);

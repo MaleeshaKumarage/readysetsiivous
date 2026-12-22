@@ -122,7 +122,7 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             if (resolved.Length == 0) continue;
             var submitted = (await forms.ListFormsAsync(shift.Id, from, to, ct))
                 .Where(f => f.IsSubmitted && !f.ShiftDeletedUtc.HasValue).ToArray();
-            // A Deep visit earns its deep cleaning surcharge here as on its invoice, at the price it froze when it became Deep.
+            // A Deep or SuperDeep visit earns its surcharge here as on its invoice, at the price it froze when it became that type.
             var exceptions = (await shifts.ListOccurrenceExceptionsAsync(shift.Id, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 new DateTime(2200, 1, 1, 0, 0, 0, DateTimeKind.Utc), ct) ?? []).ToArray();
             var cleaningOf = await VisitCleaningLookup.ForShiftAsync(shifts, shift.Id, exceptions, ct);

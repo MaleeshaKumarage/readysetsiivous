@@ -478,7 +478,7 @@ export class PartnerFlowBackend {
       id: request.id, version: request.version, companyId: request.companyId, branchId: request.branchId, branchName: this.branchName(request.branchId),
       fromDate: request.fromDate, toDate: request.toDate, exactStartLocalTime: request.exactStartLocalTime, notes: request.notes,
       priceNet: request.priceNet, vatRatePercent: request.vatRatePercent, estimatedDurationMinutes: request.estimatedDurationMinutes,
-      cleaningType: request.cleaningType ?? 'Normal', deepSurchargeNet: request.cleaningType === 'Deep' ? request.deepSurchargeNet ?? null : null, status: request.status, firstAcceptedAtUtc: request.firstAcceptedAtUtc, linkedShiftId: request.linkedShiftId,
+      cleaningType: request.cleaningType ?? 'Normal', deepSurchargeNet: request.cleaningType === 'Deep' || request.cleaningType === 'SuperDeep' ? request.deepSurchargeNet ?? null : null, status: request.status, firstAcceptedAtUtc: request.firstAcceptedAtUtc, linkedShiftId: request.linkedShiftId,
       plannedStartUtc: request.plannedStartUtc, plannedEndUtc: request.plannedEndUtc,
       // Staff see the full name; partners see only the first initial.
       acceptedCleanerName: cleaner ? (staff ? `${cleaner.firstName} ${cleaner.lastName}` : `${cleaner.firstName.trim().charAt(0).toUpperCase()}.`) : null,

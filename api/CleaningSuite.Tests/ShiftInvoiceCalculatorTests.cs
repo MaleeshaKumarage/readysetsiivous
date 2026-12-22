@@ -193,4 +193,22 @@ public class ShiftInvoiceCalculatorTests
         Assert.Equal("Deep cleaning surcharge 20.00 EUR × 1",deep[1].Description);
         Assert.NotEqual(deep[0].LineKey,deep[1].LineKey);
     }
+
+    [Fact]
+    public void A_completed_SuperDeep_visit_bills_its_frozen_price_on_its_own_line_beside_deep_surcharges()
+    {
+        // A 45 euro visit made Super deep at a 35 euro price bills 45 + 35; a Deep visit keeps its own deep line.
+        var s=Shift();var superDeep=new DateTime(2026,10,2,8,0,0,DateTimeKind.Utc);var deep=superDeep.AddDays(1);var unfinished=superDeep.AddDays(2);
+        var lines=Calculate(s,Price("PerOccurrence",45,new(2026,10,1)),new(2026,10,1),new(2026,10,31),
+            [new(superDeep,superDeep.AddHours(3),BranchId,s.Name,true,false,"SuperDeep",35m),new(deep,deep.AddHours(2),BranchId,s.Name,true,false,"Deep",15m),
+             new(unfinished,unfinished.AddHours(3),BranchId,s.Name,false,false,"SuperDeep",35m)]);
+        Assert.Equal(90,lines.Where(l=>l.PricingMode=="PerOccurrence").Sum(l=>l.NetAmount));
+        var superLine=Assert.Single(lines,l=>l.PricingMode=="SuperDeepCleaning");
+        Assert.Equal((35m,1m,35m,25.5m),(superLine.UnitPriceNet,superLine.Quantity,superLine.NetAmount!.Value,superLine.VatRatePercent));
+        Assert.Equal("Super deep cleaning surcharge 35.00 EUR × 1",superLine.Description);
+        Assert.Equal([superDeep],superLine.OccurrenceStartsUtc);
+        var deepLine=Assert.Single(lines,l=>l.PricingMode=="DeepCleaning");
+        Assert.Equal(15m,deepLine.NetAmount);
+        Assert.NotEqual(deepLine.LineKey,superLine.LineKey);
+    }
 }

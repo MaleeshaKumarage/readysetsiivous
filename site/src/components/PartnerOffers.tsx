@@ -49,7 +49,7 @@ export function PartnerOffers({ onAccepted }: { onAccepted: () => void }) {
         <h3 className="text-lg font-semibold break-words">{offer.branchName}</h3>
         <p className="text-sm text-gray-600 dark:text-gray-300 break-words">{[offer.street, offer.postalCode, offer.city].filter(Boolean).join(', ')}</p>
         <p className="text-sm text-gray-600 dark:text-gray-300">{offer.fromDate} – {offer.toDate} · Estimated {offer.estimatedDurationMinutes} minutes · {offer.timeZoneId}</p>
-        <p data-testid="offer-cleaning-type" className="text-sm font-semibold">{offer.cleaningType === 'Deep' ? 'Deep cleaning' : 'Normal cleaning'}</p>
+        <p data-testid="offer-cleaning-type" className="text-sm font-semibold">{offer.cleaningType === 'SuperDeep' ? 'Super deep cleaning' : offer.cleaningType === 'Deep' ? 'Deep cleaning' : 'Normal cleaning'}</p>
         {offer.notes && <p className="whitespace-pre-wrap break-words">{offer.notes}</p>}
         {offer.plannedStartUtc
           ? <div className="space-y-1"><p data-testid="offer-fixed-time">Fixed time: {new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: offer.timeZoneId }).format(new Date(offer.plannedStartUtc))}</p><p className="text-sm text-gray-600 dark:text-gray-300">This time is set by the office. If you cannot attend, decline with a reason and the office will choose another employee or time.</p></div>

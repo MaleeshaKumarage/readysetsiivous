@@ -115,6 +115,14 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("{id:guid}/super-deep-cleaning-price")]
+    public async Task<IActionResult> SetSuperDeepCleaningPrice(Guid id, [FromBody] CompanyDeepCleaningPriceBody body, CancellationToken ct)
+    {
+        var result = await _mediator.Send(new SetCompanySuperDeepCleaningPriceCommand(id, body.PriceNet), ct);
+        await EvictCompanyCachesAsync();
+        return Ok(result);
+    }
+
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {

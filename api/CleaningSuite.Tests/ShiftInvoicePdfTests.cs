@@ -127,6 +127,18 @@ public class ShiftInvoicePdfTests
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(text, "#\\d").Count);
     }
 
+    [Theory]
+    [InlineData("en", "Super deep cleaning surcharge")] [InlineData("fi", "Erikoissyväsiivouksen lisämaksu")] [InlineData("sv", "Tillägg för extra djupstädning")]
+    public void A_super_deep_cleaning_line_names_its_pricing_in_the_invoice_language(string language, string expected)
+    {
+        var invoice = Sample(language);
+        invoice.Lines = [new() { ShiftId = Guid.NewGuid(), ShiftName = "Office", BranchName = "Office", PricingMode = "SuperDeepCleaning", Quantity = 1, UnitPriceNet = 35,
+            NetAmount = 35, VatRatePercent = 25.5m, VatAmount = 8.93m, Occurrences = 1, PeriodFrom = new(2026, 10, 3), PeriodTo = new(2026, 10, 3),
+            Description = "Super deep cleaning surcharge 35.00 EUR × 1" }];
+        invoice.Total = new() { Net = 35, Vat = 8.93m };
+        Assert.Contains(expected, Extract(InvoicePdfRenderer.Render(invoice)));
+    }
+
     private static Invoice Sample(string language) => new()
     {
         CompanyId = Guid.NewGuid(), Language = language, InvoiceNumber = "RSS-2026-001", BookingNumber = "DO-NOT-SHOW-BOOKING",

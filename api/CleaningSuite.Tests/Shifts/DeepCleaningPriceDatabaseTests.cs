@@ -158,4 +158,93 @@ public class DeepCleaningPriceDatabaseTests
         var visit = Assert.Single(await reader.Query<ShiftOccurrenceException>().Where(x => x.PartnerRequestId == requestId).ToListAsync());
         Assert.Equal((CleaningTypes.Deep, (decimal?)15m), (visit.CleaningType, visit.DeepSurchargeNet));
     }
+
+    private static async Task<CompanyDto> SetSuperDeepPrice(Fixture f, decimal? price)
+    {
+        using var session = f.Session();
+        var result = await new CompanyHandlers.SetCompanySuperDeepCleaningPriceCommandHandler(new CompanyRepository(session))
+            .Handle(new(f.Company.Id, price), default);
+        f.Company.SuperDeepCleaningPriceNet = result.SuperDeepCleaningPriceNet;
+        return result;
+    }
+
+    [QualityCycle.QualityCycleDatabaseFact]
+    public async Task The_super_deep_price_is_its_own_company_price_rounded_to_cents_and_refused_outside_0_to_10000()
+    {
+        using var f = await Fixture.Create();
+        await SetPrice(f, 15m);
+        var saved = await SetSuperDeepPrice(f, 35.555m);
+        Assert.Equal((15m, (decimal?)35.56m), (saved.DeepCleaningPriceNet!.Value, saved.SuperDeepCleaningPriceNet));
+        await Assert.ThrowsAsync<ValidationException>(() => SetSuperDeepPrice(f, -1m));
+        await Assert.ThrowsAsync<ValidationException>(() => SetSuperDeepPrice(f, 10000.01m));
+        Assert.Null((await SetSuperDeepPrice(f, null)).SuperDeepCleaningPriceNet);
+    }
+
+    [QualityCycle.QualityCycleDatabaseFact]
+    public async Task A_visit_becomes_SuperDeep_only_with_a_super_deep_price_and_freezes_it_apart_from_the_deep_price()
+    {
+        using var f = await Fixture.Create();
+        await SetPrice(f, 15m);
+        using (var session = f.Session())
+        {
+            var refused = await Assert.ThrowsAsync<ShiftConflictException>(() => f.Visits(session).Add(OnDay(f, cleaningType: "SuperDeep"), default));
+            Assert.Equal("Owner company has no super deep cleaning price yet. Set it on the company's page under Super deep cleaning price, then mark the visit Super deep.", refused.Message);
+        }
+        await SetSuperDeepPrice(f, 35m);
+        BranchVisitDto visit;
+        using (var session = f.Session()) visit = await f.Visits(session).Add(OnDay(f, cleaningType: "SuperDeep"), default);
+        Assert.Equal("SuperDeep", visit.CleaningType);
+        Assert.Equal(35m, (await Stored(f, visit.Id)).DeepSurchargeNet);
+
+        // A price change leaves the SuperDeep visit's frozen price; switching to Deep freezes the deep price instead.
+        await SetSuperDeepPrice(f, 50m);
+        using (var session = f.Session()) await f.Visits(session).SetCleaningType(visit.ShiftId, visit.Id, new("SuperDeep"), default);
+        Assert.Equal(35m, (await Stored(f, visit.Id)).DeepSurchargeNet);
+        using (var session = f.Session()) await f.Visits(session).SetCleaningType(visit.ShiftId, visit.Id, new("Deep"), default);
+        var deep = await Stored(f, visit.Id);
+        Assert.Equal((CleaningTypes.Deep, (decimal?)15m), (deep.CleaningType, deep.DeepSurchargeNet));
+        using (var session = f.Session()) await f.Visits(session).SetCleaningType(visit.ShiftId, visit.Id, new("SuperDeep"), default);
+        var again = await Stored(f, visit.Id);
+        Assert.Equal((CleaningTypes.SuperDeep, (decimal?)50m), (again.CleaningType, again.DeepSurchargeNet));
+
+        using (var session = f.Session())
+            await Assert.ThrowsAsync<ValidationException>(() => f.Visits(session).SetCleaningType(visit.ShiftId, visit.Id, new("Extreme"), default));
+    }
+
+    [QualityCycle.QualityCycleDatabaseFact]
+    public async Task A_partner_super_deep_booking_needs_a_price_and_its_visit_keeps_the_price_frozen_at_booking()
+    {
+        using var f = await Fixture.Create();
+        await SetPrice(f, 15m);
+        using (var session = f.Session())
+        {
+            var refused = await Assert.ThrowsAsync<ShiftConflictException>(() => f.Service(session).Create(f.Partner.Id,
+                new(Guid.NewGuid(), f.Branch.Id, Fixture.Day, Fixture.Day, "08:00", null, "SuperDeep"), default));
+            Assert.Contains("Super deep cleaning has no price", refused.Message);
+        }
+        await SetSuperDeepPrice(f, 35m);
+        using (var session = f.Session())
+        {
+            var branch = Assert.Single(await f.Service(session).Branches(f.Partner.Id, false, null, default), b => b.Id == f.Branch.Id);
+            Assert.Equal((15m, (decimal?)35m), (branch.DeepCleaningPriceNet!.Value, branch.SuperDeepCleaningPriceNet));
+        }
+        Guid requestId;
+        using (var session = f.Session())
+        {
+            var request = await f.Service(session).Create(f.Partner.Id, new(Guid.NewGuid(), f.Branch.Id, Fixture.Day, Fixture.Day, "08:00", null, "SuperDeep"), default);
+            Assert.Equal(("SuperDeep", (decimal?)35m), (request.CleaningType, request.DeepSurchargeNet));
+            requestId = request.Id;
+        }
+        await SetSuperDeepPrice(f, 60m);
+        using (var session = f.Session())
+        {
+            var service = f.Service(session);
+            var request = (await service.Requests(f.Admin.Id, true, f.Company.Id, default)).Single(x => x.Id == requestId);
+            var offered = await service.Offer(f.Admin.Id, request.Id, new(request.Version, f.Cleaner.Id), default);
+            await service.Accept(f.Cleaner.Id, offered.OfferId!.Value, new(offered.Version), default);
+        }
+        using var reader = f.Reader();
+        var visit = Assert.Single(await reader.Query<ShiftOccurrenceException>().Where(x => x.PartnerRequestId == requestId).ToListAsync());
+        Assert.Equal((CleaningTypes.SuperDeep, (decimal?)35m), (visit.CleaningType, visit.DeepSurchargeNet));
+    }
 }

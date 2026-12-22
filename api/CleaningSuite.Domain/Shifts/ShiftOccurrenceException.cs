@@ -31,9 +31,9 @@ public class ShiftOccurrenceException : BaseDocument
     public int? Sequence { get; set; }
     /// <summary>Where the visit came from: <see cref="SourceAdminPanel"/> or <see cref="SourcePartnerPortal"/>.</summary>
     public string? Source { get; set; }
-    /// <summary>"Deep" or "Normal". A visit starts Normal and can change at any time, including after it is cleaned. Null reads as Normal.</summary>
+    /// <summary>"Normal", "Deep" or "SuperDeep". A visit starts Normal and can change at any time, including after it is cleaned. Null reads as Normal.</summary>
     public string? CleaningType { get; set; }
-    /// <summary>The company's deep cleaning price, excl. VAT, frozen when the visit became Deep. Null for a Normal visit.</summary>
+    /// <summary>The company's deep or super deep cleaning price, excl. VAT, frozen when the visit became Deep or SuperDeep. Null for a Normal visit.</summary>
     public decimal? DeepSurchargeNet { get; set; }
     /// <summary>Instructions for this visit only. The shift's own notes apply when this is null.</summary>
     public string? Notes { get; set; }
