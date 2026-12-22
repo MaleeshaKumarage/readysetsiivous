@@ -156,3 +156,58 @@ public class ActivityNamingDatabaseTests
         Assert.Contains(entries[1].Changes, c => c.Field == nameof(Shift.IsActive) && c.Before == "true" && c.After == "false");
     }
 }
+
+public class ActivityNamingCoverageTests
+{
+    /// <summary>
+    /// Every scheduling command is named, so a new one can't reach the History list as a bare "Changed work order".
+    /// Quality cycle commands that write a visit's work record are listed by hand; template and report commands don't
+    /// touch work orders.
+    /// </summary>
+    [Fact]
+    public void Every_work_order_command_has_an_activity_name()
+    {
+        var assembly = typeof(ActivityNames).Assembly;
+        var commands = assembly.GetTypes()
+            .Where(t => t.Namespace == "CleaningSuite.Application.Shifts" && t.Name.EndsWith("Command", StringComparison.Ordinal)
+                && t.GetInterfaces().Any(i => i == typeof(IRequest) || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequest<>))))
+            .Concat([typeof(StartQualityCycleFormCommand), typeof(EndQualityCycleFormCommand), typeof(SubmitQualityCycleFormCommand),
+                typeof(DispatchQualityCycleFormsCommand), typeof(SetShiftQualityCycleTemplateCommand)])
+            .Distinct().ToList();
+        Assert.True(commands.Count >= 15, $"Found only {commands.Count} commands; the namespace filter is likely wrong.");
+        var unnamed = commands.Where(t => ActivityNames.For(System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(t)) is null)
+            .Select(t => t.Name).ToList();
+        Assert.Empty(unnamed);
+    }
+
+    [Theory]
+    [InlineData(ShiftOccurrenceExceptionStatus.Extra, false, "Visit.Added")]
+    [InlineData(ShiftOccurrenceExceptionStatus.Extra, true, "Visit.Changed")]
+    [InlineData(ShiftOccurrenceExceptionStatus.Moved, true, "Visit.Moved")]
+    [InlineData(ShiftOccurrenceExceptionStatus.CustomerCancelled, true, "Visit.Cancelled")]
+    [InlineData(ShiftOccurrenceExceptionStatus.CompanyCancelled, false, "Visit.Cancelled")]
+    public void Visit_changes_are_named_by_what_happened_and_keep_their_reason(ShiftOccurrenceExceptionStatus status, bool existing, string action)
+    {
+        var name = ActivityNames.For(new SaveShiftOccurrenceExceptionCommand(Guid.NewGuid(), existing ? Guid.NewGuid() : null, null,
+            DateTime.UtcNow, DateTime.UtcNow.AddHours(1), status, "Customer asked"))!;
+        Assert.Equal(action, name.Action);
+        Assert.Equal("Customer asked", name.Reason);
+    }
+
+    [Fact]
+    public void Handing_over_from_a_date_reads_differently_from_one_visit()
+    {
+        SetVisitAssigneesCommand Command(bool from) => new(Guid.NewGuid(), DateTime.UtcNow, null, OccurrenceAssignmentMode.Replace, [Guid.NewGuid()], "Sick", "v1", FromThisDate: from);
+        Assert.Equal("Changed visit employees", ActivityNames.For(Command(false))!.Summary);
+        Assert.Equal("Changed employees from this visit on", ActivityNames.For(Command(true))!.Summary);
+    }
+
+    [Fact]
+    public void A_background_job_keeps_its_name_while_a_command_inside_it_names_the_action()
+    {
+        using var job = ActivityScope.BeginSystem("Stale assignment repair");
+        using var named = ActivityNames.Use(ActivityNames.For(new RemoveEmployeeFromShiftCommand(Guid.NewGuid(), Guid.NewGuid()))!);
+        Assert.Equal("System (Stale assignment repair)", ActivityScope.Current.Actor.Name);
+        Assert.Equal("Assignment.Removed", ActivityScope.Current.Action);
+    }
+}

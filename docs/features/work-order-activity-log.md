@@ -43,11 +43,23 @@ Marten bulk inserts, patches and `DeleteWhere` bypass the unit of work and are n
 | `Pricing.Changed` | Changed work order price | `ShiftBillingSettingsService.SaveAsync` |
 | `Pricing.BranchPriceChosen` | Chose branch price version | `ShiftBillingSettingsService.SelectBranchPriceAsync` |
 | `Pricing.VisitPriceChanged` | Changed visit price (with its reason) | `ShiftBillingSettingsService.SaveOccurrenceAsync` |
+| `Visit.Added` / `Visit.Moved` / `Visit.Changed` / `Visit.Cancelled` | by status, with the reason | `SaveShiftOccurrenceExceptionCommand`, `BranchVisitService.Add` |
+| `Visit.Cancelled` / `Visit.Restored` | Cancelled visit (customer or company) / Restored cancelled visit | `CancelManualVisitCommand`, `RestoreManualVisitCommand` |
+| `Visit.ChangeRemoved` | Removed a visit change | `DeleteShiftOccurrenceExceptionCommand` |
+| `Visit.EmployeesChanged` | Changed visit employees, or from this visit on (with the reason) | `SetVisitAssigneesCommand` |
+| `Visit.EmployeeChanged`, `WorkOrder.DefaultEmployeeChanged`, `Visit.CleaningTypeChanged` | branch main visits | `BranchVisitService` |
+| `Visit.OfferAccepted` / `Visit.OfferDeclined` | employee answers a visit offer | `BranchVisitService` |
+| `Assignment.Added` / `Assignment.Removed` | Assigned / Removed employee | assignment commands |
+| `VisitWork.Started` / `VisitWork.Finished` / `VisitWork.ChecklistSubmitted` / `VisitWork.ChecklistsPrepared` | employee work and checklists | quality cycle commands |
+| `VisitWork.TimeRecorded` / `VisitWork.PhotosAdded` | admin records work time (with the reason) or photos | `ShiftCalendarAdminController` |
+| `Partner.*` | partner request created, edited, cancelled, offered, accepted, declined; change applied or resolved | `PartnerService` |
+
+Background jobs name themselves with `ActivityScope.BeginSystem`: work order date correction, stale assignment repair, visit timing alerts, checklist scheduler, partner notifications and startup repair. `ActivityNamingCoverageTests` fails when a scheduling command has no name.
 
 ## Delivery
 
 1. Record and capture (this document).
 2. Action names for work order and pricing changes (above).
-3. Action names for visits, assignees, employee work, partner and background jobs.
+3. Action names for visits, assignees, employee work, partner and background jobs (above).
 4. Admin-only read endpoint.
 5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile.

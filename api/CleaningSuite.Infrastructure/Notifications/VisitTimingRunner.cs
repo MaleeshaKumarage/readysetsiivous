@@ -20,6 +20,7 @@ public sealed class VisitTimingRunner(ITenantSession tenant, IShiftRepository sh
 {
     public async Task RunAsync(CancellationToken ct = default)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Visit timing alerts");
         var session = tenant.Session;
         var staff = await session.Query<Employee>().Where(e => e.IsActive && !e.IdentitySyncPending && (e.Role == Employee.RoleAdmin || e.Role == Employee.RoleManager)).ToListAsync(ct);
         if (staff.Count == 0) return;

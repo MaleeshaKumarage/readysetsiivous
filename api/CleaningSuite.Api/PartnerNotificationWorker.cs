@@ -8,6 +8,7 @@ public sealed class PartnerNotificationWorker(IServiceScopeFactory scopes, ILogg
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Partner notifications");
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(20), ct);

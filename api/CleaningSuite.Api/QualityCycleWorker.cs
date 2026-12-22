@@ -9,6 +9,7 @@ public sealed class QualityCycleWorker(IServiceScopeFactory scopes, ILogger<Qual
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Checklist scheduler");
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);

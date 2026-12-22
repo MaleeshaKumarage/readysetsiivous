@@ -1,3 +1,4 @@
+using CleaningSuite.Application.Activity;
 using CleaningSuite.Application.Notifications;
 using System.Globalization;
 using CleaningSuite.Application.Common;
@@ -238,6 +239,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> Create(Guid actor, CreatePartnerRequest body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.RequestCreated", "Partner sent a cleaning request"));
         await using var lease = await reservation.AcquireAsync(ct);
         var (_, company) = await Partner(actor, ct);
         // Name every missing field, so the caller sees all of them at once rather than the first one.
@@ -274,6 +276,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> Edit(Guid actor, Guid id, EditPartnerRequest body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.RequestEdited", "Partner changed a cleaning request"));
         await using var lease = await reservation.AcquireAsync(ct);
         var (_, company) = await Partner(actor, ct);
         var request = await Request(id, company.Id, ct);
@@ -302,6 +305,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> StaffEdit(Guid actor, Guid id, EditPartnerRequest body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.RequestEditedByStaff", "Changed partner cleaning request"));
         await using var lease = await reservation.AcquireAsync(ct);
         await RequireManager(actor, ct);
         var request = await Request(id, null, ct); CheckVersion(request, body.Version);
@@ -324,6 +328,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> Cancel(Guid actor, Guid id, int version, bool staff, string? reason, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.RequestCancelled", staff ? "Cancelled partner cleaning request" : "Partner cancelled a cleaning request", reason));
         await using var lease = await reservation.AcquireAsync(ct);
         Guid? companyId = null;
         if (staff) await RequireManager(actor, ct);
@@ -346,6 +351,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> Offer(Guid actor, Guid id, PartnerOffer body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.Offered", "Offered partner cleaning to employee"));
         await using var lease = await reservation.AcquireAsync(ct);
         await RequireManager(actor, ct);
         var request = await Request(id, null, ct); CheckVersion(request, body.Version);
@@ -418,6 +424,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerRequestDto> Accept(Guid actor, Guid offerId, PartnerAcceptance body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.OfferAccepted", "Accepted partner cleaning"));
         await using var lease = await reservation.AcquireAsync(ct);
         await Staff(actor, ct);
         var request = await Db.Query<PartnerCleaningRequest>().FirstOrDefaultAsync(x => x.OfferId == offerId && x.OfferedEmployeeId == actor, ct)
@@ -594,6 +601,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task Decline(Guid actor, Guid offerId, PartnerDecline body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.OfferDeclined", "Declined partner cleaning"));
         await using var lease = await reservation.AcquireAsync(ct);
         await Staff(actor, ct);
         var request = await Db.Query<PartnerCleaningRequest>().FirstOrDefaultAsync(x => x.OfferId == offerId && x.OfferedEmployeeId == actor, ct)
@@ -736,6 +744,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
     /// </summary>
     public async Task<PartnerChangeDto> Apply(Guid actor, Guid id, PartnerChangeApply body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.ChangeApplied", "Applied partner change request"));
         await RequireManager(actor, ct);
         ValidateText(body.Resolution, 2000, "Resolution");
         var change = await Db.LoadAsync<PartnerChangeRequest>(id, ct) ?? throw new NotFoundException("Change request", id);
@@ -779,6 +788,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
 
     public async Task<PartnerChangeDto> Resolve(Guid actor, Guid id, PartnerResolution body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Partner.ChangeResolved", "Resolved partner change request"));
         await using var lease = await reservation.AcquireAsync(ct);
         await RequireManager(actor, ct); ValidateText(body.Resolution, 2000, "Resolution");
         var change = await Db.LoadAsync<PartnerChangeRequest>(id, ct) ?? throw new NotFoundException("Change request", id);
