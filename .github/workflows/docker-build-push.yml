@@ -22,6 +22,41 @@ jobs:
   tests:
     uses: ./.github/workflows/ci-build-test.yml
 
+  # Builds the same image while the tests run, without pushing, so the slow two-platform build
+  # (arm64 runs under emulation) fills the build cache. build-push below still waits for the tests,
+  # then reuses that cache, so nothing is published before the tests pass.
+  prebuild:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Read reviewed compatibility group
+        id: compatibility
+        run: python3 scripts/release_manifest.py compatibility --output "$GITHUB_OUTPUT"
+
+      - name: Build without pushing (warms the build cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: api/docker/Dockerfile
+          build-args: |
+            RELEASE_SHA=${{ github.sha }}
+            COMPATIBILITY_GROUP=${{ steps.compatibility.outputs.group }}
+          push: false
+          platforms: linux/amd64,linux/arm64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   build-push:
     needs: tests
     runs-on: ubuntu-latest

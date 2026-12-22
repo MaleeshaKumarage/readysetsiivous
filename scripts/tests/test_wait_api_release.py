@@ -36,8 +36,17 @@ class ReleaseGateTests(unittest.TestCase):
             gate.main()
             self.assertEqual("ReadySetSiivous-ReleaseCheck/1.0", request.call_args.args[0].get_header("User-agent"))
 
+    def test_wait_outlasts_a_one_hour_api_pipeline(self):
+        self.assertGreaterEqual(gate.WAIT_SECONDS, 75 * 60)
+
+    def test_release_that_arrives_after_an_hour_still_publishes(self):
+        payload = io.BytesIO(json.dumps({"status": "ok", "releaseSha": SHA}).encode())
+        with patch.dict(os.environ, {"GITHUB_SHA": SHA, "BEFORE_SHA": "b" * 40}), patch.object(gate.subprocess, "check_output", return_value="api/Program.cs\n"), patch.object(gate.time, "monotonic", side_effect=[0, 61 * 60]), patch.object(gate.urllib.request, "urlopen", return_value=payload) as request:
+            gate.main()
+            request.assert_called_once()
+
     def test_timeout_fails_without_publishing(self):
-        with patch.dict(os.environ, {"GITHUB_SHA": SHA, "BEFORE_SHA": "b" * 40}), patch.object(gate.subprocess, "check_output", return_value="api/Program.cs\n"), patch.object(gate.time, "monotonic", side_effect=[0, 3000]):
+        with patch.dict(os.environ, {"GITHUB_SHA": SHA, "BEFORE_SHA": "b" * 40}), patch.object(gate.subprocess, "check_output", return_value="api/Program.cs\n"), patch.object(gate.time, "monotonic", side_effect=[0, gate.WAIT_SECONDS + 1]):
             with self.assertRaisesRegex(RuntimeError, "existing Pages deployment was retained"):
                 gate.main()
 
