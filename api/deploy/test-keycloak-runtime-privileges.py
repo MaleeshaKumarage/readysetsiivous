@@ -152,7 +152,7 @@ def main():
                      'username': os.environ.get('SYNTHETIC_KEYCLOAK_ADMIN_USER', 'test-admin'),
                      'password': os.environ['SYNTHETIC_KEYCLOAK_ADMIN_PASSWORD']}, form=True)['access_token']
     version = request('GET', '/admin/serverinfo', token=admin)['systemInfo']['version']
-    assert version == '26.8.1', 'This FGAP rehearsal requires the reviewed Keycloak 26.8.1 build'
+    assert version == '26.8.3', 'This FGAP rehearsal requires the reviewed Keycloak 26.8.3 build'
     created, failures = [], []
 
     def observe(name, method, path, body=None, expected=(403,), bearer=None):
@@ -215,8 +215,10 @@ def main():
             'config': {'included.custom.audience': 'cleaning-identity-runtime', 'access.token.claim': 'true', 'id.token.claim': 'false'}})
         alternate_token = token(tenant, 'alternate-runtime', alternate_secret)
         observe('alternate-client-same-audience-denied', 'GET', root, expected=(401, 403), bearer=alternate_token)
-        observe('direct-admin-read-denied', 'GET', admin_root + '/users', expected=(403,))
-        observe('direct-admin-create-denied', 'POST', admin_root + '/users', {'username': 'direct-forbidden'}, expected=(403,))
+        # Keycloak 26.8.3 rejects the runtime token at the native admin API with 401 (token not accepted
+        # there at all) where 26.8.1 answered 403 (accepted, not permitted). Both are a denial; a 2xx still fails.
+        observe('direct-admin-read-denied', 'GET', admin_root + '/users', expected=(401, 403))
+        observe('direct-admin-create-denied', 'POST', admin_root + '/users', {'username': 'direct-forbidden'}, expected=(401, 403))
         location = request('POST', root + '/users', {'username': 'managed-worker', 'enabled': True,
                            'email': 'worker@example.invalid', 'firstName': 'Synthetic', 'lastName': 'Worker',
                            'emailVerified': False, 'requiredActions': ['VERIFY_EMAIL', 'UPDATE_PASSWORD'],
@@ -267,10 +269,10 @@ def main():
             failures.append('hidden-group-partial-user-created')
         observe('privileged-group-join-denied', 'PUT', prefix + '/groups/' + hidden)
         observe('client-secret-denied', 'GET', root + '/clients/' + client + '/client-secret', expected=(404, 405))
-        observe('direct-admin-client-secret-denied', 'GET', admin_root + '/clients/' + client + '/client-secret')
+        observe('direct-admin-client-secret-denied', 'GET', admin_root + '/clients/' + client + '/client-secret', expected=(401, 403))
         observe('realm-change-denied', 'PUT', root, {'displayName': 'Forbidden'}, expected=(404, 405))
         for target in (other, 'master'):
-            observe('cross-realm-' + target, 'GET', '/admin/realms/' + target, expected=(403, 404))
+            observe('cross-realm-' + target, 'GET', '/admin/realms/' + target, expected=(401, 403, 404))
         # Remove all unsafe carriers before exercising native write validation.
         api('DELETE', '/users/' + protected + '/role-mappings/clients/' + management, [privileged])
         api('DELETE', '/groups/' + hidden + '/role-mappings/clients/' + management, [privileged])

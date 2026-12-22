@@ -15,7 +15,8 @@ from uuid import UUID
 from keycloak_identity_extension import configure, validate_defaults, validate_tenant_admins, CLIENT_ATTRIBUTE, AUDIENCE
 from keycloak_fgap import configure as inspect_groups, GROUPS
 
-VERSION = '26.8.1'
+VERSION = '26.8.3'
+ADMIN_API_DENIED = (401, 403)
 PUBLIC_ORIGIN = 'https://auth.readysetsiivous.fi'
 OWNER = 'cleaning_employee_id'
 APP_ROLES = {'admin', 'manager', 'employee', 'partner'}
@@ -188,13 +189,15 @@ class Transport:
         _, value = self.http('GET', '/realms/' + self.tenant + '/cleaning-identity/v1', token=token)
         if not isinstance(value, dict) or value.get('realm') != self.tenant or value.get('enabled') is not True:
             fail('The isolated identity extension is not ready')
-        self.http('GET', '/admin/realms/' + self.tenant + '/users?first=0&max=1', token=token, allowed=(403,))
-        self.http('GET', '/admin/realms/' + self.tenant, token=token, allowed=(403,))
-        self.http('GET', '/admin/realms/master', token=token, allowed=(403,))
+        # The runtime credential must be refused by the native admin API. Keycloak 26.8.3 refuses it with 401
+        # (token not accepted there); 26.8.1 answered 403. Both are a denial; any 2xx still fails.
+        self.http('GET', '/admin/realms/' + self.tenant + '/users?first=0&max=1', token=token, allowed=ADMIN_API_DENIED)
+        self.http('GET', '/admin/realms/' + self.tenant, token=token, allowed=ADMIN_API_DENIED)
+        self.http('GET', '/admin/realms/master', token=token, allowed=ADMIN_API_DENIED)
         clients = objects(self.api('GET', '/clients?clientId=' + quote(self.runtime_client, safe='')))
         if len(clients) != 1:
             fail('The exact runtime client became ambiguous')
-        self.http('GET', '/admin/realms/' + self.tenant + '/clients/' + uid(clients[0].get('id')) + '/client-secret', token=token, allowed=(403,))
+        self.http('GET', '/admin/realms/' + self.tenant + '/clients/' + uid(clients[0].get('id')) + '/client-secret', token=token, allowed=ADMIN_API_DENIED)
 
 
 def credentials(api, user):

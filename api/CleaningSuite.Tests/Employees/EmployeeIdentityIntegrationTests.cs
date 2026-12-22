@@ -93,7 +93,8 @@ public class EmployeeIdentityIntegrationTests
         using (var forbidden = new HttpRequestMessage(HttpMethod.Get, url + "/admin/realms/" + realm + "/users")) {
             forbidden.Headers.Authorization = new("Bearer", runtimeToken);
             using var denied = await http.SendAsync(forbidden);
-            Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+            // Keycloak 26.8.3 refuses the runtime token at the native admin API with 401; 26.8.1 answered 403.
+            Assert.Contains(denied.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
         }
         var redirect = frontend + "/account/?tenant=" + realm;
         await identity.ValidateInvitationAsync(realm, redirect, "employee");

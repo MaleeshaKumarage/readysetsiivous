@@ -24,7 +24,7 @@ GROUPS = {name: f'88888888-8888-4888-8888-{i:012d}' for i, name in enumerate(('m
 
 def plan():
     return {'schema_version': 1, 'tenant': 'tenant-a', 'expected_issuer': module.PUBLIC_ORIGIN + '/realms/tenant-a',
-            'expected_version': '26.8.1', 'runtime_client_id': 'employee-runtime',
+            'expected_version': '26.8.3', 'runtime_client_id': 'employee-runtime',
             'maintenance': {'api_container_name': 'production-api-1', 'api_container_id': 'a' * 64, 'compose_project': 'production'},
             'employees': [{'user_id': USER, 'employee_id': EMPLOYEE, 'email': 'employee@example.invalid',
                            'role': 'employee', 'expected_enabled': True, 'enabled': False, 'allow_missing_owner': True}],
@@ -65,7 +65,7 @@ class NativeFixture:
             else: raise AssertionError((method, path))
             return None
         if not path: return copy.deepcopy(self.realm)
-        if path == '@serverinfo': return {'systemInfo': {'version': '26.8.1'}}
+        if path == '@serverinfo': return {'systemInfo': {'version': '26.8.3'}}
         if path == '/users/profile': return copy.deepcopy(self.profile)
         if path == '/clients?clientId=realm-management': return [{'id': MANAGEMENT, 'clientId': 'realm-management'}]
         if path == '/clients?clientId=employee-runtime': return [copy.deepcopy(self.client)]
@@ -224,6 +224,52 @@ class ProductionEnrollmentTests(unittest.TestCase):
             self.run_migration(fixture)
         self.assertTrue(any(r['name'] == 'employee' for r in fixture.direct))
         self.assertFalse(any(method == 'DELETE' for method, _, _ in fixture.writes))
+
+
+class FakeResponse:
+    def __init__(self, status, value=None):
+        self.status, self._raw = status, (b'' if value is None else json.dumps(value).encode())
+
+    def read(self, _limit):
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class RuntimeDenialVerificationTests(unittest.TestCase):
+    """verify() must see the runtime credential refused by the native admin API (401 or 403), never served."""
+
+    def transport(self, admin_status):
+        transport = module.Transport('http://127.0.0.1:8080', 'tenant-a', 'admin-token', 'employee-runtime', 'runtime-secret')
+
+        class Opener:
+            def open(self, request, timeout):
+                path = request.full_url.split('8080', 1)[1]
+                bearer = request.headers.get('Authorization')
+                if path.endswith('/protocol/openid-connect/token'):
+                    return FakeResponse(200, {'access_token': 'runtime-token'})
+                if path == '/realms/tenant-a/cleaning-identity/v1':
+                    return FakeResponse(200, {'realm': 'tenant-a', 'enabled': True})
+                if bearer == 'Bearer admin-token' and path.startswith('/admin/realms/tenant-a/clients?'):
+                    return FakeResponse(200, [{'id': RUNTIME, 'clientId': 'employee-runtime'}])
+                assert bearer == 'Bearer runtime-token', path
+                return FakeResponse(admin_status, {} if admin_status == 200 else None)
+
+        transport.opener = Opener()
+        return transport
+
+    def test_refusal_with_401_or_403_passes(self):
+        for status in (401, 403):
+            with self.subTest(status=status):
+                self.transport(status).verify()
+
+    def test_runtime_credential_served_by_admin_api_fails(self):
+        with self.assertRaisesRegex(RuntimeError, 'HTTP 200'):
+            self.transport(200).verify()
 
 
 if __name__ == '__main__': unittest.main()

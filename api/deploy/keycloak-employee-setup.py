@@ -113,8 +113,8 @@ def main():
     if (args.apply or args.migrate_fgap) and not args.development:
         raise RuntimeError('Identity extension apply/migration is development-only; supply --development for an isolated fixture')
     info = api('GET', '@serverinfo')
-    if info.get('systemInfo', {}).get('version') != '26.8.1':
-        raise RuntimeError('Development identity extension requires pinned Keycloak 26.8.1')
+    if info.get('systemInfo', {}).get('version') != '26.8.3':
+        raise RuntimeError('Development identity extension requires pinned Keycloak 26.8.3')
     realm = api('GET')
     if not realm.get('enabled'):
         raise RuntimeError('Realm disabled; enablement requires a separate explicit operation')

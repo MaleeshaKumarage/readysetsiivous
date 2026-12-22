@@ -5,5 +5,6 @@ COPY pom.xml ./
 COPY src ./src
 RUN mvn -B -ntp package
 
-FROM quay.io/keycloak/keycloak@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+# Keycloak 26.8.3 multi-arch index (quay.io tag 26.8.3, checked 2026-12-22).
+FROM quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
 COPY --from=build --chown=keycloak:keycloak /src/target/cleaning-identity-extension-0.1.0-dev.jar /opt/keycloak/providers/cleaning-identity-extension.jar
