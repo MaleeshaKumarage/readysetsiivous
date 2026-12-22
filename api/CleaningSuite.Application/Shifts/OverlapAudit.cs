@@ -109,7 +109,7 @@ public sealed record EmployeeScheduleVisit(Guid ShiftId, string ShiftName, DateT
     public bool OfferPending { get; init; }
     /// <summary>The offer's revision, sent back when the visit is offered to someone else; null when no offer is waiting.</summary>
     public int? OfferRevision { get; init; }
-    /// <summary>Deep or Normal. Managers see the schedule too, so it carries no price.</summary>
+    /// <summary>Normal, Deep or SuperDeep. Managers see the schedule too, so it carries no price.</summary>
     public string CleaningType { get; init; } = CleaningTypes.Normal;
 }
 

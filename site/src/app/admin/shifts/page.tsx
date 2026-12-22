@@ -24,7 +24,7 @@ import { ListPager, PAGE_SIZE } from '@/components/ListPager';
 import { ShiftWorkspace, scheduleLabel } from '@/components/admin/ShiftWorkspace';
 import { autoShiftName } from '@/lib/shiftName';
 import { employeeLabel } from '@/lib/employeeLabel';
-import { deepPriceNote } from '@/lib/cleaningPricing';
+import { asCleaningType, cleaningPriceNote, cleaningTypeLabel, cleaningTypeOptions, companyCleaningPrice, hasSurcharge, type CleaningType } from '@/lib/cleaningPricing';
 import { Badge, Button as DsButton, Card as DsCard } from '@/ds';
 import { useErrorToast } from '../../../lib/useErrorToast';
 import { visitProgressWindow, type VisitProgressWindow } from '@/lib/visitProgressWindow';
@@ -305,7 +305,7 @@ export default function ShiftsAdminPage() {
   const [cancellingVisit, setCancellingVisit] = useState<ShiftOccurrence | null>(null);
   // Undoing a change (delete an extra visit, restore a moved or cancelled one) discards it, so it is confirmed first.
   const [undoingVisit, setUndoingVisit] = useState<ShiftOccurrence | null>(null);
-  const [occurrenceCleaningType, setOccurrenceCleaningType] = useState<'Normal' | 'Deep'>('Normal');
+  const [occurrenceCleaningType, setOccurrenceCleaningType] = useState<CleaningType>('Normal');
   const [cancelVisitStatus, setCancelVisitStatus] = useState('3');
   const [cancelVisitReason, setCancelVisitReason] = useState('');
   const [cancelVisitError, setCancelVisitError] = useState('');
@@ -316,14 +316,14 @@ export default function ShiftsAdminPage() {
   const [visitDialog, setVisitDialog] = useState<{ preset: { companyId: string; branchId: string; propertyName: string } | null } | null>(null);
   const [cleanerVisit, setCleanerVisit] = useState<ShiftOccurrence | null>(null);
   const [cleanerMode, setCleanerMode] = useState<'employee' | 'type'>('type');
-  // The company's deep cleaning price, shown while the cleaning type dialog is open. Undefined while loading.
-  const [cleaningDeepPrice, setCleaningDeepPrice] = useState<{ companyId: string; priceNet: number | null } | null>(null);
+  // The company's deep and super deep cleaning prices, shown while the cleaning type dialog is open. Undefined while loading.
+  const [cleaningDeepPrice, setCleaningDeepPrice] = useState<{ companyId: string; prices: { deepCleaningPriceNet: number | null; superDeepCleaningPriceNet: number | null } } | null>(null);
   const cleaningCompanyId = cleanerVisit ? occurrenceShift?.companyId ?? null : null;
   useEffect(() => {
     if (!cleaningCompanyId) return;
     let current = true;
     adminCompanies.get(cleaningCompanyId).then(detail => {
-      if (current && detail?.company.id === cleaningCompanyId) setCleaningDeepPrice({ companyId: cleaningCompanyId, priceNet: detail.company.deepCleaningPriceNet ?? null });
+      if (current && detail?.company.id === cleaningCompanyId) setCleaningDeepPrice({ companyId: cleaningCompanyId, prices: { deepCleaningPriceNet: detail.company.deepCleaningPriceNet ?? null, superDeepCleaningPriceNet: detail.company.superDeepCleaningPriceNet ?? null } });
     }).catch(() => undefined);
     return () => { current = false; };
   }, [cleaningCompanyId]);
@@ -720,10 +720,10 @@ export default function ShiftsAdminPage() {
         startUtc: tenantLocalToUtc(occurrenceStart, timeZoneId), endUtc: tenantLocalToUtc(occurrenceEnd, timeZoneId),
         status, reason: occurrenceReason.trim(), employeeId: occurrenceEmployee, notes: occurrenceNotes.trim() ? occurrenceNotes : (editingOccurrence.visitNotes ? '' : undefined),
       });
-      // A new visit is Normal; a Deep one is set on the saved visit.
-      if (status === 4 && !editingOccurrence.exceptionId && occurrenceCleaningType === 'Deep' && saved?.exceptionId) {
-        const typed = await adminBranchVisits.setCleaningType(occurrenceShift.id, saved.exceptionId, 'Deep');
-        if (!typed.ok) { setOccurrenceEditError(`The visit was scheduled, but it could not be made a deep cleaning: ${typed.message} Use Change cleaning type in the visit list.`); await loadOccurrences(); return; }
+      // A new visit is Normal; a Deep or Super deep one is set on the saved visit.
+      if (status === 4 && !editingOccurrence.exceptionId && hasSurcharge(occurrenceCleaningType) && saved?.exceptionId) {
+        const typed = await adminBranchVisits.setCleaningType(occurrenceShift.id, saved.exceptionId, occurrenceCleaningType);
+        if (!typed.ok) { setOccurrenceEditError(`The visit was scheduled, but it could not be made a ${cleaningTypeLabel(occurrenceCleaningType).toLowerCase()} cleaning: ${typed.message} Use Change cleaning type in the visit list.`); await loadOccurrences(); return; }
       }
       setEditingOccurrence(null);
       setShiftNotice(status === 4 ? 'One-time visit scheduled. It appears in the work order calendar; assigned employees see it in My work orders.' : 'Visit updated.');
@@ -1052,7 +1052,7 @@ export default function ShiftsAdminPage() {
                         <tr key={item.exceptionId ?? item.startUtc} className="border-t border-accent-100 align-top">
                           <td className="px-3 py-2"><span className="block font-semibold">{new Date(item.startUtc).toLocaleDateString(undefined, { timeZone: timeZoneId, day: 'numeric', month: 'short' })}</span><span className="block text-gray-600">{new Date(item.startUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })} to {new Date(item.endUtc).toLocaleTimeString(undefined, { timeZone: timeZoneId, hour: '2-digit', minute: '2-digit' })}</span>{highlightUtc && Date.parse(item.startUtc) === Date.parse(highlightUtc) && <span className="block text-xs font-semibold text-orange-700">Overlapping visit</span>}</td>
                           <td className="px-3 py-2"><span className="block">{[...(item.assigneeIds ?? []).map(employeeName), ...(item.offeredEmployeeId ? [`Offer sent to ${employeeName(item.offeredEmployeeId)}`] : [])].join(', ') || 'Not assigned'}</span><span className="block text-xs text-gray-500">{item.visitNumber ? (item.isPartnerBooking ? 'Partner booking' : item.offeredEmployeeId ? 'Waiting for the employee to accept' : (item.assigneeIds ?? []).length ? 'Accepted' : 'No employee yet') : (item.status === 4 && (item.assignmentSource ?? 'Recurring') === 'Recurring' ? 'Extra visit' : item.assignmentSource ?? 'Recurring')}</span>{item.isPartnerBooking && <span className="block text-xs text-gray-500">Managed under Partner requests</span>}{item.visitNumber && item.offeredEmployeeId && Date.parse(item.endUtc) < Date.now() && <span data-testid="past-offer-note" className="block text-xs text-orange-700">This visit has already ended. The employee can still accept the offer. To change the employee, delete this visit and add it again.</span>}</td>
-                          <td className="px-3 py-2 text-sm text-gray-600">{item.visitCleaningType ?? 'Normal'}</td>
+                          <td className="px-3 py-2 text-sm text-gray-600">{cleaningTypeLabel(item.visitCleaningType)}</td>
                           <td className="px-3 py-2">
                             <Menu shadow="md" width={230} position="bottom-end" withinPortal>
                               <Menu.Target>
@@ -1167,8 +1167,12 @@ export default function ShiftsAdminPage() {
           <Group justify="flex-end"><Button variant="default" disabled={cleanerSaving} onClick={() => setCleanerVisit(null)}>Cancel</Button><Button loading={cleanerSaving} onClick={saveCleaner}>Save employee</Button></Group>
           </>}
           <Select label="Cleaning type" allowDeselect={false} value={cleaningTypeChoice ?? cleanerVisit?.visitCleaningType ?? 'Normal'} onChange={setCleaningTypeChoice}
-            description={cleaningTypeChoice === 'Deep' || (!cleaningTypeChoice && cleanerVisit?.visitCleaningType === 'Deep') ? deepPriceNote(cleaningDeepPrice?.companyId === cleaningCompanyId ? cleaningDeepPrice?.priceNet : undefined) : 'Every visit starts as Normal. You can change it at any time, including after the cleaning is done.'}
-            data={[{ value: 'Normal', label: 'Normal' }, { value: 'Deep', label: 'Deep' }]} />
+            description={(() => {
+              const chosen = asCleaningType(cleaningTypeChoice ?? cleanerVisit?.visitCleaningType);
+              return chosen === 'Normal' ? 'Every visit starts as Normal. You can change it at any time, including after the cleaning is done.'
+                : cleaningPriceNote(chosen, companyCleaningPrice(chosen, cleaningDeepPrice?.companyId === cleaningCompanyId ? cleaningDeepPrice?.prices : undefined));
+            })()}
+            data={cleaningTypeOptions()} />
           <Group justify="flex-end"><Button variant="default" loading={cleaningTypeSaving} onClick={saveCleaningType}>Save cleaning type</Button></Group>
         </Stack>
       </Modal>
@@ -1200,8 +1204,8 @@ export default function ShiftsAdminPage() {
           {/* A main shift's visit gets its employee through its offer (Change employee), so no replacement is set here. */}
           {!occurrenceShift?.isBranchMain && <Select label="Replacement employee (optional)" clearable searchable value={occurrenceEmployee} onChange={setOccurrenceEmployee}
             data={employees.filter(e => e.isActive).map(e => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))} />}
-          {addingVisit && occurrenceStatus === '4' && <Select label="Cleaning type" allowDeselect={false} value={occurrenceCleaningType} onChange={value => setOccurrenceCleaningType(value === 'Deep' ? 'Deep' : 'Normal')}
-            data={[{ value: 'Normal', label: 'Normal cleaning' }, { value: 'Deep', label: 'Deep cleaning' }]} />}
+          {addingVisit && occurrenceStatus === '4' && <Select label="Cleaning type" allowDeselect={false} value={occurrenceCleaningType} onChange={value => setOccurrenceCleaningType(asCleaningType(value))}
+            data={cleaningTypeOptions(' cleaning')} />}
           <TextInput label="Reason" required maxLength={500} value={occurrenceReason} onChange={e => setOccurrenceReason(e.target.value)} />
           <Textarea label="Notes for the employee (optional)" description="Shown to the employee for this visit only." maxLength={4000} autosize minRows={2} value={occurrenceNotes} onChange={e => setOccurrenceNotes(e.target.value)} />
           {occurrenceEditError && <Text role="alert" c="red">{occurrenceEditError}</Text>}

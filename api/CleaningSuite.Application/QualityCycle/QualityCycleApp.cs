@@ -94,7 +94,7 @@ public record MyShiftOccurrenceDto(Guid ShiftId, string ShiftName, DateTime Star
     string? AccessInstructions = null, string? ContactName = null, string? ContactPhone = null,
     // The visit's number and origin on a branch main shift ("AdminPanel" or "PartnerPortal"); null on other shifts.
     int? VisitNumber = null, string? VisitSource = null,
-    // "Deep" or "Normal" for a visit on a branch main shift, so the employee knows how much work it is; null on other shifts.
+    // "Normal", "Deep" or "SuperDeep" for a visit on a branch main shift, so the employee knows how much work it is; null on other shifts.
     string? CleaningType = null);
 public record GetMyShiftsQuery(Guid EmployeeId, DateTime FromUtc, DateTime ToUtc) : IRequest<IReadOnlyList<MyShiftOccurrenceDto>>;
 
@@ -537,7 +537,7 @@ public class QualityCycleHandlers
                 if (shift == null || shift.Id != shiftId || !shift.IsActive) continue;
 
                 var occurrences = await _shiftRepository.ResolveRosterAsync(shift, from, to, zone, ct, fallbackAssignments: assignments);
-                // A generated visit of a recurring work order can be made Deep too; its type is kept under its generated start.
+                // A generated visit of a recurring work order can be made Deep or SuperDeep too; its type is kept under its generated start.
                 var cleaning = await VisitCleaningLookup.LoadAsync(_shiftRepository, [shift.Id], ct);
                 foreach (var entry in occurrences.Where(o => o.EmployeeIds.Contains(request.EmployeeId)))
                 {
@@ -551,8 +551,8 @@ public class QualityCycleHandlers
                         AccessInstructions: shift.PartnerAccessInstructions, ContactName: shift.PartnerContactName, ContactPhone: shift.PartnerContactPhone,
                         VisitNumber: visit?.Sequence, VisitSource: visit?.Source,
                         CleaningType: visit is not null ? CleaningTypes.Normalize(visit.CleaningType)
-                            : entry.ExtraExceptionId is null && cleaning.For(shift.Id, null, entry.OriginalStartUtc ?? occurrence.StartUtc).CleaningType == CleaningTypes.Deep
-                                ? CleaningTypes.Deep : null));
+                            : entry.ExtraExceptionId is null && cleaning.For(shift.Id, null, entry.OriginalStartUtc ?? occurrence.StartUtc).CleaningType is var generated
+                                && CleaningTypes.HasSurcharge(generated) ? generated : null));
                 }
             }
 

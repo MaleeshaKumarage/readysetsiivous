@@ -168,6 +168,7 @@ export default function CustomerWorkspacePage() {
                   <Text size="sm">Properties: {activeBranches} active · {branches.length - activeBranches} inactive</Text>
                   <CompanyKeyFee companyId={company.id} feeNet={company.keyRequestFeeNet} />
                   <CompanyDeepCleaningPrice companyId={company.id} priceNet={company.deepCleaningPriceNet} />
+                  <CompanyDeepCleaningPrice kind="SuperDeep" companyId={company.id} priceNet={company.superDeepCleaningPriceNet} />
                   <Group gap="xs">
                     <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Edit in customers list</Button>
                   </Group>

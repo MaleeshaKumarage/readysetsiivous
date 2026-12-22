@@ -12,9 +12,9 @@ public class VisitCleaningChoice : BaseDocument
     public Guid ShiftId { get; set; }
     /// <summary>The visit's generated start, before any move.</summary>
     public DateTime OriginalStartUtc { get; set; }
-    /// <summary>"Deep" or "Normal".</summary>
+    /// <summary>"Normal", "Deep" or "SuperDeep".</summary>
     public string CleaningType { get; set; } = "Normal";
-    /// <summary>The company's deep cleaning price, excl. VAT, frozen when the visit became Deep. Null for a Normal visit.</summary>
+    /// <summary>The company's deep or super deep cleaning price, excl. VAT, frozen when the visit became Deep or SuperDeep. Null for a Normal visit.</summary>
     public decimal? DeepSurchargeNet { get; set; }
 
     /// <summary>One record per generated visit, so setting the type twice updates the same record.</summary>

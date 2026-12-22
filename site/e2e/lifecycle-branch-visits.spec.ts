@@ -82,7 +82,7 @@ async function setup(page: Page, options: { addFailures?: number; cleanerConflic
     if (path.includes('/occurrence-exceptions')) { state.extraWrites++; return route.fulfill({ status: 409, headers, json: { detail: 'Add visits to this shift with Add visit.' } }); }
     if (path.endsWith('/occurrences')) return route.fulfill({ status: 200, headers, json: path.includes('/shifts/main/') ? state.occurrences : [] });
     const json = isShiftsRoute(path) ? shiftsResponse(shifts(), request.url())
-      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'Acme Hotels', isActive: true, deepCleaningPriceNet: 25 }, branches: [{ id: 'branch', companyId: 'company', name: 'Helsinki Office', isActive: true }, { id: 'closed', companyId: 'company', name: 'Closed Office', isActive: false }] }
+      : path.endsWith('/companies/company') ? { company: { id: 'company', name: 'Acme Hotels', isActive: true, deepCleaningPriceNet: 25, superDeepCleaningPriceNet: 40 }, branches: [{ id: 'branch', companyId: 'company', name: 'Helsinki Office', isActive: true }, { id: 'closed', companyId: 'company', name: 'Closed Office', isActive: false }] }
       : path.endsWith('/companies') ? { items: [{ id: 'company', name: 'Acme Hotels', isActive: true }], total: 1 }
       : path.endsWith('/employees') ? (options.sameNameCleaners
         ? [{ id: 'employee', firstName: 'Test', lastName: 'Employee', email: 'test.employee@example.com', role: 'employee', isActive: true }, { id: 'second', firstName: 'Test', lastName: 'Employee', email: 'second.employee@example.com', role: 'employee', isActive: true }]
@@ -386,6 +386,38 @@ test('a new visit is Normal unless Deep is chosen, and the choice is sent with i
   await expect(dialog).toHaveCount(0);
   expect(state.adds).toHaveLength(1);
   expect(state.adds[0]).toMatchObject({ fromDate: '2026-11-21', cleaningType: 'Deep' });
+});
+
+test('a new visit can be Super deep: all three types are offered and the super deep price is shown', async ({ page }) => {
+  const state = await setup(page);
+  await shiftAction(page, MAIN, 'Add visit');
+  const dialog = page.getByRole('dialog', { name: 'Add visit', exact: true });
+  await dialog.getByLabel(/^Date/).fill('2026-11-21');
+  await dialog.getByRole('textbox', { name: 'Cleaning type', exact: true }).click();
+  await expect(page.getByRole('option')).toHaveText(['Normal', 'Deep', 'Super deep']);
+  await page.getByRole('option', { name: 'Super deep', exact: true }).click();
+  await expect(dialog.getByText('Super deep cleaning adds €40.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Add visit', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  expect(state.adds[0]).toMatchObject({ fromDate: '2026-11-21', cleaningType: 'SuperDeep' });
+});
+
+test('a visit can be changed to Super deep from the visit list', async ({ page }) => {
+  const state = await setup(page);
+  state.occurrences = [{ ...adminVisit, exceptionId: 'visit-done', startUtc: '2026-10-20T06:00:00.000Z', endUtc: '2026-10-20T08:00:00.000Z', visitNumber: 3, visitCleaningType: 'Normal' }];
+  await shiftAction(page, MAIN, 'Visits');
+  const list = page.getByRole('dialog', { name: /^Visits/ });
+  await menuAction(page, list, 'Oct 20', 'Change cleaning type');
+  const modal = page.getByRole('dialog', { name: 'Cleaning type', exact: true });
+  await modal.getByRole('textbox', { name: 'Cleaning type', exact: true }).click();
+  await page.getByRole('option', { name: 'Super deep', exact: true }).click();
+  await expect(modal.getByText('Super deep cleaning adds €40.00 excl. VAT to this visit.', { exact: true })).toBeVisible();
+  await modal.getByRole('button', { name: 'Save cleaning type', exact: true }).click();
+
+  await expect(modal).toHaveCount(0);
+  expect(state.cleaningTypeWrites).toEqual([expect.objectContaining({ visitId: 'visit-done', cleaningType: 'SuperDeep' })]);
+  await expect(list.getByRole('row').filter({ hasText: 'Oct 20' })).toContainText('Super deep');
 });
 
 test('a visit that is already cleaned can be changed from Normal to Deep', async ({ page }) => {

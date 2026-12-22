@@ -29,7 +29,8 @@ public record CompanyDto(
     bool IsQualityCycleEnabled = false,
     Guid? QualityCycleTemplateId = null,
     decimal? KeyRequestFeeNet = null,
-    decimal? DeepCleaningPriceNet = null);
+    decimal? DeepCleaningPriceNet = null,
+    decimal? SuperDeepCleaningPriceNet = null);
 
 public record BranchDto(
     Guid Id,
@@ -48,8 +49,8 @@ public record BranchDto(
     DateTime? QuoteRejectedUtc = null, string? QuoteRejectionReason = null, IReadOnlyList<BranchPriceVersion>? PriceVersions = null, int? SizeM2 = null,
     // What one partner cleaning costs (null for a monthly fee) and how the property is priced: PerOccurrence, Hourly or Monthly.
     decimal? CleaningPriceNet = null, string? PricingMode = null,
-    // The company's deep cleaning price, excl. VAT, when the property is listed for a partner. Null when none is set.
-    decimal? DeepCleaningPriceNet = null);
+    // The company's deep and super deep cleaning prices, excl. VAT, when the property is listed for a partner. Null when none is set.
+    decimal? DeepCleaningPriceNet = null, decimal? SuperDeepCleaningPriceNet = null);
 
 public record CompanyDetailDto(CompanyDto Company, IReadOnlyList<BranchDto> Branches);
 
@@ -100,6 +101,8 @@ public record UpdateCompanyCommand(
 public record SetCompanyKeyRequestFeeCommand(Guid Id, decimal? FeeNet) : IRequest<CompanyDto>;
 /// <summary>Sets the amount, excl. VAT, a deep clean adds to a visit's price. Null clears it, so no visit can become Deep.</summary>
 public record SetCompanyDeepCleaningPriceCommand(Guid Id, decimal? PriceNet) : IRequest<CompanyDto>;
+/// <summary>Sets the amount, excl. VAT, a super deep clean adds to a visit's price. Null clears it, so no visit can become SuperDeep.</summary>
+public record SetCompanySuperDeepCleaningPriceCommand(Guid Id, decimal? PriceNet) : IRequest<CompanyDto>;
 
 public record DeactivateCompanyCommand(Guid Id) : IRequest;
 public record ReactivateCompanyCommand(Guid Id) : IRequest;
@@ -305,6 +308,21 @@ public class CompanyHandlers
             var company = await repository.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
             // Visits already marked Deep keep the price they froze; only visits marked Deep from now on use the new one.
             company.DeepCleaningPriceNet = request.PriceNet is { } price ? decimal.Round(price, 2, MidpointRounding.AwayFromZero) : null;
+            company.UpdatedUtc = DateTime.UtcNow;
+            await repository.SaveAsync(company, ct);
+            return MapCompany(company);
+        }
+    }
+
+    public class SetCompanySuperDeepCleaningPriceCommandHandler(ICompanyRepository repository) : IRequestHandler<SetCompanySuperDeepCleaningPriceCommand, CompanyDto>
+    {
+        public async Task<CompanyDto> Handle(SetCompanySuperDeepCleaningPriceCommand request, CancellationToken ct)
+        {
+            if (request.PriceNet is < 0 or > 10000)
+                throw new FluentValidation.ValidationException([new FluentValidation.Results.ValidationFailure("PriceNet", "Enter a super deep cleaning price between 0 and 10000 EUR, excluding VAT.")]);
+            var company = await repository.GetAsync(request.Id, ct) ?? throw new NotFoundException("Company", request.Id);
+            // Visits already marked SuperDeep keep the price they froze; only visits marked SuperDeep from now on use the new one.
+            company.SuperDeepCleaningPriceNet = request.PriceNet is { } price ? decimal.Round(price, 2, MidpointRounding.AwayFromZero) : null;
             company.UpdatedUtc = DateTime.UtcNow;
             await repository.SaveAsync(company, ct);
             return MapCompany(company);
@@ -646,7 +664,8 @@ public class CompanyHandlers
             company.ContactEmail,
             company.ContactPhone,
             company.Notes,
-            company.IsActive, company.IsPartnerEnabled, company.IsQualityCycleEnabled, company.QualityCycleTemplateId, company.KeyRequestFeeNet, company.DeepCleaningPriceNet);
+            company.IsActive, company.IsPartnerEnabled, company.IsQualityCycleEnabled, company.QualityCycleTemplateId, company.KeyRequestFeeNet, company.DeepCleaningPriceNet,
+            company.SuperDeepCleaningPriceNet);
 
     public static BranchDto MapBranch(Branch branch) =>
         new(

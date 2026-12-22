@@ -97,7 +97,7 @@ export function zonedToUtc(day: string, hour: number, zone: string): string {
 }
 
 export const personName = (employee: Pick<Employee, 'firstName' | 'lastName'>) => `${employee.firstName} ${employee.lastName}`.trim();
-export const cleaningTypeText = (value: string | null | undefined) => !value ? null : value === 'Deep' ? 'Deep clean' : value;
+export const cleaningTypeText = (value: string | null | undefined) => !value ? null : value === 'Deep' ? 'Deep clean' : value === 'SuperDeep' ? 'Super deep clean' : value;
 const changeKindOf = (change: PartnerChange): ChangeKind =>
   change.action === 'Reschedule' ? 'reschedule' : change.action === 'Cancel' ? 'cancel' : change.action === 'Instructions' ? 'instructions' : 'message';
 const waitingFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Helsinki' });

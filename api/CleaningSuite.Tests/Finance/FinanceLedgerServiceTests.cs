@@ -229,6 +229,24 @@ public class FinanceLedgerServiceTests
     }
 
     [Fact]
+    public async Task Completed_super_deep_visit_earns_its_frozen_super_deep_price_on_top_of_the_visit_price_as_invoiced()
+    {
+        var f = new Fixture();
+        f.Pricing.Plans = [new("PerOccurrence", 65, 25.5m, new(2026, 10, 1))];
+        f.Done(2, f.Aino); f.Done(9, f.Aino);
+        f.Cleaning.Add(new VisitCleaningChoice { ShiftId = f.Shift.Id, OriginalStartUtc = Fixture.Start(9), CleaningType = "SuperDeep", DeepSurchargeNet = 70 });
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(135, branch.Visits.Single(v => v.StartUtc == Fixture.Start(9)).IncomeNet);
+        var superDeep = Assert.Single(branch.IncomeLines, l => l.PricingMode == "SuperDeepCleaning");
+        Assert.Equal(70, superDeep.NetAmount);
+        Assert.DoesNotContain(branch.IncomeLines, l => l.PricingMode == "DeepCleaning");
+        Assert.Equal(200, branch.IncomeNet);
+    }
+
+    [Fact]
     public async Task Deep_visit_that_is_not_completed_earns_no_deep_price()
     {
         var f = new Fixture();

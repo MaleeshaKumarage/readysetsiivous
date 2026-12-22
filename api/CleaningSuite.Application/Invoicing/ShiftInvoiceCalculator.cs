@@ -139,17 +139,23 @@ public static class ShiftInvoiceCalculator
                 Hours = affected.Sum(l => l.Hours), Occurrences = affected.Sum(l => l.Occurrences), OverrideReason = adjustment.Reason.Trim(),
                 OccurrenceStartsUtc = affected.SelectMany(l => l.OccurrenceStartsUtc).Order().ToList() });
         }
-        // Deep cleaning is a surcharge per completed Deep visit, on its own line, so the visit's agreed price stays unchanged.
-        // Each visit bills the company price it froze when it became Deep, so visits with different prices get their own lines.
-        foreach (var group in pricedVisits.Where(v => v.Visit.Completed && v.Visit.CleaningType == CleaningTypes.Deep)
-            .GroupBy(v => (v.Price!.VatRatePercent, v.Visit.BranchId, Surcharge: CleaningTypes.DeepSurchargeOf(v.Visit.DeepSurchargeNet))))
+        // Deep and super deep cleaning are a surcharge per completed visit of that type, on its own line, so the visit's agreed
+        // price stays unchanged. Each visit bills the company price it froze when it became that type, so visits with
+        // different prices get their own lines.
+        foreach (var (type, mode, key, label) in new[]
+        {
+            (CleaningTypes.Deep, "DeepCleaning", "deep", "Deep cleaning surcharge"),
+            (CleaningTypes.SuperDeep, "SuperDeepCleaning", "superdeep", "Super deep cleaning surcharge"),
+        })
+        foreach (var group in pricedVisits.Where(v => v.Visit.Completed && v.Visit.CleaningType == type)
+            .GroupBy(v => (v.Price!.VatRatePercent, v.Visit.BranchId, Surcharge: DeepCleaningPrice.Billed(type, v.Visit.DeepSurchargeNet) ?? 0m)))
         {
             var count = group.Count();
             var surcharge = group.Key.Surcharge;
             lines.Add(new InvoiceLine { ShiftId = shift.Id, ShiftName = group.First().Visit.ShiftName, BranchName = Branch(group.Key.BranchId), BranchId = group.Key.BranchId,
-                PricingMode = "DeepCleaning", PeriodFrom = group.Min(v => v.Date), PeriodTo = group.Max(v => v.Date),
-                LineKey = $"{shift.Id:N}:deep:{group.Key.BranchId:N}:{group.Key.VatRatePercent:0.###}:{surcharge:0.00}",
-                Description = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Deep cleaning surcharge {surcharge:0.00} EUR × {count}"),
+                PricingMode = mode, PeriodFrom = group.Min(v => v.Date), PeriodTo = group.Max(v => v.Date),
+                LineKey = $"{shift.Id:N}:{key}:{group.Key.BranchId:N}:{group.Key.VatRatePercent:0.###}:{surcharge:0.00}",
+                Description = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{label} {surcharge:0.00} EUR × {count}"),
                 Quantity = count, UnitPriceNet = surcharge, NetAmount = Round(surcharge * count),
                 VatRatePercent = group.Key.VatRatePercent, Occurrences = count,
                 OccurrenceStartsUtc = group.Select(v => v.Visit.StartUtc).Order().ToList() });

@@ -524,6 +524,8 @@ export interface Company {
   keyRequestFeeNet?: number | null;
   /** Added, excl. VAT, to a visit made Deep. Null: not set, so visits cannot be made Deep. */
   deepCleaningPriceNet?: number | null;
+  /** Added, excl. VAT, to a visit made SuperDeep. Null: not set, so visits cannot be made SuperDeep. */
+  superDeepCleaningPriceNet?: number | null;
   isPartnerEnabled?: boolean;
   isQualityCycleEnabled?: boolean;
   qualityCycleTemplateId?: string | null;
@@ -554,8 +556,9 @@ export interface Branch {
   // What one partner cleaning costs: the visit price, or the hourly rate for the estimated hours. Null for a monthly fee.
   cleaningPriceNet?: number | null;
   pricingMode?: 'PerOccurrence' | 'Hourly' | 'Monthly' | null;
-  // Partner listing only: the company's deep cleaning price, null when not set.
+  // Partner listing only: the company's deep and super deep cleaning prices, null when not set.
   deepCleaningPriceNet?: number | null;
+  superDeepCleaningPriceNet?: number | null;
   id: string;
   companyId: string;
   name: string;
@@ -663,7 +666,7 @@ export interface ScheduleVisit {
   checklistDone?: number | null; checklistTotal?: number | null;
   // Identity and versions for moving or reassigning the visit from the calendar.
   originalStartUtc?: string | null; extraExceptionId?: string | null;
-  /** Normal or Deep. Deep adds the company's deep cleaning price to the visit. */
+  /** Normal, Deep or SuperDeep. Deep and SuperDeep add the company's price for that type to the visit. */
   cleaningType?: string | null; companyId?: string | null;
   /** 1 moved, 4 manual (extra) visit; null for an unchanged scheduled visit. */
   status?: number | null;
@@ -885,6 +888,9 @@ export const adminCompanies = {
   /** Sets the company's deep cleaning price, excl. VAT; null clears it, so no visit can be made Deep. */
   setDeepCleaningPrice: (id: string, priceNet: number | null): Promise<AdminSendResult> =>
     adminSendResult(`/api/v1/admin/companies/${id}/deep-cleaning-price`, 'PUT', { priceNet }),
+  /** Sets the company's super deep cleaning price, excl. VAT; null clears it, so no visit can be made SuperDeep. */
+  setSuperDeepCleaningPrice: (id: string, priceNet: number | null): Promise<AdminSendResult> =>
+    adminSendResult(`/api/v1/admin/companies/${id}/super-deep-cleaning-price`, 'PUT', { priceNet }),
   list: (search = '', skip = 0, take = 100, status: 'all' | 'active' | 'inactive' = 'all') =>
     adminGet<{ items: Company[]; total: number }>(
       `/api/v1/admin/companies?search=${encodeURIComponent(search)}&skip=${skip}&take=${take}&status=${status}`,

@@ -9,26 +9,50 @@ public record SetScheduledVisitCleaningType(DateTime StartUtc, string CleaningTy
 /// <summary>A visit's cleaning type. Managers receive it too, so it carries no price.</summary>
 public record VisitCleaningDto(Guid ShiftId, DateTime StartUtc, string CleaningType);
 
-/// <summary>Deep cleaning prices: each company sets its own, and a visit freezes it when it becomes Deep.</summary>
+/// <summary>
+/// Deep and super deep cleaning prices: each company sets its own for each type, and a visit freezes the price of its
+/// type when it becomes that type.
+/// </summary>
 public static class DeepCleaningPrice
 {
     /// <summary>The company's deep cleaning price, or a refusal that says where to set it.</summary>
-    public static decimal Require(Company company) => company.DeepCleaningPriceNet
-        ?? throw new ShiftConflictException($"{company.Name} has no deep cleaning price yet. Set it on the company's page under Deep cleaning price, then mark the visit Deep.");
+    public static decimal Require(Company company) => Require(company, CleaningTypes.Deep);
+
+    /// <summary>The company's price for a Deep or SuperDeep visit, or a refusal that says where to set it.</summary>
+    public static decimal Require(Company company, string cleaningType) => cleaningType == CleaningTypes.SuperDeep
+        ? company.SuperDeepCleaningPriceNet
+            ?? throw new ShiftConflictException($"{company.Name} has no super deep cleaning price yet. Set it on the company's page under Super deep cleaning price, then mark the visit Super deep.")
+        : company.DeepCleaningPriceNet
+            ?? throw new ShiftConflictException($"{company.Name} has no deep cleaning price yet. Set it on the company's page under Deep cleaning price, then mark the visit Deep.");
+
+    /// <summary>The company's price for the type, or null for Normal or when none is set.</summary>
+    public static decimal? CompanyPrice(Company company, string? cleaningType) => cleaningType switch
+    {
+        CleaningTypes.Deep => company.DeepCleaningPriceNet,
+        CleaningTypes.SuperDeep => company.SuperDeepCleaningPriceNet,
+        _ => null,
+    };
 
     /// <summary>
-    /// The type and frozen price after a change. Normal clears the price. A visit that is already Deep keeps the price it
-    /// froze; a visit that becomes Deep freezes the company's current price.
+    /// The type and frozen price after a change. Normal clears the price. A visit that keeps its type keeps the price it
+    /// froze; a visit that becomes Deep or SuperDeep freezes the company's current price for that type.
     /// </summary>
     public static (string CleaningType, decimal? DeepSurchargeNet) Apply(string cleaningType, string? currentType, decimal? currentPrice, Company company)
     {
-        if (cleaningType != CleaningTypes.Deep) return (CleaningTypes.Normal, null);
-        return currentType == CleaningTypes.Deep ? (CleaningTypes.Deep, currentPrice) : (CleaningTypes.Deep, Require(company));
+        if (!CleaningTypes.HasSurcharge(cleaningType)) return (CleaningTypes.Normal, null);
+        return currentType == cleaningType ? (cleaningType, currentPrice) : (cleaningType, Require(company, cleaningType));
     }
 
-    /// <summary>The price a Deep visit bills: its frozen price, or the legacy amount for a visit marked before prices were per company.</summary>
-    public static decimal? Billed(string? cleaningType, decimal? frozen) =>
-        cleaningType == CleaningTypes.Deep ? CleaningTypes.DeepSurchargeOf(frozen) : null;
+    /// <summary>
+    /// The price a Deep or SuperDeep visit bills: its frozen price. A Deep visit marked before prices were per company
+    /// has none and bills the legacy amount; SuperDeep came later, so every SuperDeep visit has a frozen price.
+    /// </summary>
+    public static decimal? Billed(string? cleaningType, decimal? frozen) => cleaningType switch
+    {
+        CleaningTypes.Deep => CleaningTypes.DeepSurchargeOf(frozen),
+        CleaningTypes.SuperDeep => frozen,
+        _ => null,
+    };
 }
 
 /// <summary>Finds each visit's cleaning type from the records that hold it.</summary>
@@ -64,7 +88,7 @@ public sealed class VisitCleaningLookup
     /// <summary>
     /// One work order's visits by current start: an extra visit holds its type and frozen deep price itself; a generated
     /// visit, moved or not, holds them under its generated start. Visits without one are Normal. Invoicing and the finance
-    /// ledger both read visits through this, so a Deep visit earns its surcharge in both.
+    /// ledger both read visits through this, so a Deep or SuperDeep visit earns its surcharge in both.
     /// </summary>
     public static async Task<Func<DateTime, (string CleaningType, decimal? DeepSurchargeNet)>> ForShiftAsync(IShiftRepository shifts, Guid shiftId,
         IReadOnlyList<ShiftOccurrenceException> exceptions, CancellationToken ct)

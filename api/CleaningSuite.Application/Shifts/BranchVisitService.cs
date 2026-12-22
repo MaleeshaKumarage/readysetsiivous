@@ -57,7 +57,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         if (!TimeOnly.TryParseExact(body.EndTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var endTime))
             failures.Add(new("EndTime", "Enter the end time as HH:mm."));
         if (body.Notes?.Length > 4000) failures.Add(new("Notes", "Use at most 4000 characters for the visit notes."));
-        if (body.CleaningType is not null && !CleaningTypes.IsKnown(body.CleaningType)) failures.Add(new("CleaningType", "Cleaning type must be Deep or Normal."));
+        if (body.CleaningType is not null && !CleaningTypes.IsKnown(body.CleaningType)) failures.Add(new("CleaningType", CleaningTypes.UnknownTypeMessage));
         if (failures.Count > 0) throw new ValidationException(failures);
         if (body.FromDate.Year < 2000 || body.ToDate.Year > 2099 || body.ToDate < body.FromDate || body.ToDate.DayNumber - body.FromDate.DayNumber > 366)
             throw new ValidationException([new ValidationFailure("ToDate", "Choose a last day on or after the first day, at most 366 days later.")]);
@@ -139,8 +139,8 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     }
 
     /// <summary>
-    /// Sets whether a visit is a Deep or Normal clean. Any visit can change, including after it has been cleaned. A visit
-    /// that becomes Deep freezes the company's deep cleaning price; Normal clears it.
+    /// Sets whether a visit is a Normal, Deep or SuperDeep clean. Any visit can change, including after it has been cleaned.
+    /// A visit that becomes Deep or SuperDeep freezes the company's price for that type; Normal clears it.
     /// </summary>
     public async Task<BranchVisitDto> SetCleaningType(Guid shiftId, Guid visitId, SetVisitCleaningType body, CancellationToken ct)
     {
@@ -148,7 +148,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
         var shift = await Main(shiftId, ct);
         var visit = await Visit(shift, visitId, ct);
         if (!CleaningTypes.IsKnown(body.CleaningType))
-            throw new ValidationException([new ValidationFailure("CleaningType", "Cleaning type must be Deep or Normal.")]);
+            throw new ValidationException([new ValidationFailure("CleaningType", CleaningTypes.UnknownTypeMessage)]);
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
         await ApplyCleaning(shift, visit, body.CleaningType, ct);
         await Db.SaveChangesAsync(ct);
@@ -295,7 +295,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     public async Task<VisitCleaningDto> SetScheduledVisitCleaningType(Guid shiftId, SetScheduledVisitCleaningType body, CancellationToken ct)
     {
         if (!CleaningTypes.IsKnown(body.CleaningType))
-            throw new ValidationException([new ValidationFailure("CleaningType", "Cleaning type must be Deep or Normal.")]);
+            throw new ValidationException([new ValidationFailure("CleaningType", CleaningTypes.UnknownTypeMessage)]);
         if (body.StartUtc == default)
             throw new ValidationException([new ValidationFailure("StartUtc", "Choose the visit to change.")]);
         await using var lease = await reservation.AcquireAsync(ct);

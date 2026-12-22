@@ -121,11 +121,15 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         if (staff) await RequireManager(actor, ct); else companyId = (await Partner(actor, ct)).Company.Id;
         var partnerCompanies = await Db.Query<Company>().Where(x => x.IsPartnerEnabled).ToListAsync(ct);
         var partnerCompanyIds = partnerCompanies.Select(x => x.Id).ToArray();
-        var deepPrices = partnerCompanies.ToDictionary(x => x.Id, x => x.DeepCleaningPriceNet);
+        var deepPrices = partnerCompanies.ToDictionary(x => x.Id, x => (Deep: x.DeepCleaningPriceNet, SuperDeep: x.SuperDeepCleaningPriceNet));
         var query = Db.Query<Branch>().AsQueryable();
         query = query.Where(x => partnerCompanyIds.Contains(x.CompanyId));
         if (companyId.HasValue) query = query.Where(x => x.CompanyId == companyId.Value);
-        return (await query.ToListAsync(ct)).Select(branch => CompanyHandlers.MapBranch(branch) with { DeepCleaningPriceNet = deepPrices.GetValueOrDefault(branch.CompanyId) }).ToArray();
+        return (await query.ToListAsync(ct)).Select(branch => CompanyHandlers.MapBranch(branch) with
+        {
+            DeepCleaningPriceNet = deepPrices.GetValueOrDefault(branch.CompanyId).Deep,
+            SuperDeepCleaningPriceNet = deepPrices.GetValueOrDefault(branch.CompanyId).SuperDeep,
+        }).ToArray();
     }
 
     public async Task<BranchDto> CreateBranch(Guid actor, CreatePartnerBranch body, CancellationToken ct)
@@ -539,7 +543,7 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         occurrence.PartnerRequestId = request.Id; occurrence.Sequence = request.OccurrenceSequence;
         occurrence.Source = ShiftOccurrenceException.SourcePartnerPortal; occurrence.Notes = visitNotes;
         occurrence.CleaningType = request.CleaningType ?? CleaningTypes.Normal;
-        occurrence.DeepSurchargeNet = occurrence.CleaningType == CleaningTypes.Deep ? request.DeepSurchargeNet : null;
+        occurrence.DeepSurchargeNet = CleaningTypes.HasSurcharge(occurrence.CleaningType) ? request.DeepSurchargeNet : null;
         occurrence.RequiredPhotoLabels = portalSettings?.PhotoLabels.ToList() ?? [];
         var roster = ShiftVisitRoster.Resolve(shift.Id, [], [occurrence], [], []);
         await VisitAssignmentSafety.CheckConflicts(shifts, shift, roster, zone, ct);
@@ -822,12 +826,14 @@ public sealed class PartnerService(IPartnerStore store, IShiftWorkReservation re
         catch (ArgumentException ex) { throw new ValidationException([new FluentValidation.Results.ValidationFailure("CleaningType", ex.Message)]); }
     }
 
-    // A request that becomes Deep freezes the company's deep cleaning price; a partner whose company has none is told to ask
-    // the office. Normal clears the price; a request that stays Deep keeps the price it froze.
+    // A request that becomes Deep or SuperDeep freezes the company's price for that type; a partner whose company has none
+    // is told to ask the office. Normal clears the price; a request that keeps its type keeps the price it froze.
     private static void SetCleaning(PartnerCleaningRequest request, string cleaningType, Company company, bool forPartner)
     {
-        if (forPartner && cleaningType == CleaningTypes.Deep && request.CleaningType != CleaningTypes.Deep && company.DeepCleaningPriceNet is null)
-            throw new ShiftConflictException("Deep cleaning has no price for your company yet. Ask the office to set one, or request a normal cleaning.");
+        if (forPartner && CleaningTypes.HasSurcharge(cleaningType) && request.CleaningType != cleaningType && DeepCleaningPrice.CompanyPrice(company, cleaningType) is null)
+            throw new ShiftConflictException(cleaningType == CleaningTypes.SuperDeep
+                ? "Super deep cleaning has no price for your company yet. Ask the office to set one, or request another cleaning type."
+                : "Deep cleaning has no price for your company yet. Ask the office to set one, or request a normal cleaning.");
         (request.CleaningType, request.DeepSurchargeNet) = DeepCleaningPrice.Apply(cleaningType, request.CleaningType, request.DeepSurchargeNet, company);
     }
 

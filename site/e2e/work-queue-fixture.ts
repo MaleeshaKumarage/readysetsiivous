@@ -92,7 +92,7 @@ const clone = (value: unknown): any[] => JSON.parse(JSON.stringify(value));
  * With role 'manager' the page signs in as a tenant manager and the same data is served on /api/v1/manager/: the
  * manager roster, the paged company list and the time zone, and never a booking.
  */
-export async function setupWorkQueue(page: Page, options: { empty?: boolean; many?: number; role?: 'admin' | 'manager'; extraEmployees?: ReturnType<typeof employee>[] } = {}) {
+export async function setupWorkQueue(page: Page, options: { empty?: boolean; many?: number; role?: 'admin' | 'manager'; extraEmployees?: ReturnType<typeof employee>[]; superDeepRequest?: boolean } = {}) {
   const staff = [...EMPLOYEES, ...(options.extraEmployees ?? [])];
   await setupAdminMocks(page);
   if (options.role === 'manager') {
@@ -104,6 +104,8 @@ export async function setupWorkQueue(page: Page, options: { empty?: boolean; man
   let shifts = options.empty ? [] : clone(SHIFTS), bookings = options.empty ? [] : clone(BOOKINGS);
   let requests = options.empty ? [] : clone(REQUESTS), changes = options.empty ? [] : clone(CHANGES), keys = options.empty ? [] : clone(KEYS);
   let branches = options.empty ? [] : clone(BRANCHES);
+  // The Kesko request as a super deep cleaning, at its own frozen price.
+  if (options.superDeepRequest) requests = requests.map(item => item.id === 'p314' ? { ...item, cleaningType: 'SuperDeep', deepSurchargeNet: 35 } : item);
   let fee = 25;
   if (options.many) for (let i = 0; i < options.many; i++) shifts.push({ ...clone(SHIFTS[1]), id: `occ-many-${i}`, reference: `Extra visit ${String(i).padStart(2, '0')}`, customerName: `Customer ${String(i).padStart(2, '0')}`, scheduledLocal: `2030-02-${String(1 + (i % 27)).padStart(2, '0')} 10:00` });
 

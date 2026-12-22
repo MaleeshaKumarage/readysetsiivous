@@ -22,6 +22,11 @@ public class Company : BaseDocument
     /// company's visits cannot be made Deep until it is. Each Deep visit freezes the price in force when it became Deep.
     /// </summary>
     public decimal? DeepCleaningPriceNet { get; set; }
+    /// <summary>
+    /// Added, excl. VAT, to a visit's price when the visit is a super deep clean. Null means no price is set yet, and the
+    /// company's visits cannot be made SuperDeep until it is. Each SuperDeep visit freezes the price in force when it became SuperDeep.
+    /// </summary>
+    public decimal? SuperDeepCleaningPriceNet { get; set; }
 
     public static Company Create(
         string businessId,
