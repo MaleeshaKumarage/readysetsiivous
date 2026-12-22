@@ -284,6 +284,7 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseMiddleware<CleaningSuite.Api.Middleware.PublicRateLimitMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>();
+app.UseMiddleware<CleaningSuite.Api.Auth.ActivityActorMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<CleaningSuite.Api.Hubs.EntertainmentHub>("/hubs/entertainment");

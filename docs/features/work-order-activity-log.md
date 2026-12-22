@@ -1,0 +1,37 @@
+# Work order activity log
+
+Every change to a work order or one of its records is logged, so a mistaken edit can be traced later: who made it, when, what it was called, and each field's value before and after. The log is append-only. Nothing edits or deletes an entry, and a deleted work order keeps its history. Undo is out of scope.
+
+Decisions (December 2026): only administrators will see the history; entries are kept indefinitely; employee actions (visit start, finish, work time, photos) are logged too; the record has a subject type so other things can be logged later, but only work orders are logged now.
+
+## How capture works
+
+`ActivityEntry` is a tenant-scoped Marten document, indexed by `SubjectId` (the work order id) and `OccurredUtc`. `WorkOrderActivityListener` is a store-wide session listener. In `BeforeSaveChangesAsync` it looks at the pending inserts, updates and deletions of these records, loads their stored versions through a separate query session and writes field-level differences:
+
+| Record label | Document | Visit key |
+| --- | --- | --- |
+| Work order | `Shift` | none |
+| Assignment | `ShiftAssignment` | none |
+| Visit | `ShiftOccurrenceException` | original start, else start |
+| Visit assignees | `ShiftOccurrenceAssignment` | original start |
+| Cancelled visit | `CancelledVisit` | start |
+| Visit cleaning type | `VisitCleaningChoice` | original start |
+| Pricing | `ShiftBillingProfile` | none |
+| Special pay | `SpecialPayAgreement` | visit original start |
+| Visit work | `QualityCycleForm` | occurrence |
+
+One save produces one entry per work order it touches. The entry is written in the same transaction, so a failed save leaves no entry. `Id`, `CreatedUtc`, `UpdatedUtc`, `Version` and the quality form link `Token` are never copied. A save that changes only those fields writes nothing. Values longer than 500 characters are cut. Lists are compared whole.
+
+Marten bulk inserts, patches and `DeleteWhere` bypass the unit of work and are not logged. Work order code should not use them for these records.
+
+## Who and what
+
+`ActivityScope` holds the actor and an optional action name in an `AsyncLocal`. `ActivityActorMiddleware` sets the signed-in employee (name and role at that moment) for each request, a tenant owner without an employee record from their login name, and anonymous requests as a website visitor. Anything else, such as a background job, is logged as System; jobs may name themselves with `ActivityScope.BeginSystem`. Services name their action with `ActivityScope.Describe(action, summary, reason)`. Without one, the entry is called "Created work order", "Deleted work order" or "Changed work order".
+
+## Delivery
+
+1. Record and capture (this document).
+2. Action names for work order and pricing changes.
+3. Action names for visits, assignees, employee work, partner and background jobs.
+4. Admin-only read endpoint.
+5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile.

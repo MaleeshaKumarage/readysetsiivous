@@ -91,6 +91,12 @@ public static class MartenConfig
             .Index(x => x.BranchId)
             .Index(x => x.Tab);
 
+        options.Schema.For<CleaningSuite.Domain.Activity.ActivityEntry>()
+            .Index(x => x.SubjectId)
+            .Index(x => x.OccurredUtc);
+        // Every save that changes a work order or one of its records also writes its activity entry.
+        options.Listeners.Add(new CleaningSuite.Infrastructure.Activity.WorkOrderActivityListener());
+
         options.Schema.For<DeletedShift>();
         options.Schema.For<BranchShiftMergeRecord>();
         options.Schema.For<ShiftOccurrenceAssignment>().Index(x => x.ShiftId);

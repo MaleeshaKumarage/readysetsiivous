@@ -1,0 +1,55 @@
+using CleaningSuite.Domain.Common;
+
+namespace CleaningSuite.Domain.Activity;
+
+/// <summary>
+/// One append-only line in the activity log: who changed what, when, with the values before and after.
+/// Nothing edits or deletes an entry, and it outlives the thing it describes (a deleted work order keeps its history).
+/// </summary>
+public class ActivityEntry : BaseDocument
+{
+    public const string SubjectWorkOrder = "WorkOrder";
+
+    /// <summary>What the entry is about. Only work orders are logged today; the field leaves room for other kinds.</summary>
+    public string SubjectType { get; set; } = SubjectWorkOrder;
+    public Guid SubjectId { get; set; }
+    /// <summary>The visit the entry is about, by its scheduled start, when every change concerns one visit.</summary>
+    public DateTime? VisitStartUtc { get; set; }
+    public DateTime OccurredUtc { get; set; }
+    public ActivityActorSnapshot Actor { get; set; } = new();
+    /// <summary>A stable key such as "WorkOrder.Created" or "Visit.Cancelled".</summary>
+    public string Action { get; set; } = string.Empty;
+    /// <summary>A short sentence for people, such as "Cancelled visit".</summary>
+    public string Summary { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public List<ActivityChange> Changes { get; set; } = new();
+}
+
+/// <summary>The person or job behind an entry, copied at the time so renames and removals don't rewrite history.</summary>
+public class ActivityActorSnapshot
+{
+    public const string KindSystem = "System";
+    public const string KindPublic = "Public";
+
+    public Guid? EmployeeId { get; set; }
+    public string Name { get; set; } = KindSystem;
+    /// <summary>admin, manager, employee, partner, Public or System.</summary>
+    public string Role { get; set; } = KindSystem;
+}
+
+/// <summary>One field of one stored record. Before is null for an added record and After is null for a removed one.</summary>
+public class ActivityChange
+{
+    public const string KindAdded = "Added";
+    public const string KindChanged = "Changed";
+    public const string KindRemoved = "Removed";
+
+    /// <summary>Which part of the work order: "Work order", "Visit", "Assignment" and so on.</summary>
+    public string Record { get; set; } = string.Empty;
+    public Guid RecordId { get; set; }
+    public string Kind { get; set; } = KindChanged;
+    public string Field { get; set; } = string.Empty;
+    public string? Before { get; set; }
+    public string? After { get; set; }
+    public DateTime? VisitStartUtc { get; set; }
+}
