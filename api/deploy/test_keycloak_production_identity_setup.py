@@ -226,4 +226,50 @@ class ProductionEnrollmentTests(unittest.TestCase):
         self.assertFalse(any(method == 'DELETE' for method, _, _ in fixture.writes))
 
 
+class FakeResponse:
+    def __init__(self, status, value=None):
+        self.status, self._raw = status, (b'' if value is None else json.dumps(value).encode())
+
+    def read(self, _limit):
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class RuntimeDenialVerificationTests(unittest.TestCase):
+    """verify() must see the runtime credential refused by the native admin API (401 or 403), never served."""
+
+    def transport(self, admin_status):
+        transport = module.Transport('http://127.0.0.1:8080', 'tenant-a', 'admin-token', 'employee-runtime', 'runtime-secret')
+
+        class Opener:
+            def open(self, request, timeout):
+                path = request.full_url.split('8080', 1)[1]
+                bearer = request.headers.get('Authorization')
+                if path.endswith('/protocol/openid-connect/token'):
+                    return FakeResponse(200, {'access_token': 'runtime-token'})
+                if path == '/realms/tenant-a/cleaning-identity/v1':
+                    return FakeResponse(200, {'realm': 'tenant-a', 'enabled': True})
+                if bearer == 'Bearer admin-token' and path.startswith('/admin/realms/tenant-a/clients?'):
+                    return FakeResponse(200, [{'id': RUNTIME, 'clientId': 'employee-runtime'}])
+                assert bearer == 'Bearer runtime-token', path
+                return FakeResponse(admin_status, {} if admin_status == 200 else None)
+
+        transport.opener = Opener()
+        return transport
+
+    def test_refusal_with_401_or_403_passes(self):
+        for status in (401, 403):
+            with self.subTest(status=status):
+                self.transport(status).verify()
+
+    def test_runtime_credential_served_by_admin_api_fails(self):
+        with self.assertRaisesRegex(RuntimeError, 'HTTP 200'):
+            self.transport(200).verify()
+
+
 if __name__ == '__main__': unittest.main()

@@ -64,8 +64,9 @@ def main():
         status, _, _ = api('PUT', fixture.extension + path,
             {'attributes': {OWNER: [str(uuid.uuid4())]}}, fixture.runtime_token, allowed=(403,))
         check('partner-identity-ownership-rebinding-denied', status == 403)
-        status, _, _ = api('GET', fixture.root + '/users', token=fixture.runtime_token, allowed=(403,))
-        check('partner-runtime-still-denied-direct-admin-rest', status == 403)
+        # Keycloak 26.8.3 refuses the runtime token at the native admin API with 401; 26.8.1 answered 403.
+        status, _, _ = api('GET', fixture.root + '/users', token=fixture.runtime_token, allowed=(401, 403))
+        check('partner-runtime-still-denied-direct-admin-rest', status in (401, 403))
     finally:
         fixture.close()
     print(json.dumps({'result': 'passed', 'checks': len(RESULTS), 'cleanup': 'complete'}), flush=True)
