@@ -141,6 +141,16 @@ public class ShiftsAdminController : ControllerBase
     public async Task<IActionResult> OverlapAuditReport([FromQuery] DateTime from, [FromQuery] DateTime to, CancellationToken ct) =>
         Ok(await _mediator.Send(new ShiftOverlapAuditQuery(from, to), ct));
 
+    /// <summary>
+    /// The work order's history, newest first: who changed what, when, and the values before and after. Administrators
+    /// only. A deleted work order keeps its history, so a missing work order is an empty list, not a 404.
+    /// </summary>
+    [HttpGet("{id:guid}/activity")]
+    [OutputCache(NoStore = true)]
+    public async Task<IActionResult> Activity(Guid id, [FromServices] CleaningSuite.Application.Activity.IActivityLog log,
+        [FromQuery] DateTimeOffset? visitStartUtc, [FromQuery] DateTimeOffset? beforeUtc, CancellationToken ct, [FromQuery] int limit = 50)
+        => Ok(await log.ListForWorkOrderAsync(id, visitStartUtc?.UtcDateTime, beforeUtc?.UtcDateTime, limit, ct));
+
     [HttpGet("{id:guid}/occurrences")]
     public async Task<IActionResult> Occurrences(
         Guid id,

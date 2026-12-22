@@ -56,10 +56,14 @@ Marten bulk inserts, patches and `DeleteWhere` bypass the unit of work and are n
 
 Background jobs name themselves with `ActivityScope.BeginSystem`: work order date correction, stale assignment repair, visit timing alerts, checklist scheduler, partner notifications and startup repair. `ActivityNamingCoverageTests` fails when a scheduling command has no name.
 
+## Reading the history
+
+`GET /api/v1/admin/shifts/{id}/activity?visitStartUtc=&beforeUtc=&limit=` returns `{ items, nextBeforeUtc }`, newest first, at most 100 a page (default 50). Pass `nextBeforeUtc` back as `beforeUtc` for the next page. `visitStartUtc` keeps only entries about that visit. Only administrators can read it; there is no manager route. A deleted work order still returns its history.
+
 ## Delivery
 
 1. Record and capture (this document).
 2. Action names for work order and pricing changes (above).
 3. Action names for visits, assignees, employee work, partner and background jobs (above).
-4. Admin-only read endpoint.
+4. Admin-only read endpoint (above).
 5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile.
