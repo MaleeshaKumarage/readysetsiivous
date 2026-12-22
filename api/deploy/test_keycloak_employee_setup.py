@@ -43,7 +43,7 @@ class FakeTransport:
             assert parse_qs(request.data.decode()) == {'grant_type':['client_credentials'],'client_id':['employee-runtime'],'client_secret':['synthetic-runtime-secret']}
             if self.wrong_secret: raise HTTPError(request.full_url,401,'unauthorized',{},None)
             return Response({'access_token':'synthetic-runtime-token'})
-        if request.full_url.endswith('/admin/serverinfo'): return Response({'systemInfo':{'version':'26.8.1'}})
+        if request.full_url.endswith('/admin/serverinfo'): return Response({'systemInfo':{'version':'26.8.3'}})
         path = request.full_url.partition('/admin/realms/tenant-a')[2]
         if path.startswith('/groups?search='): return Response([])
         if path == '/clients?clientId=admin-permissions': return Response([])

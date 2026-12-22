@@ -152,7 +152,7 @@ def main():
                      'username': os.environ.get('SYNTHETIC_KEYCLOAK_ADMIN_USER', 'test-admin'),
                      'password': os.environ['SYNTHETIC_KEYCLOAK_ADMIN_PASSWORD']}, form=True)['access_token']
     version = request('GET', '/admin/serverinfo', token=admin)['systemInfo']['version']
-    assert version == '26.8.1', 'This FGAP rehearsal requires the reviewed Keycloak 26.8.1 build'
+    assert version == '26.8.3', 'This FGAP rehearsal requires the reviewed Keycloak 26.8.3 build'
     created, failures = [], []
 
     def observe(name, method, path, body=None, expected=(403,), bearer=None):

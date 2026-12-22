@@ -15,7 +15,7 @@ from uuid import UUID
 from keycloak_identity_extension import configure, validate_defaults, validate_tenant_admins, CLIENT_ATTRIBUTE, AUDIENCE
 from keycloak_fgap import configure as inspect_groups, GROUPS
 
-VERSION = '26.8.1'
+VERSION = '26.8.3'
 PUBLIC_ORIGIN = 'https://auth.readysetsiivous.fi'
 OWNER = 'cleaning_employee_id'
 APP_ROLES = {'admin', 'manager', 'employee', 'partner'}

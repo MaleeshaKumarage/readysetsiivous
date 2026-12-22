@@ -24,7 +24,7 @@ GROUPS = {name: f'88888888-8888-4888-8888-{i:012d}' for i, name in enumerate(('m
 
 def plan():
     return {'schema_version': 1, 'tenant': 'tenant-a', 'expected_issuer': module.PUBLIC_ORIGIN + '/realms/tenant-a',
-            'expected_version': '26.8.1', 'runtime_client_id': 'employee-runtime',
+            'expected_version': '26.8.3', 'runtime_client_id': 'employee-runtime',
             'maintenance': {'api_container_name': 'production-api-1', 'api_container_id': 'a' * 64, 'compose_project': 'production'},
             'employees': [{'user_id': USER, 'employee_id': EMPLOYEE, 'email': 'employee@example.invalid',
                            'role': 'employee', 'expected_enabled': True, 'enabled': False, 'allow_missing_owner': True}],
@@ -65,7 +65,7 @@ class NativeFixture:
             else: raise AssertionError((method, path))
             return None
         if not path: return copy.deepcopy(self.realm)
-        if path == '@serverinfo': return {'systemInfo': {'version': '26.8.1'}}
+        if path == '@serverinfo': return {'systemInfo': {'version': '26.8.3'}}
         if path == '/users/profile': return copy.deepcopy(self.profile)
         if path == '/clients?clientId=realm-management': return [{'id': MANAGEMENT, 'clientId': 'realm-management'}]
         if path == '/clients?clientId=employee-runtime': return [copy.deepcopy(self.client)]

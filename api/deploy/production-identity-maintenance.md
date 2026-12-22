@@ -28,7 +28,7 @@ Plan format (all example identities below are synthetic):
   "schema_version": 1,
   "tenant": "tenant-a",
   "expected_issuer": "https://auth.readysetsiivous.fi/realms/tenant-a",
-  "expected_version": "26.8.1",
+  "expected_version": "26.8.3",
   "runtime_client_id": "employee-runtime",
   "maintenance": {
     "api_container_name": "production-api-1",
