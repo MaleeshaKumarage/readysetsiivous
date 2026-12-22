@@ -178,6 +178,19 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("'scripts/deploy-api.sh'", source)
         self.assertIn('if-no-files-found: error', source)
 
+    def test_image_builds_during_tests_but_only_publishes_after_them(self):
+        source = (SCRIPTS.parent / '.github/workflows/docker-build-push.yml').read_text()
+        prebuild = source[source.index('  prebuild:'):source.index('  build-push:')]
+        publish = source[source.index('  build-push:'):]
+        self.assertNotIn('needs:', prebuild)
+        self.assertIn('push: false', prebuild)
+        self.assertNotIn('packages: write', prebuild)
+        self.assertIn('needs: tests', publish)
+        self.assertIn('push: true', publish)
+        for job in (prebuild, publish):
+            self.assertIn('platforms: linux/amd64,linux/arm64', job)
+            self.assertIn('cache-from: type=gha', job)
+
     def test_normal_release_uses_current_baseline_without_manual_ingress_requirement(self):
         policy = json.loads((SCRIPTS.parent / 'api/deploy/release-policy.json').read_text())
         self.assertIs(policy['approved'], True)

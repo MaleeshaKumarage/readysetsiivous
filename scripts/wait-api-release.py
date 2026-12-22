@@ -7,6 +7,10 @@ import time
 import urllib.error
 import urllib.request
 
+# The API pipeline runs its tests, builds a two-platform image and deploys it: about an hour on a busy day.
+# Pages waits longer than that, so a site change is not left behind because its API was still on the way.
+WAIT_SECONDS = 90 * 60
+
 
 def contains_release(expected, deployed):
     if not re.fullmatch(r"[0-9a-f]{40}", deployed or ""):
@@ -30,7 +34,7 @@ def main():
         print("Frontend-only release: no API dependency to wait for.")
         return
     print("Waiting for the API release before publishing Pages.", flush=True)
-    deadline = time.monotonic() + 45 * 60
+    deadline = time.monotonic() + WAIT_SECONDS
     while time.monotonic() < deadline:
         try:
             request = urllib.request.Request("https://api.readysetsiivous.fi/healthz", headers={"Cache-Control": "no-cache", "User-Agent": "ReadySetSiivous-ReleaseCheck/1.0"})
