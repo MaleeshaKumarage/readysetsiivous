@@ -1,3 +1,4 @@
+using CleaningSuite.Application.Activity;
 using System.Globalization;
 using System.Security.Claims;
 using CleaningSuite.Api.Auth;
@@ -107,6 +108,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
     [HttpPut("work-time")]
     public async Task<IActionResult> Record(WorkTimeBody body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("VisitWork.TimeRecorded", "Recorded work time", body?.Reason));
         if (!await Allowed(ct)) return CalendarForbidden();
         await using var lease = await reservation.AcquireAsync(ct);
         // Recheck after acquiring the reservation, including revocation/lifecycle changes.
@@ -163,6 +165,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
     [HttpPost("work-photos")]
     public async Task<IActionResult> AddWorkPhotos(WorkPhotosBody body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("VisitWork.PhotosAdded", "Added work photos"));
         if (!await Allowed(ct)) return CalendarForbidden();
         await using var lease = await reservation.AcquireAsync(ct);
         if (!await Allowed(ct)) return CalendarForbidden();

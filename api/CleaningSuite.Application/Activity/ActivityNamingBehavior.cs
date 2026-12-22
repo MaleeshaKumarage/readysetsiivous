@@ -1,5 +1,6 @@
 using CleaningSuite.Application.QualityCycle;
 using CleaningSuite.Application.Shifts;
+using CleaningSuite.Domain.Shifts;
 using MediatR;
 
 namespace CleaningSuite.Application.Activity;
@@ -28,6 +29,26 @@ public static class ActivityNames
         SetShiftQualityCycleTemplateCommand c => c.TemplateId is null
             ? new("WorkOrder.ChecklistRemoved", "Removed checklist template")
             : new("WorkOrder.ChecklistChanged", "Changed checklist template"),
+        SaveShiftOccurrenceExceptionCommand c => c.Status switch
+        {
+            ShiftOccurrenceExceptionStatus.CustomerCancelled => new("Visit.Cancelled", "Cancelled visit (customer)", c.Reason),
+            ShiftOccurrenceExceptionStatus.CompanyCancelled => new("Visit.Cancelled", "Cancelled visit (company)", c.Reason),
+            ShiftOccurrenceExceptionStatus.Extra when c.Id is null => new("Visit.Added", "Added visit", c.Reason),
+            ShiftOccurrenceExceptionStatus.Moved => new("Visit.Moved", "Moved or changed visit", c.Reason),
+            _ => new("Visit.Changed", "Changed visit", c.Reason),
+        },
+        DeleteShiftOccurrenceExceptionCommand => new("Visit.ChangeRemoved", "Removed a visit change"),
+        CancelManualVisitCommand c => new("Visit.Cancelled", c.Status == ShiftOccurrenceExceptionStatus.CustomerCancelled
+            ? "Cancelled visit (customer)" : "Cancelled visit (company)", c.Reason),
+        RestoreManualVisitCommand => new("Visit.Restored", "Restored cancelled visit"),
+        SetVisitAssigneesCommand c => new("Visit.EmployeesChanged",
+            c.FromThisDate ? "Changed employees from this visit on" : "Changed visit employees", c.Reason),
+        AssignEmployeeToShiftCommand => new("Assignment.Added", "Assigned employee"),
+        RemoveEmployeeFromShiftCommand => new("Assignment.Removed", "Removed employee"),
+        StartQualityCycleFormCommand => new("VisitWork.Started", "Started visit"),
+        EndQualityCycleFormCommand => new("VisitWork.Finished", "Finished visit"),
+        SubmitQualityCycleFormCommand => new("VisitWork.ChecklistSubmitted", "Submitted visit checklist"),
+        DispatchQualityCycleFormsCommand => new("VisitWork.ChecklistsPrepared", "Prepared visit checklists"),
         _ => null,
     };
 
@@ -35,6 +56,9 @@ public static class ActivityNames
     public static readonly Name PricingChanged = new("Pricing.Changed", "Changed work order price");
     public static readonly Name BranchPriceChosen = new("Pricing.BranchPriceChosen", "Chose branch price version");
     public static Name VisitPriceChanged(string? reason) => new("Pricing.VisitPriceChanged", "Changed visit price", reason);
+
+    public static Name CleaningTypeChanged(string? type) =>
+        new("Visit.CleaningTypeChanged", string.IsNullOrWhiteSpace(type) ? "Changed visit cleaning type" : $"Changed visit cleaning type to {type}");
 
     public static IDisposable Use(Name name) => ActivityScope.DescribeUnlessNamed(name.Action, name.Summary, name.Reason);
 }

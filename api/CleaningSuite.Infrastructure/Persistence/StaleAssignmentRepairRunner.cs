@@ -16,6 +16,7 @@ public sealed class StaleAssignmentRepairRunner(IDocumentStore store, ITenantReg
 {
     public async Task<int> RunAsync(CancellationToken ct)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Stale assignment repair");
         var total = 0;
         foreach (var registration in await registry.ListAsync(ct))
         {

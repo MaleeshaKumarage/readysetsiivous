@@ -21,6 +21,7 @@ public sealed class ShiftValidityCorrectionRunner(IDocumentStore store, ITenantR
 
     public async Task<IReadOnlyList<(string Tenant, int Removed, int Reported, bool Applied)>> RunAsync(string mode, CancellationToken ct)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Work order date correction");
         var apply = string.Equals(mode, "Apply", StringComparison.OrdinalIgnoreCase);
         var results = new List<(string, int, int, bool)>();
         foreach (var registration in await registry.ListAsync(ct))

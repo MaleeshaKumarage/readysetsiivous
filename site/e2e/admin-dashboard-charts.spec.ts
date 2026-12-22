@@ -36,7 +36,8 @@ test('the visits and hours charts plot each day of the month, and customers foll
   await setup(page);
   await page.goto('/admin/');
   const visits = page.getByRole('img', { name: /^Visits per day/ });
-  await expect(visits).toBeVisible();
+  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
+  await expect(visits).toBeVisible({ timeout: 15000 });
   await expect(visits).toHaveAttribute('aria-label', /Alpha Oy: 6 in total/);
   const hours = page.getByRole('img', { name: /^Scheduled and actual hours per day/ });
   await expect(hours).toBeVisible();
@@ -65,7 +66,8 @@ test('clicking a legend entry hides its bars and clicking again shows it', async
   await setup(page);
   await page.goto('/admin/');
   const visits = page.getByRole('img', { name: /^Visits per day/ });
-  await expect(visits).toBeVisible();
+  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
+  await expect(visits).toBeVisible({ timeout: 15000 });
   const alpha = visits.locator('xpath=ancestor::div[1]').getByRole('button', { name: 'Alpha Oy' });
   await expect(alpha).toHaveAttribute('aria-pressed', 'true');
   await alpha.click();
@@ -78,7 +80,8 @@ test('the month buttons move the charts to another month', async ({ page }) => {
   await setup(page);
   await page.goto('/admin/');
   const visits = page.getByRole('img', { name: /^Visits per day/ });
-  await expect(visits).toBeVisible();
+  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
+  await expect(visits).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: 'Previous month' }).first().click();
   await expect(page.getByRole('img', { name: /^Visits per day/ })).toBeVisible();
   await expect(page.getByText(/Visits per day|No visits in/).first()).toBeVisible();

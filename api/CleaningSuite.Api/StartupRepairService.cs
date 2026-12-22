@@ -15,6 +15,7 @@ public sealed class StartupRepairService(IServiceScopeFactory scopes, IConfigura
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var activity = CleaningSuite.Application.Activity.ActivityScope.BeginSystem("Startup repair");
         // Test hosts turn repairs off (StartupRepairs:Enabled=false) so they do not touch the tenant registry at start.
         if (!configuration.GetValue("StartupRepairs:Enabled", true)) return;
 

@@ -1,3 +1,4 @@
+using CleaningSuite.Application.Activity;
 using System.Globalization;
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Notifications;
@@ -46,6 +47,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
 
     public async Task<BranchVisitDto> Add(AddBranchVisit body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Visit.Added", "Added visit"));
         await using var lease = await reservation.AcquireAsync(ct);
         var (zoneId, zone) = await TenantTimeZone.LoadAsync(profiles, tenant, ct);
         var failures = new List<ValidationFailure>();
@@ -104,6 +106,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// <summary>Sets the employee that new visits of a main shift are offered to. Visits already added are not changed.</summary>
     public async Task<BranchMainDto> SetDefaultEmployee(Guid shiftId, SetDefaultEmployee body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("WorkOrder.DefaultEmployeeChanged", "Changed default employee for new visits"));
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await Main(shiftId, ct);
         if (body.EmployeeId is { } id) await Worker(id, ct);
@@ -118,6 +121,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// </summary>
     public async Task<BranchVisitDto> SetEmployee(Guid shiftId, Guid visitId, SetVisitEmployee body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Visit.EmployeeChanged", "Changed visit employee"));
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await Main(shiftId, ct);
         var visit = await Visit(shift, visitId, ct);
@@ -144,6 +148,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// </summary>
     public async Task<BranchVisitDto> SetCleaningType(Guid shiftId, Guid visitId, SetVisitCleaningType body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.CleaningTypeChanged(body?.CleaningType));
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await Main(shiftId, ct);
         var visit = await Visit(shift, visitId, ct);
@@ -181,6 +186,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// <summary>Accepts a visit offer. Returns null when the id is not a visit offer for this employee, so the caller can try a partner offer.</summary>
     public async Task<BranchVisitDto?> Accept(Guid actor, Guid offerId, int version, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Visit.OfferAccepted", "Accepted visit offer"));
         await using var lease = await reservation.AcquireAsync(ct);
         var visit = await Db.Query<ShiftOccurrenceException>().FirstOrDefaultAsync(x => x.OfferId == offerId && x.OfferedEmployeeId == actor, ct);
         if (visit is null) return null;
@@ -212,6 +218,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// <summary>Declines a visit offer. Returns false when the id is not a visit offer for this employee.</summary>
     public async Task<bool> Decline(Guid actor, Guid offerId, int version, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(new("Visit.OfferDeclined", "Declined visit offer"));
         await using var lease = await reservation.AcquireAsync(ct);
         var visit = await Db.Query<ShiftOccurrenceException>().FirstOrDefaultAsync(x => x.OfferId == offerId && x.OfferedEmployeeId == actor, ct);
         if (visit is null) return false;
@@ -294,6 +301,7 @@ public class BranchVisitService(IPartnerStore store, IShiftWorkReservation reser
     /// </summary>
     public async Task<VisitCleaningDto> SetScheduledVisitCleaningType(Guid shiftId, SetScheduledVisitCleaningType body, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.CleaningTypeChanged(body?.CleaningType));
         if (!CleaningTypes.IsKnown(body.CleaningType))
             throw new ValidationException([new ValidationFailure("CleaningType", CleaningTypes.UnknownTypeMessage)]);
         if (body.StartUtc == default)
