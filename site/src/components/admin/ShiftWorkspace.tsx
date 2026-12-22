@@ -1,7 +1,8 @@
 'use client';
 
 import { Group, Modal, Paper, Stack, Text, Title } from '@mantine/core';
-import { CalendarClock, ListChecks, Receipt, Users } from 'lucide-react';
+import { CalendarClock, History, ListChecks, Receipt, Users } from 'lucide-react';
+import { WorkOrderHistory } from './WorkOrderHistory';
 import { Badge } from '@/ds';
 import type { Shift } from '@/lib/adminApi';
 
@@ -91,6 +92,11 @@ export function ShiftWorkspace({ shift, employeeCount, templateName, onClose }: 
         <Stack gap={4} component="section" aria-labelledby={`ws-pricing-${shift.id}`}>
           <Title order={5} id={`ws-pricing-${shift.id}`}><Receipt size={16} aria-hidden="true" className="shift-section-icon" />Pricing</Title>
           <Text size="sm">{isMain ? 'Each visit uses the branch price in force on its date. A partner booking keeps the price it was booked at.' : 'Pricing is set from the More actions menu.'}</Text>
+        </Stack>
+
+        <Stack gap={4} component="section" aria-labelledby={`ws-history-${shift.id}`}>
+          <Title order={5} id={`ws-history-${shift.id}`}><History size={16} aria-hidden="true" className="shift-section-icon" />History</Title>
+          <WorkOrderHistory shiftId={shift.id} />
         </Stack>
       </Stack>
     </Modal>
