@@ -1,3 +1,4 @@
+using CleaningSuite.Application.Activity;
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
@@ -103,6 +104,7 @@ public sealed class ManagerOperations(IShiftRepository shifts, IEmployeeReposito
     public async Task<ManagerShiftResponse> Update(Guid id, string name, ShiftSchedule schedule,
         bool active, DateTime? validFrom, DateTime? validUntil, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.WorkOrderEdited);
         await using var lease = reservation is null ? null : await reservation.AcquireAsync(ct);
         var shift = await Load(id, ct);
         validFrom ??= shift.ValidFrom;

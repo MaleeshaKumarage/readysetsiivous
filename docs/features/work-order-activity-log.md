@@ -28,10 +28,26 @@ Marten bulk inserts, patches and `DeleteWhere` bypass the unit of work and are n
 
 `ActivityScope` holds the actor and an optional action name in an `AsyncLocal`. `ActivityActorMiddleware` sets the signed-in employee (name and role at that moment) for each request, a tenant owner without an employee record from their login name, and anonymous requests as a website visitor. Anything else, such as a background job, is logged as System; jobs may name themselves with `ActivityScope.BeginSystem`. Services name their action with `ActivityScope.Describe(action, summary, reason)`. Without one, the entry is called "Created work order", "Deleted work order" or "Changed work order".
 
+## Action names
+
+`ActivityNamingBehavior` names MediatR commands from `ActivityNames.For`; services outside MediatR use `ActivityNames.Use`. Both use `ActivityScope.DescribeUnlessNamed`, so the outermost action wins: a partner flow that creates a work order keeps the partner action's name.
+
+| Action | Summary | Where |
+| --- | --- | --- |
+| `WorkOrder.Created` | Created work order | `CreateShiftCommand` (admin and manager) |
+| `WorkOrder.Edited` | Edited work order | `UpdateShiftCommand`, manager update |
+| `WorkOrder.Deactivated` | Deactivated work order | `DeactivateShiftCommand` |
+| `WorkOrder.Reactivated` | Reactivated work order | `ReactivateShiftCommand` |
+| `WorkOrder.Deleted` | Deleted work order | `DeleteShiftCommand` |
+| `WorkOrder.ChecklistChanged` / `WorkOrder.ChecklistRemoved` | Changed / Removed checklist template | `SetShiftQualityCycleTemplateCommand` |
+| `Pricing.Changed` | Changed work order price | `ShiftBillingSettingsService.SaveAsync` |
+| `Pricing.BranchPriceChosen` | Chose branch price version | `ShiftBillingSettingsService.SelectBranchPriceAsync` |
+| `Pricing.VisitPriceChanged` | Changed visit price (with its reason) | `ShiftBillingSettingsService.SaveOccurrenceAsync` |
+
 ## Delivery
 
 1. Record and capture (this document).
-2. Action names for work order and pricing changes.
+2. Action names for work order and pricing changes (above).
 3. Action names for visits, assignees, employee work, partner and background jobs.
 4. Admin-only read endpoint.
 5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile.
