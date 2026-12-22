@@ -780,6 +780,8 @@ export default function SchedulerPage() {
         <button type="button" className="btn btn-ghost" onClick={() => step(-1)} aria-label="Previous">Previous</button>
         <button type="button" className="btn btn-ghost" onClick={today}>Today</button>
         <button type="button" className="btn btn-ghost" onClick={() => step(1)} aria-label="Next">Next</button>
+        {/* The same day on the 3D Day map. */}
+        <a className="btn btn-ghost" href={`/admin/day-map/?date=${encodeURIComponent(anchor)}`} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Day map</a>
         <div className="sch-filters" style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
           {staff.length > 0 && (view === 'day'
             ? <label className="field">Employees<select className="input" aria-label="Employees" value={chosen} onChange={event => { setSelectedKey(null); setChosen(event.currentTarget.value); }}>
