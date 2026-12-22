@@ -209,6 +209,7 @@ builder.Services.AddSingleton<CleaningSuite.Api.Hubs.GameSessionManager>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(typeof(AssemblyMarker).Assembly);
+    cfg.AddOpenBehavior(typeof(CleaningSuite.Application.Activity.ActivityNamingBehavior<,>));
     cfg.AddOpenBehavior(typeof(ValidatorBehavior<,>));
     cfg.AddOpenBehavior(typeof(CleaningSuite.Application.Shifts.SchedulingWriteBehavior<,>));
 });

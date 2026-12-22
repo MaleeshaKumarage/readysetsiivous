@@ -1,3 +1,4 @@
+using CleaningSuite.Application.Activity;
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Companies;
@@ -64,6 +65,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
     }
     public async Task<BillingSettingsResponse> SaveAsync(Guid id, ShiftPricingPlan plan, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.PricingChanged);
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
         if (shift.IsBranchMain) throw new ShiftConflictException("This is the branch's main visit work order. Each visit uses the branch price in force on its date. Change the branch price instead.");
@@ -88,6 +90,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
     /// <summary>Picks which branch price version a shift is billed at. Allowed until the shift has an issued invoice.</summary>
     public async Task<BillingSettingsResponse> SelectBranchPriceAsync(Guid id, DateOnly effectiveFrom, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.BranchPriceChosen);
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
         if (shift.IsBranchMain) throw new ShiftConflictException("This is the branch's main visit work order. Each visit uses the branch price in force on its date. Change the branch price instead.");
@@ -124,6 +127,7 @@ public class ShiftBillingSettingsService(IShiftRepository shifts, IShiftBillingR
 
     public async Task SaveOccurrenceAsync(Guid id, ShiftOccurrencePrice price, CancellationToken ct)
     {
+        using var named = ActivityNames.Use(ActivityNames.VisitPriceChanged(price?.Reason));
         await using var lease = await reservation.AcquireAsync(ct);
         var shift = await shifts.GetAsync(id, ct) ?? throw new NotFoundException("Shift", id);
         if (shift.PartnerRequestId.HasValue) throw new ShiftConflictException("Partner visit pricing is frozen when requested. Update branch pricing for future requests instead.");

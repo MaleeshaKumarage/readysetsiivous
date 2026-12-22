@@ -26,6 +26,13 @@ public static class ActivityScope
     public static IDisposable Describe(string action, string summary, string? reason = null) =>
         Push(Current with { Action = action, Summary = summary, Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim() });
 
+    /// <summary>
+    /// Names the action only when nothing outside has named it yet, so the outermost action wins: a partner request
+    /// that creates a work order stays "Accepted partner request", not the inner "Created work order".
+    /// </summary>
+    public static IDisposable DescribeUnlessNamed(string action, string summary, string? reason = null) =>
+        Current.Action is null ? Describe(action, summary, reason) : Push(Current);
+
     private static IDisposable Push(State state)
     {
         var previous = CurrentState.Value;
