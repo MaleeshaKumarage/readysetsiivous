@@ -600,3 +600,14 @@ test('a visit waiting for acceptance cannot change its cleaning type yet', async
   await expect(details.getByText('The cleaning type can be changed once the visit is accepted.')).toBeVisible();
   await expect(details.getByRole('button', { name: 'Save cleaning type' })).toHaveCount(0);
 });
+
+test('the Day map button opens the same day on the 3D Day map', async ({ page }) => {
+  await setupScheduler(page);
+  await expect(page.getByText(/^Day view, Tue 15 Jan\./)).toBeVisible();
+  const link = page.getByRole('link', { name: 'Day map', exact: true });
+  await expect(link).toHaveAttribute('href', `/admin/day-map/?date=${DAY}`);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/admin/day-map/\\?date=${DAY}`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Day map' })).toBeVisible({ timeout: 30000 });
+});
