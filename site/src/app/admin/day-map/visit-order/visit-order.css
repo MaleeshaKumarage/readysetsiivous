@@ -30,6 +30,12 @@
 .vo-apply { margin: 8px 12px 0; padding: 12px; border-radius: 12px; background: var(--brand-gold-soft); border: 1px solid var(--brand-gold-border); color: var(--brand-gold-text); font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
 .vo-apply p { margin: 0; line-height: 1.45; }
 .vo-button { align-self: flex-start; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--brand-navy); color: var(--brand-white); font-weight: 600; font-size: 14px; text-decoration: none; }
+.vo-button { border: 0; cursor: pointer; font-family: inherit; }
+.vo-button:disabled { opacity: .6; cursor: progress; }
+.vo-secondary { background: transparent; color: var(--brand-navy); border: 1px solid var(--brand-navy); }
+.vo-apply-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vo-apply-error { color: #9b1c1c; font-weight: 600; }
+.vo-applied { margin: 8px 12px 0; padding: 10px 12px; border-radius: 12px; background: #e7f4ec; color: #1d5b35; font-weight: 600; font-size: 13px; }
 .vo-button:focus-visible, .vo-page a:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
 .vo-empty { padding: 24px 0; color: var(--brand-muted); }
 @media (max-width: 1000px) { .vo-grid { grid-template-columns: minmax(0, 1fr); } }
