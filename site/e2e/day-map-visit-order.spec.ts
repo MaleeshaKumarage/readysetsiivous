@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { setupAdminMocks } from './admin-helpers';
 
-const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
+const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' };
 // A future Monday, so no visit has started yet. Helsinki is UTC+2 in January.
 const DAY = '2030-01-14';
 const BEFORE = '2030-01-11';
@@ -28,7 +28,9 @@ const employees = [
   { id: 'laura', firstName: 'Laura', lastName: 'L', role: 'employee', isActive: true, defaultHours: {} },
 ];
 
-async function setup(page: Page, path: string) {
+type Reorder = (body: { employeeId: string; moves: Array<Record<string, unknown>>; reason: string }) => { status: number; json: unknown };
+
+async function setup(page: Page, path: string, reorder?: Reorder) {
   await setupAdminMocks(page);
   await page.route(/\/api\/v1\/admin\//, route => {
     const request = route.request(), url = new URL(request.url()), p = url.pathname;
@@ -36,6 +38,10 @@ async function setup(page: Page, path: string) {
     if (p.endsWith('/shifts/employee-schedule')) {
       const from = url.searchParams.get('from')!.slice(0, 10);
       return route.fulfill({ headers, json: from === DAY ? schedule : from < DAY ? earlier : [] });
+    }
+    if (p.endsWith('/shifts/visit-order') && request.method() === 'POST') {
+      const answer = reorder?.(request.postDataJSON()) ?? { status: 200, json: [] };
+      return route.fulfill({ headers, status: answer.status, json: answer.json });
     }
     if (p.endsWith('/employees')) return route.fulfill({ headers, json: employees });
     if (p.endsWith('/tenant')) return route.fulfill({ headers, json: { companyName: 'QA', timeZoneId: 'Europe/Helsinki' } });
@@ -100,4 +106,34 @@ test('the Day map links to Better visit order for the same day', async ({ page }
   await link.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Better visit order' })).toBeVisible({ timeout: 30000 });
   await expect(page).toHaveURL(new RegExp(`date=${DAY}`));
+});
+
+test('Apply moves only the changed visits in one request and confirms it', async ({ page }) => {
+  const sent: Parameters<Reorder>[0][] = [];
+  await setup(page, `/admin/day-map/visit-order/?date=${DAY}&employee=mikko`, body => { sent.push(body); return { status: 200, json: [] }; });
+  await expect(kpis(page).getByText('In the suggested order')).toBeVisible({ timeout: 15000 });
+  const changed = await list(page).locator('.vo-time s').count();
+  await list(page).getByRole('button', { name: 'Apply this order' }).click();
+  await expect(list(page).getByRole('status')).toHaveText(`${changed} visits moved to the new order.`);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].employeeId).toBe('mikko');
+  expect(sent[0].reason).toMatch(/^Better visit order: \d+ min less driving$/);
+  expect(sent[0].moves).toHaveLength(changed);
+  // The partner visit keeps its time, so it is never sent.
+  expect(sent[0].moves.map(m => m.shiftId)).not.toContain('partner');
+  for (const move of sent[0].moves) {
+    expect(move.status).toBe(1);
+    expect(move.originalStartUtc).toEqual(expect.stringMatching(/^2030-01-14T/));
+    expect(Date.parse(String(move.endUtc)) - Date.parse(String(move.startUtc))).toBe(3_600_000);
+  }
+});
+
+test('when the new order cannot be saved, the reason is shown and nothing is reported as moved', async ({ page }) => {
+  await setup(page, `/admin/day-map/visit-order/?date=${DAY}&employee=mikko`, () => ({ status: 409,
+    json: { title: 'Conflict', detail: 'Mikko already has Tapiolan Keskus at that time.' } }));
+  await expect(kpis(page).getByText('In the suggested order')).toBeVisible({ timeout: 15000 });
+  await list(page).getByRole('button', { name: 'Apply this order' }).click();
+  await expect(list(page).getByRole('alert')).toContainText('Mikko already has Tapiolan Keskus at that time.');
+  await expect(list(page).getByRole('status')).toHaveCount(0);
+  await expect(list(page).getByRole('button', { name: 'Apply this order' })).toBeEnabled();
 });

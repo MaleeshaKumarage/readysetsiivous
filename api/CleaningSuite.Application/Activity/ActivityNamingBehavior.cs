@@ -38,6 +38,7 @@ public static class ActivityNames
             _ => new("Visit.Changed", "Changed visit", c.Reason),
         },
         DeleteShiftOccurrenceExceptionCommand => new("Visit.ChangeRemoved", "Removed a visit change"),
+        ReorderVisitsCommand c => new("Visit.Reordered", "Reordered visits for a shorter drive", c.Reason),
         CancelManualVisitCommand c => new("Visit.Cancelled", c.Status == ShiftOccurrenceExceptionStatus.CustomerCancelled
             ? "Cancelled visit (customer)" : "Cancelled visit (company)", c.Reason),
         RestoreManualVisitCommand => new("Visit.Restored", "Restored cancelled visit"),

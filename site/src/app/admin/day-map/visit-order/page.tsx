@@ -13,7 +13,7 @@ import '../day-map.css';
 import './visit-order.css';
 
 // Better visit order: one employee's visits on one day, in the order that drives the least from where they start.
-// It only suggests; the visits are moved in the Scheduler. Visits the calendar cannot move keep their times.
+// Apply moves the changed visits in one step on the server. Visits the calendar cannot move keep their times.
 
 type StartFrom = 'last' | 'first';
 type Stop = OrderStop & { visit: ScheduleVisit; name: string; address: string };
@@ -21,6 +21,8 @@ type Stop = OrderStop & { visit: ScheduleVisit; name: string; address: string };
 const isDay = (value: string | null): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const shiftDay = (day: string, count: number) => new Date(Date.parse(`${day}T12:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 const LOOK_BACK_DAYS = 7;
+const STATUS_MOVED = 1;
+const STATUS_EXTRA = 4;
 
 /** Why a visit keeps its time in a new order; null when it may move. */
 function fixedReason(visit: ScheduleVisit, now: number): string | null {
@@ -53,6 +55,9 @@ export default function VisitOrderPage() {
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const [now] = useState(() => Date.now());
+  const [applying, setApplying] = useState(false);
+  const [applied, setApplied] = useState('');
+  const [applyError, setApplyError] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -135,13 +140,39 @@ export default function VisitOrderPage() {
   const name = people.find(p => p.id === employeeId)?.name ?? '';
   const schedulerHref = `/admin/shifts/scheduler/?date=${date ?? ''}`;
 
+  // Only the visits whose start changes are sent; the server moves them together or not at all.
+  const apply = async () => {
+    if (!result?.suggested || !employeeId) return;
+    const moves = result.suggested.stops.filter(p => p.startMs !== p.stop.startMs).map(p => {
+      const visit = (p.stop as Stop).visit;
+      const manual = visit.status === STATUS_EXTRA;
+      return {
+        shiftId: visit.shiftId,
+        id: (manual ? visit.extraExceptionId ?? visit.exceptionId : visit.exceptionId) ?? null,
+        originalStartUtc: manual ? null : visit.originalStartUtc ?? visit.startUtc,
+        startUtc: new Date(p.startMs).toISOString(), endUtc: new Date(p.endMs).toISOString(),
+        status: manual ? STATUS_EXTRA : STATUS_MOVED, employeeId: visit.visitEmployeeId ?? null,
+      };
+    });
+    setApplying(true); setApplyError(''); setApplied('');
+    try {
+      await adminShifts.reorderVisits({ employeeId, moves, reason: `Better visit order: ${result.savedMinutes} min less driving` });
+      setApplied(`${moves.length} ${moves.length === 1 ? 'visit' : 'visits'} moved to the new order.`);
+      setReload(n => n + 1);
+    } catch (e) {
+      setApplyError(e instanceof Error ? e.message : 'Could not move the visits. Please retry.');
+    } finally {
+      setApplying(false);
+    }
+  };
+
   return (
     <div className="dm-page vo-page">
       <PageHeader eyebrow={<Link href={`/admin/day-map/?date=${date ?? ''}`}>Day map</Link>} title="Better visit order"
         description="One employee's visits in the order that drives the least. Visits that cannot move keep their times."
         actions={<>
           <label className="vo-field"><span>Employee</span>
-            <select value={employeeId ?? ''} onChange={e => setEmployeeId(e.target.value)} disabled={!people.length}>
+            <select value={employeeId ?? ''} onChange={e => { setEmployeeId(e.target.value); setApplied(''); setApplyError(''); }} disabled={!people.length}>
               {people.map(p => <option key={p.id} value={p.id}>{p.name} · {p.count} {p.count === 1 ? 'visit' : 'visits'}</option>)}
             </select>
           </label>
@@ -153,7 +184,7 @@ export default function VisitOrderPage() {
             </div>
           </div>
           <label className="vo-field"><span>Day</span>
-            <input type="date" value={date ?? ''} onChange={e => isDay(e.target.value) && setDate(e.target.value)} />
+            <input type="date" value={date ?? ''} onChange={e => { if (isDay(e.target.value)) { setDate(e.target.value); setApplied(''); setApplyError(''); } }} />
           </label>
         </>} />
       {error && <LoadError title={error} onRetry={() => { setError(''); setReload(n => n + 1); if (!geo) window.location.reload(); }} />}
@@ -201,9 +232,14 @@ export default function VisitOrderPage() {
                 );
               })}
             </ol>
+            {applied && <p className="vo-applied" role="status">{applied}</p>}
             {result.suggested && <div className="vo-apply">
-              <p>To use this order, move the visits to their new times in the Scheduler. Moving them all in one step is coming next.</p>
-              <Link className="vo-button" href={schedulerHref}>Open the Scheduler</Link>
+              <p>Moves the visits to their new times in one step. If any of them cannot move, none are changed.</p>
+              {applyError && <p className="vo-apply-error" role="alert">{applyError}</p>}
+              <div className="vo-apply-actions">
+                <button type="button" className="vo-button" onClick={apply} disabled={applying}>{applying ? 'Applying…' : 'Apply this order'}</button>
+                <Link className="vo-button vo-secondary" href={schedulerHref}>Open the Scheduler</Link>
+              </div>
             </div>}
           </aside>
         </div>
