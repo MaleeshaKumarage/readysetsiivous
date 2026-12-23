@@ -128,10 +128,21 @@ public sealed class SetVisitAssigneesHandler(IShiftRepository shifts, IEmployeeR
 
 public static class VisitAssignmentSafety
 {
-    public static async Task CheckConflicts(IShiftRepository shifts, Shift current,
-        IReadOnlyList<ShiftVisitRosterEntry> candidate, TimeZoneInfo zone, CancellationToken ct)
+    public static Task CheckConflicts(IShiftRepository shifts, Shift current,
+        IReadOnlyList<ShiftVisitRosterEntry> candidate, TimeZoneInfo zone, CancellationToken ct) =>
+        CheckConflicts(shifts, [(current, candidate)], zone, ct);
+
+    /// <summary>
+    /// Checks changes to visits on several work orders as one: each visit is checked against the others' new times, not
+    /// their saved ones, so a whole day can be reordered even when no single move would fit on its own.
+    /// </summary>
+    public static async Task CheckConflicts(IShiftRepository shifts,
+        IReadOnlyList<(Shift Shift, IReadOnlyList<ShiftVisitRosterEntry> Candidate)> changes, TimeZoneInfo zone, CancellationToken ct)
     {
+        var candidate = changes.SelectMany(x => x.Candidate).ToList();
         if (candidate.Count == 0) return;
+        var current = changes[0].Shift;
+        var changedShifts = changes.Select(x => x.Shift).DistinctBy(x => x.Id).ToList();
         var from = candidate.Min(x => x.Occurrence.StartUtc).AddDays(-1);
         var to = candidate.Max(x => x.Occurrence.EndUtc).AddDays(1);
         // Discover only shifts involving the affected employees, including future periods and override-only work.
@@ -146,14 +157,18 @@ public static class VisitAssignmentSafety
             ids.UnionWith(history.Concat(active).Select(x => x.ShiftId));
             ids.UnionWith(overrides.Select(x => x.ShiftId)); ids.UnionWith(legacy.Select(x => x.ShiftId));
         }
-        ids.Remove(current.Id);
+        foreach (var shift in changedShifts) ids.Remove(shift.Id);
         var others = ids.Count == 0 ? [] : await shifts.ListByIdsAsync(ids, ct) ?? [];
         var visits = candidate.ToList();
-        var own = await shifts.ResolveRosterAsync(current, from, to, zone, ct);
-        var changedKeys = candidate.Select(x => (x.OriginalStartUtc, x.ExtraExceptionId)).ToHashSet();
-        visits.AddRange(own.Where(x => !changedKeys.Contains((x.OriginalStartUtc, x.ExtraExceptionId))));
-        foreach (var other in others.Where(x => x.IsActive && x.Id != current.Id))
+        foreach (var shift in changedShifts)
+        {
+            var own = await shifts.ResolveRosterAsync(shift, from, to, zone, ct);
+            var changedKeys = candidate.Where(x => x.ShiftId == shift.Id).Select(x => (x.OriginalStartUtc, x.ExtraExceptionId)).ToHashSet();
+            visits.AddRange(own.Where(x => !changedKeys.Contains((x.OriginalStartUtc, x.ExtraExceptionId))));
+        }
+        foreach (var other in others.Where(x => x.IsActive && changedShifts.All(c => c.Id != x.Id)))
             visits.AddRange(await shifts.ResolveRosterAsync(other, from, to, zone, ct));
+        var named = others.Concat(changedShifts.Where(x => x.Id != current.Id)).ToList();
         var changed = new HashSet<ShiftVisitRosterEntry>(candidate, ReferenceEqualityComparer.Instance);
         foreach (var employee in affected)
         {
@@ -164,7 +179,7 @@ public static class VisitAssignmentSafety
                 var isChanged = changed.Contains(visit);
                 if (visit.Occurrence.StartUtc < (isChanged ? allEnd : changedEnd))
                     // Always name the visit being offered against the visit the employee already holds, whichever sorts first.
-                    throw isChanged ? OverlapConflict(visit, latest, zone, current, others) : OverlapConflict(latest ?? visit, visit, zone, current, others);
+                    throw isChanged ? OverlapConflict(visit, latest, zone, current, named) : OverlapConflict(latest ?? visit, visit, zone, current, named);
                 if (visit.Occurrence.EndUtc > allEnd) { allEnd = visit.Occurrence.EndUtc; latest = visit; }
                 if (isChanged && visit.Occurrence.EndUtc > changedEnd) changedEnd = visit.Occurrence.EndUtc;
             }

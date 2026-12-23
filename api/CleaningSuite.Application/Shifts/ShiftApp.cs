@@ -81,6 +81,15 @@ public record SaveShiftOccurrenceExceptionCommand(Guid ShiftId, Guid? Id,
     // Instructions for this visit only. Null keeps the visit's notes; an empty value clears them.
     string? Notes = null)
     : IRequest<ShiftOccurrenceDto>;
+/// <summary>One visit's new time in a reorder. The identity fields are the same as SaveShiftOccurrenceExceptionCommand's.</summary>
+public record VisitMove(Guid ShiftId, Guid? Id, DateTime? OriginalStartUtc, DateTime StartUtc, DateTime EndUtc,
+    ShiftOccurrenceExceptionStatus Status, Guid? EmployeeId = null);
+/// <summary>
+/// Moves several of one employee's visits to new times in one step, as Better visit order suggests. The visits are checked
+/// for overlaps against each other's new times, so a day can be reordered even when no single move would fit, and all
+/// of them are saved together or none is.
+/// </summary>
+public record ReorderVisitsCommand(Guid EmployeeId, IReadOnlyList<VisitMove> Moves, string Reason) : IRequest<IReadOnlyList<ShiftOccurrenceDto>>;
 public record DeleteShiftOccurrenceExceptionCommand(Guid ShiftId, Guid Id) : IRequest;
 /// <summary>Cancels a manually created visit. Scheduled visits are cancelled through SaveShiftOccurrenceExceptionCommand.</summary>
 public record CancelManualVisitCommand(Guid ShiftId, Guid VisitId, ShiftOccurrenceExceptionStatus Status, string Reason) : IRequest<ShiftOccurrenceDto>;
@@ -134,6 +143,9 @@ public interface IShiftRepository
     Task<IReadOnlyList<ShiftOccurrenceException>> ListOccurrenceExceptionsAsync(Guid shiftId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
     Task<IReadOnlyList<ShiftOccurrenceException>> ListOccurrenceExceptionsByEmployeeAsync(Guid employeeId, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default);
     Task SaveOccurrenceExceptionAsync(ShiftOccurrenceException exception, CancellationToken ct = default);
+    /// <summary>Saves several visit changes together: all of them or none.</summary>
+    async Task SaveOccurrenceExceptionsAsync(IReadOnlyList<ShiftOccurrenceException> exceptions, CancellationToken ct = default)
+    { foreach (var exception in exceptions) await SaveOccurrenceExceptionAsync(exception, ct); }
     Task DeleteOccurrenceExceptionAsync(Guid id, CancellationToken ct = default);
     /// <summary>A cancelled manual visit, by the visit's id.</summary>
     Task<CancelledVisit?> GetCancelledVisitAsync(Guid id, CancellationToken ct = default);
@@ -608,6 +620,17 @@ public class ShiftHandlers
         {
             // Changes to a main shift's visits are serialised with work, invoicing and offers.
             await using var lease = reservation is null ? null : await reservation.AcquireAsync(ct);
+            var (shift, item, zone) = await PrepareAsync(request, ct);
+            var candidate = await CandidateAsync(shifts, shift, [item], zone, ct);
+            await VisitAssignmentSafety.CheckConflicts(shifts, shift, candidate, zone, ct);
+            await shifts.SaveOccurrenceExceptionAsync(item, ct);
+            if (dispatcher is not null) await dispatcher.EnsureUpcomingAsync(shift.Id, ct);
+            return MapOccurrence(item);
+        }
+
+        /// <summary>Checks a visit change and builds the visit's change record, without saving it or checking overlaps.</summary>
+        internal async Task<(Shift Shift, ShiftOccurrenceException Item, TimeZoneInfo Zone)> PrepareAsync(SaveShiftOccurrenceExceptionCommand request, CancellationToken ct)
+        {
             var shift = await shifts.GetAsync(request.ShiftId, ct)
                 ?? throw new NotFoundException("Shift", request.ShiftId);
             CleaningSuite.Application.Partners.PartnerShiftGuard.EnsureOrdinary(shift);
@@ -659,19 +682,86 @@ public class ShiftHandlers
                 item.Update(shift.Id, original, start, end, request.Status, request.Reason, shift.IsBranchMain ? item.EmployeeId : request.EmployeeId);
             }
             if (request.Notes is not null) item.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
-            var (rangeFrom, rangeTo) = TenantTimeZone.LocalDatesForUtcRange(start, end, zone);
+            return (shift, item, zone);
+        }
+
+        /// <summary>The visits these unsaved change records make on one work order, with who works each one.</summary>
+        internal static async Task<List<ShiftVisitRosterEntry>> CandidateAsync(IShiftRepository shifts, Shift shift,
+            IReadOnlyList<ShiftOccurrenceException> items, TimeZoneInfo zone, CancellationToken ct)
+        {
+            var ids = items.Select(x => x.Id).ToHashSet();
+            var rangeFrom = items.Min(x => TenantTimeZone.LocalDatesForUtcRange(x.StartUtc, x.EndUtc, zone).Item1);
+            var rangeTo = items.Max(x => TenantTimeZone.LocalDatesForUtcRange(x.StartUtc, x.EndUtc, zone).Item2);
             var changes = (await shifts.ListOccurrenceExceptionsAsync(shift.Id,
                 TenantTimeZone.StartOfLocalDay(rangeFrom, zone), TenantTimeZone.StartOfLocalDay(rangeTo.AddDays(1), zone), ct) ?? [])
-                .Where(x => x.Id != item.Id).Append(item);
+                .Where(x => !ids.Contains(x.Id)).Concat(items);
             var history = await shifts.ListAssignmentHistoryAsync(shift.Id, ct) ?? [];
             var overrides = await shifts.ListOccurrenceAssignmentsAsync(shift.Id, ct) ?? [];
-            var candidate = ShiftVisitRoster.Resolve(shift.Id, ShiftScheduleCalculator.GenerateOccurrences(shift, rangeFrom, rangeTo, zone), changes, history, overrides,
+            return ShiftVisitRoster.Resolve(shift.Id, ShiftScheduleCalculator.GenerateOccurrences(shift, rangeFrom, rangeTo, zone), changes, history, overrides,
                 legacyStartUtc: shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : null)
-                .Where(x => x.Occurrence.ExceptionId == item.Id).ToList();
-            await VisitAssignmentSafety.CheckConflicts(shifts, shift, candidate, zone, ct);
-            await shifts.SaveOccurrenceExceptionAsync(item, ct);
-            if (dispatcher is not null) await dispatcher.EnsureUpcomingAsync(shift.Id, ct);
-            return MapOccurrence(item);
+                .Where(x => x.Occurrence.ExceptionId is { } id && ids.Contains(id)).ToList();
+        }
+    }
+
+    public sealed class ReorderVisitsCommandHandler(IShiftRepository shifts,
+        IEmployeeRepository employees, ITenantProfileRepository? profiles = null,
+        ITenantContext? tenant = null, IQualityCycleDispatcher? dispatcher = null,
+        IQualityCycleRepository? forms = null, IInvoiceRepository? invoices = null, IShiftWorkReservation? reservation = null)
+        : IRequestHandler<ReorderVisitsCommand, IReadOnlyList<ShiftOccurrenceDto>>
+    {
+        /// <summary>More than a full day of visits for one employee.</summary>
+        public const int MaxMoves = 20;
+
+        public async Task<IReadOnlyList<ShiftOccurrenceDto>> Handle(ReorderVisitsCommand request, CancellationToken ct)
+        {
+            if (request.Moves is not { Count: > 0 and <= MaxMoves })
+                throw new ShiftConflictException($"Choose between 1 and {MaxMoves} visits to reorder.");
+            if (string.IsNullOrWhiteSpace(request.Reason)) throw new ShiftConflictException("Give a reason for the new order.");
+            if (request.Moves.Any(m => m.Status is not (ShiftOccurrenceExceptionStatus.Moved or ShiftOccurrenceExceptionStatus.Extra)))
+                throw new ShiftConflictException("Only visit times can be changed when reordering visits.");
+            if (request.Moves.Any(m => m.Status == ShiftOccurrenceExceptionStatus.Extra ? !m.Id.HasValue : !m.OriginalStartUtc.HasValue))
+                throw new ShiftConflictException("Each visit to reorder must name the visit it moves.");
+            if (request.Moves.Any(m => m.EndUtc <= m.StartUtc)) throw new ShiftConflictException("Each visit must end after it starts.");
+            if (request.Moves.GroupBy(m => (m.ShiftId, m.Status == ShiftOccurrenceExceptionStatus.Extra ? (object?)m.Id : m.OriginalStartUtc)).Any(g => g.Count() > 1))
+                throw new ShiftConflictException("The same visit is listed twice.");
+
+            // One hold for the whole reorder, so nothing changes these visits between the checks and the save.
+            await using var lease = reservation is null ? null : await reservation.AcquireAsync(ct);
+            var single = new SaveShiftOccurrenceExceptionCommandHandler(shifts, employees, profiles, tenant, dispatcher, forms, invoices);
+            var prepared = new List<(Shift Shift, ShiftOccurrenceException Item, TimeZoneInfo Zone)>();
+            foreach (var move in request.Moves)
+            {
+                await EnsureNotStartedAsync(move, ct);
+                prepared.Add(await single.PrepareAsync(new SaveShiftOccurrenceExceptionCommand(move.ShiftId, move.Id, move.OriginalStartUtc,
+                    move.StartUtc, move.EndUtc, move.Status, request.Reason.Trim(), move.EmployeeId), ct));
+            }
+            var zone = prepared[0].Zone;
+            var changes = new List<(Shift Shift, IReadOnlyList<ShiftVisitRosterEntry> Candidate)>();
+            foreach (var group in prepared.GroupBy(x => x.Shift.Id))
+            {
+                var shift = group.First().Shift; var items = group.Select(x => x.Item).ToList();
+                var candidate = await SaveShiftOccurrenceExceptionCommandHandler.CandidateAsync(shifts, shift, items, zone, ct);
+                // Only this employee's own visits, worked alone: reordering never moves another person's work.
+                if (candidate.Count != items.Count || candidate.Any(c => c.IsCancelled || c.EmployeeIds.Count != 1 || c.EmployeeIds[0] != request.EmployeeId))
+                    throw new ShiftConflictException("Only visits this employee works alone can be reordered. Reload and try again.");
+                changes.Add((shift, candidate));
+            }
+            await VisitAssignmentSafety.CheckConflicts(shifts, changes, zone, ct);
+            await shifts.SaveOccurrenceExceptionsAsync(prepared.Select(x => x.Item).ToList(), ct);
+            if (dispatcher is not null) foreach (var shiftId in prepared.Select(x => x.Shift.Id).Distinct()) await dispatcher.EnsureUpcomingAsync(shiftId, ct);
+            return prepared.Select(x => MapOccurrence(x.Item)).ToList();
+        }
+
+        // The same rule the scheduling pipeline applies to a single move: started or completed visits keep their time.
+        private async Task EnsureNotStartedAsync(VisitMove move, CancellationToken ct)
+        {
+            if (forms is null) return;
+            var times = new HashSet<DateTime> { move.StartUtc };
+            if (move.OriginalStartUtc is { } original) times.Add(original);
+            if (move.Id is { } id && await shifts.GetOccurrenceExceptionAsync(id, ct) is { } saved && saved.ShiftId == move.ShiftId) times.Add(saved.StartUtc);
+            var evidence = await forms.ListFormsAsync(move.ShiftId, null, null, ct) ?? [];
+            if (evidence.Any(f => (f.IsSubmitted || f.StartedAtUtc.HasValue) && times.Contains(f.ShiftOccurrenceUtc)))
+                throw new ShiftConflictException("Started or completed visits cannot be moved, cancelled or restored.");
         }
     }
 

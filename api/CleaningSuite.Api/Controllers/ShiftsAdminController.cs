@@ -156,6 +156,11 @@ public class ShiftsAdminController : ControllerBase
     public async Task<IActionResult> SetVisitAssignees(Guid id, [FromBody] SetVisitAssigneesCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command with { ShiftId = id }, ct));
 
+    /// <summary>Moves several of one employee's visits to new times in one step, checked against each other's new times.</summary>
+    [HttpPost("visit-order")]
+    public async Task<IActionResult> ReorderVisits([FromBody] ReorderVisitsCommand command, CancellationToken ct) =>
+        Ok(await _mediator.Send(command, ct));
+
     [HttpPut("{id:guid}/occurrence-exceptions")]
     public async Task<IActionResult> SaveOccurrenceException(Guid id,
         [FromBody] SaveShiftOccurrenceExceptionCommand command, CancellationToken ct) =>
