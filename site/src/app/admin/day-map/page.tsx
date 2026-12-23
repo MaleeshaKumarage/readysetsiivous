@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Loader } from '@mantine/core';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule } from '@/lib/adminApi';
@@ -190,6 +191,7 @@ export default function DayMapPage() {
     <div className="dm-page">
       <PageHeader title="Day map" description="Where each employee works on the day, by planned times or by recorded work times."
         actions={<>
+          <Link className="dm-link" href={`/admin/day-map/visit-order/?date=${date ?? ''}${selected.size === 1 ? `&employee=${[...selected][0]}` : ''}`}>Better visit order</Link>
           <div className="dm-seg" role="group" aria-label="Times shown">
             <button type="button" aria-pressed={mode === 'plan'} onClick={() => chooseMode('plan')}>Planned</button>
             <button type="button" aria-pressed={mode === 'actual'} onClick={() => chooseMode('actual')} disabled={access !== 'yes'}

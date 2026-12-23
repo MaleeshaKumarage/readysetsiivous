@@ -1,0 +1,36 @@
+/* Better visit order. Shares the Day map's colours and summary cards (day-map.css). */
+.vo-page .admin-page-header-actions { align-items: flex-end; }
+.vo-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--brand-muted); }
+.vo-field select, .vo-field input { height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--dm-line); border-radius: 12px; background: var(--dm-card); color: var(--brand-navy); font: inherit; font-size: 15px; font-weight: 600; }
+.vo-field .dm-seg button { height: 34px; padding: 0 14px; }
+.vo-start-note { margin: 0 0 12px; font-size: 14px; color: var(--brand-muted); }
+.vo-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dm-kpi-num.vo-small { font-size: 20px; padding-top: 6px; }
+.vo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; }
+.vo-map { align-self: start; position: relative; min-width: 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--dm-line); background: #cfd8ea; }
+.vo-map svg { display: block; width: 100%; height: auto; }
+.vo-map-empty { display: grid; place-items: center; min-height: 320px; padding: 24px; color: var(--brand-muted); background: var(--brand-cream); }
+.vo-legend { position: absolute; left: 12px; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.vo-legend span { display: flex; align-items: center; gap: 6px; background: var(--dm-card); border: 1px solid var(--dm-line); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--brand-navy); }
+.vo-legend i { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--brand-navy); }
+.vo-legend i.dash { border-top: 3px dashed var(--brand-muted); }
+.vo-legend i.start { width: 12px; height: 12px; border: 2px solid var(--brand-navy); border-radius: 4px; background: var(--brand-gold); }
+.vo-legend i.vo-fixed-key { width: 12px; height: 12px; border: 2px solid var(--brand-navy); border-radius: 50%; background: var(--dm-card); }
+.vo-side { max-height: none; min-height: 0; padding: 6px 6px 12px; }
+.vo-list { list-style: none; margin: 4px 0 0; padding: 0 12px; display: flex; flex-direction: column; }
+.vo-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--dm-line); }
+.vo-item:first-child { border-top: 0; }
+.vo-num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-navy); color: var(--brand-white); display: grid; place-items: center; font: 700 13px var(--brand-font-heading); }
+.vo-item.vo-fixed .vo-num { background: var(--dm-card); color: var(--brand-navy); border: 2px solid var(--brand-navy); box-sizing: border-box; }
+.vo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vo-text strong { font-size: 15px; color: var(--brand-navy); }
+.vo-sub { font-size: 13px; color: var(--brand-muted); }
+.vo-time { font-size: 14px; white-space: nowrap; color: var(--brand-navy); }
+.vo-time s { color: var(--brand-muted); margin-right: 4px; }
+.vo-apply { margin: 8px 12px 0; padding: 12px; border-radius: 12px; background: var(--brand-gold-soft); border: 1px solid var(--brand-gold-border); color: var(--brand-gold-text); font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+.vo-apply p { margin: 0; line-height: 1.45; }
+.vo-button { align-self: flex-start; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--brand-navy); color: var(--brand-white); font-weight: 600; font-size: 14px; text-decoration: none; }
+.vo-button:focus-visible, .vo-page a:focus-visible { outline: 2px solid var(--brand-focus); outline-offset: 2px; }
+.vo-empty { padding: 24px 0; color: var(--brand-muted); }
+@media (max-width: 1000px) { .vo-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .vo-legend { position: static; padding: 10px; background: var(--dm-card); } .vo-kpis { grid-template-columns: minmax(0, 1fr); } .vo-field, .vo-field select { width: 100%; } }
