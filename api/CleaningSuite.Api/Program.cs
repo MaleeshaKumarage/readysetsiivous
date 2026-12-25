@@ -150,6 +150,7 @@ builder.Services.AddScoped<CleaningSuite.Application.Companies.ICompanyRepositor
 builder.Services.AddScoped<CleaningSuite.Application.WorkQueue.IWorkQueueReader, CleaningSuite.Infrastructure.Persistence.WorkQueueReader>();
 builder.Services.AddScoped<CleaningSuite.Application.Companies.IBranchRepository, CleaningSuite.Infrastructure.Persistence.BranchRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftRepository, CleaningSuite.Infrastructure.Persistence.ShiftRepository>();
+builder.Services.AddScoped<CleaningSuite.Application.Activity.IActivityLog, CleaningSuite.Infrastructure.Activity.ActivityLog>();
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftWorkReservation, CleaningSuite.Infrastructure.Persistence.ShiftWorkReservation>();
 builder.Services.AddScoped<CleaningSuite.Application.Partners.IPartnerStore, CleaningSuite.Infrastructure.Persistence.PartnerStore>();
 builder.Services.AddScoped<CleaningSuite.Application.Partners.PartnerService>();
