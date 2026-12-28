@@ -572,3 +572,68 @@ test('an assigned visit that was not started on time is listed with its employee
   expect(asked.every(search => !search.includes('assignee='))).toBe(true);
   await expect(page.getByText('assigned visits that were not started on time')).toBeVisible();
 });
+
+test('a missed visit is moved to a new date with its own employee, without clashing with itself', async ({ page }) => {
+  // 14:00 in Helsinki on Sun 13 Jan: Anna's 08:00–10:00 visit that day ended without being started.
+  await page.clock.setFixedTime(new Date('2030-01-13T12:00:00Z'));
+  const state = await setupWorkQueue(page);
+  const missed = { source: 'shift', id: 'occ-missed', reference: 'Kallio weekly', customerName: 'Korhonen household', scheduledLocal: '2030-01-13 08:00', status: 'needs-action',
+    stateLabel: 'Overdue · not started', assigneeName: 'Anna Korhonen', href: '/admin/shifts/scheduler/',
+    visit: { shiftId: 'shift-missed', startUtc: '2030-01-13T06:00:00Z', endUtc: '2030-01-13T08:00:00Z', originalStartUtc: null, exceptionId: null, extraExceptionId: null, status: null,
+      visitEmployeeId: 'anna', rosterVersion: 'roster-1', assignmentVersion: null, isBranchMain: false, branchName: 'Kallio flat', cleaningType: null, notes: null, offeredEmployeeId: null, offerRevision: 0 } };
+  await page.route(/\/api\/v1\/admin\/(work-queue\?|shifts\/employee-schedule)/, route => {
+    const url = new URL(route.request().url());
+    // Anna's own schedule still holds the missed visit itself.
+    if (url.pathname.endsWith('/employee-schedule')) return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [
+      { employeeId: 'anna', localDay: '2030-01-13', visits: [{ shiftId: 'shift-missed', shiftName: 'Kallio weekly', startUtc: '2030-01-13T06:00:00Z', endUtc: '2030-01-13T08:00:00Z', branchName: 'Kallio flat' }] }] });
+    const items = url.searchParams.get('source') === 'shift' ? [missed] : [];
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { view: 'needs-action', source: url.searchParams.get('source'), items, total: items.length,
+      counts: { 'needs-action': items.length, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } } });
+  });
+  await openQueue(page);
+  await open(page, /Reschedule cleaning Kallio flat/);
+
+  // The employee already on the visit is chosen, and the visit does not count as her own clash.
+  await expect(panel(page).getByText('Move to a new date', { exact: true })).toBeVisible();
+  await expect(card(page).getByLabel('Employee')).toHaveValue('anna');
+  await expect(card(page).locator('.chip-free')).toHaveText('Free');
+  await expect(card(page).getByRole('status')).toHaveCount(0);
+  // Planning starts today, and the panel says the visit gets a new time.
+  await expect(card(page).locator('.pp-day strong')).toHaveText('Sun 13 Jan');
+  await expect(card(page).getByRole('button', { name: /Previous day/ })).toBeDisabled();
+  await expect(card(page).getByTestId('moved-note')).toContainText('Originally');
+
+  await card(page).getByRole('button', { name: /Next day/ }).click();
+  await card(page).getByRole('button', { name: 'Move with Anna Korhonen' }).click();
+  await expect(toast(page, 'Kallio flat, Kallio weekly is moved to Mon 14 Jan 08:00–10:00 with Anna Korhonen and now shows in the Scheduler.')).toBeVisible();
+  const saved = writes(state, '/occurrence-exceptions');
+  expect(saved).toHaveLength(1);
+  expect(saved[0].body).toMatchObject({ originalStartUtc: '2030-01-13T06:00:00Z', startUtc: '2030-01-14T06:00:00.000Z', status: 1, employeeId: 'anna' });
+  expect(writes(state, '/visit-assignees')).toHaveLength(0);
+});
+
+test('a missed visit moved without changing the time still gets a new date, so it never stays in the past', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2030-01-15T10:00:00Z'));
+  const state = await setupWorkQueue(page);
+  const missed = { source: 'shift', id: 'occ-missed', reference: 'Kallio weekly', customerName: 'Korhonen household', scheduledLocal: '2030-01-13 08:00', status: 'needs-action',
+    stateLabel: 'Overdue · not started', assigneeName: 'Anna Korhonen', href: '/admin/shifts/scheduler/',
+    visit: { shiftId: 'shift-missed', startUtc: '2030-01-13T06:00:00Z', endUtc: '2030-01-13T08:00:00Z', originalStartUtc: null, exceptionId: null, extraExceptionId: null, status: null,
+      visitEmployeeId: 'anna', rosterVersion: 'roster-1', assignmentVersion: null, isBranchMain: false, branchName: 'Kallio flat', cleaningType: null, notes: null, offeredEmployeeId: null, offerRevision: 0 } };
+  await page.route(/\/api\/v1\/admin\/work-queue\?/, route => {
+    const url = new URL(route.request().url());
+    const items = url.searchParams.get('source') === 'shift' ? [missed] : [];
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { view: 'needs-action', source: url.searchParams.get('source'), items, total: items.length,
+      counts: { 'needs-action': items.length, scheduled: 0, 'in-progress': 0, completed: 0, cancelled: 0 } } });
+  });
+  await openQueue(page);
+  await open(page, /Reschedule cleaning Kallio flat/);
+  // Two days later, planning starts on today, not on the missed Sunday.
+  await expect(card(page).locator('.pp-day strong')).toHaveText('Tue 15 Jan');
+  await card(page).getByLabel('Employee').selectOption('ville');
+  await card(page).getByRole('button', { name: 'Move with Ville Rantanen' }).click();
+  await expect(toast(page, 'is moved to Tue 15 Jan 08:00–10:00 with Ville Rantanen')).toBeVisible();
+  // One visit moved and handed over: the same occurrence, so nothing is duplicated.
+  const saved = writes(state, '/occurrence-exceptions');
+  expect(saved).toHaveLength(1);
+  expect(saved[0].body).toMatchObject({ originalStartUtc: '2030-01-13T06:00:00Z', startUtc: '2030-01-15T06:00:00.000Z', status: 1, employeeId: 'ville' });
+});
