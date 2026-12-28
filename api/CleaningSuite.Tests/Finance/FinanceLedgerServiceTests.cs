@@ -140,6 +140,38 @@ public class FinanceLedgerServiceTests
         Assert.Equal(income - completed * 34m, branch.ProfitNet);
     }
 
+    [Theory]
+    [InlineData(ShiftOccurrenceExceptionStatus.CompanyCancelled)]
+    [InlineData(ShiftOccurrenceExceptionStatus.CustomerCancelled)]
+    public async Task A_cancelled_visit_still_counts_as_scheduled_so_the_monthly_fee_is_shared_with_it(ShiftOccurrenceExceptionStatus status)
+    {
+        // Five Fridays, one cancelled and four done: 150 x 4/5 = 120, not 150 x 4/4.
+        var f = new Fixture();
+        f.Pricing.Plans = [new("Monthly", 150, 25.5m, new(2026, 10, 1))];
+        f.Cancel(Fridays[4], status);
+        foreach (var day in Fridays.Take(4)) f.Done(day, f.Sara);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        var branch = Assert.Single(ledger.Companies[0].Branches);
+        Assert.Equal(120, branch.IncomeNet);
+        Assert.Contains("4/5 completed visits", Assert.Single(branch.IncomeLines).Description);
+        Assert.Equal(4, branch.Visits.Count);
+        Assert.Equal(4 * 34m, branch.PayNet);
+    }
+
+    [Fact]
+    public async Task A_cancelled_visit_earns_nothing_and_changes_nothing_for_per_visit_pricing()
+    {
+        var f = new Fixture();
+        f.Cancel(Fridays[4], ShiftOccurrenceExceptionStatus.CompanyCancelled);
+        foreach (var day in Fridays.Take(4)) f.Done(day, f.Sara);
+
+        var ledger = await f.Service.MonthAsync(2026, 10, default);
+
+        Assert.Equal(4 * 80m, Assert.Single(ledger.Companies[0].Branches).IncomeNet);
+    }
+
     [Fact]
     public async Task Pay_rate_change_applies_only_to_work_completed_after_it()
     {
@@ -370,6 +402,10 @@ public class FinanceLedgerServiceTests
         public readonly List<VisitCleaningChoice> Cleaning = [];
         public readonly List<SpecialPayAgreement> SpecialPay = [];
         public readonly List<Expense> Expenses = [];
+        public readonly List<ShiftOccurrenceException> Exceptions = [];
+
+        public void Cancel(int day, ShiftOccurrenceExceptionStatus status) => Exceptions.Add(ShiftOccurrenceException.Create(Shift.Id, Start(day), Start(day),
+            Start(day).AddHours(2), status, "Holiday"));
 
         public Expense Expense(DateOnly paidOn, decimal gross, decimal vat, decimal net, ExpenseKind kind = ExpenseKind.Company,
             ExpensePaidBy paidBy = ExpensePaidBy.Company, Employee? who = null, ExpenseStatus status = ExpenseStatus.Approved)
@@ -407,7 +443,7 @@ public class FinanceLedgerServiceTests
             Shift.CompanyId = Company.Id; Shift.BranchId = Branch.Id; Pricing.Id = Shift.Id; Pricing.ShiftId = Shift.Id;
             var shifts = new Mock<IShiftRepository>();
             shifts.Setup(x => x.ListIncludingInactiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new List<Shift> { Shift });
-            shifts.Setup(x => x.ListOccurrenceExceptionsAsync(Shift.Id, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceException>());
+            shifts.Setup(x => x.ListOccurrenceExceptionsAsync(Shift.Id, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => Exceptions.ToArray());
             shifts.Setup(x => x.ListVisitCleaningChoicesAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(() => Cleaning);
             shifts.Setup(x => x.ListAssignmentHistoryAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftAssignment>());
             shifts.Setup(x => x.ListOccurrenceAssignmentsAsync(Shift.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<ShiftOccurrenceAssignment>());

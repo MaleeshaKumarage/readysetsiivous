@@ -7,7 +7,7 @@ namespace CleaningSuite.Application.QualityCycle;
 public static class QualityCycleOccurrences
 {
     public static async Task<IReadOnlyList<(QualityCyclePlan Plan, ShiftOccurrence Occurrence, IReadOnlyList<Guid> EmployeeIds)>> ResolvedInWindowAsync(
-        IShiftRepository shifts, Shift shift, DateTime from, DateTime to, TimeZoneInfo zone, CancellationToken ct, bool includeWithoutChecklist = false)
+        IShiftRepository shifts, Shift shift, DateTime from, DateTime to, TimeZoneInfo zone, CancellationToken ct, bool includeWithoutChecklist = false, bool includeCancelled = false)
     {
         var exceptions = await shifts.ListOccurrenceExceptionsAsync(shift.Id, from, to, ct) ?? [];
         var planned = InWindow(shift, from, to, zone, includeWithoutChecklist).ToList();
@@ -20,7 +20,7 @@ public static class QualityCycleOccurrences
         }
         var history = await shifts.ListAssignmentHistoryAsync(shift.Id, ct) ?? [];
         var overrides = await shifts.ListOccurrenceAssignmentsAsync(shift.Id, ct) ?? [];
-        var visits = ShiftVisitRoster.Resolve(shift.Id, planned.Select(x => x.Occurrence), exceptions, history, overrides,
+        var visits = ShiftVisitRoster.Resolve(shift.Id, planned.Select(x => x.Occurrence), exceptions, history, overrides, includeCancelled,
             legacyStartUtc: shift.ValidFrom.HasValue ? TenantTimeZone.StartOfLocalDay(shift.ValidFrom.Value.Date, zone) : null);
         var result = new List<(QualityCyclePlan, ShiftOccurrence, IReadOnlyList<Guid>)>();
         foreach (var visit in visits.Where(x => x.Occurrence.StartUtc >= from && x.Occurrence.StartUtc < to))

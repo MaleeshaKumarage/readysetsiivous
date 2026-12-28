@@ -203,7 +203,8 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             {
                 var monthStart = TenantTimeZone.StartOfLocalDay(new DateTime(request.From.Year, request.From.Month, 1), zone);
                 var monthEnd = TenantTimeZone.StartOfLocalDay(new DateOnly(request.To.Year, request.To.Month, 1).AddMonths(1).ToDateTime(TimeOnly.MinValue), zone);
-                var monthResolved = await QualityCycleOccurrences.ResolvedInWindowAsync(shifts, schedule, monthStart, monthEnd, zone, ct, true);
+                // A cancelled visit stays scheduled here, so the visits that happen earn only their share of the fee.
+                var monthResolved = await QualityCycleOccurrences.ResolvedInWindowAsync(shifts, schedule, monthStart, monthEnd, zone, ct, true, includeCancelled: true);
                 monthVisits = monthResolved.Where(v => v.Plan.CompanyId == request.CompanyId)
                     .Select(v => new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName, false))
                     .GroupBy(v => v.StartUtc).Select(g => g.First()).ToArray();

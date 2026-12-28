@@ -176,17 +176,22 @@ public class ShiftInvoiceServiceTests
         Assert.Equal(1, included.Invoice.Lines.Single().Occurrences);
     }
 
-    [Fact]
-    public async Task A_cancelled_visit_is_not_counted_as_scheduled_in_the_monthly_fraction()
+    [Theory]
+    [InlineData(ShiftOccurrenceExceptionStatus.CustomerCancelled)]
+    [InlineData(ShiftOccurrenceExceptionStatus.CompanyCancelled)]
+    public async Task A_cancelled_visit_still_counts_as_scheduled_in_the_monthly_fraction(ShiftOccurrenceExceptionStatus status)
     {
-        // Friday 23 Oct is cancelled, so 4 visits are scheduled and 3 are completed: 150 x 3/4 = 112.50, not 150 x 3/5 = 90.
+        // Friday 23 Oct is cancelled and three visits are done: 150 x 3/5 = 90, so the done visits earn only their share.
         var cancelled = ShiftOccurrenceException.Create(Guid.NewGuid(), FridayStartUtc(23), FridayStartUtc(23), FridayStartUtc(23).AddHours(2),
-            ShiftOccurrenceExceptionStatus.CustomerCancelled, "Customer cancelled");
+            status, "Cancelled");
         var f = new Fixture(completedDays: [2, 9, 16], exceptions: [cancelled]);
         var preview = await f.Service.PreviewAsync(f.Request, default);
         var line = Assert.Single(preview.Invoice.Lines);
-        Assert.Equal(112.50m, line.NetAmount);
-        Assert.Contains("3/4 completed visits", line.Description);
+        Assert.Equal(90m, line.NetAmount);
+        Assert.Contains("3/5 completed visits", line.Description);
+        Assert.Equal(3, line.Occurrences);
+        // A cancelled visit is not an unstarted visit to tick in.
+        Assert.DoesNotContain(preview.UnstartedVisits ?? [], u => u.StartUtc == FridayStartUtc(23));
     }
 
     [Fact]
