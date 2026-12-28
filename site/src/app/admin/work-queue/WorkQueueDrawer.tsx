@@ -78,6 +78,9 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
     return found;
   };
 
+  // A company visit whose time has passed without being started. It keeps its employee and is planned again from today.
+  const missed = p.t === 'shift' && !!p.item.visit && Date.parse(p.item.visit.endUtc) < Date.now();
+
   // ---- When the work happens, and what can be changed about it ----
   const plan: Plan | null = (() => {
     if (p.t === 'shift') {
@@ -86,7 +89,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       if (!v) return { days: [day], day, start: timeOf(time) ?? 8, len: 2, canMove: false, canResize: false };
       const from = localOf(v.startUtc, zone);
       const len = Math.max(0.25, (Date.parse(v.endUtc) - Date.parse(v.startUtc)) / 3_600_000);
-      return { days: daysBetween(from.day, addDays(from.day, 13)), day: from.day, start: from.hour, len, canMove: true, canResize: true };
+      const firstDay = missed ? localOf(new Date().toISOString(), zone).day : from.day;
+      return { days: daysBetween(firstDay, addDays(firstDay, 13)), day: firstDay, start: from.hour, len, canMove: true, canResize: true, missed };
     }
     if (p.t === 'booking') {
       const [day, time] = p.item.scheduledLocal.split(' ');
@@ -123,7 +127,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
 
   const assign = (employeeId: string, slot: Slot) => run(async () => {
     const name = nameOf(employeeId);
-    const changed = !!plan && (slot.day !== plan.day || slot.start !== plan.start || slot.len !== plan.len);
+    // A missed visit always moves: keeping its old time would leave it in the past.
+    const changed = missed || (!!plan && (slot.day !== plan.day || slot.start !== plan.start || slot.len !== plan.len));
     if (p.t === 'shift') {
       const v = p.item.visit;
       if (!v) throw new Error(wq.scheduler ? 'This visit cannot be assigned here. Open it in the Scheduler.' : 'This visit cannot be assigned here. Refresh the queue and try again.');
@@ -140,7 +145,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
           reason: 'Assigned from the Work queue', rosterVersion: v.rosterVersion, assignmentVersion: v.assignmentVersion, fromThisDate: false, preview: false,
         });
       }
-      return `${row.reference} is assigned to ${name} for ${whenOf(slot)} and now shows in ${where}.`;
+      return missed ? `${row.reference} is moved to ${whenOf(slot)} with ${name} and now shows in ${where}.`
+        : `${row.reference} is assigned to ${name} for ${whenOf(slot)} and now shows in ${where}.`;
     }
     if (p.t === 'booking') {
       if (!wq.bookings || !await wq.bookings.assign(p.item.id, employeeId)) throw new Error('The booking could not be assigned. Refresh and check its status.');
@@ -275,10 +281,13 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
   const assignWords = p.t === 'request' ? { label: 'Offer to', verb: 'Send offer to', save: 'send the offer', help: `The employee gets an offer to accept. Once accepted, it moves to ${where}; people with automatic acceptance take it straight away. ` }
     : p.t === 'change' ? { label: 'Move the visit', verb: 'Move with', save: 'move it', help: '' }
     : p.t === 'key' ? { label: 'Employee who collects or hands over the keys', verb: 'Assign to', save: 'assign', help: '' }
+    : missed ? { label: 'Move to a new date', verb: 'Move with', save: 'move it',
+      help: 'This visit was not started at its time. Pick a new day and time; the employee already on the visit is chosen, and you can pick someone else. It moves the same visit, so nothing is duplicated. ' }
     : { label: 'Assignee', verb: 'Assign to', save: 'assign', help: '' };
-  const cardHelp = assignWords.help + (plan?.start === null
+  const cardHelp = assignWords.help + (missed ? '' : plan?.start === null
     ? 'Key requests have a day but no time. Pick the employee in the card; the list shows how busy each one is that day.'
-    : 'Pick the employee in the card; the list shows every employee, free ones first. Drag the outlined block along the day, or tap the bar, to set the time.'
+    : 'Pick the employee in the card; the list shows every employee, free ones first. ')
+      + (plan?.start === null ? '' : 'Drag the outlined block along the day, or tap the bar, to set the time.'
       + (plan?.canResize ? ' Drag its dark right edge to make it longer or shorter.' : '') + (plan && plan.days.length > 1 ? ' Use the arrows to change the day.' : ''));
   const original = p.t === 'request' ? `The partner asked for ${windowText(p.request.fromDate, p.request.toDate)}${p.request.exactStartLocalTime ? ` ${p.request.exactStartLocalTime.slice(0, 5)}` : ''}, ${lenText(p.request.estimatedDurationMinutes / 60)}.`
     : p.t === 'change' && p.request ? `Now ${windowText(p.request.fromDate, p.request.toDate)}.`
@@ -309,7 +318,8 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       </>}
 
       {plan && <AssignCard key={row.id} wq={wq} plan={plan} employees={employees} zone={zone} pickLabel={assignWords.label} help={cardHelp} verb={assignWords.verb}
-        autoAcceptNote={p.t === 'request'} preselect={p.t === 'request' ? p.request.offeredEmployeeId : p.t === 'change' ? employees.find(e => personName(e) === p.request?.acceptedCleanerName)?.id : null} original={original} saveWord={assignWords.save} busy={busy} onAssign={assign} />}
+        autoAcceptNote={p.t === 'request'} preselect={p.t === 'request' ? p.request.offeredEmployeeId : p.t === 'change' ? employees.find(e => personName(e) === p.request?.acceptedCleanerName)?.id : p.t === 'shift' ? p.item.visit?.visitEmployeeId : null}
+        self={p.t === 'shift' && p.item.visit ? { shiftId: p.item.visit.shiftId, startUtc: p.item.visit.startUtc } : null} original={original} saveWord={assignWords.save} busy={busy} onAssign={assign} />}
 
       {p.t === 'change' && p.changeKind !== 'message' && <div className="row"><button type="button" className="btn btn-ghost" disabled={busy} onClick={decline}>Decline the request</button></div>}
 

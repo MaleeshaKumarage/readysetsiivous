@@ -17,6 +17,8 @@ export interface Plan {
   canResize: boolean;
   /** Shown under the bar when the time cannot be changed here. */
   fixedNote?: string;
+  /** A visit whose time has passed without being started: saving always gives it a new time, so the new time is always shown. */
+  missed?: boolean;
 }
 export interface Slot { day: string; start: number | null; len: number }
 type Busy = [number, number, string][];
@@ -31,6 +33,8 @@ export interface AssignCardProps {
   verb: string;
   autoAcceptNote?: boolean;
   preselect?: string | null;
+  /** The visit being planned, so it is not counted as booked work that clashes with itself. */
+  self?: { shiftId: string; startUtc: string } | null;
   /** "Originally 24 Nov 2026 08:00, 3 h." or "Now Fri 4 Dec 09:00–12:00." */
   original: string;
   saveWord: string;
@@ -57,6 +61,7 @@ export function AssignCard(props: AssignCardProps) {
 
   // Everyone's booked work over the days this item can move to: company visits and assigned public bookings.
   const first = plan.days[0], last = plan.days[plan.days.length - 1];
+  const selfShift = props.self?.shiftId, selfStart = props.self ? Date.parse(props.self.startUtc) : NaN;
   useEffect(() => {
     let live = true;
     setBusyMap(null); setLoadError(false);
@@ -74,6 +79,7 @@ export function AssignCard(props: AssignCardProps) {
         };
         for (const row of schedule ?? []) for (const visit of row.visits) {
           if (visit.offerPending || visit.workStatus === 'Offered') continue;
+          if (visit.shiftId === selfShift && Date.parse(visit.startUtc) === selfStart) continue;
           add(row.employeeId, visit.startUtc, visit.endUtc, visit.branchName ?? visit.companyName ?? visit.shiftName);
         }
         for (const booking of bookings ?? []) {
@@ -84,7 +90,7 @@ export function AssignCard(props: AssignCardProps) {
       })
       .catch(() => { if (live) { setLoadError(true); setBusyMap(new Map()); } });
     return () => { live = false; };
-  }, [first, last, zone]);
+  }, [first, last, zone, selfShift, selfStart]);
 
   const rows = useMemo(() => employees.map(employee => {
     const blocks = [...(busyMap?.get(`${employee.id}|${day}`) ?? [])].sort((a, b) => a[0] - b[0]);
@@ -105,7 +111,7 @@ export function AssignCard(props: AssignCardProps) {
   const clamp = (h: number) => Math.max(0, Math.min(24 - len, snap(h)));
   const fit = (l: number) => Math.max(0.25, Math.min(24 - (start ?? 0), snap(l)));
   const hourAt = (clientX: number) => { const r = bar.current!.getBoundingClientRect(); return ((clientX - r.left) / r.width) * 24; };
-  const moved = hasSlot && (day !== plan.day || start !== plan.start || len !== plan.len);
+  const moved = hasSlot && (!!plan.missed || day !== plan.day || start !== plan.start || len !== plan.len);
   const timeText = hasSlot ? `${hh(start)}–${hh(start + len)}` : '';
 
   const onSlotDown = (event: PointerEvent<HTMLSpanElement>, mode: 'move' | 'end') => {
