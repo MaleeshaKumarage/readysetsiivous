@@ -160,7 +160,12 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             try
             {
                 var (pricing, _) = await ShiftPricingResolver.ResolveAsync(shift, partnerRequests, billing, branches, ct);
-                var monthVisits = visits.Select(v => v.Billable with { Completed = false }).ToArray();
+                // Cancelled visits still count as scheduled for a monthly fee, as on invoices.
+                var monthVisits = !pricing.Plans.Any(p => p.Mode == "Monthly") ? visits.Select(v => v.Billable with { Completed = false }).ToArray()
+                    : (await QualityCycleOccurrences.ResolvedInWindowAsync(shifts, schedule, from, to, zone, ct, true, includeCancelled: true))
+                        .Where(v => v.Plan.CompanyId == shift.CompanyId && names.ContainsKey(v.Plan.BranchId))
+                        .GroupBy(v => v.Occurrence.StartUtc).Select(g => g.First())
+                        .Select(v => new BillableShiftVisit(v.Occurrence.StartUtc, v.Occurrence.EndUtc, v.Plan.BranchId, v.Plan.ShiftName, false)).ToArray();
                 lines = visits.Count == 0 ? [] : ShiftInvoiceCalculator.Calculate(schedule, pricing, visits.Select(v => v.Billable).ToArray(),
                     first, last, zone, names, [], null, null, monthVisits);
             }
