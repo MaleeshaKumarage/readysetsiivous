@@ -364,6 +364,17 @@ public class ShiftRepository : IShiftRepository
     public async Task SaveOccurrenceExceptionAsync(ShiftOccurrenceException exception, CancellationToken ct = default)
     { await StageVisitChange(exception.ShiftId, exception.OriginalStartUtc, exception.OriginalStartUtc.HasValue ? null : exception.Id, null, null, _exceptionRecipients.GetValueOrDefault(exception.Id), exception, ct); Session.Store(exception); await Session.SaveChangesAsync(ct); }
 
+    public async Task SaveOccurrenceExceptionsAsync(IReadOnlyList<ShiftOccurrenceException> exceptions, CancellationToken ct = default)
+    {
+        // One SaveChanges is one database transaction, so a reorder is saved whole or not at all.
+        foreach (var exception in exceptions)
+        {
+            await StageVisitChange(exception.ShiftId, exception.OriginalStartUtc, exception.OriginalStartUtc.HasValue ? null : exception.Id, null, null, _exceptionRecipients.GetValueOrDefault(exception.Id), exception, ct);
+            Session.Store(exception);
+        }
+        await Session.SaveChangesAsync(ct);
+    }
+
     public async Task DeleteOccurrenceExceptionAsync(Guid id, CancellationToken ct = default)
     { var old = await Session.LoadAsync<ShiftOccurrenceException>(id, ct); if (old is not null) await StageVisitChange(old.ShiftId, old.OriginalStartUtc, old.OriginalStartUtc.HasValue ? null : old.Id, null, null, old, null, ct); Session.Delete<ShiftOccurrenceException>(id); await Session.SaveChangesAsync(ct); }
     public Task<CancelledVisit?> GetCancelledVisitAsync(Guid id, CancellationToken ct = default) => Session.LoadAsync<CancelledVisit>(id, ct);

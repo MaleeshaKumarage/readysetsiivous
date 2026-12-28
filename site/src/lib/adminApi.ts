@@ -727,6 +727,8 @@ export interface ShiftOccurrenceExceptionInput {
   notes?: string | null;
 }
 
+export interface VisitMoveInput extends Omit<ShiftOccurrenceExceptionInput, 'reason' | 'notes'> { shiftId: string }
+
 export interface ShiftConflictDetail { shiftId: string; shiftName: string; startUtc: string; endUtc: string; recurrence?: string; openEnded?: boolean }
 
 // Overlap refusals carry the clashing shift so the assignment dialog can offer a fix.
@@ -840,6 +842,9 @@ export const adminShifts = {
     occurrenceRequest<VisitAssignmentResult>(`/api/v1/admin/shifts/${id}/visit-assignees`, 'PUT', fields),
   saveOccurrenceException: (id: string, fields: ShiftOccurrenceExceptionInput) =>
     occurrenceRequest<ShiftOccurrence>(`/api/v1/admin/shifts/${id}/occurrence-exceptions`, 'PUT', fields),
+  /** Moves one employee's own visits to new times together: all are checked against each other and saved, or none are. */
+  reorderVisits: (body: { employeeId: string; moves: VisitMoveInput[]; reason: string }) =>
+    occurrenceRequest<ShiftOccurrence[]>('/api/v1/admin/shifts/visit-order', 'POST', body),
   deleteOccurrenceException: (id: string, exceptionId: string) =>
     occurrenceRequest<void>(`/api/v1/admin/shifts/${id}/occurrence-exceptions/${exceptionId}`, 'DELETE'),
   /** Cancels a manually created visit. Status 2 = customer cancelled, 3 = company cancelled. It can be restored. */

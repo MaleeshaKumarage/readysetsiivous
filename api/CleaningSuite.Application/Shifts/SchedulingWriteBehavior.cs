@@ -11,7 +11,7 @@ public sealed class SchedulingWriteBehavior<TRequest, TResponse>(IShiftWorkReser
     {
         var write = request is UpdateShiftCommand or DeactivateShiftCommand or ReactivateShiftCommand
             or DeleteShiftCommand or AssignEmployeeToShiftCommand or RemoveEmployeeFromShiftCommand
-            or SaveShiftOccurrenceExceptionCommand or DeleteShiftOccurrenceExceptionCommand;
+            or SaveShiftOccurrenceExceptionCommand or DeleteShiftOccurrenceExceptionCommand or ReorderVisitsCommand;
         if (!write) return await next();
         await using var lease = await reservation.AcquireAsync(ct);
         Guid? shiftId = null; DateTime? start = null; DateTime? original = null;
