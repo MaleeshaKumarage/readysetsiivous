@@ -152,6 +152,7 @@ builder.Services.AddScoped<CleaningSuite.Application.Companies.IBranchRepository
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftRepository, CleaningSuite.Infrastructure.Persistence.ShiftRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Activity.IActivityLog, CleaningSuite.Infrastructure.Activity.ActivityLog>();
 builder.Services.AddSingleton<CleaningSuite.Application.Activity.IActivityRecorder, CleaningSuite.Infrastructure.Activity.ActivityRecorder>();
+builder.Services.AddSingleton<CleaningSuite.Application.Activity.IActivitySessions, CleaningSuite.Infrastructure.Activity.ActivitySessions>();
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftWorkReservation, CleaningSuite.Infrastructure.Persistence.ShiftWorkReservation>();
 builder.Services.AddScoped<CleaningSuite.Application.Partners.IPartnerStore, CleaningSuite.Infrastructure.Persistence.PartnerStore>();
 builder.Services.AddScoped<CleaningSuite.Application.Partners.PartnerService>();
@@ -288,6 +289,7 @@ app.UseMiddleware<CleaningSuite.Api.Middleware.PublicRateLimitMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>();
 app.UseMiddleware<CleaningSuite.Api.Auth.ActivityActorMiddleware>();
+app.UseMiddleware<CleaningSuite.Api.Activity.ActivitySessionMiddleware>();
 app.UseAuthorization();
 app.UseMiddleware<CleaningSuite.Api.Activity.ActivityRecorderMiddleware>();
 app.MapControllers();

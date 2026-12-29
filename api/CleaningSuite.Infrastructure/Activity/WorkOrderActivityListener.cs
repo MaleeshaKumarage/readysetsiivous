@@ -72,7 +72,7 @@ public sealed class WorkOrderActivityListener : DocumentSessionListenerBase
             {
                 SubjectType = ActivityEntry.SubjectWorkOrder, SubjectId = group.Key, OccurredUtc = now,
                 VisitStartUtc = visits.Count == 1 ? visits[0] : null,
-                Actor = new ActivityActorSnapshot { EmployeeId = scope.Actor.EmployeeId, Name = scope.Actor.Name, Role = scope.Actor.Role },
+                Actor = scope.Actor.Copy(),
                 Action = action, Summary = summary, Reason = scope.Reason, Changes = list,
                 CreatedUtc = now, UpdatedUtc = now,
             });

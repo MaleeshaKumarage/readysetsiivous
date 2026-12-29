@@ -9,6 +9,8 @@ namespace CleaningSuite.Domain.Activity;
 public class ActivityEntry : BaseDocument
 {
     public const string SubjectWorkOrder = "WorkOrder";
+    /// <summary>A sign-in: the subject is the <see cref="ActivitySession"/>.</summary>
+    public const string SubjectSession = "Session";
 
     /// <summary>
     /// What the entry is about: "WorkOrder" for work order changes with their values, or the area of any other change a
@@ -18,6 +20,8 @@ public class ActivityEntry : BaseDocument
     public Guid SubjectId { get; set; }
     /// <summary>The API call behind an entry that is not a work order change, such as "POST /api/v1/admin/invoices/{id}/void".</summary>
     public string? Request { get; set; }
+    /// <summary>For a sign-in: the browser and device, such as "Chrome on Windows".</summary>
+    public string? Device { get; set; }
     /// <summary>The visit the entry is about, by its scheduled start, when every change concerns one visit.</summary>
     public DateTime? VisitStartUtc { get; set; }
     public DateTime OccurredUtc { get; set; }
@@ -40,6 +44,10 @@ public class ActivityActorSnapshot
     public string Name { get; set; } = KindSystem;
     /// <summary>admin, manager, employee, partner, Public or System.</summary>
     public string Role { get; set; } = KindSystem;
+    /// <summary>The sign-in (<see cref="ActivitySession"/>) the action was made in, when known.</summary>
+    public Guid? SessionId { get; set; }
+
+    public ActivityActorSnapshot Copy() => new() { EmployeeId = EmployeeId, Name = Name, Role = Role, SessionId = SessionId };
 }
 
 /// <summary>One field of one stored record. Before is null for an added record and After is null for a removed one.</summary>
