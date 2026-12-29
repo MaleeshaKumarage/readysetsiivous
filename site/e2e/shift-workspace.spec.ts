@@ -35,6 +35,7 @@ async function setup(page: Page) {
       return route.fulfill({ status: 204, headers });
     }
     if (path.endsWith('/pricing')) return route.fulfill({ status: 200, headers, json: { plans: [], overrides: [] } });
+    if (path.endsWith('/activity')) return route.fulfill({ status: 200, headers, json: { items: [], nextBeforeUtc: null } });
     if (path.endsWith('/shifts/assignment-counts')) return route.fulfill({ status: 200, headers, json: { daily: 0, oncall: 0, paused: 0, staffed: 1, done: 0 } });
     if (path.endsWith('/shifts/page')) return route.fulfill({ status: 200, headers, json: shiftsResponse(shifts, route.request().url()) });
     if (path.endsWith('/shifts')) return route.fulfill({ status: 200, headers, json: shifts });
@@ -63,7 +64,7 @@ test('workspace sections show schedule, assignees, visits, checklist and pricing
   await openShiftWorkspace(page, 'Workspace shift');
   const dialog = page.getByRole('dialog', { name: 'Manage — Workspace shift', exact: true });
   await expect(dialog.getByText('Next step: Admin: assign employees to this work order.', { exact: true })).toBeVisible();
-  for (const section of ['Schedule', 'Assignees', 'Visits', 'Checklist', 'Pricing']) {
+  for (const section of ['Schedule', 'Assignees', 'Visits', 'Checklist', 'Pricing', 'History']) {
     await expect(dialog.getByRole('heading', { name: section, exact: true })).toBeVisible();
   }
   await expect(dialog.getByText('Daily 08:00–10:00', { exact: true })).toBeVisible();

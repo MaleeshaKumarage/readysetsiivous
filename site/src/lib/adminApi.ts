@@ -684,6 +684,11 @@ export interface ScheduleVisit {
 export interface EmployeeDaySchedule { employeeId: string; localDay: string; visits: ScheduleVisit[] }
 export interface OverlapFinding { employeeId: string; earlier: ScheduleVisit; later: ScheduleVisit }
 export interface VisitAssignmentResult { employeeIds: string[]; message: string; preview: boolean }
+/** One line of a work order's history: who changed what, and each field before and after. */
+export interface ActivityChange { record: string; kind: 'Added' | 'Changed' | 'Removed' | string; field: string; before: string | null; after: string | null; visitStartUtc: string | null }
+export interface ActivityEntry { id: string; occurredUtc: string; actorName: string; actorRole: string; action: string; summary: string; reason: string | null; visitStartUtc: string | null; changes: ActivityChange[] }
+export interface ActivityPage { items: ActivityEntry[]; nextBeforeUtc: string | null }
+
 export interface ShiftOccurrence {
   startUtc: string;
   endUtc: string;
@@ -834,6 +839,13 @@ export const adminShifts = {
     shiftAssignmentRequest<void>(`/api/v1/admin/shifts/${id}/assignments`, 'POST', { employeeId }),
   unassign: (id: string, employeeId: string) =>
     shiftAssignmentRequest<void>(`/api/v1/admin/shifts/${id}/assignments/${employeeId}`, 'DELETE'),
+  /** The work order's history, newest first. Administrators only. Null when it could not be loaded. */
+  activity: (id: string, options: { visitStartUtc?: string | null; beforeUtc?: string | null } = {}) => {
+    const query = new URLSearchParams({ limit: '30' });
+    if (options.visitStartUtc) query.set('visitStartUtc', options.visitStartUtc);
+    if (options.beforeUtc) query.set('beforeUtc', options.beforeUtc);
+    return adminGet<ActivityPage>(`/api/v1/admin/shifts/${id}/activity?${query}`, false);
+  },
   occurrences: (id: string, fromUtc: string, toUtc: string) =>
     adminGetList<ShiftOccurrence>(
       `/api/v1/admin/shifts/${id}/occurrences?from=${encodeURIComponent(fromUtc)}&to=${encodeURIComponent(toUtc)}`

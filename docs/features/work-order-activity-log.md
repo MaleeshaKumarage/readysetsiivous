@@ -60,10 +60,14 @@ Background jobs name themselves with `ActivityScope.BeginSystem`: work order dat
 
 `GET /api/v1/admin/shifts/{id}/activity?visitStartUtc=&beforeUtc=&limit=` returns `{ items, nextBeforeUtc }`, newest first, at most 100 a page (default 50). Pass `nextBeforeUtc` back as `beforeUtc` for the next page. `visitStartUtc` keeps only entries about that visit. Only administrators can read it; there is no manager route. A deleted work order still returns its history.
 
+## History in the app
+
+The work order's Manage window (`ShiftWorkspace`, admin shifts page only) has a History section (`WorkOrderHistory`). It shows 30 entries at a time, newest first: the summary, who (name and role), when in Helsinki time, the visit and the reason. "Show changes" opens each field as before → after. "Load older" reads the next page. "Only this visit" narrows the list to that visit, and "Show all" goes back. Empty and failed loads say so, and a failed load can be retried. Covered by `e2e/work-order-history.spec.ts` on desktop and mobile.
+
 ## Delivery
 
 1. Record and capture (this document).
 2. Action names for work order and pricing changes (above).
 3. Action names for visits, assignees, employee work, partner and background jobs (above).
 4. Admin-only read endpoint (above).
-5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile.
+5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile (above).
