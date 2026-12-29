@@ -89,13 +89,13 @@ public sealed class WorkOrderActivityListener : DocumentSessionListenerBase
         return ("WorkOrder.Changed", "Changed work order");
     }
 
-    private interface ITracked
+    internal interface ITracked
     {
         bool HasPending(IDocumentSession session);
         Task CollectAsync(IDocumentSession session, IQuerySession stored, List<(Guid, ActivityChange)> into, CancellationToken token);
     }
 
-    private sealed class Tracked<T>(string record, Func<T, Guid> subject, Func<T, DateTime?> visit) : ITracked where T : BaseDocument
+    internal sealed class Tracked<T>(string record, Func<T, Guid> subject, Func<T, DateTime?> visit) : ITracked where T : BaseDocument
     {
         public bool HasPending(IDocumentSession session) =>
             session.PendingChanges.UpdatesFor<T>().Any() || session.PendingChanges.InsertsFor<T>().Any() || session.PendingChanges.DeletionsFor<T>().Any();

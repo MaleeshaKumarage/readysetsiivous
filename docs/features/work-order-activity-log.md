@@ -73,6 +73,8 @@ Some calls are not logged:
 - Refused or failed calls, reads, and calls outside a tenant, such as platform tenant provisioning.
 - A call that already logged work order changes. That call keeps its work order entry, which has before and after values, instead of a second line. `ActivityScope.BeginTrail` and `NoteLogged` count those entries.
 
+Field values for employees, customers (`Company`), branches and invoices come from `RecordChangeListener`. During an API call it records each changed field with its value before and after, flattened the same way as for work orders. These changes are added to the call's trail, and the middleware puts them in the call's entry. A call that logged work order entries still gets its own entry when it also changed one of these records. Saves outside an API call, such as background jobs, are not followed. Old values stay in the log after a record is deleted, as they do for work orders.
+
 The entry is saved in its own session after the response is built. If that save fails, the error is logged and the change still succeeds. The work order history leaves out request entries (`Request != null`), because those calls saved no work order change.
 
 ## Sign-ins and last active
