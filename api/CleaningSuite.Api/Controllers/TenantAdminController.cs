@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Tenants.Commands;
 using CleaningSuite.Application.Tenants.Queries;
 using CleaningSuite.Api.Auth;
@@ -25,6 +26,7 @@ public class TenantAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Settings", "Changed company settings")]
     [HttpPut]
     public async Task<IActionResult> Update(UpdateTenantProfileCommand command, CancellationToken ct)
     {
@@ -33,6 +35,7 @@ public class TenantAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Settings", "Edited website page")]
     [HttpPut("pages/{pageKey}")]
     public async Task<IActionResult> UpdatePage(
         string pageKey, Dictionary<string, string> values, CancellationToken ct)

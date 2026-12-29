@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using System.Globalization;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Expenses;
@@ -32,6 +33,7 @@ public class ExpenseAdminController(ExpenseService expenses) : ControllerBase
     }
 
     /// <summary>Adds an approved expense for an employee (EmployeeId) or for the company itself (no EmployeeId).</summary>
+    [Activity("Expense", "Added expense")]
     [HttpPost]
     [RequestSizeLimit(ExpenseForm.MaxRequestBytes)]
     public async Task<IActionResult> Create(CancellationToken ct)
@@ -42,6 +44,7 @@ public class ExpenseAdminController(ExpenseService expenses) : ControllerBase
         return Ok(await expenses.CreateAsync(AdminName(), employeeId, ExpenseForm.Input(form), await ExpenseForm.ReceiptsAsync(form, ct), ct));
     }
 
+    [Activity("Expense", "Edited expense")]
     [HttpPut("{id:guid}")]
     [RequestSizeLimit(ExpenseForm.MaxRequestBytes)]
     public async Task<IActionResult> Update(Guid id, CancellationToken ct)
@@ -50,19 +53,23 @@ public class ExpenseAdminController(ExpenseService expenses) : ControllerBase
         return Ok(await expenses.UpdateAsync(AdminName(), id, ExpenseForm.Version(form), ExpenseForm.Input(form), await ExpenseForm.ReceiptsAsync(form, ct), ct));
     }
 
+    [Activity("Expense", "Approved expense")]
     [HttpPost("{id:guid}/approve")]
     public async Task<IActionResult> Approve(Guid id, [FromBody] ApproveBody body, CancellationToken ct) =>
         Ok(await expenses.ApproveAsync(AdminName(), id, body.Version, ParseOptional<ExpenseKind>(body.Kind, "Choose Company or Personal."),
             ParseOptional<ExpensePaidBy>(body.PaidBy, "Choose who paid."), body.Note, ct));
 
+    [Activity("Expense", "Rejected expense")]
     [HttpPost("{id:guid}/reject")]
     public async Task<IActionResult> Reject(Guid id, [FromBody] ReasonBody body, CancellationToken ct) =>
         Ok(await expenses.RejectAsync(AdminName(), id, body.Version, body.Reason, ct));
 
+    [Activity("Expense", "Marked expense reimbursed")]
     [HttpPost("{id:guid}/reimbursed")]
     public async Task<IActionResult> Reimbursed(Guid id, [FromBody] ReimbursedBody body, CancellationToken ct) =>
         Ok(await expenses.MarkReimbursedAsync(AdminName(), id, body.Version, body.ReimbursedOn, ct));
 
+    [Activity("Expense", "Reopened expense")]
     [HttpPost("{id:guid}/reopen")]
     public async Task<IActionResult> Reopen(Guid id, [FromBody] ReasonBody body, CancellationToken ct) =>
         Ok(await expenses.ReopenAsync(AdminName(), id, body.Version, body.Reason, ct));

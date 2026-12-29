@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Bookings.Commands;
 using CleaningSuite.Application.Bookings.Queries;
 using MediatR;
@@ -25,6 +26,7 @@ public class PublicBookingsController : ControllerBase
     }
 
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Activity("Booking", "Booked a cleaning")]
     [HttpPost("bookings")]
     public async Task<IActionResult> Book(CreatePublicBookingCommand command, CancellationToken ct)
     {
@@ -33,6 +35,7 @@ public class PublicBookingsController : ControllerBase
     }
 
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [NoActivity]
     [HttpPost("bookings/lookup")]
     public async Task<IActionResult> Lookup(
         [FromBody] GetPublicBookingQuery body, CancellationToken ct)
@@ -44,6 +47,7 @@ public class PublicBookingsController : ControllerBase
     }
 
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Activity("Booking", "Cancelled own booking")]
     [HttpPost("bookings/{bookingNumber}/cancel")]
     public async Task<IActionResult> Cancel(
         string bookingNumber, [FromBody] CancelBookingBody body, CancellationToken ct)

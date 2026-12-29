@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using System.Security.Claims;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Notifications;
@@ -23,6 +24,7 @@ public sealed class StaffInboxController(IStaffInbox inbox) : ControllerBase
         return Ok(await inbox.ListAsync(id, ct));
     }
 
+    [NoActivity]
     [HttpPost("{id:guid}/read")]
     public async Task<IActionResult> MarkRead(Guid id, CancellationToken ct)
     {

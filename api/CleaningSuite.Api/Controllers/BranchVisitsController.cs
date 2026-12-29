@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Shifts;
 using Microsoft.AspNetCore.Authorization;
@@ -22,22 +23,27 @@ public sealed class BranchVisitsController(BranchVisitService service) : Control
         return main is null ? NoContent() : Ok(main);
     }
 
+    [Activity("WorkOrder", "Added branch visit")]
     [HttpPost]
     public async Task<IActionResult> Add(AddBranchVisit body, CancellationToken ct) => Ok(await service.Add(body, ct));
 
+    [Activity("WorkOrder", "Set default employee")]
     [HttpPut("shifts/{shiftId:guid}/default-employee")]
     public async Task<IActionResult> SetDefaultEmployee(Guid shiftId, SetDefaultEmployee body, CancellationToken ct) =>
         Ok(await service.SetDefaultEmployee(shiftId, body, ct));
 
+    [Activity("WorkOrder", "Set visit employee")]
     [HttpPut("shifts/{shiftId:guid}/visits/{visitId:guid}/employee")]
     public async Task<IActionResult> SetEmployee(Guid shiftId, Guid visitId, SetVisitEmployee body, CancellationToken ct) =>
         Ok(await service.SetEmployee(shiftId, visitId, body, ct));
 
+    [Activity("WorkOrder", "Changed visit cleaning type")]
     [HttpPut("shifts/{shiftId:guid}/visits/{visitId:guid}/cleaning-type")]
     public async Task<IActionResult> SetCleaningType(Guid shiftId, Guid visitId, SetVisitCleaningType body, CancellationToken ct) =>
         Ok(await service.SetCleaningType(shiftId, visitId, body, ct));
 
     /// <summary>The cleaning type of any visit on any work order, found by its current start.</summary>
+    [Activity("WorkOrder", "Changed scheduled visits' cleaning type")]
     [HttpPut("shifts/{shiftId:guid}/cleaning-type")]
     public async Task<IActionResult> SetScheduledVisitCleaningType(Guid shiftId, SetScheduledVisitCleaningType body, CancellationToken ct) =>
         Ok(await service.SetScheduledVisitCleaningType(shiftId, body, ct));

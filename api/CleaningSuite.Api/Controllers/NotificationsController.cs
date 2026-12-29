@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using System.Security.Claims;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Notifications;
@@ -16,10 +17,13 @@ public sealed class NotificationsController(IPushSubscriptions subscriptions) : 
 {
     [HttpGet]
     public Task<IActionResult> Get(CancellationToken ct) => Run(a => subscriptions.GetAsync(a, ct));
+    [Activity("Profile", "Turned on phone notifications")]
     [HttpPut("subscription")]
     public Task<IActionResult> Enroll([FromBody] PushSubscriptionInput input, CancellationToken ct) => Run(a => subscriptions.EnrollAsync(a, input, ct));
+    [Activity("Profile", "Turned off phone notifications")]
     [HttpDelete("subscription/{id:guid}")]
     public Task<IActionResult> Disable(Guid id, CancellationToken ct) => Run(async a => { await subscriptions.DisableAsync(a, id, ct); return new { disabled = true }; });
+    [NoActivity]
     [HttpPost("subscription/{id:guid}/test")]
     public Task<IActionResult> Test(Guid id, CancellationToken ct) => Run(a => subscriptions.TestAsync(a, id, ct));
 

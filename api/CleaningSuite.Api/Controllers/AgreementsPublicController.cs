@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Agreements.Commands;
 using CleaningSuite.Application.Agreements.Queries;
 using MediatR;
@@ -26,6 +27,7 @@ public class AgreementsPublicController : ControllerBase
             : Ok(dto);
     }
 
+    [Activity("Agreement", "Signed agreement")]
     [HttpPost("{token}/sign")]
     [RequestSizeLimit(3 * 1024 * 1024)]
     public async Task<IActionResult> Sign(string token, [FromBody] SignRequest body, CancellationToken ct)

@@ -12,6 +12,21 @@ public static class ActivityScope
     public sealed record State(ActivityActorSnapshot Actor, string? Action = null, string? Summary = null, string? Reason = null);
 
     private static readonly AsyncLocal<State?> CurrentState = new();
+    private static readonly AsyncLocal<Trail?> CurrentTrail = new();
+
+    /// <summary>Counts the entries one API call wrote, so the call itself is not logged a second time.</summary>
+    public sealed class Trail
+    {
+        private int _logged;
+        public int Logged => _logged;
+        internal void Note() => Interlocked.Increment(ref _logged);
+    }
+
+    /// <summary>Starts counting the entries written below this point of the call.</summary>
+    public static Trail BeginTrail() => CurrentTrail.Value = new Trail();
+
+    /// <summary>Notes that an entry was written for the current call.</summary>
+    public static void NoteLogged() => CurrentTrail.Value?.Note();
 
     public static State Current => CurrentState.Value ?? new State(new ActivityActorSnapshot());
 

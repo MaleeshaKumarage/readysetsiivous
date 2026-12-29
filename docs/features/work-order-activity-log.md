@@ -56,6 +56,25 @@ Marten bulk inserts, patches and `DeleteWhere` bypass the unit of work and are n
 
 Background jobs name themselves with `ActivityScope.BeginSystem`: work order date correction, stale assignment repair, visit timing alerts, checklist scheduler, partner notifications and startup repair. `ActivityNamingCoverageTests` fails when a scheduling command has no name.
 
+## Every other change (app-wide log)
+
+Work orders are not the only thing people change, so the same `ActivityEntry` record also logs every other change made through the API. `ActivityRecorderMiddleware` runs after authorization. For each successful (2xx) POST, PUT, PATCH or DELETE in a tenant, it saves one entry with:
+
+- `SubjectType`: the endpoint's area, such as `Invoice`, `Employee`, `Company`, `Branch` or `PartnerRequest`.
+- `SubjectId`: the first id in the route.
+- `Action` and `Summary`: `<Area>.<ControllerMethod>` and a sentence such as "Voided invoice".
+- `Actor`: the same person as work order changes.
+- `Request`: the method and path.
+
+Each change endpoint names itself with `[Activity(area, summary)]`, or with `[NoActivity]` when it changes nothing, such as a preview, a PDF or a lookup. `ActivityEndpointCoverageTests` fails if a new change endpoint has neither.
+
+Some calls are not logged:
+
+- Refused or failed calls, reads, and calls outside a tenant, such as platform tenant provisioning.
+- A call that already logged work order changes. That call keeps its work order entry, which has before and after values, instead of a second line. `ActivityScope.BeginTrail` and `NoteLogged` count those entries.
+
+The entry is saved in its own session after the response is built. If that save fails, the error is logged and the change still succeeds. The work order history leaves out request entries (`Request != null`), because those calls saved no work order change.
+
 ## Reading the history
 
 `GET /api/v1/admin/shifts/{id}/activity?visitStartUtc=&beforeUtc=&limit=` returns `{ items, nextBeforeUtc }`, newest first, at most 100 a page (default 50). Pass `nextBeforeUtc` back as `beforeUtc` for the next page. `visitStartUtc` keeps only entries about that visit. Only administrators can read it; there is no manager route. A deleted work order still returns its history.
@@ -71,3 +90,10 @@ The work order's Manage window (`ShiftWorkspace`, admin shifts page only) has a 
 3. Action names for visits, assignees, employee work, partner and background jobs (above).
 4. Admin-only read endpoint (above).
 5. History section in the work order's Manage window, with Playwright coverage on desktop and mobile (above).
+
+App-wide activity log ([proposal](https://claude.ai/artifact/HfsnaucGHx3qpYJ93WoQz1)), covering everyone's actions, filterable by person:
+
+1. Record every other change (above).
+2. Sign-ins and last active.
+3. Admin Activity page with filters.
+4. Before and after values for invoices, employees and companies.

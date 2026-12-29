@@ -76,6 +76,7 @@ public sealed class WorkOrderActivityListener : DocumentSessionListenerBase
                 Action = action, Summary = summary, Reason = scope.Reason, Changes = list,
                 CreatedUtc = now, UpdatedUtc = now,
             });
+            ActivityScope.NoteLogged();
         }
     }
 

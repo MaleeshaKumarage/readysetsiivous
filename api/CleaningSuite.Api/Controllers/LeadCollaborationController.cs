@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using System.Security.Claims;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Leads;
@@ -40,6 +41,7 @@ public sealed class LeadCollaborationController(LeadService leads,LeadCollaborat
     [HttpGet("{id:guid}/voice-notes")] public async Task<IActionResult> Voices(Guid id,[FromQuery]int skip=0,[FromQuery]int take=25,CancellationToken ct=default) {
         var result=await collaboration.VoicesAsync(id,skip,take,ct);return Ok(new { items=result.Items.Select(Voice),result.Total });
     }
+    [Activity("Lead", "Recorded lead voice note")]
     [HttpPost("{id:guid}/voice-notes/{recordingId:guid}")]
     [RequestSizeLimit(21*1024*1024)]
     [RequestFormLimits(MultipartBodyLengthLimit=21*1024*1024)]
@@ -53,6 +55,7 @@ public sealed class LeadCollaborationController(LeadService leads,LeadCollaborat
         var value=await collaboration.ReadVoiceAsync(id,noteId,ct);Response.Headers.CacheControl="no-store";Response.Headers.XContentTypeOptions="nosniff";
         return File(value.Bytes,value.ContentType,enableRangeProcessing:true);
     }
+    [Activity("Lead", "Deleted lead voice note")]
     [HttpDelete("{id:guid}/voice-notes/{noteId:guid}")]
     [Authorize(Policy=RealmRoleAuthorization.PolicyPrefix+"admin")]
     public async Task<IActionResult> DeleteVoice(Guid id,Guid noteId,[FromBody]VersionRequest request,CancellationToken ct) { await collaboration.DeleteVoiceAsync(id,noteId,request.Version,ct);return NoContent(); }
@@ -61,7 +64,10 @@ public sealed class LeadCollaborationController(LeadService leads,LeadCollaborat
         var page=await collaboration.HistoryAsync(id,skip,take,ct);
         return Ok(new { page.Total,items=page.Items.Select(x=>new { x.Id,x.FollowUpId,x.RecipientName,x.RecipientEmail,x.LocalDate,x.TimeZoneId,x.DueUtc,x.State,x.Attempts,x.SentUtc,x.Error }) });
     }
+    [Activity("Lead", "Added lead follow-up")]
     [HttpPost("{id:guid}/follow-ups")] public async Task<IActionResult> Create(Guid id,[FromBody]LeadFollowUpInput input,CancellationToken ct)=>Ok(await collaboration.SaveFollowUpAsync(id,null,null,input,Actor,ct));
+    [Activity("Lead", "Edited lead follow-up")]
     [HttpPut("{id:guid}/follow-ups/{followUpId:guid}")] public async Task<IActionResult> Edit(Guid id,Guid followUpId,[FromBody]EditFollowUpRequest request,CancellationToken ct)=>Ok(await collaboration.SaveFollowUpAsync(id,followUpId,request.Version,request.Input,Actor,ct));
+    [Activity("Lead", "Cancelled lead follow-up")]
     [HttpPost("{id:guid}/follow-ups/{followUpId:guid}/cancel")] public async Task<IActionResult> Cancel(Guid id,Guid followUpId,[FromBody]VersionRequest request,CancellationToken ct) { await collaboration.CancelAsync(id,followUpId,request.Version,ct);return NoContent(); }
 }

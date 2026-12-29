@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Inventory;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,7 @@ public class MeInventoryController(InventoryService inventory) : ControllerBase
     public async Task<IActionResult> Items(CancellationToken ct) =>
         Ok(await inventory.ListItemsAsync(includeInactive: false, ct));
 
+    [Activity("Inventory", "Added inventory item")]
     [HttpPost("items")]
     public async Task<IActionResult> AddItem([FromBody] AddItemRequest body, CancellationToken ct) =>
         Ok(await inventory.AddItemFromEmployeeAsync(Actor(), body.Name, body.Unit, ct));
@@ -31,6 +33,7 @@ public class MeInventoryController(InventoryService inventory) : ControllerBase
     }
 
     // Room for the maximum photos at the per-photo limit, plus form overhead. Anything larger is refused before it is read.
+    [Activity("Inventory", "Recorded inventory use")]
     [HttpPost("usage")]
     [RequestSizeLimit(27 * 1024 * 1024)]
     public async Task<IActionResult> RecordUsage(CancellationToken ct)

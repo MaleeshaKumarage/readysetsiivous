@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Companies;
 using MediatR;
@@ -83,6 +84,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Company", "Created company")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCompanyCommand command, CancellationToken ct)
     {
@@ -91,6 +93,7 @@ public class CompaniesAdminController : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
     }
 
+    [Activity("Company", "Edited company")]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCompanyCommand command, CancellationToken ct)
     {
@@ -99,6 +102,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Company", "Changed key request fee")]
     [HttpPut("{id:guid}/key-request-fee")]
     public async Task<IActionResult> SetKeyRequestFee(Guid id, [FromBody] CompanyKeyRequestFeeBody body, CancellationToken ct)
     {
@@ -107,6 +111,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Company", "Changed deep cleaning price")]
     [HttpPut("{id:guid}/deep-cleaning-price")]
     public async Task<IActionResult> SetDeepCleaningPrice(Guid id, [FromBody] CompanyDeepCleaningPriceBody body, CancellationToken ct)
     {
@@ -115,6 +120,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Company", "Changed super deep cleaning price")]
     [HttpPut("{id:guid}/super-deep-cleaning-price")]
     public async Task<IActionResult> SetSuperDeepCleaningPrice(Guid id, [FromBody] CompanyDeepCleaningPriceBody body, CancellationToken ct)
     {
@@ -123,6 +129,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Company", "Deactivated company")]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -131,6 +138,7 @@ public class CompaniesAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Company", "Reactivated company")]
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken ct)
     {
@@ -139,10 +147,12 @@ public class CompaniesAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Company", "Deleted company")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     { await _mediator.Send(new DeleteCompanyCommand(id), ct); await EvictCompanyCachesAsync(); return NoContent(); }
 
+    [Activity("Company", "Cleared company's related records")]
     [HttpPost("{id:guid}/clear-related")]
     public async Task<IActionResult> ClearRelated(Guid id, [FromQuery] bool deleteSignedAgreements, CancellationToken ct)
     {
@@ -162,6 +172,7 @@ public class CompaniesAdminController : ControllerBase
     public async Task<IActionResult> RemovalSummary(Guid id, CancellationToken ct)
         => Ok(await _mediator.Send(new RemoveCompanySummaryQuery(id), ct));
 
+    [Activity("Company", "Removed company")]
     [HttpPost("{id:guid}/remove")]
     public async Task<IActionResult> Remove(Guid id, [FromBody] RemoveCompanyRequest? body, CancellationToken ct)
     {
@@ -178,6 +189,7 @@ public class CompaniesAdminController : ControllerBase
         }
     }
 
+    [Activity("Branch", "Reactivated branch")]
     [HttpPost("branches/{branchId:guid}/reactivate")]
     public async Task<IActionResult> ReactivateBranch(Guid branchId, CancellationToken ct)
     {
@@ -186,10 +198,12 @@ public class CompaniesAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Branch", "Deleted branch")]
     [HttpDelete("branches/{branchId:guid}")]
     public async Task<IActionResult> DeleteBranch(Guid branchId, CancellationToken ct)
     { await _mediator.Send(new DeleteBranchCommand(branchId), ct); await EvictCompanyCachesAsync(); return NoContent(); }
 
+    [Activity("Branch", "Added branch")]
     [HttpPost("{companyId:guid}/branches")]
     public async Task<IActionResult> CreateBranch(Guid companyId, [FromBody] CreateBranchCommand command, CancellationToken ct)
     {
@@ -198,6 +212,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Branch", "Edited branch")]
     [HttpPut("branches/{branchId:guid}")]
     public async Task<IActionResult> UpdateBranch(Guid branchId, [FromBody] UpdateBranchCommand command, CancellationToken ct)
     {
@@ -206,6 +221,7 @@ public class CompaniesAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Branch", "Deactivated branch")]
     [HttpPost("branches/{branchId:guid}/deactivate")]
     public async Task<IActionResult> DeactivateBranch(Guid branchId, CancellationToken ct)
     {

@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.QualityCycle;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -25,6 +26,7 @@ public class QualityCyclePublicController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Submitted checklist")]
     [HttpPost("{token}/submit")]
     [RequestSizeLimit(30 * 1024 * 1024)]
     public async Task<IActionResult> Submit(string token, [FromBody] SubmitQualityCycleFormCommand command, CancellationToken ct)
@@ -48,6 +50,7 @@ public class QualityCyclePublicController : ControllerBase
         return Ok(await _mediator.Send(new GetSharedQualityCycleReportQuery(token), ct));
     }
 
+    [Activity("QualityReport", "Customer acknowledged quality report")]
     [HttpPost("reports/{token}/acknowledge")]
     public async Task<IActionResult> AcknowledgeReport(string token, CancellationToken ct) {
         PrivateResponseHeaders();

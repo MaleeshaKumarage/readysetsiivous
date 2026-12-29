@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Inventory;
 using Microsoft.AspNetCore.Authorization;
@@ -20,6 +21,7 @@ public class InventoryAdminController(InventoryService inventory, InventoryAckno
     public async Task<IActionResult> Acknowledgments([FromQuery] Guid[]? usageIds, CancellationToken ct) =>
         Ok(await acknowledgments.Lookup(usageIds ?? [], ct));
 
+    [Activity("Inventory", "Asked partner to confirm inventory")]
     [HttpPost("acknowledgments")]
     public async Task<IActionResult> RequestAcknowledgment(InventoryAcknowledgmentInput body, CancellationToken ct) =>
         Ok(await acknowledgments.Create(User.FindFirst("sub")?.Value ?? throw new UnauthorizedAccessException("An authenticated admin identity is required."), body, ct));
@@ -28,10 +30,12 @@ public class InventoryAdminController(InventoryService inventory, InventoryAckno
     public async Task<IActionResult> Locations([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
         Ok(await inventory.ListLocationsAsync(includeInactive, ct));
 
+    [Activity("Inventory", "Added inventory location")]
     [HttpPost("locations")]
     public async Task<IActionResult> CreateLocation([FromBody] CreateNameRequest body, CancellationToken ct) =>
         Ok(await inventory.CreateLocationAsync(body.Name, ct));
 
+    [Activity("Inventory", "Edited inventory location")]
     [HttpPut("locations/{id:guid}")]
     public async Task<IActionResult> UpdateLocation(Guid id, [FromBody] UpdateLocationRequest body, CancellationToken ct) =>
         Ok(await inventory.UpdateLocationAsync(id, body.Name, body.IsActive, body.Version, ct));
@@ -40,14 +44,17 @@ public class InventoryAdminController(InventoryService inventory, InventoryAckno
     public async Task<IActionResult> Items([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
         Ok(await inventory.ListItemsAsync(includeInactive, ct));
 
+    [Activity("Inventory", "Added inventory item")]
     [HttpPost("items")]
     public async Task<IActionResult> CreateItem([FromBody] CreateItemRequest body, CancellationToken ct) =>
         Ok(await inventory.CreateItemAsync(body.Name, body.Unit, ct));
 
+    [Activity("Inventory", "Edited inventory item")]
     [HttpPut("items/{id:guid}")]
     public async Task<IActionResult> UpdateItem(Guid id, [FromBody] UpdateItemRequest body, CancellationToken ct) =>
         Ok(await inventory.UpdateItemAsync(id, body.Name, body.Unit, body.IsActive, body.Version, ct));
 
+    [Activity("Inventory", "Verified inventory item")]
     [HttpPost("items/{id:guid}/verify")]
     public async Task<IActionResult> VerifyItem(Guid id, [FromBody] VersionRequest body, CancellationToken ct) =>
         Ok(await inventory.VerifyItemAsync(id, body.Version, ct));

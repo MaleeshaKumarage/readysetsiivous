@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Inventory;
 using CleaningSuite.Domain.Employees;
@@ -19,6 +20,7 @@ public sealed class PartnerInventoryController(InventoryAcknowledgmentService se
     public async Task<IActionResult> List([FromQuery] bool history = false, [FromQuery] int skip = 0, CancellationToken ct = default) =>
         Ok(await service.List(Actor, history, skip, ct));
 
+    [Activity("Inventory", "Answered inventory check")]
     [HttpPost("{id:guid}/response")]
     public async Task<IActionResult> Respond(Guid id, InventoryAcknowledgmentResponse body, CancellationToken ct) =>
         Ok(await service.Respond(Actor, id, body, ct));

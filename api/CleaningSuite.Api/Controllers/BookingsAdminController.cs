@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Access;
 using CleaningSuite.Application.Bookings.Commands;
@@ -38,6 +39,7 @@ public class BookingsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Booking", "Confirmed booking")]
     [HttpPost("{id:guid}/confirm")]
     public async Task<IActionResult> Confirm(Guid id, [FromBody] BookingNote? body, CancellationToken ct)
     {
@@ -46,6 +48,7 @@ public class BookingsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Booking", "Cancelled booking")]
     [HttpPost("{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id, [FromBody] BookingNote? body, CancellationToken ct)
     {
@@ -54,6 +57,7 @@ public class BookingsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Booking", "Completed booking")]
     [HttpPost("{id:guid}/complete")]
     public async Task<IActionResult> Complete(Guid id, [FromBody] BookingNote? body, CancellationToken ct)
     {
@@ -62,6 +66,7 @@ public class BookingsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Booking", "Assigned employee to booking")]
     [HttpPost("{id:guid}/assign")]
     public async Task<IActionResult> Assign(
         Guid id,
@@ -74,6 +79,7 @@ public class BookingsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Booking", "Removed employee from booking")]
     [HttpPost("{id:guid}/unassign")]
     public async Task<IActionResult> Unassign(Guid id, CancellationToken ct)
     {
