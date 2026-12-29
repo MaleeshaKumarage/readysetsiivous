@@ -94,6 +94,8 @@ public static class MartenConfig
         options.Schema.For<CleaningSuite.Domain.Activity.ActivityEntry>()
             .Index(x => x.SubjectId)
             .Index(x => x.OccurredUtc);
+        options.Schema.For<CleaningSuite.Domain.Activity.ActivitySession>()
+            .Index(x => x.SignedInUtc);
         // Every save that changes a work order or one of its records also writes its activity entry.
         options.Listeners.Add(new CleaningSuite.Infrastructure.Activity.WorkOrderActivityListener());
 

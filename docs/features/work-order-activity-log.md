@@ -75,6 +75,17 @@ Some calls are not logged:
 
 The entry is saved in its own session after the response is built. If that save fails, the error is logged and the change still succeeds. The work order history leaves out request entries (`Request != null`), because those calls saved no work order change.
 
+## Sign-ins and last active
+
+Keycloak handles sign-in, so the API notes a sign-in the first time it sees one. `ActivityActorMiddleware` gives each signed-in request a session id: a hash of the token's issuer, subject and Keycloak session (`sid`), or of its `auth_time` when `sid` is missing. Refreshing the token or reloading the page keeps the same id, and signing in again gives a new one.
+
+`ActivitySessionMiddleware` (after `ActivityActorMiddleware`) calls `IActivitySessions.TouchAsync` at most once every 5 minutes per session. The throttle is kept in memory.
+
+- **First touch.** It saves an `ActivitySession` with the person, `SignedInUtc`, `LastActiveUtc` and a device label such as "Chrome on Windows" (`DeviceLabel`). It also saves a "Signed in" `ActivityEntry` (`SubjectType` `Session`, action `Session.SignedIn`) at the token's `auth_time`. If `auth_time` is missing, more than 31 days old or in the future, the current time is used instead. When two first requests race, one sign-in is kept.
+- **Later touches.** They only move `LastActiveUtc`.
+
+Every entry's actor carries `SessionId`, so the Activity page can group a person's actions under the sign-in they made them in. If the note can't be saved, the error is logged and the request carries on.
+
 ## Reading the history
 
 `GET /api/v1/admin/shifts/{id}/activity?visitStartUtc=&beforeUtc=&limit=` returns `{ items, nextBeforeUtc }`, newest first, at most 100 a page (default 50). Pass `nextBeforeUtc` back as `beforeUtc` for the next page. `visitStartUtc` keeps only entries about that visit. Only administrators can read it; there is no manager route. A deleted work order still returns its history.

@@ -44,7 +44,7 @@ public sealed class ActivityRecorderMiddleware(RequestDelegate next, ILogger<Act
             SubjectType = activity.Area,
             SubjectId = SubjectOf(context),
             OccurredUtc = now,
-            Actor = new ActivityActorSnapshot { EmployeeId = actor.EmployeeId, Name = actor.Name, Role = actor.Role },
+            Actor = actor.Copy(),
             Action = $"{activity.Area}.{method}",
             Summary = activity.Summary,
             Request = $"{context.Request.Method} {context.Request.Path}",

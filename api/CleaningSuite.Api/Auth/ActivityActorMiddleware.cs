@@ -16,6 +16,13 @@ public sealed class ActivityActorMiddleware(RequestDelegate next)
 
     public static ActivityActorSnapshot ActorFor(HttpContext context)
     {
+        var actor = PersonFor(context);
+        actor.SessionId = CleaningSuite.Api.Activity.ActivitySessionMiddleware.SessionIdFor(context.User);
+        return actor;
+    }
+
+    private static ActivityActorSnapshot PersonFor(HttpContext context)
+    {
         if (context.Items["Employee"] is Employee employee)
         {
             var name = $"{employee.FirstName} {employee.LastName}".Trim();
