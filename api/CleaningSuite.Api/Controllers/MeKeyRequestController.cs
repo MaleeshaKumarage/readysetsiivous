@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Common;
 using CleaningSuite.Application.Partners;
@@ -19,9 +20,11 @@ public sealed class MeKeyRequestController(PartnerKeyRequestService keyRequests)
         ?? throw new UnauthorizedAccessException("An active employee account is required.");
 
     [HttpGet] public async Task<IActionResult> Assigned(CancellationToken ct) => Ok(await keyRequests.Assigned(Actor, ct));
+    [Activity("KeyRequest", "Completed key request")]
     [HttpPost("{id:guid}/complete")] public async Task<IActionResult> Complete(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
     [RequestSizeLimit(10 * 1024 * 1024 + 65536)]
     [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024 + 65536)]
+    [Activity("KeyRequest", "Added key request photo")]
     [HttpPost("{id:guid}/photos")] public async Task<IActionResult> AddPhoto(Guid id, IFormFile? file, CancellationToken ct)
     {
         if (file is null || file.Length == 0) throw new ValidationException([new("File", "Choose a photo to upload.")]);

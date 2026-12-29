@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Access;
 using CleaningSuite.Application.Invoicing.Commands;
@@ -24,10 +25,12 @@ public class InvoicesAdminController : ControllerBase
     public async Task<IActionResult> Issuer([FromServices] ShiftBillingSettingsService billing, CancellationToken ct) =>
         Ok(await billing.GetIssuerAsync(ct));
 
+    [Activity("Invoice", "Saved invoice issuer details")]
     [HttpPut("issuer")]
     public async Task<IActionResult> SaveIssuer([FromBody] InvoiceIssuerSettings settings,
         [FromServices] ShiftBillingSettingsService billing, CancellationToken ct) => Ok(await billing.SaveIssuerAsync(settings, ct));
 
+    [NoActivity]
     [HttpPost("shift-preview")]
     public async Task<IActionResult> PreviewShifts([FromBody] ShiftInvoiceRequest request,
         [FromServices] ShiftInvoiceService service, CancellationToken ct)
@@ -37,6 +40,7 @@ public class InvoicesAdminController : ControllerBase
             UnstartedVisits = preview.UnstartedVisits?.Select(u => new UnstartedVisitResponse(u.ShiftId, u.ShiftName, u.StartUtc, u.EndUtc, u.Included)).ToArray() });
     }
 
+    [Activity("Invoice", "Issued work order invoice")]
     [HttpPost("shifts")]
     public async Task<IActionResult> IssueShifts([FromBody] ShiftInvoiceRequest request,
         [FromServices] ShiftInvoiceService service, CancellationToken ct) =>
@@ -50,6 +54,7 @@ public class InvoicesAdminController : ControllerBase
         return Ok(invoices.Select(AdminResponses.Invoice).ToArray());
     }
 
+    [NoActivity]
     [HttpPost("manual-preview")]
     public async Task<IActionResult> PreviewManual([FromBody] ManualInvoiceRequest request,
         [FromServices] ManualInvoiceService service, CancellationToken ct)
@@ -58,12 +63,14 @@ public class InvoicesAdminController : ControllerBase
         return Ok(AdminResponses.Invoice(preview.Invoice) with { PreviewToken = preview.PreviewToken });
     }
 
+    [Activity("Invoice", "Issued manual invoice")]
     [HttpPost("manual")]
     public async Task<IActionResult> IssueManual([FromBody] ManualInvoiceRequest request,
         [FromServices] ManualInvoiceService service, CancellationToken ct) =>
         StatusCode(StatusCodes.Status201Created, AdminResponses.Invoice(await service.IssueAsync(request, ct)));
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Invoice", "Created invoice")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateInvoiceBody body, CancellationToken ct)
     {
@@ -79,6 +86,7 @@ public class InvoicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Invoice", "Marked invoice paid")]
     [HttpPost("{id:guid}/mark-paid")]
     public async Task<IActionResult> MarkPaid(
         Guid id, [FromBody] MarkPaidBody body, CancellationToken ct)
@@ -88,6 +96,7 @@ public class InvoicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Invoice", "Voided invoice")]
     [HttpPost("{id:guid}/void")]
     public async Task<IActionResult> Void(Guid id, CancellationToken ct)
     {

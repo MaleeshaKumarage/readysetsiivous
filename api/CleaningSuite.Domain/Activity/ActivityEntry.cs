@@ -10,9 +10,14 @@ public class ActivityEntry : BaseDocument
 {
     public const string SubjectWorkOrder = "WorkOrder";
 
-    /// <summary>What the entry is about. Only work orders are logged today; the field leaves room for other kinds.</summary>
+    /// <summary>
+    /// What the entry is about: "WorkOrder" for work order changes with their values, or the area of any other change a
+    /// person made through the app, such as "Invoice", "Employee" or "Company".
+    /// </summary>
     public string SubjectType { get; set; } = SubjectWorkOrder;
     public Guid SubjectId { get; set; }
+    /// <summary>The API call behind an entry that is not a work order change, such as "POST /api/v1/admin/invoices/{id}/void".</summary>
+    public string? Request { get; set; }
     /// <summary>The visit the entry is about, by its scheduled start, when every change concerns one visit.</summary>
     public DateTime? VisitStartUtc { get; set; }
     public DateTime OccurredUtc { get; set; }

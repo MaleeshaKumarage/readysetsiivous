@@ -15,12 +15,13 @@ public sealed class ActivityLog(ITenantSession tenant) : IActivityLog
         limit = Math.Clamp(limit, 1, MaxLimit);
         var rows = new List<ActivityEntry>();
         var cursor = beforeUtc;
+        // Only the saved changes with their values: a call that changed nothing is in the app-wide log, not here.
         // A visit's entries are found by reading the work order's history newest first in batches: a change's visit lives
         // inside the stored entry, and one work order's history is small enough to scan.
         var batch = visitStartUtc is null ? limit + 1 : VisitScanBatch;
         while (rows.Count <= limit)
         {
-            var query = tenant.Session.Query<ActivityEntry>().Where(e => e.SubjectType == ActivityEntry.SubjectWorkOrder && e.SubjectId == shiftId);
+            var query = tenant.Session.Query<ActivityEntry>().Where(e => e.SubjectType == ActivityEntry.SubjectWorkOrder && e.SubjectId == shiftId && e.Request == null);
             if (cursor is { } before)
             {
                 var b = DateTime.SpecifyKind(before, DateTimeKind.Unspecified);

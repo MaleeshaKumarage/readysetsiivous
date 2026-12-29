@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Agreements.Commands;
 using CleaningSuite.Application.Agreements.Queries;
 using CleaningSuite.Api.Auth;
@@ -20,6 +21,7 @@ public class AgreementsAdminController : ControllerBase
     public async Task<IActionResult> LegacyRepairPreview(CancellationToken ct) =>
         Ok(await _mediator.Send(new PreviewLegacyAgreementRepairsQuery(), ct));
 
+    [Activity("Agreement", "Repaired agreement's company link")]
     [HttpPost("{id:guid}/repair-company")]
     public async Task<IActionResult> RepairLegacyCompany(Guid id, [FromBody] RepairLegacyAgreementAssociationRequest request, CancellationToken ct)
     {
@@ -29,6 +31,7 @@ public class AgreementsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Agreement", "Moved agreement to an employee")]
     [HttpPost("{id:guid}/move-to-employee")]
     public async Task<IActionResult> MoveToEmployee(Guid id, [FromBody] MoveAgreementToEmployeeRequest request, CancellationToken ct)
     {
@@ -38,6 +41,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Created agreement")]
     [HttpPost]
     [RequestSizeLimit(21 * 1024 * 1024)]
     public async Task<IActionResult> Create([FromForm] string title, [FromForm] Guid? companyId, [FromForm] IFormFile pdf,
@@ -78,6 +82,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Added agreement signer")]
     [HttpPost("{id:guid}/signers")]
     public async Task<IActionResult> AddSigner(Guid id, AddSignerCommand command, CancellationToken ct)
     {
@@ -86,6 +91,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Removed agreement signer")]
     [HttpDelete("{id:guid}/signers/{signerId:guid}")]
     public async Task<IActionResult> RemoveSigner(Guid id, Guid signerId, CancellationToken ct)
     {
@@ -94,6 +100,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Cancelled agreement")]
     [HttpPost("{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
     {
@@ -102,6 +109,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Activated agreement")]
     [HttpPost("{id:guid}/activate")]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
     {
@@ -110,6 +118,7 @@ public class AgreementsAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Agreement", "Deactivated agreement")]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -117,6 +126,7 @@ public class AgreementsAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Agreement", "Deleted agreement")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, [FromQuery] bool confirmSigned = false, CancellationToken ct = default)
     { await _mediator.Send(new DeleteAgreementCommand(id, confirmSigned), ct); return NoContent(); }

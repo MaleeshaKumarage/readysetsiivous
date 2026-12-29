@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Partners;
@@ -20,12 +21,17 @@ public sealed class PartnerOperationsController(PartnerService service, PartnerK
     [HttpGet("requests")] public async Task<IActionResult> Requests([FromQuery] Guid? companyId, CancellationToken ct) => Ok(await service.Requests(Actor, true, companyId, ct));
     [HttpGet("quotes")] public async Task<IActionResult> Quotes(CancellationToken ct) => Ok(await service.Quotes(Actor, ct));
     [HttpGet("key-requests")] public async Task<IActionResult> KeyRequests([FromQuery] Guid? companyId, CancellationToken ct) => Ok(await keyRequests.List(Actor, true, companyId, ct));
+    [Activity("KeyRequest", "Added key request")]
     [HttpPost("key-requests")] public async Task<IActionResult> CreateKeyRequest(CreateStaffKeyRequest body, CancellationToken ct) => Ok(await keyRequests.CreateForStaff(Actor, body, ct));
+    [Activity("KeyRequest", "Changed key request fee")]
     [HttpPut("key-request-fee")] public async Task<IActionResult> KeyRequestFee(KeyRequestFeeInput body, CancellationToken ct) => Ok(await keyRequests.SetFee(Actor, body, ct));
+    [Activity("KeyRequest", "Assigned key request")]
     [HttpPost("key-requests/{id:guid}/assignment")] public async Task<IActionResult> AssignKeyRequest(Guid id, KeyRequestAssignment body, CancellationToken ct) => Ok(await keyRequests.Assign(Actor, id, body, ct));
+    [Activity("KeyRequest", "Completed key request")]
     [HttpPost("key-requests/{id:guid}/complete")] public async Task<IActionResult> CompleteKeyRequest(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
     [RequestSizeLimit(10 * 1024 * 1024 + 65536)]
     [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024 + 65536)]
+    [Activity("KeyRequest", "Added key request photo")]
     [HttpPost("key-requests/{id:guid}/photos")] public async Task<IActionResult> AddKeyRequestPhoto(Guid id, IFormFile? file, CancellationToken ct)
     {
         if (file is null || file.Length == 0) throw new FluentValidation.ValidationException([new("File", "Choose a photo to upload.")]);
@@ -44,15 +50,24 @@ public sealed class PartnerOperationsController(PartnerService service, PartnerK
         return File(photo.Content, photo.ContentType);
     }
     [HttpGet("branches")] public async Task<IActionResult> Branches([FromQuery] Guid? companyId, CancellationToken ct) => Ok(await service.Branches(Actor, true, companyId, ct));
+    [Activity("Branch", "Added partner branch")]
     [HttpPost("branches")] public async Task<IActionResult> CreateBranch(CreateBranchCommand body, CancellationToken ct) => Ok(await mediator.Send(body, ct));
+    [Activity("Branch", "Edited partner branch")]
     [HttpPut("branches/{id:guid}")] public async Task<IActionResult> UpdateBranch(Guid id, UpdateBranchCommand body, CancellationToken ct) => Ok(await mediator.Send(body with { Id = id }, ct));
+    [Activity("Branch", "Changed branch pricing")]
     [HttpPut("branches/{id:guid}/pricing")] public async Task<IActionResult> Price(Guid id, PartnerPricing body, CancellationToken ct) => Ok(await service.Price(Actor, id, body, ct));
     [HttpGet("change-requests")] public async Task<IActionResult> Changes(CancellationToken ct) => Ok(await service.Changes(Actor, ct));
+    [Activity("PartnerRequest", "Resolved change request")]
     [HttpPost("change-requests/{id:guid}/resolve")] public async Task<IActionResult> Resolve(Guid id, PartnerResolution body, CancellationToken ct) => Ok(await service.Resolve(Actor, id, body, ct));
+    [Activity("PartnerRequest", "Applied change request")]
     [HttpPost("change-requests/{id:guid}/apply")] public async Task<IActionResult> Apply(Guid id, PartnerChangeApply body, CancellationToken ct) => Ok(await service.Apply(Actor, id, body, ct));
+    [Activity("Branch", "Rejected price quote")]
     [HttpPost("branches/{id:guid}/quote-rejection")] public async Task<IActionResult> RejectQuote(Guid id, PartnerQuoteRejection body, CancellationToken ct) => Ok(await service.RejectQuote(Actor, id, body, ct));
+    [Activity("PartnerRequest", "Offered cleaning request to employees")]
     [HttpPost("requests/{id:guid}/offer")] public async Task<IActionResult> Offer(Guid id, PartnerOffer body, CancellationToken ct) => Ok(await service.Offer(Actor, id, body, ct));
+    [Activity("PartnerRequest", "Edited cleaning request")]
     [HttpPut("requests/{id:guid}")] public async Task<IActionResult> Edit(Guid id, EditPartnerRequest body, CancellationToken ct) => Ok(await service.StaffEdit(Actor, id, body, ct));
+    [Activity("PartnerRequest", "Cancelled cleaning request")]
     [HttpPost("requests/{id:guid}/cancel")] public async Task<IActionResult> Cancel(Guid id, PartnerCancellation body, CancellationToken ct) => Ok(await service.Cancel(Actor, id, body.Version, true, body.Reason, ct));
 }
 
@@ -67,6 +82,7 @@ public sealed class PartnerOffersController(PartnerService service, CleaningSuit
     // An employee's offers are partner bookings and staff-added visits together; both are answered the same way.
     [HttpGet] public async Task<IActionResult> Offers(CancellationToken ct) =>
         Ok((await service.Offers(Actor, ct)).Concat(await visits.Offers(Actor, ct)).ToArray());
+    [Activity("PartnerRequest", "Accepted cleaning request")]
     [HttpPost("{id:guid}/accept")] public async Task<IActionResult> Accept(Guid id, PartnerAcceptance body, CancellationToken ct)
     {
         if (await visits.Accept(Actor, id, body.Version, ct) is { } visit)
@@ -75,6 +91,7 @@ public sealed class PartnerOffersController(PartnerService service, CleaningSuit
         var result = await service.Accept(Actor, id, body, ct);
         return Ok(new { result.Id, result.Version, result.Status, result.LinkedShiftId, result.PlannedStartUtc, result.PlannedEndUtc });
     }
+    [Activity("PartnerRequest", "Declined cleaning request")]
     [HttpPost("{id:guid}/decline")] public async Task<IActionResult> Decline(Guid id, PartnerDecline body, CancellationToken ct)
     {
         if (!await visits.Decline(Actor, id, body.Version, ct)) await service.Decline(Actor, id, body, ct);

@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Expenses;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +15,7 @@ public class MeExpensesController(ExpenseService expenses) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Own(CancellationToken ct) => Ok(await expenses.ListOwnAsync(Actor(), ct));
 
+    [Activity("Expense", "Submitted expense")]
     [HttpPost]
     [RequestSizeLimit(ExpenseForm.MaxRequestBytes)]
     public async Task<IActionResult> Submit(CancellationToken ct)
@@ -24,6 +26,7 @@ public class MeExpensesController(ExpenseService expenses) : ControllerBase
         return Ok(await expenses.SubmitOwnAsync(actor, ExpenseForm.Input(form), await ExpenseForm.ReceiptsAsync(form, ct), ct));
     }
 
+    [Activity("Expense", "Edited own expense")]
     [HttpPut("{id:guid}")]
     [RequestSizeLimit(ExpenseForm.MaxRequestBytes)]
     public async Task<IActionResult> Update(Guid id, CancellationToken ct)
@@ -33,6 +36,7 @@ public class MeExpensesController(ExpenseService expenses) : ControllerBase
         return Ok(await expenses.UpdateOwnAsync(actor, id, ExpenseForm.Version(form), ExpenseForm.Input(form), await ExpenseForm.ReceiptsAsync(form, ct), ct));
     }
 
+    [Activity("Expense", "Withdrew expense")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Withdraw(Guid id, [FromQuery] Guid version, CancellationToken ct)
     {

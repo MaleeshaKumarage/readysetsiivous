@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using System.Security.Claims;
 using CleaningSuite.Domain.Employees;
 using CleaningSuite.Application.QualityCycle;
@@ -47,6 +48,7 @@ public class MeController : ControllerBase
     public async Task<IActionResult> WorkPreferences([FromServices] CleaningSuite.Application.Partners.PartnerService service, CancellationToken ct) =>
         Ok(await service.WorkPreferences(ActorVerifiedEmployee().Id, ct));
 
+    [Activity("Profile", "Changed work preferences")]
     [HttpPut("work-preferences")]
     public async Task<IActionResult> SetWorkPreferences([FromBody] WorkPreferenceRequest body,
         [FromServices] CleaningSuite.Application.Partners.PartnerService service, CancellationToken ct) =>
@@ -57,6 +59,7 @@ public class MeController : ControllerBase
         Ok(await service.Get(ActorVerifiedEmployee(), ct));
 
     // Switches the app (inbox and push) on or off for one event. The event must apply to this person's role.
+    [Activity("Profile", "Changed notification preference")]
     [HttpPut("notification-preferences/{key}")]
     public async Task<IActionResult> SetNotificationPreference(string key, [FromBody] NotificationPreferenceRequest body,
         [FromServices] CleaningSuite.Application.Notifications.NotificationPreferenceService service, CancellationToken ct) =>
@@ -104,6 +107,7 @@ public class MeController : ControllerBase
         return Ok(new { occurrences, timeZoneId = zoneId, window.FromLocalDate, window.ToLocalDate });
     }
 
+    [Activity("WorkOrder", "Started visit")]
     [HttpPost("shifts/{shiftId:guid}/start")]
     public async Task<IActionResult> StartShift(Guid shiftId, [FromBody] StartShiftRequest request, CancellationToken ct)
     {
@@ -113,6 +117,7 @@ public class MeController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Finished visit")]
     [HttpPost("quality-cycle/{formId:guid}/end")]
     [RequestSizeLimit(30 * 1024 * 1024)]
     public async Task<IActionResult> EndForm(Guid formId, [FromBody] EndFormRequest request, CancellationToken ct)

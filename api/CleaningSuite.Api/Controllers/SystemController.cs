@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Tenants.Commands;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Api.Auth;
@@ -20,6 +21,7 @@ public class SystemController : ControllerBase
         _mediator = mediator;
     }
 
+    [NoActivity]
     [HttpPost]
     public async Task<IActionResult> Provision(ProvisionTenantCommand command, CancellationToken ct)
     {
@@ -41,6 +43,7 @@ public class SystemController : ControllerBase
         return Ok(tenants);
     }
 
+    [NoActivity]
     [HttpPost("{slug}/suspend")]
     public async Task<IActionResult> Suspend(string slug, CancellationToken ct)
     {
@@ -48,6 +51,7 @@ public class SystemController : ControllerBase
         return NoContent();
     }
 
+    [NoActivity]
     [HttpPost("{slug}/activate")]
     public async Task<IActionResult> Activate(string slug, CancellationToken ct)
     {

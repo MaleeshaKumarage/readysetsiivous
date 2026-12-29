@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Activity;
 using System.Globalization;
 using System.Security.Claims;
@@ -105,6 +106,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
         return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), zone);
     }
 
+    [Activity("WorkOrder", "Recorded work time")]
     [HttpPut("work-time")]
     public async Task<IActionResult> Record(WorkTimeBody body, CancellationToken ct)
     {
@@ -162,6 +164,7 @@ public class ShiftCalendarAdminController(IShiftRepository shifts, IEmployeeRepo
     }
 
     /// <summary>Attaches photos an admin received after the visit (for example from the employee by chat). Needs a work record, which "Record work" creates.</summary>
+    [Activity("WorkOrder", "Added work photos")]
     [HttpPost("work-photos")]
     public async Task<IActionResult> AddWorkPhotos(WorkPhotosBody body, CancellationToken ct)
     {

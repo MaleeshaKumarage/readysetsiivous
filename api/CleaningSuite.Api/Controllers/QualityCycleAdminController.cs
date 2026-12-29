@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.QualityCycle;
 using MediatR;
@@ -28,22 +29,27 @@ public class QualityCycleAdminController : ControllerBase
         return Ok(result);
     }
 
+    [NoActivity]
     [HttpPost("reports/preview")]
     public async Task<IActionResult> PreviewReport([FromBody] QualityCycleReportSelection selection, CancellationToken ct) =>
         Ok(await _mediator.Send(new GetSelectedQualityCycleReportQuery(selection), ct));
 
+    [Activity("QualityReport", "Sent quality report")]
     [HttpPost("reports/send")]
     public async Task<IActionResult> SendReport([FromBody] SendQualityCycleReportCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command, ct));
 
+    [Activity("QualityReport", "Resent quality report email")]
     [HttpPost("report-shares/{id:guid}/retry-email")]
     public async Task<IActionResult> RetryReportEmail(Guid id, CancellationToken ct) =>
         Ok(await _mediator.Send(new RetryQualityCycleReportEmailCommand(id), ct));
 
+    [NoActivity]
     [HttpPost("reports/pdf")]
     public async Task<IActionResult> ReportPdf([FromBody] QualityCycleReportSelection selection, CancellationToken ct) =>
         File(await _mediator.Send(new GetSelectedQualityCycleReportPdfQuery(selection), ct), "application/pdf", "Cleaning_Quality_Report.pdf");
 
+    [NoActivity]
     [HttpPost("reports/recipients")]
     public async Task<IActionResult> ReportRecipients([FromBody] GetQualityCycleRecipientOptionsQuery query, CancellationToken ct) =>
         Ok(await _mediator.Send(query, ct));
@@ -55,6 +61,7 @@ public class QualityCycleAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Checklist", "Created checklist template")]
     [HttpPost("templates")]
     public async Task<IActionResult> CreateTemplate([FromBody] CreateQualityCycleTemplateCommand command, CancellationToken ct)
     {
@@ -62,6 +69,7 @@ public class QualityCycleAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Checklist", "Edited checklist template")]
     [HttpPut("templates/{id:guid}")]
     public async Task<IActionResult> UpdateTemplate(Guid id, [FromBody] UpdateQualityCycleTemplateCommand command, CancellationToken ct)
     {
@@ -70,6 +78,7 @@ public class QualityCycleAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Checklist", "Reactivated checklist template")]
     [HttpPost("templates/{id:guid}/reactivate")]
     public async Task<IActionResult> ReactivateTemplate(Guid id, CancellationToken ct)
     {
@@ -77,6 +86,7 @@ public class QualityCycleAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Checklist", "Deactivated checklist template")]
     [HttpPost("templates/{id:guid}/deactivate")]
     public async Task<IActionResult> DeactivateTemplate(Guid id, CancellationToken ct)
     {
@@ -84,6 +94,7 @@ public class QualityCycleAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Checklist", "Deleted checklist template")]
     [HttpDelete("templates/{id:guid}")]
     public async Task<IActionResult> DeleteTemplate(Guid id, CancellationToken ct)
     {
@@ -124,11 +135,13 @@ public class QualityCycleAdminController : ControllerBase
         [FromQuery] int month, CancellationToken ct) =>
         File(await _mediator.Send(new GetQualityCycleBranchPdfQuery(year, month, branchId), ct),
             "application/pdf", $"QualityCycle_Branch_{branchId}_{year}_{month:D2}.pdf");
+    [Activity("QualityReport", "Shared quality report")]
     [HttpPost("report-shares")]
     public async Task<IActionResult> ShareReport([FromBody] CreateQualityCycleReportShareCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command, ct));
     [HttpGet("report-shares")]
     public async Task<IActionResult> ListReportShares(CancellationToken ct) => Ok(await _mediator.Send(new ListQualityCycleReportSharesQuery(), ct));
+    [Activity("QualityReport", "Stopped sharing quality report")]
     [HttpDelete("report-shares/{id:guid}")]
     public async Task<IActionResult> RevokeReportShare(Guid id, CancellationToken ct) {
         await _mediator.Send(new RevokeQualityCycleReportShareCommand(id), ct); return NoContent();

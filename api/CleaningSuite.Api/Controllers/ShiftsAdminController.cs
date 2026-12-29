@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Domain.Shifts;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Shifts;
@@ -28,15 +29,18 @@ public class ShiftsAdminController : ControllerBase
     public async Task<IActionResult> Pricing(Guid id, [FromQuery] DateTimeOffset? occurrenceStartUtc, [FromServices] ShiftBillingSettingsService billing, CancellationToken ct)
         => Ok(await billing.GetAsync(id, ct, occurrenceStartUtc?.UtcDateTime));
 
+    [Activity("WorkOrder", "Changed pricing")]
     [HttpPut("{id:guid}/pricing")]
     public async Task<IActionResult> SavePricing(Guid id, [FromBody] ShiftPricingPlan plan,
         [FromServices] ShiftBillingSettingsService billing, CancellationToken ct) => Ok(await billing.SaveAsync(id, plan, ct));
 
     /// <summary>Bills this shift at one of its branch's price versions (the version's effective date).</summary>
+    [Activity("WorkOrder", "Chose branch price")]
     [HttpPut("{id:guid}/branch-price")]
     public async Task<IActionResult> SelectBranchPrice(Guid id, [FromBody] SelectBranchPriceRequest body,
         [FromServices] ShiftBillingSettingsService billing, CancellationToken ct) => Ok(await billing.SelectBranchPriceAsync(id, body.EffectiveFrom, ct));
 
+    [Activity("WorkOrder", "Changed visit price")]
     [HttpPut("{id:guid}/occurrence-price")]
     public async Task<IActionResult> SaveVisitPrice(Guid id, [FromBody] ShiftOccurrencePrice price,
         [FromServices] ShiftBillingSettingsService billing, CancellationToken ct)
@@ -79,6 +83,7 @@ public class ShiftsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Created work order")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateShiftCommand command, CancellationToken ct)
     {
@@ -86,6 +91,7 @@ public class ShiftsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Edited work order")]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateShiftCommand command, CancellationToken ct)
     {
@@ -94,10 +100,12 @@ public class ShiftsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Changed checklist")]
     [HttpPut("{id:guid}/quality-cycle-template")]
     public async Task<IActionResult> SetTemplate(Guid id, [FromBody] SetTemplateBody body, CancellationToken ct) =>
         Ok(await _mediator.Send(new SetShiftQualityCycleTemplateCommand(id, body.TemplateId), ct));
 
+    [Activity("WorkOrder", "Deactivated work order")]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -105,9 +113,11 @@ public class ShiftsAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("WorkOrder", "Reactivated work order")]
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken ct) => Ok(await _mediator.Send(new ReactivateShiftCommand(id), ct));
 
+    [Activity("WorkOrder", "Deleted work order")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     { await _mediator.Send(new DeleteShiftCommand(id), ct); return NoContent(); }
@@ -162,30 +172,36 @@ public class ShiftsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Changed visit employees")]
     [HttpPut("{id:guid}/visit-assignees")]
     public async Task<IActionResult> SetVisitAssignees(Guid id, [FromBody] SetVisitAssigneesCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command with { ShiftId = id }, ct));
 
     /// <summary>Moves several of one employee's visits to new times in one step, checked against each other's new times.</summary>
+    [Activity("WorkOrder", "Changed visit order")]
     [HttpPost("visit-order")]
     public async Task<IActionResult> ReorderVisits([FromBody] ReorderVisitsCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command, ct));
 
+    [Activity("WorkOrder", "Changed visit")]
     [HttpPut("{id:guid}/occurrence-exceptions")]
     public async Task<IActionResult> SaveOccurrenceException(Guid id,
         [FromBody] SaveShiftOccurrenceExceptionCommand command, CancellationToken ct) =>
         Ok(await _mediator.Send(command with { ShiftId = id }, ct));
 
     /// <summary>Cancels a manually created visit. It can be restored later.</summary>
+    [Activity("WorkOrder", "Cancelled visit")]
     [HttpPost("{id:guid}/visits/{visitId:guid}/cancel")]
     public async Task<IActionResult> CancelVisit(Guid id, Guid visitId, [FromBody] CancelVisitBody body, CancellationToken ct) =>
         Ok(await _mediator.Send(new CancelManualVisitCommand(id, visitId, body.Status, body.Reason), ct));
 
     /// <summary>Restores a cancelled manual visit with its original number and details.</summary>
+    [Activity("WorkOrder", "Restored visit")]
     [HttpPost("{id:guid}/visits/{visitId:guid}/restore")]
     public async Task<IActionResult> RestoreVisit(Guid id, Guid visitId, CancellationToken ct) =>
         Ok(await _mediator.Send(new RestoreManualVisitCommand(id, visitId), ct));
 
+    [Activity("WorkOrder", "Removed visit change")]
     [HttpDelete("{id:guid}/occurrence-exceptions/{exceptionId:guid}")]
     public async Task<IActionResult> DeleteOccurrenceException(Guid id, Guid exceptionId, CancellationToken ct)
     {
@@ -193,6 +209,7 @@ public class ShiftsAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("WorkOrder", "Assigned employee")]
     [HttpPost("{id:guid}/assignments")]
     public async Task<IActionResult> AssignEmployee(
         Guid id,
@@ -206,6 +223,7 @@ public class ShiftsAdminController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("WorkOrder", "Removed employee")]
     [HttpDelete("{id:guid}/assignments/{employeeId:guid}")]
     public async Task<IActionResult> RemoveEmployee(
         Guid id,

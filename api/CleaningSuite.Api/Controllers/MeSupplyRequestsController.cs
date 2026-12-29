@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Inventory;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ public class MeSupplyRequestsController(SupplyRequestService requests) : Control
     public async Task<IActionResult> Own(CancellationToken ct) =>
         Ok(await requests.ListOwnAsync(Actor(), ct));
 
+    [Activity("SupplyRequest", "Requested supplies")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateSupplyRequestBody body, CancellationToken ct) =>
         Ok(await requests.CreateAsync(

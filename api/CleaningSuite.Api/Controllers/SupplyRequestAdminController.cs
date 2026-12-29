@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Inventory;
 using CleaningSuite.Domain.Inventory;
@@ -19,6 +20,7 @@ public class SupplyRequestAdminController(SupplyRequestService requests) : Contr
         return Ok(await requests.ListForReviewAsync(parsed, skip, take, ct));
     }
 
+    [Activity("SupplyRequest", "Decided supply request")]
     [HttpPost("{id:guid}/decision")]
     public async Task<IActionResult> Decide(Guid id, [FromBody] SupplyDecisionBody body, CancellationToken ct) =>
         Ok(await requests.DecideAsync(ReviewerName(), id, body.Version, ParseDecision(body.Decision), body.Note, ct));

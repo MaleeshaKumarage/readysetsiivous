@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Application.Entertainment;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ public class EntertainmentController : ControllerBase
 
     public EntertainmentController(IMediator mediator, CleaningSuite.Api.Hubs.GameSessionManager sessions) { _mediator = mediator; _sessions = sessions; }
 
+    [Activity("Entertainment", "Created a game group")]
     [HttpPost("groups")]
     public async Task<IActionResult> CreateGroup(
         [FromBody] CreateEntertainmentGroupCommand command,
@@ -24,6 +26,7 @@ public class EntertainmentController : ControllerBase
         return Ok(result);
     }
 
+    [Activity("Entertainment", "Joined a game group")]
     [HttpPost("groups/{joinKey}/join")]
     public async Task<IActionResult> JoinGroup(
         string joinKey,

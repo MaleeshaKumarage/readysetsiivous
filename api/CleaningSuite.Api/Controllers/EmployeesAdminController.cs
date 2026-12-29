@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Access;
 using CleaningSuite.Application.Employees.Commands;
@@ -19,6 +20,7 @@ public class EmployeesAdminController : ControllerBase
 
     public EmployeesAdminController(IMediator mediator) => _mediator = mediator;
 
+    [Activity("Employee", "Changed calendar access")]
     [HttpPut("{id:guid}/shift-calendar-access")]
     public async Task<IActionResult> CalendarAccess(Guid id, CalendarAccessBody body,
         [FromServices] CleaningSuite.Application.Employees.IEmployeeRepository employees, CancellationToken ct)
@@ -45,6 +47,7 @@ public class EmployeesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Employee", "Added employee")]
     [HttpPost]
     public async Task<IActionResult> Create(CreateEmployeeCommand command, CancellationToken ct)
     {
@@ -53,6 +56,7 @@ public class EmployeesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Employee", "Edited employee")]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateEmployeeCommand command, CancellationToken ct)
     {
@@ -61,6 +65,7 @@ public class EmployeesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Employee", "Deactivated employee")]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -69,6 +74,7 @@ public class EmployeesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Employee", "Reactivated employee")]
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken ct)
     {
@@ -76,12 +82,14 @@ public class EmployeesAdminController : ControllerBase
         return NoContent();
     }
 
+    [Activity("Employee", "Deleted employee")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     { await _mediator.Send(new DeleteEmployeeCommand(id), ct); return NoContent(); }
 
     /// <summary>Links the employee login and sends a secure Keycloak account-setup email; never returns passwords.</summary>
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Employee", "Invited employee to sign in")]
     [HttpPost("{id:guid}/invite")]
     public async Task<IActionResult> Invite(Guid id, CancellationToken ct)
     {

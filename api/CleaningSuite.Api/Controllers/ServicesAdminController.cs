@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Services.Commands;
 using CleaningSuite.Application.Services.Queries;
@@ -38,6 +39,7 @@ public class ServicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Added service")]
     [HttpPost]
     public async Task<IActionResult> Create(CreateServiceCommand command, CancellationToken ct)
     {
@@ -46,6 +48,7 @@ public class ServicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Edited service")]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateServiceCommand command, CancellationToken ct)
     {
@@ -54,6 +57,7 @@ public class ServicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Deleted service")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
@@ -62,6 +66,7 @@ public class ServicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Reactivated service")]
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken ct)
     {
@@ -70,6 +75,7 @@ public class ServicesAdminController : ControllerBase
     }
 
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Deactivated service")]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
     {
@@ -79,6 +85,7 @@ public class ServicesAdminController : ControllerBase
 
     /// <summary>Uploads a card image for the service, returns the public path.</summary>
     [Authorize(Policy = RealmRoleAuthorization.PolicyPrefix + "admin")]
+    [Activity("Service", "Changed service image")]
     [HttpPost("{id:guid}/image")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> UploadImage(Guid id, IFormFile file, CancellationToken ct)
