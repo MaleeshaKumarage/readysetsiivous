@@ -4,7 +4,8 @@ import { showError } from '@/lib/toast';
 import { useEffect, useState } from 'react';
 import { Button, Table, Modal, TextInput, Select, Group, Stack, Text, Loader, Badge, TagsInput, NumberInput, Textarea } from '@mantine/core';
 import { isAdmin } from '@/lib/auth';
-import { Plus } from 'lucide-react';
+import { History, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { adminEmployees, adminCompanies, authorizedFetch, invalidateAdminCache, type Company, type Employee } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
 import { useErrorToast } from '../../../lib/useErrorToast';
@@ -210,7 +211,7 @@ export default function EmployeesAdminPage() {
   return (
     <>
       <PageHeader title="Employees" description="Manage employee profiles, availability, skills and certifications."
-        actions={isAdmin() ? <Button leftSection={<Plus size={16} />} onClick={() => { setEditingEmployee(null); setForm({ email: '', firstName: '', lastName: '', phone: '', role: 'employee', partnerCompanyId: '' }); setProfile(emptyProfile); setError(''); setModalOpen(true); }}>Add employee</Button> : undefined} />
+        actions={isAdmin() ? <Group gap="xs"><Button component={Link} href="/admin/activity/" variant="default" leftSection={<History size={16} />}>Activity</Button><Button leftSection={<Plus size={16} />} onClick={() => { setEditingEmployee(null); setForm({ email: '', firstName: '', lastName: '', phone: '', role: 'employee', partnerCompanyId: '' }); setProfile(emptyProfile); setError(''); setModalOpen(true); }}>Add employee</Button></Group> : undefined} />
 
       {inviteMessage && <Text role="status" c="green" mb="sm">{inviteMessage}</Text>}
       {retryEmployee && !(lifecycle === 'active' && employees.some(employee => employee.id === retryEmployee.id && employee.isActive && employee.identitySyncPending)) && <Button mb="sm" loading={restoring === retryEmployee.id} disabled={!!restoring} onClick={() => reactivate(retryEmployee)}>Retry reactivation</Button>}
@@ -241,6 +242,7 @@ export default function EmployeesAdminPage() {
                   <Table.Td className="admin-card-actions" aria-label="Actions"><RowMenu label={`${e.firstName} ${e.lastName}`} busy={calendarBusy === e.id || inviteBusy === e.id || restoring === e.id} actions={[
                     { label: 'Open', href: `/admin/employees/person/?id=${encodeURIComponent(e.id)}` },
                     isAdmin() && { label: 'Edit', onClick: () => openEdit(e) },
+                    isAdmin() && { label: 'Activity', href: `/admin/activity/?person=${encodeURIComponent(e.id)}` },
                     isAdmin() && e.isActive && { label: e.keycloakUserId ? 'Resend setup email' : 'Invite', disabled: Boolean(inviteBusy && inviteBusy !== e.id), onClick: () => void invite(e) },
                     isAdmin() && e.role === 'admin' && e.isActive && !e.identitySyncPending && { label: e.shiftCalendarEnabled ? 'Disable work order calendar' : 'Enable work order calendar', disabled: !!calendarBusy, onClick: () => void changeCalendarAccess(e) },
                     isAdmin() && e.isActive && e.identitySyncPending && { label: 'Retry reactivation', disabled: !!restoring, onClick: () => void reactivate(e) },

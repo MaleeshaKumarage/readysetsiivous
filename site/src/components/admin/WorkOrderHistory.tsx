@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { adminShifts, type ActivityChange, type ActivityEntry } from '@/lib/adminApi';
 
-const ROLE_LABELS: Record<string, string> = { admin: 'Admin', manager: 'Manager', employee: 'Employee', partner: 'Partner', Public: 'Website' };
+export const ROLE_LABELS: Record<string, string> = { admin: 'Admin', manager: 'Manager', employee: 'Employee', partner: 'Partner', Public: 'Website' };
 
 const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const visitDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -24,7 +24,7 @@ function actorLine(entry: ActivityEntry) {
   return role ? `${entry.actorName} (${role})` : entry.actorName;
 }
 
-function ChangeLine({ change }: { change: ActivityChange }) {
+export function ChangeLine({ change }: { change: ActivityChange }) {
   const label = `${change.record} · ${fieldLabel(change.field)}`;
   if (change.kind === 'Added') return <Text size="xs" component="li">{label}: {shown(change.after)}</Text>;
   if (change.kind === 'Removed') return <Text size="xs" component="li">{label}: removed (was {shown(change.before)})</Text>;
