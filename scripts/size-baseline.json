@@ -8,7 +8,7 @@
  "api/CleaningSuite.Tests/Shifts/BranchVisitServiceDatabaseTests.cs": 535,
  "site/src/app/admin/agreements/AgreementsWorkspace.tsx": 513,
  "site/src/app/admin/companies/page.tsx": 563,
- "site/src/app/admin/shifts/page.tsx": 1334,
+ "site/src/app/admin/shifts/page.tsx": 1216,
  "site/src/app/admin/shifts/scheduler/page.tsx": 940,
  "site/src/app/me/shifts/page.tsx": 561,
  "site/src/lib/adminApi.ts": 1024
