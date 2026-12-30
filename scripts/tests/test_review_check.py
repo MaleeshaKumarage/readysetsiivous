@@ -37,6 +37,15 @@ class ReviewCheckTests(unittest.TestCase):
         self.assertIn("does not name a commit", self.missing("**Second review:** done, all looks good to me"))
         self.assertIn("what the review found", self.missing(f"**Second review:** {COMMITS[0]}"))
 
+    def test_short_honest_results_are_enough(self):
+        for text in ("Read {}: no findings", "Anna read {}: OK"):
+            self.assertIsNone(self.missing("**Second review:** " + text.format(COMMITS[0][:7])), text)
+
+    def test_the_workflow_runs_it_and_starts_again_after_an_edit(self):
+        workflow = (SCRIPTS.parent / ".github/workflows/risk-tier.yml").read_text()
+        self.assertIn('review_check.py "$GITHUB_EVENT_PATH"', workflow)
+        self.assertRegex(workflow, r"types: \[.*synchronize.*edited.*\]")
+
     def test_later_commits_give_a_note(self):
         self.assertIsNone(problem("red", GOOD.format(COMMITS[0][:9]), COMMITS)[1])
         self.assertIn("1 commit(s)", problem("red", GOOD.format(COMMITS[1][:9]), COMMITS)[1])
@@ -55,7 +64,14 @@ class ReviewCheckTests(unittest.TestCase):
 
             git("init", "-q")
             base, head = commit("README.md"), commit("CLAUDE.md")
+            # GitHub checks out a test merge with newer work from main. That work must not decide the colour.
+            git("checkout", "-q", "-b", "docs", base)
+            docs = commit("a.md")
+            git("merge", "-q", "--no-edit", head)
             event = Path(folder) / "event.json"
+            event.write_text(json.dumps({"pull_request": {"body": "", "base": {"sha": base}, "head": {"sha": docs}}}))
+            self.assertEqual(0, subprocess.run([sys.executable, SCRIPTS / "review_check.py", event], cwd=folder,
+                                               capture_output=True).returncode)
             for body, code in ((None, 1), (GOOD.format(head[:7]), 0), ("$(exit 0)", 1)):
                 event.write_text(json.dumps({"pull_request": {"body": body, "base": {"sha": base}, "head": {"sha": head}}}))
                 result = subprocess.run([sys.executable, SCRIPTS / "review_check.py", event], cwd=folder,

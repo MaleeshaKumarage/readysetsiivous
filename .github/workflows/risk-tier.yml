@@ -29,8 +29,9 @@ jobs:
       - name: Colour of this pull request
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          result=$(python3 scripts/risk_tier.py "$BASE_SHA")
+          result=$(python3 scripts/risk_tier.py "$BASE_SHA" "$HEAD_SHA")
           echo "$result"
           printf '### Risk colour\n\n```\n%s\n```\n' "$result" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=Risk colour::$(echo "$result" | head -1)"

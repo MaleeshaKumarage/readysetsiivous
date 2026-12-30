@@ -32,7 +32,7 @@ def problem(colour, body, commits):
     read = [i for i, sha in enumerate(commits) if any(sha.startswith(w) for w in named)]
     if not read:
         return "The Second review line does not name a commit of this pull request.", None
-    if len(re.findall(r"[^\W\d_]{2,}", re.sub(r"\b[0-9a-f]{7,40}\b", "", text))) < 4:
+    if len(re.findall(r"[^\W\d_]{2,}", re.sub(r"\b[0-9a-f]{7,40}\b", "", text))) < 2:
         return "The Second review line does not say what the review found.", None
     return None, (f"{min(read)} commit(s) came after the review. Check that they only fix its findings." if min(read) else None)
 
@@ -41,8 +41,9 @@ if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8") as file:
         pull = json.load(file)["pull_request"]
     base, head = pull["base"]["sha"], pull["head"]["sha"]
+    # The pull request's own head: GitHub checks out a test merge, which also holds newer work from main.
     commits = subprocess.run(["git", "rev-list", f"{base}..{head}"], capture_output=True, text=True, check=True).stdout.split()
-    missing, note = problem(tier(changed(base))[0], pull["body"], commits)
+    missing, note = problem(tier(changed(base, head))[0], pull["body"], commits)
     if missing:
         print(f"::error title=Second review::{missing}")
         print(HELP)

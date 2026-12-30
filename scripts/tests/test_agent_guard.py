@@ -101,7 +101,9 @@ class GuardTests(unittest.TestCase):
     MERGES = ("gh pr merge 7 --squash", "gh pr merge --squash --delete-branch 7", "gh pr merge '#7' --auto", "gh pr -R o/r merge 7",
               "gh pr merge https://github.com/o/r/pull/7", "cd . && GH_TOKEN=x gh pr merge 7",
               "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=squash", "gh api --method=PUT /repos/o/r/pulls/7/merge",
-              "curl -XPUT https://api.github.com/repos/o/r/pulls/7/merge")
+              "curl -XPUT https://api.github.com/repos/o/r/pulls/7/merge", "gh api -X PUT 'repos/{owner}/{repo}/pulls/7/merge'",
+              "if gh pr checks 7; then gh pr merge 7; fi", "timeout -k 5 60 gh pr merge 7", "for i in 1; do gh pr merge 7; done",
+              "Invoke-RestMethod -Method Put -Uri https://api.github.com/repos/o/r/pulls/7/merge")
 
     def test_only_green_pull_requests_can_be_merged(self):
         self.git("remote", "add", "origin", "https://github.com/o/r.git")
@@ -119,14 +121,23 @@ class GuardTests(unittest.TestCase):
     def test_merges_without_a_number_are_blocked(self):
         with patch.object(guard, "pull_request_files", side_effect=AssertionError):
             for command in ("gh pr merge", "gh pr merge --squash", "gh pr merge my-branch",
-                            "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"):
+                            "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+                            "gh api -X PUT repos/$R/pulls/123/merge -f merge_method=squash -f sha=abc",
+                            "gh api -X PUT repos/o/r/pulls/$N/merge", "gh pr merge $N --squash",
+                            'gh api -X PUT "repos/$(cat repo.txt)/pulls/7/merge"',
+                            "gh api -X PUT repos/$(cat repo.txt)/pulls/7/merge", "gh api -X PUT repos/o/r/pulls/$(cat n)/merge"):
                 self.assertIn("cannot see", self.check(command) or "", command)
 
     def test_reading_about_merges_is_allowed(self):
         with patch.object(guard, "pull_request_files", side_effect=AssertionError):
             for command in ("gh api repos/o/r/pulls/7/merge", "gh pr view 7", "gh pr merge --help", "git merge origin/main",
                             "gh pr merge 7 --disable-auto", 'gh pr create --title "Merge the pr list"',
-                            'git commit -m "gh pr merge 7"', "gh search prs merge"):
+                            'git commit -m "gh pr merge 7"', "gh search prs merge",
+                            "gh pr list --search merge", "gh pr edit 7 --add-label merge",
+                            "gh api -X PUT repos/o/r/issues/7/labels",
+                            'git commit -m "Document gh api -X PUT repos/o/r/pulls/7/merge"',
+                            "gh pr create --body 'Run gh api -X PUT repos/o/r/pulls/7/merge'",
+                            "gh api -X POST repos/o/r/issues/7/comments -f body='gh api -X PUT repos/o/r/pulls/7/merge'"):
                 self.assertIsNone(self.check(command), command)
 
     def test_a_connector_that_merges_follows_the_same_rule(self):
@@ -137,6 +148,17 @@ class GuardTests(unittest.TestCase):
             self.assertIsNone(guard.check_tool("mcp__github__get_pull_request", values))
         with patch.object(guard, "pull_request_files", return_value=["docs/a.md"]):
             self.assertIsNone(guard.check_tool("mcp__github__merge_pull_request", values))
+
+    def test_the_configured_hook_also_covers_connectors(self):
+        hook = json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]["PreToolUse"][0]
+        self.assertRegex("mcp__github__merge_pull_request", f"^(?:{hook['matcher']})$")
+        event = json.dumps({"cwd": str(self.repo), "tool_name": "mcp__github__merge_pull_request", "tool_input": {}})
+        result = subprocess.run([sys.executable, GUARD], input=event, capture_output=True, text=True)
+        self.assertEqual(2, result.returncode, result.stderr)
+
+    def test_pushes_behind_a_wrapper_are_seen(self):
+        for command in ("timeout 60 git push origin main", "if true; then git push origin main; fi", "A=1 env B=2 git push origin main"):
+            self.assertIn("never push to main", self.check(command) or "", command)
 
     def test_no_answer_from_github_blocks_the_merge(self):
         for failure in (OSError(), subprocess.TimeoutExpired("gh", 15)):

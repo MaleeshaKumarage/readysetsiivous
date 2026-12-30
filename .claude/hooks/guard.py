@@ -76,8 +76,8 @@ def check_merge(repo, number):
     """Agents may merge green work only. Returns the reason to block this merge, or None."""
     files = pull_request_files(repo, number) if repo and number else None
     if not files:
-        return ("Blocked: cannot see the risk colour of this pull request. Name it by number, or let a person merge it "
-                "on GitHub.")
+        return ("Blocked: cannot see the risk colour of this pull request. Write the owner, repository and "
+                "number out in full, without shell variables, or let a person merge it on GitHub.")
     colour = tier(files)[0]
     if colour != "green":
         return (f"Blocked: pull request #{number} is {colour}. A person merges yellow and red work on GitHub. "
@@ -85,25 +85,65 @@ def check_merge(repo, number):
     return None
 
 
-def merge_target(part, folder):
-    """The (repo, number) a gh or curl command would merge, or None when it merges nothing."""
-    line = " ".join(part)
-    path = re.search(r"repos/([^/\s]+/[^/\s]+)/pulls/(\d+)/merge\b", line)
-    if path and re.search(r"(^|\s)(-X|--method|--request)[ =]?[\"']?PUT\b", line, re.I):
-        return path.groups()
-    if Path(part[0]).name not in ("gh", "gh.exe"):
+def origin(folder):
+    match = re.search(r"([^/:\s]+/[^/\s]+?)(?:\.git)?/?$", git(folder, "remote", "get-url", "origin") or "")
+    return match.group(1) if match else None
+
+
+def program(part):
+    """Drops what may stand before a command: shell words, variables and wrappers such as `timeout 60`."""
+    while part:
+        if re.fullmatch(r"\w+=.*", part[0], re.S) or part[0] in ("if", "then", "else", "elif", "do", "while", "until", "!", "{",
+                                                                 "time", "sudo", "env", "command", "exec", "nohup"):
+            part = part[1:]
+        elif part[0] == "timeout":
+            part = part[1:]
+            while part and (part[0].startswith("-") or re.fullmatch(r"[\d.]+[smhd]?", part[0])):
+                part = part[1:]
+        else:
+            break
+    return part
+
+
+def merge_target(part, folder, text):
+    """The (repo, number) a command would merge, with None for what it does not spell out. None when it merges nothing."""
+    name, args = Path(part[0]).name.lower().removesuffix(".exe"), part[1:]
+    if name == "gh":
+        named, words, rest = None, [], list(args)
+        while rest:
+            word = rest.pop(0)
+            if word in ("-R", "--repo"):
+                named = rest.pop(0) if rest else None
+            elif word.startswith(("--repo=", "-R")):
+                named = re.sub(r"^(--repo=|-R=?)", "", word)
+            elif not word.startswith("-"):
+                words.append(word)
+        if words[:2] == ["pr", "merge"]:
+            if "--help" in args or "--disable-auto" in args:
+                return None
+            number = next((m.group(1) for w in words[2:] if (m := re.fullmatch(r"(?:#|https?://\S+/pull/)?(\d+)", w))), None)
+            link = next((m.group(1) for w in words[2:] if (m := re.match(r"https?://[^/]+/([^/]+/[^/]+)/pull/\d+", w))), None)
+            repo = link or named
+            return ("/".join(repo.split("/")[-2:]) if repo else origin(folder)), number
+        if words[:1] != ["api"]:
+            return None
+        if "graphql" in words[:2]:
+            return (None, None) if re.search(r"mergePullRequest|enablePullRequestAutoMerge", " ".join(args)) else None
+    elif name not in ("curl", "invoke-restmethod", "invoke-webrequest", "irm", "iwr"):
         return None
-    if re.search(r"mergePullRequest|enablePullRequestAutoMerge", line):
-        return None, None
-    words = [w for w in part[1:] if not w.startswith("-")]
-    if "merge" not in words or "pr" not in words[:words.index("merge")] or "--help" in part or "--disable-auto" in part:
+    if not re.search(r"(^|\s)(-X|--method|--request|-Method)[ =:]?PUT(\s|$)", " ".join(args), re.I):
         return None
-    named = re.search(r"(?:\s-R|\s--repo)[ =]?(\S+)", line)
-    source = named.group(1) if named else git(folder, "remote", "get-url", "origin") or ""
-    repo = re.search(r"([^/:\s]+/[^/\s]+?)(?:\.git)?/?$", source)
-    number = next((m.group(1) for w in words[words.index("merge") + 1:]
-                   if (m := re.fullmatch(r"(?:#|https?://\S+/pull/)?(\d+)", w))), None)
-    return repo.group(1) if repo else None, number
+    for word in args:
+        path = re.fullmatch(r"(?:https?://[^/]+)?/?repos/(.+)/pulls/([^/]+)/merge/?(?:\?.*)?", word)
+        if path:
+            repo, number = path.groups()
+            repo = origin(folder) if repo in ("{owner}/{repo}", ":owner/:repo") else repo
+            literal = repo and re.fullmatch(r"[\w.-]+/[\w.-]+", repo) and number.isdigit()
+            return (repo, number) if literal else (None, None)
+        # `$(...)` ends the word for the parser, so look at the whole line.
+        if word.endswith("$") and re.search(r"/pulls/.+/merge\b", text):
+            return None, None
+    return None
 
 
 def check_tool(tool, values):
@@ -122,13 +162,12 @@ def check(text, folder):
         parts = [line.split() for line in text.splitlines()]
     folder = Path(folder)
     for part in parts:
-        while part and re.fullmatch(r"\w+=.*", part[0]):
-            part = part[1:]
+        part = program(part)
         if len(part) == 2 and part[0] == "cd":
             folder = folder / part[1]
         if not part:
             continue
-        target = merge_target(part, folder)
+        target = merge_target(part, folder, text)
         if target:
             reason = check_merge(*target)
             if reason:
