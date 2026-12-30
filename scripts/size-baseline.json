@@ -1,0 +1,15 @@
+{
+ "api/CleaningSuite.Application/Companies/CompanyApp.cs": 759,
+ "api/CleaningSuite.Application/Partners/PartnerService.cs": 1010,
+ "api/CleaningSuite.Application/QualityCycle/QualityCycleApp.cs": 662,
+ "api/CleaningSuite.Application/Shifts/ShiftApp.cs": 1166,
+ "api/CleaningSuite.Tests/Partners/PartnerWorkflowTests.cs": 815,
+ "api/CleaningSuite.Tests/QualityCycle/QualityCycleTests.cs": 603,
+ "api/CleaningSuite.Tests/Shifts/BranchVisitServiceDatabaseTests.cs": 535,
+ "site/src/app/admin/agreements/AgreementsWorkspace.tsx": 513,
+ "site/src/app/admin/companies/page.tsx": 563,
+ "site/src/app/admin/shifts/page.tsx": 1334,
+ "site/src/app/admin/shifts/scheduler/page.tsx": 940,
+ "site/src/app/me/shifts/page.tsx": 561,
+ "site/src/lib/adminApi.ts": 1024
+}
