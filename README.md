@@ -54,3 +54,7 @@ See `api/CLAUDE.md` for architecture, dev env and deploy details.
 - `docker-deploy-prod.yml` — deploys the tested image on the production host's own runner after successful image build
 
 Agreement PDFs and signatures remain on the persistent uploads volume, but `/uploads` serves only the generated service card images at the volume root. Agreement files are available through the agreement controllers, which enforce admin authorization or signer-token checks. Existing stored file paths require no migration.
+
+## Working on this repository
+
+Read [Working with agents](docs/team/working-with-agents.md) first. It applies to people and to agents.
