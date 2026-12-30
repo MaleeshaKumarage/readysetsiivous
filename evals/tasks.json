@@ -14,8 +14,38 @@
     "id": "completed-month-fee",
     "fix": "4e87421855f79eb74c8ceee6b03b961435d3c003",
     "prompt": "When 'Completed cleaning month' is ticked on an invoice, the month's scheduled visits are not counted, so a monthly fee is billed as 0. Count the calendar month's scheduled visits in both invoice modes.",
-    "tests": ["api/CleaningSuite.Tests/ShiftInvoiceServiceTests.cs"],
+    "tests": [
+      "api/CleaningSuite.Tests/ShiftInvoiceServiceTests.cs"
+    ],
     "check": "cd api && dotnet test CleaningSuite.Tests --filter ShiftInvoiceServiceTests",
+    "budget": 5
+  },
+  {
+    "id": "active-customers-only",
+    "fix": "426ebe81aba2ec8d62ed0644d079e30aa5acce64",
+    "prompt": "Admin dropdowns offer deactivated companies. Offer only active companies in the company picker (new shift, new visit, new agreement), in the company filter on the Shifts page and in the company select of a new invoice. When a search in the picker matches only deactivated companies, it shows 'No companies found.' Editing a shift must still offer that shift's own deactivated company, so the edit can return to it. The Shifts page keeps showing deactivated company names on its rows and in exports.",
+    "setup": "cd site && npm ci",
+    "tests": [
+      "site/e2e/invoice-unstarted-visits.spec.ts",
+      "site/e2e/lifecycle-company-picker.spec.ts",
+      "site/playwright.config.ts"
+    ],
+    "check": "cd site && npx playwright test invoice-unstarted-visits lifecycle-company-picker --config playwright.config.ts --project=chromium-desktop",
+    "budget": 5
+  },
+  {
+    "id": "visit-status-words",
+    "fix": "7321ea58d7ae4df34051762b3f4f0680694051cb",
+    "prompt": "Every visit reads Scheduled on the Shifts page and in the Scheduler, also visits that are done, in progress or need action. Find out why and fix it. The API is right and must not change. Existing test data may contain the same mistake.",
+    "setup": "cd site && npm ci",
+    "tests": [
+      "site/e2e/scheduler-fixture.ts",
+      "site/e2e/lifecycle-employee-calendar.spec.ts",
+      "site/e2e/shift-design-list.spec.ts",
+      "site/e2e/shift-controls.spec.ts",
+      "site/playwright.config.ts"
+    ],
+    "check": "cd site && npx playwright test lifecycle-employee-calendar shift-design-list shift-controls --config playwright.config.ts --project=chromium-desktop",
     "budget": 5
   }
 ]
