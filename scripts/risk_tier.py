@@ -1,15 +1,34 @@
-"""Prints green, yellow or red for the files changed since a base."""
+"""Prints green, yellow or red for a change, and which files decide it.
+Usage:
+  python scripts/risk_tier.py [base]            the files changed on this branch since base (default origin/main)
+  python scripts/risk_tier.py --files a.cs b.md the files a plan intends to touch
+
+Green: documents, tests and styles. Red: money, access, deployment and the rules agents work under. Yellow: the rest."""
 import re, subprocess, sys
 
-RED = r"(^\.github/|^api/deploy/|^scripts/|/Auth|Identity|Keycloak|Tenant|Invoice|Pricing|Price|Payment|Agreement|Migration|^CLAUDE\.md|^AGENTS\.md|^\.claude/)"
-GREEN = r"(^docs/|\.md$|\.spec\.ts$|\.Tests/|\.css$|/messages/|/locales/)"
+# Always red, also for documents: these steer agents, CI and releases.
+CONTROL = r"^(\.github/|\.claude/|scripts/|api/deploy/|CLAUDE\.md$|AGENTS\.md$|global\.json$|site/CNAME$)"
+GREEN = r"(^docs/|\.md$|\.spec\.ts$|\.test\.tsx?$|^site/e2e/|\.Tests/|\.css$|/messages/|/locales/)"
+SENSITIVE = (r"(/Auth|/auth|Identity|Keycloak|Tenant|Invoic|invoic|Pricing|Price|Payment|SpecialPay|special-pay|Finance|finance"
+             r"|Expense|expense|Agreement|agreement|Migration|appsettings|package(-lock)?\.json$|\.csproj$)")
 
-base = sys.argv[1] if len(sys.argv) > 1 else "origin/main"
-files = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"],
-                       capture_output=True, text=True, check=True).stdout.split("\n")
-files = [f for f in files if f]
-red = [f for f in files if re.search(RED, f, re.I)]
-tier = "red" if red else "green" if all(re.search(GREEN, f) for f in files) else "yellow"
-print(tier)
-for f in red[:10]:
-    print("  because of", f)
+
+def tier(files):
+    """Returns the colour and the files that make a change red."""
+    red = [f for f in files if re.search(CONTROL, f) or (re.search(SENSITIVE, f) and not re.search(GREEN, f))]
+    if red:
+        return "red", red
+    return ("green" if files and all(re.search(GREEN, f) for f in files) else "yellow"), []
+
+
+def changed(base):
+    out = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], capture_output=True, text=True, check=True).stdout
+    return out.splitlines()
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    colour, reasons = tier(args[1:] if args[:1] == ["--files"] else changed(args[0] if args else "origin/main"))
+    print(colour)
+    for name in reasons[:10]:
+        print("  because of", name)

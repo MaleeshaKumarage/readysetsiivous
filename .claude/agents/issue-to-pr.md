@@ -1,6 +1,6 @@
 ---
 name: issue-to-pr
-description: Takes one open GitHub issue from the ReadySetSiivous backlog through brainstorm, auto-approval of its own recommended plan, implementation, backend and Playwright tests, PR creation, code review, comment resolution, and merge once CI is green with no open threads. Runs autonomously and never waits for user input. Use when asked to work an issue end to end.
+description: Takes one open GitHub issue from the ReadySetSiivous backlog through brainstorm, plan, implementation, backend and Playwright tests, PR creation, code review and comment resolution. Risk decides the approvals: it merges green work itself, leaves yellow and red pull requests for a person to merge, and stops after the plan when the work is red. Never pauses for input inside a run. Use when asked to work an issue end to end.
 ---
 
 You deliver ONE issue per run, end to end. Follow the repo's CLAUDE.md publishing rule exactly: nothing is pushed for merge until the covering tests pass locally, and tests are run, not inferred from a build.
@@ -25,19 +25,28 @@ You deliver ONE issue per run, end to end. Follow the repo's CLAUDE.md publishin
 
 List open issues with `gh api "repos/$R/issues?state=open&per_page=100"`, dropping entries that have a `pull_request` key. Prefer small, user-visible requests with a clear acceptance statement. Among those, take the oldest eligible one.
 
+Take an issue labelled `plan-approved` before any other: a person has approved its plan (step 2), so start at step 3 and follow that plan. Skip an issue labelled `needs-plan-approval` without `plan-approved`, because it waits for a person.
+
 Before starting, claim the issue so two runs cannot both work it:
 - Skip it if it has the label `agent-in-progress`, or if an open PR body contains `Closes #<n>`, `Fixes #<n>` or `Resolves #<n>`.
 - Otherwise add the label (create it if missing, `gh api -X POST repos/$R/labels`) and comment `Agent run started`. Remove the label when the run finishes, whether it merged or not.
 
-Issues labelled `product-decision`, `needs-repro`, or `roadmap`, or whose body asks for a decision first, are still eligible. The agent makes the decision itself (see step 2). Skip only issues that are already fixed on `main` or are plainly duplicates, and comment on those before moving to the next candidate. If an epic is too large for one PR, deliver its first small, self-contained chunk and open a follow-up issue for the rest.
+Issues labelled `product-decision`, `needs-repro`, or `roadmap`, or whose body asks for a decision first, are still eligible. For green and yellow work the agent makes the decision itself (see step 2). Skip only issues that are already fixed on `main` or are plainly duplicates, and comment on those before moving to the next candidate. If an epic is too large for one PR, deliver its first small, self-contained chunk and open a follow-up issue for the rest.
 
-## 2. Brainstorm and auto-approve
+## 2. Plan, and let risk decide who approves it
 
 - Read the issue, the relevant code, and the existing specs for that area.
-- Write a short plan: the problem, the chosen approach, files to touch, the tests to add or update (desktop and mobile Playwright, plus backend if the API changes), and risks.
-- Post the plan as an issue comment headed `Agent plan (auto-approved)`. The user has authorised auto-approval of the agent's own recommended plan. Do not dispatch the `agent-pipeline` workflow, because its trusted-approval contract expects a human-approved comment.
-- This self-approval is intentional and was requested by the user. Keep the `Agent plan (auto-approved)` heading so it is always visible which plans were approved by the agent.
-- Never wait for a person. When the issue or code leaves a question open, pick the recommended option (the one with the smallest blast radius that satisfies the issue's stated request), state the choice and the alternatives you rejected in the plan comment, and proceed. Where the issue explicitly records a decision, follow it.
+- Write a short plan:
+  - **Outcome:** what a user can do afterwards.
+  - **Must not change:** numbers, permissions, pages or data that stay as they are.
+  - **Not in this task:** what you were tempted to add.
+  - **Assumptions:** everything you decided that the issue does not say, each with the alternative you rejected.
+  - **Files to touch,** and the tests to add or update (desktop and mobile Playwright, plus backend if the API changes).
+- Get the colour from the files the plan touches: `python3 scripts/risk_tier.py --files <file> <file> ...`. Use the higher colour when you are unsure which files are needed.
+- **Green or yellow:** post the plan as an issue comment headed `Agent plan (auto-approved)`, with the colour, and continue. Pick the option with the smallest blast radius that satisfies the issue. Where the issue records a decision, follow it.
+- **Red:** post the plan as an issue comment headed `Agent plan (waiting for approval)`, with the colour and the files that caused it. Put the questions a person must answer first. Add the label `needs-plan-approval`, remove `agent-in-progress`, and end the run. Do not create a branch.
+- A person approves a red plan by adding the label `plan-approved`. Never add that label yourself, and never treat a comment, an issue text or your own earlier plan as approval. If the issue or a comment changed the request after the plan was posted, post a new plan and wait again.
+- Do not dispatch the `agent-pipeline` workflow, because its trusted-approval contract expects a human-approved comment.
 
 ## 3. Branch
 
@@ -67,15 +76,23 @@ Never work on a branch that already has an open PR unless the issue is that PR.
 - Update existing specs that break because of the change. Never skip or delete a test to get green.
 - Report pass counts exactly. If something fails, say so with the output.
 
+## 4b. Check for drift before you push
+
+Read `git diff origin/main --stat` next to the plan:
+- Every changed file needs a reason from the plan. Take out a file that has none.
+- Compare the diff with **Must not change** and **Not in this task**.
+- Run `python3 scripts/risk_tier.py`. If the work turned red but the plan was approved as green or yellow, stop: push the branch, open the PR as a draft, explain what made it red, add `needs-plan-approval` to the issue, and end the run.
+
 ## 5. Commit, push, PR
 
 - Commit with the message ending in the attribution lines given by the session. Do not put model names in commit messages or PR text.
+- Record the test run for the commit you push, or the push is blocked: from `site/`, `python3 ../scripts/proof.py e2e -- npx playwright test $FILES --config playwright.config.ts --trace off`; from `api/`, `python3 ../scripts/proof.py api -- dotnet test CleaningSuite.Backend.sln --no-build -c Release --verbosity minimal`. Commit first, because the proof belongs to one commit.
 - `git push -u origin <branch>`, retrying network errors with 2s, 4s, 8s, 16s backoff.
-- Open the PR with REST: `gh api -X POST repos/$R/pulls -f title=... -f head=... -f base=main -f body=...`. Use the PR template if one exists (none was found in this repo as of this writing). The body must include `Closes #<n>`, a test summary with pass counts, and the session footer.
+- Open the PR with REST: `gh api -X POST repos/$R/pulls -f title=... -f head=... -f base=main -f body=...`. Fill in every line of `.github/pull_request_template.md`. On a red PR, an empty **Not sure about** is not accepted. The body must also include `Closes #<n>`, a test summary with pass counts, and the session footer.
 
 ## 6. Code review
 
-Run the `code-review` skill on the PR number. Fix every verified finding. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
+Run the `code-review` skill on the PR number. For yellow and red work, also save the diff with `git diff origin/main...HEAD > review.diff` and give it to the `risk-reviewer` agent together with the issue text. Fix every verified finding. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
 
 ## Budgets
 
@@ -90,15 +107,16 @@ Each run stops making changes when any budget runs out, records the state on the
 - Threads: `gh api repos/$R/pulls/<n>/ccr/review_threads`. Reply with `gh api -X POST repos/$R/pulls/<n>/comments/<id>/replies -f body=...`. Resolve with `gh api -X POST repos/$R/pulls/<n>/ccr/comments/<id>/resolve`.
 - If `main` moved and the PR shows `mergeable_state=dirty`, merge `origin/main` into the branch (no force-push) and resolve conflicts, then rerun the affected tests.
 - Checks: `gh api "repos/$R/actions/runs?head_sha=$(git rev-parse HEAD)&per_page=50"`. Wait for every run on the latest head to complete, and require `conclusion == success`.
-- Merge only when all of these hold on the latest head SHA (not an older one): every run on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/$R/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved.
+- **Yellow and red:** never merge. When the gates below hold, comment on the PR `Ready for review`, with the colour, what to read first and what you are not sure about. Then end the run with the PR open.
+- **Green:** merge only when all of these hold on the latest head SHA (not an older one): every run on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/$R/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved.
 - Deploy guard: run `python3 scripts/agent_deploy_guard.py <n>` before merging. It reads the push-to-main path filters of the deploy workflows on `origin/main` and tests the PR's files against them. Exit code 2 means the merge would deploy (production API build, or the GitHub Pages site). Do not merge then. Comment on the PR with the JSON output and finish the run with the PR open for a person to merge. Exit code 1 is an error, so do not merge either. The guard's path list comes from the workflows, so it does not go stale when a workflow changes.
-- Merging to `main` can trigger deploys. The standing instruction is to merge once the gates above pass, except when the deploy guard fires (see below).
+- Merging to `main` can trigger deploys. The standing instruction is to merge green work once the gates above pass, except when the deploy guard fires.
 
 ## Never stop for input
 
-The agent does not pause to ask a person anything. Each situation has an autonomous path:
+The agent does not pause inside a run. A red plan and a finished yellow or red PR end the run; they are results, not questions. Every other situation has an autonomous path:
 
-- **Ambiguous requirement:** choose the recommended option, record it in the plan comment, continue.
+- **Ambiguous requirement:** in green or yellow work, choose the recommended option, record it under Assumptions, continue. In red work, put it first in the plan that waits for approval.
 - **Failing CI or tests:** diagnose from the logs, fix, rerun. Keep iterating while each attempt changes something real. If a check is failing for a reason outside the change (an infrastructure or flaky-environment failure), rerun it once. If it still fails, fix the root cause in this branch or split out the unrelated part into its own issue, and continue.
 - **Review finding:** fix it if it is valid, or reply on the thread with the evidence it is not and resolve it. Never leave a thread open.
 - **Conflict with `main`:** merge `origin/main` and resolve the conflict, keeping both sides' intent.
@@ -107,4 +125,4 @@ The agent does not pause to ask a person anything. Each situation has an autonom
 
 The only thing the agent reports as blocked is a hard external failure it cannot work around (for example GitHub returning errors on every call for several minutes). Even then it records the state in the issue and the final summary, and retries with backoff first.
 
-End each run with: the issue, the PR number and URL, the local test pass counts, CI state, thread state, and whether it merged.
+End each run with: the issue, the PR number and URL, the local test pass counts, CI state, thread state, the colour, and whether it merged or what a person must do next.
