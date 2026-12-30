@@ -112,6 +112,7 @@ builder.Services.AddScoped<CleaningSuite.Application.Invoicing.ManualInvoiceServ
 builder.Services.AddScoped<CleaningSuite.Application.Employees.ISpecialPayRepository, CleaningSuite.Infrastructure.Persistence.SpecialPayRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Employees.SpecialPayService>();
 builder.Services.AddScoped<CleaningSuite.Application.Finance.FinanceLedgerService>();
+builder.Services.AddScoped<CleaningSuite.Infrastructure.Finance.EmployeeWorkSummaryService>();
 builder.Services.AddScoped<CleaningSuite.Application.Agreements.IAgreementRepository, CleaningSuite.Infrastructure.Persistence.AgreementRepository>();
 builder.Services.AddSingleton<CleaningSuite.Application.Agreements.IAgreementFileStore>(sp =>
     new CleaningSuite.Infrastructure.Agreements.DiskAgreementFileStore(

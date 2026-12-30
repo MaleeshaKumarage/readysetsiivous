@@ -1,3 +1,4 @@
+using CleaningSuite.Api.Activity;
 using CleaningSuite.Api.Auth;
 using CleaningSuite.Application.Finance;
 using CleaningSuite.Application.Tenants;
@@ -39,6 +40,35 @@ public class FinanceAdminController : ControllerBase
         if (bytes is null) return NotFound();
         Response.Headers.CacheControl = "no-store";
         return File(bytes, "application/pdf", FinanceStatementPdfRenderer.FileName(data, scope));
+    }
+
+    /// <summary>
+    /// The employee's own copy of their month as a PDF: address, date, scheduled time, paid hours and pay with VAT, without customer names.
+    /// 404 when the month has no work by this person.
+    /// </summary>
+    [HttpGet("people/{personId:guid}/work-summary/pdf")]
+    public async Task<IActionResult> WorkSummary(Guid personId, [FromQuery] string? month, [FromServices] EmployeeWorkSummaryService summaries, CancellationToken ct)
+    {
+        if (!TryMonth(month, out var year, out var number)) return MonthProblem();
+        if (await summaries.RenderAsync(year, number, personId, ct) is not { } file) return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, "application/pdf", file.FileName);
+    }
+
+    /// <summary>Emails the employee's work summary PDF to the email on their profile. 404 when the month has no work by this person.</summary>
+    [HttpPost("people/{personId:guid}/work-summary/send")]
+    [Activity("Employee", "Emailed work summary to employee")]
+    public async Task<IActionResult> SendWorkSummary(Guid personId, [FromQuery] string? month, [FromServices] EmployeeWorkSummaryService summaries, CancellationToken ct)
+    {
+        if (!TryMonth(month, out var year, out var number)) return MonthProblem();
+        try
+        {
+            return await summaries.SendAsync(year, number, personId, ct) is { } sent ? Ok(sent) : NotFound();
+        }
+        catch (EmployeeWorkSummaryEmailException e)
+        {
+            return Problem(title: e.Message, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     private static bool TryMonth(string? month, out int year, out int number)

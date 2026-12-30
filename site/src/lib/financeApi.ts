@@ -1,4 +1,4 @@
-import { adminGet, authorizedFetch } from './adminApi';
+import { adminGet, adminPostJson, authorizedFetch } from './adminApi';
 
 /** Where a cleaner's special pay came from: an agreement for the whole work order, or for that one visit. */
 export type SpecialPayScope = 'WorkOrder' | 'Visit';
@@ -52,18 +52,31 @@ export const financeApi = {
     if (scope.companyId) query.set('companyId', scope.companyId);
     if (scope.companyId && scope.branchId) query.set('branchId', scope.branchId);
     if (scope.personId) query.set('personId', scope.personId);
-    let response: Response;
-    try { response = await authorizedFetch(`/api/v1/admin/finance/ledger/pdf?${query}`, { cache: 'no-store' }); } catch { return false; }
-    if (!response.ok) return false;
-    const blob = await response.blob();
-    const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `finance-${scope.month}.pdf`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return true;
+    return downloadPdf(`/api/v1/admin/finance/ledger/pdf?${query}`, `finance-${scope.month}.pdf`);
   },
+  /**
+   * Downloads one employee's own work summary for the month: address, date, hours and pay with VAT, without customer names.
+   * Returns false when it could not be made.
+   */
+  downloadWorkSummary: (month: string, personId: string): Promise<boolean> =>
+    downloadPdf(`/api/v1/admin/finance/people/${encodeURIComponent(personId)}/work-summary/pdf?month=${encodeURIComponent(month)}`, `work-summary-${month}.pdf`),
+  /** Emails the work summary to the email on the employee's profile. Throws with a message to show when it was not sent. */
+  sendWorkSummary: (month: string, personId: string): Promise<{ sentTo: string; fileName: string }> =>
+    adminPostJson(`/api/v1/admin/finance/people/${encodeURIComponent(personId)}/work-summary/send?month=${encodeURIComponent(month)}`),
 };
 
 export interface StatementScope { month: string; companyId?: string | null; branchId?: string | null; personId?: string | null }
+
+async function downloadPdf(path: string, fallbackName: string): Promise<boolean> {
+  let response: Response;
+  try { response = await authorizedFetch(path, { cache: 'no-store' }); } catch { return false; }
+  if (!response.ok) return false;
+  const blob = await response.blob();
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
