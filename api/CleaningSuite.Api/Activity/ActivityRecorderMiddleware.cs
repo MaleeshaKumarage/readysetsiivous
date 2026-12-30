@@ -23,11 +23,14 @@ public sealed class ActivityRecorderMiddleware(RequestDelegate next, ILogger<Act
         var trail = ActivityScope.BeginTrail();
         await next(context);
 
-        if (context.Response.StatusCode is < 200 or >= 300 || trail.Logged > 0) return;
+        // A call that logged work order entries is told by them, unless it also changed other records.
+        var changes = trail.Changes;
+        if (context.Response.StatusCode is < 200 or >= 300 || (trail.Logged > 0 && changes.Count == 0)) return;
         if (context.GetEndpoint()?.Metadata.GetMetadata<ActivityAttribute>() is not { } activity) return;
         if (context.Items["TenantId"] is not string tenantId || tenantId.Length == 0 || tenantId == TenantIds.Registry) return;
 
         var entry = EntryFor(context, activity, ActivityScope.Current.Actor, DateTime.UtcNow);
+        entry.Changes = changes.ToList();
         try { await recorder.RecordAsync(tenantId, entry, CancellationToken.None); }
         catch (Exception ex)
         {

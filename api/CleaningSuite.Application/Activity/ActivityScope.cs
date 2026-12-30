@@ -18,9 +18,20 @@ public static class ActivityScope
     public sealed class Trail
     {
         private int _logged;
+        private readonly List<ActivityChange> _changes = new();
         public int Logged => _logged;
         internal void Note() => Interlocked.Increment(ref _logged);
+
+        /// <summary>Field changes saved during the call to records other than work orders (employees, customers, invoices).</summary>
+        public IReadOnlyList<ActivityChange> Changes { get { lock (_changes) return _changes.ToList(); } }
+        internal void Add(IEnumerable<ActivityChange> changes) { lock (_changes) _changes.AddRange(changes); }
     }
+
+    /// <summary>Whether a call is being followed, so a save knows its field changes have somewhere to go.</summary>
+    public static bool HasTrail => CurrentTrail.Value is not null;
+
+    /// <summary>Adds field changes to the current call's entry.</summary>
+    public static void NoteChanges(IEnumerable<ActivityChange> changes) => CurrentTrail.Value?.Add(changes);
 
     /// <summary>Starts counting the entries written below this point of the call.</summary>
     public static Trail BeginTrail() => CurrentTrail.Value = new Trail();

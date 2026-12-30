@@ -99,6 +99,8 @@ public static class MartenConfig
             .Index(x => x.SignedInUtc);
         // Every save that changes a work order or one of its records also writes its activity entry.
         options.Listeners.Add(new CleaningSuite.Infrastructure.Activity.WorkOrderActivityListener());
+        // Saves made during an API call to employees, customers, branches and invoices add their field changes to that call's entry.
+        options.Listeners.Add(new CleaningSuite.Infrastructure.Activity.RecordChangeListener());
 
         options.Schema.For<DeletedShift>();
         options.Schema.For<BranchShiftMergeRecord>();
