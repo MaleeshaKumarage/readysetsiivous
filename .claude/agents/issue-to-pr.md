@@ -88,11 +88,12 @@ Read `git diff origin/main --stat` next to the plan:
 - Commit with the message ending in the attribution lines given by the session. Do not put model names in commit messages or PR text.
 - Record the test run for the commit you push, or the push is blocked: from `site/`, `python3 ../scripts/proof.py e2e -- npx playwright test $FILES --config playwright.config.ts --trace off`; from `api/`, `python3 ../scripts/proof.py api -- dotnet test CleaningSuite.Backend.sln --no-build -c Release --verbosity minimal`. Commit first, because the proof belongs to one commit.
 - `git push -u origin <branch>`, retrying network errors with 2s, 4s, 8s, 16s backoff.
+- Yellow or red: before you open the PR, save the diff with `git diff origin/main...HEAD > review.diff` and give it to the `risk-reviewer` agent together with the issue text. Fix every verified finding and push. On a red PR, write the result and the commit that was read on the **Second review** line of the description; the `risk-tier` check fails without it.
 - Open the PR with REST: `gh api -X POST repos/$R/pulls -f title=... -f head=... -f base=main -f body=...`. Fill in every line of `.github/pull_request_template.md`. On a red PR, an empty **Not sure about** is not accepted. The body must also include `Closes #<n>`, a test summary with pass counts, and the session footer.
 
 ## 6. Code review
 
-Run the `code-review` skill on the PR number. For yellow and red work, also save the diff with `git diff origin/main...HEAD > review.diff` and give it to the `risk-reviewer` agent together with the issue text. Fix every verified finding. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
+Run the `code-review` skill on the PR number. Fix every verified finding. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
 
 ## Budgets
 
@@ -106,9 +107,9 @@ Each run stops making changes when any budget runs out, records the state on the
 
 - Threads: `gh api repos/$R/pulls/<n>/ccr/review_threads`. Reply with `gh api -X POST repos/$R/pulls/<n>/comments/<id>/replies -f body=...`. Resolve with `gh api -X POST repos/$R/pulls/<n>/ccr/comments/<id>/resolve`.
 - If `main` moved and the PR shows `mergeable_state=dirty`, merge `origin/main` into the branch (no force-push) and resolve conflicts, then rerun the affected tests.
-- Checks: `gh api "repos/$R/actions/runs?head_sha=$(git rev-parse HEAD)&per_page=50"`. Wait for every run on the latest head to complete, and require `conclusion == success`.
+- Checks: `gh api "repos/$R/actions/runs?head_sha=$(git rev-parse HEAD)&per_page=50"`. Editing the description starts `risk-tier` again on the same commit, so look at the newest run of each workflow only. Wait for all of those to complete, and require `conclusion == success`.
 - **Yellow and red:** never merge. When the gates below hold, comment on the PR `Ready for review`, with the colour, what to read first and what you are not sure about. Then end the run with the PR open.
-- **Green:** merge only when all of these hold on the latest head SHA (not an older one): every run on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/$R/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved.
+- **Green:** merge only when all of these hold on the latest head SHA (not an older one): the newest run of every workflow on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/MaleeshaKumarage/readysetsiivous/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved. The Claude Code lock looks up the colour and refuses to merge anything that is not green. Write the repository and number out as here: it also refuses `$R` or `$N`, because it cannot see their value.
 - Deploy guard: run `python3 scripts/agent_deploy_guard.py <n>` before merging. It reads the push-to-main path filters of the deploy workflows on `origin/main` and tests the PR's files against them. Exit code 2 means the merge would deploy (production API build, or the GitHub Pages site). Do not merge then. Comment on the PR with the JSON output and finish the run with the PR open for a person to merge. Exit code 1 is an error, so do not merge either. The guard's path list comes from the workflows, so it does not go stale when a workflow changes.
 - Merging to `main` can trigger deploys. The standing instruction is to merge green work once the gates above pass, except when the deploy guard fires.
 

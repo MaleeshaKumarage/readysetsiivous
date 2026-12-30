@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "risk_tier.py"
@@ -35,6 +36,21 @@ class RiskTierTests(unittest.TestCase):
 
     def test_nothing_changed_is_not_green(self):
         self.assertEqual("yellow", self.colour())
+
+    def test_moving_a_red_file_away_stays_red(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=folder,
+                               check=True, capture_output=True)
+
+            git("init", "-q")
+            (Path(folder) / "CLAUDE.md").write_text("rules\n" * 20)
+            git("add", "-A")
+            git("commit", "-qm", "one")
+            git("mv", "CLAUDE.md", "notes.md")
+            git("commit", "-qm", "two")
+            out = subprocess.run([sys.executable, SCRIPT, "HEAD~1"], cwd=folder, capture_output=True, text=True, check=True).stdout
+            self.assertEqual("red", out.splitlines()[0])
 
     def test_a_plan_can_be_checked_before_any_code_exists(self):
         out = subprocess.run([sys.executable, SCRIPT, "--files", "site/src/app/admin/invoices/page.tsx"],

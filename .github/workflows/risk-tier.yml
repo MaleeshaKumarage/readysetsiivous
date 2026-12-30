@@ -1,8 +1,14 @@
 name: risk-tier
 
-# Shows the risk colour of a pull request in the run summary. It informs the reviewer and never blocks.
+# Shows the risk colour of a pull request in the run summary. A red one fails until its description says
+# who reviewed it a second time. Editing the description starts this check again.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: risk-tier-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -17,12 +23,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Test the rule
-        run: python3 scripts/tests/test_risk_tier.py
+        run: |
+          python3 scripts/tests/test_risk_tier.py
+          python3 scripts/tests/test_review_check.py
       - name: Colour of this pull request
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          result=$(python3 scripts/risk_tier.py "$BASE_SHA")
+          result=$(python3 scripts/risk_tier.py "$BASE_SHA" "$HEAD_SHA")
           echo "$result"
           printf '### Risk colour\n\n```\n%s\n```\n' "$result" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=Risk colour::$(echo "$result" | head -1)"
+      - name: A red change has a second review
+        run: python3 scripts/review_check.py "$GITHUB_EVENT_PATH"
