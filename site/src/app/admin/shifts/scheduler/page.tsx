@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { adminBranchVisits, adminCompanies, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
@@ -10,6 +10,8 @@ import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { CLEANING_TYPES, asCleaningType, cleaningPriceNote, cleaningTypeLabel, companyCleaningPrice, hasSurcharge, type CleaningType } from '@/lib/cleaningPricing';
 import './scheduler.css';
+import { Dialog } from './Dialog';
+import { CancelVisitDialog, cancelLock } from './CancelVisitDialog';
 import { useErrorToast } from '@/lib/useErrorToast';
 
 // The Scheduler joins the employee schedule (who works when, drag to move or reassign) and the
@@ -93,25 +95,6 @@ function lanes(items: Block[]) {
   return placed;
 }
 
-/** A design dialog: focus moves in when it opens, Escape closes it, and focus returns to what opened it. */
-function Dialog({ label, onClose, busy, children }: { label: string; onClose: () => void; busy: boolean; children: ReactNode }) {
-  const box = useRef<HTMLElement>(null);
-  // What had focus when the dialog first rendered: the button that opened it.
-  const opener = useRef(typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null);
-  const close = useRef(onClose); close.current = onClose;
-  const blocked = useRef(busy); blocked.current = busy;
-  useEffect(() => {
-    const back = opener.current;
-    box.current?.querySelector<HTMLElement>('select, input:not([hidden]), textarea, button:not([aria-label^="Close"])')?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !blocked.current) { event.preventDefault(); close.current(); } };
-    document.addEventListener('keydown', onKey);
-    // Focus goes back only once the dialog is really gone (a development remount runs this cleanup too).
-    const section = box.current;
-    return () => { document.removeEventListener('keydown', onKey); setTimeout(() => { if (!section?.isConnected && back?.isConnected) back.focus(); }, 0); };
-  }, []);
-  return <div role="dialog" aria-modal="true" aria-label={label} className="dlg"><section ref={box}>{children}</section></div>;
-}
-
 export default function SchedulerPage() {
   const [anchor, setAnchor] = useState(() => isoDate(new Date()));
   const [view, setView] = useState<'day' | 'week'>('day');
@@ -178,6 +161,7 @@ export default function SchedulerPage() {
   const [photos, setPhotos] = useState<ShiftPhoto[]>([]);
   const [photoReason, setPhotoReason] = useState('');
   const [photoError, setPhotoError] = useState('');
+  const [cancelFor, setCancelFor] = useState<Block | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -341,7 +325,7 @@ export default function SchedulerPage() {
     setTimeout(() => { if (back?.isConnected) back.focus(); }, 0);
   };
   useEffect(() => { if (detailsOpen) closeButton.current?.focus(); }, [detailsOpen]);
-  const dialogOpen = !!newVisit || !!workFor || !!photoFor;
+  const dialogOpen = !!newVisit || !!workFor || !!photoFor || !!cancelFor;
   useEffect(() => {
     if (!detailsOpen || dialogOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) closeDetails(); };
@@ -710,6 +694,7 @@ export default function SchedulerPage() {
     const currentCleaning = asCleaningType(visit?.cleaningType);
     const cleaningValue = cleaningPick?.key === selected.key ? cleaningPick.value : currentCleaning;
     const canChangeCleaning = selected.kind !== 'cancelled' && selected.kind !== 'offered';
+    const cancelText = cancelLock(selected.kind, selected.keyRequest ? null : visit);
     const lockText = selected.kind === 'offered'
       ? `Waiting for ${nameOf(assignee)} to accept.${canDrag ? ' Drag it to another employee to offer it to them instead.' : ''}`
       : kind.locked ? `Status: ${kind.text}. It cannot be moved or reassigned now.` : visit?.moveLockReason ?? '';
@@ -760,6 +745,8 @@ export default function SchedulerPage() {
         <button type="button" className="btn btn-primary" disabled={!canRecord} onClick={() => openWork(selected)}>{person?.actualStartUtc ? 'Edit work times' : 'Record start and end'}</button>
         <button type="button" className="btn btn-ghost" disabled={!canPhoto} onClick={() => openPhotos(selected)}>Add photos</button>
         {actionNote && <p className="note">{actionNote}</p>}
+        {cancelText !== 'none' && <button type="button" className="btn btn-ghost btn-danger" disabled={saving || !!cancelText} onClick={() => setCancelFor(selected)}>Cancel visit</button>}
+        {cancelText && cancelText !== 'none' && cancelText !== lockText && <p className="note">{cancelText}</p>}
       </div>
     </aside>;
   })();
@@ -918,6 +905,15 @@ export default function SchedulerPage() {
           {workError && <p role="alert" className="alert">{workError}</p>}
           <div className="dlg-foot"><button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setWorkFor(null)}>Cancel</button><button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void saveWork(); }}>Save work times</button></div>
       </Dialog>}
+
+      {cancelFor?.visit && <CancelVisitDialog visit={cancelFor.visit} title={`${cancelFor.name} · ${nameOf(staff.find(e => e.id === cancelFor.employeeId))}`}
+        when={`${dayLabel(cancelFor.day)}, ${formatTime(cancelFor.startUtc)} – ${formatTime(cancelFor.endUtc)}`} busy={saving} setBusy={setSaving} onClose={() => setCancelFor(null)}
+        moveBack={visit => move(visit, visit.startUtc, visit.endUtc, UNDO_REASON, visit.exceptionId)}
+        onCancelled={undo => {
+          const who = nameOf(staff.find(employee => employee.id === cancelFor.employeeId));
+          setCancelFor(null); setSelectedKey(null); setReloadKey(key => key + 1);
+          setNotice({ text: `Cancelled ${cancelFor.name} on ${when(cancelFor.day, cancelFor.startUtc)}${who ? ` for ${who}` : ''}. It will not be invoiced.`, undo });
+        }} />}
 
       {photoFor && <Dialog label="Add photos" busy={saving} onClose={() => setPhotoFor(null)}>
           <div className="dlg-head"><strong>Add photos</strong><button type="button" className="btn btn-ghost x" aria-label="Close photos" disabled={saving} onClick={() => setPhotoFor(null)}>×</button></div>

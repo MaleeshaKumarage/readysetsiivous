@@ -17,11 +17,13 @@ export type SchedulerState = {
   keyRequests: Record<string, unknown>[]; failKeys: boolean; newWorkOrders: Record<string, unknown>[];
   // Cleaning type per shift, as saved from the visit panel.
   cleaning: Record<string, string>;
+  // Shifts whose visit on DAY was cancelled from the panel; they leave the schedule until restored.
+  cancelled: string[]; failCancel: boolean;
 };
 
-export async function setupScheduler(page: Page, options: { calendar?: boolean; query?: string; thirdOverlap?: boolean; offered?: boolean } = {}) {
+export async function setupScheduler(page: Page, options: { calendar?: boolean; query?: string; thirdOverlap?: boolean; offered?: boolean; partner?: boolean; moved?: boolean } = {}) {
   await setupAdminMocks(page);
-  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false, newWorkOrders: [], cleaning: {} };
+  const state: SchedulerState = { calendarCalls: [], scheduleCalls: [], saved: [], workSaved: false, failWork: 0, failVisit: false, failOffer: false, keyRequests: [], failKeys: false, newWorkOrders: [], cleaning: {}, cancelled: [], failCancel: false };
   const calendar = options.calendar ?? true;
   await page.route(/\/api\/v1\/me$/, route => route.fulfill({ headers, json: { realm: 'readysetsiivous', roles: [JSON.stringify({ roles: ['admin'] })], canUseShiftCalendar: calendar, employee: null } }));
   await page.route(/\/api\/v1\/admin\//, route => {
@@ -42,6 +44,17 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
           return route.fulfill({ status: 409, headers, json: { detail: 'Virtanen Oy has no deep cleaning price yet. Set it on the company\'s page under Deep cleaning price, then mark the visit Deep.' } });
         state.cleaning[cleaningType[1]] = body.cleaningType;
         return route.fulfill({ headers, json: { shiftId: cleaningType[1], startUtc: body.startUtc, cleaningType: body.cleaningType } });
+      }
+      // Cancelling: a visit added by hand by its id, a scheduled visit as a change to its date. Undo restores or removes it.
+      const manualCancel = path.match(/\/admin\/shifts\/([^/]+)\/visits\/([^/]+)\/(cancel|restore)$/);
+      const occurrence = path.match(/\/admin\/shifts\/([^/]+)\/occurrence-exceptions(?:\/([^/]+))?$/);
+      if (manualCancel || (occurrence && (request.method() === 'DELETE' || body?.status === 2 || body?.status === 3 || body?.reason === 'Undo in the scheduler'))) {
+        const shiftId = (manualCancel ?? occurrence)![1];
+        const cancelling = manualCancel ? manualCancel[3] === 'cancel' : request.method() === 'PUT' && body.status !== 1;
+        if (cancelling && state.failCancel) return route.fulfill({ status: 409, headers, json: { detail: 'Activate the work order before changing its visits.' } });
+        state.cancelled = cancelling ? [...state.cancelled, shiftId] : state.cancelled.filter(id => id !== shiftId);
+        if (request.method() === 'DELETE') return route.fulfill({ status: 204, headers });
+        return route.fulfill({ headers, json: { shiftId, exceptionId: manualCancel ? manualCancel[2] : body.id ?? `exc-${shiftId}`, startUtc: body?.startUtc, endUtc: body?.endUtc } });
       }
       if (path.endsWith('/calendar/work-photos')) return route.fulfill({ headers, json: { id: 'photos' } });
       // Offering a waiting visit to someone else: Ville accepts work automatically, anyone else gets an offer.
@@ -75,7 +88,9 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
     }
     if (path.endsWith('/shifts/employee-schedule')) {
       state.scheduleCalls.push(url.searchParams.get('from')!.slice(0, 10));
-      return route.fulfill({ headers, json: [
+      const live = (rows: { employeeId: string; localDay: string; visits: Record<string, unknown>[] }[]) =>
+        rows.map(row => ({ ...row, visits: row.visits.filter(item => !state.cancelled.includes(item.shiftId as string)) }));
+      return route.fulfill({ headers, json: live([
         { employeeId: 'anna', localDay: `${PAST}T00:00:00`, visits: [visit({ shiftId: 'kallio', shiftName: 'Kallio, Lindqvist flat', startUtc: `${PAST}T06:00:00Z`, endUtc: `${PAST}T09:00:00Z`,
           companyName: 'Virtanen Oy', branchName: 'Kallio', workStatus: 'completed', visitNumber: 3, checklistDone: 12, checklistTotal: 12, assigneeIds: ['anna'], rosterVersion: 'r-kallio',
           isBranchMain: true, moveLockReason: 'Started or completed work cannot be moved or reassigned.' })] },
@@ -90,12 +105,15 @@ export async function setupScheduler(page: Page, options: { calendar?: boolean; 
           visit({ shiftId: 'hietaniemi', shiftName: 'Hietaniemi office', startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Hietaniemi office Oy', branchName: 'Hietaniemi',
             companyId: 'hietaniemi-oy', cleaningType: state.cleaning.hietaniemi ?? 'Normal', workStatus: 'scheduled', visitNumber: 1, checklistDone: 0, checklistTotal: 9, assigneeIds: ['ville'], rosterVersion: 'r-hieta' }),
           visit({ shiftId: 'kallio-ville', shiftName: 'Kallio, Ville R.', startUtc: `${DAY}T10:00:00Z`, endUtc: `${DAY}T12:00:00Z`, companyName: 'Virtanen Oy', branchName: 'Kallio',
+            ...(options.partner ? { isPartnerBooking: true, isBranchMain: true } : {}),
+            // Moved from 11:00 to 12:00 local: it already has a change record for its date.
+            ...(options.moved ? { status: 1, exceptionId: 'moved-1', originalStartUtc: `${DAY}T09:00:00Z`, visitEmployeeId: 'ville' } : {}),
             companyId: 'virtanen', cleaningType: state.cleaning['kallio-ville'] ?? 'Normal', workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-kv' }),
           ...(options.thirdOverlap ? [visit({ shiftId: 'third', shiftName: 'Third overlapping clean with a long property name', startUtc: `${DAY}T09:00:00Z`, endUtc: `${DAY}T11:00:00Z`,
             companyName: 'Virtanen Oy', branchName: 'Töölö', workStatus: 'scheduled', assigneeIds: ['ville'], rosterVersion: 'r-third' })] : [])] },
         { employeeId: 'minna', localDay: `${DAY}T00:00:00`, visits: [visit({ shiftId: 'espoo-minna', shiftName: 'Espoo, weekly clean', startUtc: `${DAY}T05:30:00Z`, endUtc: `${DAY}T07:30:00Z`,
           companyName: 'Virtanen Oy', branchName: 'Espoo', workStatus: 'needs-action', visitNumber: 3, visitNotes: 'Not started. Call the assignee.', assigneeIds: ['minna'], rosterVersion: 'r-em' })] },
-      ] });
+      ]) });
     }
     if (path.endsWith('/shifts/overlap-audit')) return route.fulfill({ headers, json: [{ employeeId: 'ville',
       earlier: { shiftId: 'hietaniemi', shiftName: 'Hietaniemi office', startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z` },
