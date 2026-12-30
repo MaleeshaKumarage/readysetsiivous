@@ -42,7 +42,7 @@ export function CompanyDeepCleaningPrice({ companyId, priceNet, onSaved, kind = 
         <Button type="submit" variant="default" loading={busy}>{k.button}</Button>
       </Group>
       <Text size="sm" c="dimmed" mt={4}>
-        {priceNet == null && price === '' ? `Not set: this company's visits cannot be made ${k.type} yet. ` : ''}
+        {priceNet == null && price === '' ? `Not set: this customer's visits cannot be made ${k.type} yet. ` : ''}
         Added to the visit price for a {k.name} clean, e.g. a €45.00 visit with a {k.example} {k.name} price is billed {k.billed}. Visits already {k.type} keep their price.
       </Text>
     </form>
