@@ -20,6 +20,11 @@ on:
       - 'site/**'
       - '.github/workflows/ci-build-test.yml'
 
+# A new push to a pull request stops the checks of the push before it. Every run on main has its own group.
+concurrency:
+  group: ci-build-test-${{ github.event_name == 'pull_request' && github.event.pull_request.number || format('{0}-{1}', github.run_id, github.workflow) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend-build-test:
     runs-on: ubuntu-latest
@@ -66,7 +71,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        # Pull requests run the two required projects on 5 runners. main and releases run all four device profiles on 10.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]') }}
     defaults:
       run:
         working-directory: site
@@ -92,8 +98,11 @@ jobs:
             exit 1
           fi
       - run: npm run build
-      - name: Run Playwright shard ${{ matrix.shard }}/10
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
+      - name: Run Playwright shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          PROJECTS: ${{ github.event_name == 'pull_request' && '--project=chromium-desktop --project=mobile-touch' || '' }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npm run test:e2e -- --shard="$SHARD" $PROJECTS
       - name: Upload blob report
         if: always()
         uses: actions/upload-artifact@v4
