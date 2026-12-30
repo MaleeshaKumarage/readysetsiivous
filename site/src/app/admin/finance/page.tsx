@@ -1,8 +1,9 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Paper, SimpleGrid, Stack, Table, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
-import { ChevronLeft, ChevronRight, FileDown, TriangleAlert } from 'lucide-react';
+import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
+import { ChevronDown, ChevronLeft, ChevronRight, FileDown, Mail, TriangleAlert } from 'lucide-react';
+import { showError, showSuccess } from '@/lib/toast';
 import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
 import './finance.css';
@@ -63,6 +64,9 @@ export default function FinancePage() {
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   useErrorToast(exportFailed ? 'The PDF could not be made. Try again.' : '');
+  // The employee's own copy: no customer names, to download or email to the address on their profile.
+  const [confirmSend, setConfirmSend] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -117,6 +121,24 @@ export default function FinancePage() {
     setExporting(false); setExportFailed(!ok);
   };
 
+  const downloadEmployeeCopy = async () => {
+    if (!person) return;
+    setExporting(true); setExportFailed(false);
+    const ok = await financeApi.downloadWorkSummary(view.month, person.employeeId);
+    setExporting(false); setExportFailed(!ok);
+  };
+  const sendEmployeeCopy = async () => {
+    if (!person) return;
+    setSending(true);
+    try {
+      const sent = await financeApi.sendWorkSummary(view.month, person.employeeId);
+      setConfirmSend(false);
+      showSuccess(`${person.name}'s work summary for ${monthName(view.month)} was sent to ${sent.sentTo}.`, 'Email sent');
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'The email could not be sent. Try again.', 'Email not sent');
+    } finally { setSending(false); }
+  };
+
   // The figures for the screen: the whole month, one company or location, or one person.
   const scope = (() => {
     if (!ledger) return null;
@@ -133,6 +155,15 @@ export default function FinancePage() {
 
   return (
     <Stack gap="lg" className="fin">
+      <Modal opened={confirmSend && !!person} onClose={() => { if (!sending) setConfirmSend(false); }} title="Email the work summary?" centered>
+        <Stack gap="md">
+          <Text size="sm">{person?.name}&apos;s work summary for {monthName(view.month)} goes to the email on their profile as a PDF. It lists the addresses, dates, hours and pay with VAT, without customer names.</Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" onClick={() => setConfirmSend(false)} disabled={sending}>Cancel</Button>
+            <Button leftSection={<Mail size={16} />} loading={sending} onClick={() => void sendEmployeeCopy()}>Send email</Button>
+          </Group>
+        </Stack>
+      </Modal>
       <Stack gap={6}>
         <Breadcrumbs separator="›" aria-label="Breadcrumb">
           {crumbs.map((crumb, index) => crumb.onClick
@@ -152,6 +183,18 @@ export default function FinancePage() {
             <MonthSwitcher label="Month" title={monthName(view.month)} onPrevious={() => go({ ...view, month: shiftMonth(view.month, -1) })} onNext={() => go({ ...view, month: shiftMonth(view.month, 1) })} />
             <Button variant="light" leftSection={<FileDown size={16} />} aria-label={statementLabel} loading={exporting}
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
+            {person && (
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button variant="filled" rightSection={<ChevronDown size={16} />} loading={sending}>Employee copy</Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>For {person.name}, without customer names</Menu.Label>
+                  <Menu.Item leftSection={<FileDown size={16} />} onClick={() => void downloadEmployeeCopy()}>Download PDF</Menu.Item>
+                  <Menu.Item leftSection={<Mail size={16} />} onClick={() => setConfirmSend(true)}>Email to {person.name.split(' ')[0]}</Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
           </Group>
         </Group>
         <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the employee · amounts excl. VAT unless marked · key request fees and invoice discounts not included yet</Text>

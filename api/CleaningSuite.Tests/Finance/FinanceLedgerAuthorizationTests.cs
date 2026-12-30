@@ -41,6 +41,36 @@ public class FinanceLedgerAuthorizationTests
         Assert.Equal(16.5m, body.GetProperty("people")[0].GetProperty("lines")[0].GetProperty("rate").GetDecimal());
     }
 
+    // The employee work summary carries pay rates and can email them, so both routes are for the admin.
+    [Theory]
+    [InlineData("", 401)] [InlineData("employee", 403)] [InlineData("manager", 403)] [InlineData("partner", 403)] [InlineData("admin", 200)]
+    public async Task Employee_work_summary_download_and_send_are_admin_only(string role, int expected)
+    {
+        var f = new FinanceLedgerServiceTests.Fixture();
+        f.Done(2, f.Aino); f.Aino.Email = "aino@example.test";
+        var email = new Mock<CleaningSuite.Application.Common.IEmailSender>();
+        using var factory = Factory(f, services => {
+            var employees = new Mock<IEmployeeRepository>();
+            employees.Setup(x => x.GetByIdAsync(f.Aino.Id, It.IsAny<CancellationToken>())).ReturnsAsync(f.Aino);
+            services.RemoveAll<IEmployeeRepository>(); services.AddSingleton(employees.Object);
+            services.RemoveAll<CleaningSuite.Application.Common.IEmailSender>(); services.AddSingleton(email.Object);
+        });
+        using var client = factory.CreateClient(); if (role.Length > 0) client.DefaultRequestHeaders.Add("X-Test-Role", role);
+
+        var pdf = await client.GetAsync($"/api/v1/admin/finance/people/{f.Aino.Id}/work-summary/pdf?month=2026-10");
+        var send = await client.PostAsync($"/api/v1/admin/finance/people/{f.Aino.Id}/work-summary/send?month=2026-10", null);
+
+        Assert.Equal((HttpStatusCode)expected, pdf.StatusCode); Assert.Equal((HttpStatusCode)expected, send.StatusCode);
+        var times = role == "admin" ? Times.Once() : Times.Never();
+        email.Verify(x => x.SendAsync("aino@example.test", It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<IReadOnlyList<CleaningSuite.Application.Common.EmailAttachment>>(), It.IsAny<CancellationToken>()), times);
+        if (role != "admin") return;
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("aino@example.test", (await send.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sentTo").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/admin/finance/people/{f.Mika.Id}/work-summary/pdf?month=2026-10")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/admin/finance/people/{f.Aino.Id}/work-summary/pdf?month=bad")).StatusCode);
+    }
+
     // Everyone's expenses, receipts and reimbursements are for the admin; employees reach only their own under /me/expenses.
     [Theory]
     [InlineData("", 401)] [InlineData("employee", 403)] [InlineData("manager", 403)] [InlineData("partner", 403)] [InlineData("admin", 200)]

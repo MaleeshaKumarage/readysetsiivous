@@ -23,21 +23,22 @@ public class ResendEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(string to, string subject, string html, CancellationToken ct = default)
+    public Task SendAsync(string to, string subject, string html, CancellationToken ct = default) =>
+        SendCoreAsync(to, new { from = _from, to = new[] { to }, subject, html }, required: false, ct);
+
+    public Task SendAsync(string to, string subject, string html, IReadOnlyList<CleaningSuite.Application.Common.EmailAttachment> attachments, CancellationToken ct = default) =>
+        SendCoreAsync(to, new { from = _from, to = new[] { to }, subject, html,
+            attachments = attachments.Select(a => new { filename = a.FileName, content = Convert.ToBase64String(a.Content) }).ToArray() }, required: true, ct);
+
+    /// <summary>required: an email the person asked to send now must fail loudly when email is not set up, not be skipped.</summary>
+    private async Task SendCoreAsync(string to, object payload, bool required, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
+            if (required) throw new InvalidOperationException("Email is not configured.");
             _logger.LogWarning("Resend API key not configured; skipping email to {To}", to);
             return;
         }
-
-        var payload = new
-        {
-            from = _from,
-            to = new[] { to },
-            subject,
-            html,
-        };
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);

@@ -293,3 +293,83 @@ test('a link to a company the month does not have offers no PDF', async ({ page 
   await expect(page.getByRole('button', { name: /^Export PDF/ })).toBeDisabled();
   expect(asked).toEqual([]);
 });
+
+// The employee's own copy of their month: no customer names, downloaded or emailed to the address on their profile.
+async function setupWorkSummary(page: Page, options: { sendError?: string } = {}) {
+  const asked: { method: string; path: string; month: string | null }[] = [];
+  await page.route(/\/api\/v1\/admin\/finance\/people\/[^/]+\/work-summary\/(pdf|send)\?/, route => {
+    const method = route.request().method();
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' } });
+    const url = new URL(route.request().url());
+    asked.push({ method, path: url.pathname, month: url.searchParams.get('month') });
+    if (url.pathname.endsWith('/send')) {
+      return options.sendError
+        ? route.fulfill({ status: 409, headers, json: { title: options.sendError, status: 409 } })
+        : route.fulfill({ headers, json: { sentTo: 'sara@example.test', fileName: 'work-summary-2026-11-sara-niemi.pdf' } });
+    }
+    return route.fulfill({ headers: { ...headers, 'Access-Control-Expose-Headers': 'Content-Disposition', 'Content-Type': 'application/pdf',
+      'Content-Disposition': 'attachment; filename=work-summary-2026-11-sara-niemi.pdf' }, body: Buffer.from('%PDF-1.7\n%%EOF\n') });
+  });
+  return asked;
+}
+
+async function openEmployeeCopy(page: Page) {
+  await page.goto('/admin/finance/?month=2026-11&person=sara');
+  await expect(page.getByRole('heading', { name: 'Sara Niemi', level: 1 })).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Employee copy' }).click();
+  await expect(page.getByText('For Sara Niemi, without customer names')).toBeVisible();
+}
+
+test('a person offers an employee copy of their work orders as a PDF to download', async ({ page }) => {
+  await setup(page);
+  const asked = await setupWorkSummary(page);
+  await openEmployeeCopy(page);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Download PDF' }).click();
+  expect((await download).suggestedFilename()).toBe('work-summary-2026-11-sara-niemi.pdf');
+  expect(asked).toEqual([{ method: 'GET', path: '/api/v1/admin/finance/people/sara/work-summary/pdf', month: '2026-11' }]);
+  await expect(page.getByRole('alert').filter({ hasText: 'The PDF could not be made' })).toHaveCount(0);
+});
+
+test('the employee copy is emailed to the employee only after the office confirms', async ({ page }) => {
+  await setup(page);
+  const asked = await setupWorkSummary(page);
+  await openEmployeeCopy(page);
+
+  await page.getByRole('menuitem', { name: 'Email to Sara' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Email the work summary?' });
+  await expect(dialog).toContainText("Sara Niemi's work summary for November 2026 goes to the email on their profile");
+  await expect(dialog).toContainText('without customer names');
+  expect(asked).toEqual([]);
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  expect(asked).toEqual([]);
+
+  await page.getByRole('button', { name: 'Employee copy' }).click();
+  await page.getByRole('menuitem', { name: 'Email to Sara' }).click();
+  await page.getByRole('dialog', { name: 'Email the work summary?' }).getByRole('button', { name: 'Send email' }).click();
+  await expect(page.getByText("Sara Niemi's work summary for November 2026 was sent to sara@example.test.")).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Email the work summary?' })).toBeHidden();
+  expect(asked).toEqual([{ method: 'POST', path: '/api/v1/admin/finance/people/sara/work-summary/send', month: '2026-11' }]);
+});
+
+test('an employee copy that cannot be emailed says why and keeps the dialog open', async ({ page }) => {
+  await setup(page);
+  await setupWorkSummary(page, { sendError: 'Sara Niemi has no valid email on their profile. Add one, then send again.' });
+  await openEmployeeCopy(page);
+
+  await page.getByRole('menuitem', { name: 'Email to Sara' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Email the work summary?' });
+  await dialog.getByRole('button', { name: 'Send email' }).click();
+  await expect(page.getByText('Sara Niemi has no valid email on their profile. Add one, then send again.')).toBeVisible();
+  await expect(dialog).toBeVisible();
+});
+
+test('only a person view offers an employee copy', async ({ page }) => {
+  await setup(page);
+  await page.goto('/admin/finance/?month=2026-11&company=ca');
+  await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'Employee copy' })).toHaveCount(0);
+});
