@@ -139,6 +139,28 @@ public class ShiftInvoicePdfTests
         Assert.Contains(expected, Extract(InvoicePdfRenderer.Render(invoice)));
     }
 
+    [Theory]
+    [InlineData("en", "Discount", "Before discounts", "Line discounts", "Invoice discount")]
+    [InlineData("fi", "Alennus", "Yhteensä ennen alennuksia", "Rivialennukset", "Laskun alennus")]
+    [InlineData("sv", "Rabatt", "Summa före rabatter", "Radrabatter", "Fakturarabatt")]
+    public void Discounted_invoice_prints_discount_column_and_total_rows(string language, string column, string before, string lines, string whole)
+    {
+        var invoice = Sample(language); invoice.PeriodFrom = null; invoice.PeriodTo = null;
+        invoice.Lines = [new() { Description = "Office cleaning", Quantity = 4, UnitPriceNet = 80, NetBeforeDiscount = 320, DiscountType = "Percent",
+            DiscountValue = 10, DiscountLabel = "Regular customer", DiscountAmount = 32, InvoiceDiscountShare = 14.40m, NetAmount = 273.60m, VatRatePercent = 25.5m, VatAmount = 69.77m }];
+        invoice.Discount = new() { Type = "Percent", Value = 5, Label = "Loyalty", Amount = 14.40m };
+        invoice.Total = new() { Net = 273.60m, Vat = 69.77m };
+        var text = Extract(InvoicePdfRenderer.Render(invoice));
+        foreach (var value in new[] { column, before, lines, whole, "Regular customer", "Loyalty", language == "en" ? "343.37" : "343,37" }) Assert.Contains(value, text);
+    }
+
+    [Fact]
+    public void Invoice_without_discounts_has_no_discount_text()
+    {
+        var text = Extract(InvoicePdfRenderer.Render(Sample("en")));
+        Assert.DoesNotContain("Discount", text); Assert.DoesNotContain("Before discounts", text);
+    }
+
     private static Invoice Sample(string language) => new()
     {
         CompanyId = Guid.NewGuid(), Language = language, InvoiceNumber = "RSS-2026-001", BookingNumber = "DO-NOT-SHOW-BOOKING",

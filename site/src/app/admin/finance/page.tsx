@@ -154,7 +154,7 @@ export default function FinancePage() {
               disabled={!ledger || (!!view.company && !company) || (!!view.person && !person)} onClick={() => void exportPdf()}>Export PDF</Button>
           </Group>
         </Group>
-        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the employee · amounts excl. VAT unless marked · key request fees not included yet</Text>
+        <Text size="xs" c="dimmed">Completed work orders only · income at the agreed branch price · pay = scheduled hours × the profile pay rate, or the special pay agreed with the employee · amounts excl. VAT unless marked · key request fees and invoice discounts not included yet</Text>
       </Stack>
 
       {loading && !ledger ? <Loader aria-label="Loading the finance ledger" /> : failed ? (

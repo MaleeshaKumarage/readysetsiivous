@@ -36,6 +36,18 @@ public class Invoice : BaseDocument
     public bool IssuerIsSample { get; set; }
     public Guid? ManualSubmissionId { get; set; }
     public string? ManualRequestFingerprint { get; set; }
+    /// <summary>Discount on the whole invoice, spread over the lines. Null on invoices without one, including all older invoices.</summary>
+    public InvoiceDiscount? Discount { get; set; }
+}
+
+/// <summary>A whole-invoice discount as entered, with the euros it took off before VAT.</summary>
+public class InvoiceDiscount
+{
+    /// <summary>"Percent" or "Amount".</summary>
+    public string Type { get; set; } = "";
+    public decimal Value { get; set; }
+    public string? Label { get; set; }
+    public decimal Amount { get; set; }
 }
 
 public class IssuerInfo
@@ -81,4 +93,14 @@ public class InvoiceLine
     public List<int> VisitNumbers { get; set; } = [];
     /// <summary>The key pickup or handover this line bills, so it is billed once while the invoice is issued or paid.</summary>
     public Guid? KeyRequestId { get; set; }
+    /// <summary>Net before any discount. Null when the line has no discount; NetAmount is then the undiscounted net.</summary>
+    public decimal? NetBeforeDiscount { get; set; }
+    /// <summary>"Percent" or "Amount" when the line has its own discount.</summary>
+    public string? DiscountType { get; set; }
+    public decimal? DiscountValue { get; set; }
+    public string? DiscountLabel { get; set; }
+    /// <summary>Euros the line's own discount took off, before VAT.</summary>
+    public decimal DiscountAmount { get; set; }
+    /// <summary>Euros of the whole-invoice discount spread onto this line, before VAT.</summary>
+    public decimal InvoiceDiscountShare { get; set; }
 }

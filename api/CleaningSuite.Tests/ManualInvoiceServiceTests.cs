@@ -148,6 +148,30 @@ public class ManualInvoiceServiceTests
         var original = await f.Service.PreviewAsync(f.Input, default); Assert.Equal(original.PreviewToken, canonical.PreviewToken);
     }
 
+    [Fact]
+    public async Task Row_and_invoice_discounts_lower_net_and_vat_and_survive_issue()
+    {
+        var f = new Fixture();
+        var input = f.Input with { Lines = [new("Service", 2, 50, new("Percent", 10, "Regular customer")), new("Materials", 1, 20)],
+            InvoiceDiscount = new("Amount", 10, "Opening offer") };
+        var preview = await f.Service.PreviewAsync(input, default);
+        Assert.Equal(new[] { 81.81m, 18.19m }, preview.Invoice.Lines.Select(l => l.NetAmount!.Value));
+        Assert.Equal(100m, preview.Invoice.Total.Net); Assert.Equal(25.50m, preview.Invoice.Total.Vat);
+        Assert.Equal(("Amount", 10m, "Opening offer"), (preview.Invoice.Discount!.Type, preview.Invoice.Discount.Amount, preview.Invoice.Discount.Label));
+        var issued = await f.Service.IssueAsync(input with { PreviewToken = preview.PreviewToken }, default);
+        Assert.Equal(10m, issued.Lines[0].DiscountAmount); Assert.Equal(125.50m, issued.Total.Gross);
+        // A retry of the same submission with a different discount is a different request.
+        await Assert.ThrowsAsync<ShiftConflictException>(() => f.Service.IssueAsync(input with { InvoiceDiscount = new("Amount", 5), PreviewToken = preview.PreviewToken }, default));
+    }
+
+    [Fact]
+    public async Task Discount_that_leaves_nothing_to_pay_is_refused()
+    {
+        var f = new Fixture();
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.PreviewAsync(f.Input with { InvoiceDiscount = new("Percent", 100) }, default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.PreviewAsync(f.Input with { Lines = [new("Service", 2, 50, new("Amount", 100.01m))] }, default));
+    }
+
     internal sealed class Fixture
     {
         public Mock<IInvoiceRepository> Invoices = new(); public Mock<ICompanyRepository> Companies = new(); public Mock<IShiftWorkReservation> Reservation = new();

@@ -47,7 +47,14 @@ public record InvoiceLineAdminResponse(string Description, decimal Quantity, dec
     public string? Month { get; init; }
     public decimal NetAmount { get; init; }
     public string? OverrideReason { get; init; }
+    public decimal? NetBeforeDiscount { get; init; }
+    public string? DiscountType { get; init; }
+    public decimal? DiscountValue { get; init; }
+    public string? DiscountLabel { get; init; }
+    public decimal DiscountAmount { get; init; }
+    public decimal InvoiceDiscountShare { get; init; }
 }
+public sealed record InvoiceDiscountResponse(string Type, decimal Value, string? Label, decimal Amount);
 public record InvoiceAdminResponse(Guid Id, DateTime CreatedUtc, DateTime UpdatedUtc, string InvoiceNumber,
     Guid BookingId, string BookingNumber, CustomerAdminResponse Customer, IssuerAdminResponse Issuer,
     IReadOnlyList<InvoiceLineAdminResponse> Lines, MoneyResponse Total, string Currency,
@@ -63,6 +70,9 @@ public record InvoiceAdminResponse(Guid Id, DateTime CreatedUtc, DateTime Update
     public string? PreviewToken { get; init; }
     public bool IssuerIsSample { get; init; }
     public IReadOnlyList<UnstartedVisitResponse>? UnstartedVisits { get; init; }
+    public InvoiceDiscountResponse? Discount { get; init; }
+    /// <summary>Line discounts the preview left out because their line is no longer on the invoice.</summary>
+    public IReadOnlyList<string>? DroppedDiscountKeys { get; init; }
 }
 public sealed record UnstartedVisitResponse(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc, bool Included);
 
@@ -91,9 +101,12 @@ public static class AdminResponses
         i.Lines.Select(l => new InvoiceLineAdminResponse(l.Description, l.Quantity, l.UnitPriceNet, l.VatRatePercent, l.VatAmount, l.Total) {
             ShiftId = l.ShiftId, ShiftName = l.ShiftName, BranchName = l.BranchName, Hours = l.Hours, Occurrences = l.Occurrences,
             PricingMode = l.PricingMode, PeriodFrom = l.PeriodFrom, PeriodTo = l.PeriodTo, LineKey = l.LineKey, Month = l.Month,
-            NetAmount = l.NetAmount ?? l.Quantity * l.UnitPriceNet, OverrideReason = l.OverrideReason }).ToArray(),
+            NetAmount = l.NetAmount ?? l.Quantity * l.UnitPriceNet, OverrideReason = l.OverrideReason,
+            NetBeforeDiscount = l.NetBeforeDiscount, DiscountType = l.DiscountType, DiscountValue = l.DiscountValue, DiscountLabel = l.DiscountLabel,
+            DiscountAmount = l.DiscountAmount, InvoiceDiscountShare = l.InvoiceDiscountShare }).ToArray(),
         Money(i.Total), i.Currency, i.IssueDate, i.DueDate, i.Status, i.PaidAtUtc) {
             CompanyId = i.CompanyId, PeriodFrom = i.PeriodFrom, PeriodTo = i.PeriodTo, Language = i.Language,
             BillingAddress = Address(i.BillingAddress), CustomerBusinessId = i.CustomerBusinessId,
-            PaymentReference = i.PaymentReference, IssuerIsSample = i.IssuerIsSample };
+            PaymentReference = i.PaymentReference, IssuerIsSample = i.IssuerIsSample,
+            Discount = i.Discount is { } d ? new(d.Type, d.Value, d.Label, d.Amount) : null };
 }

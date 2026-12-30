@@ -4,7 +4,8 @@ import { showError } from '@/lib/toast';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Checkbox, Group, Modal, MultiSelect, NumberInput, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { adminCompanies, adminShifts, adminTenant, type Company, type Shift } from '@/lib/adminApi';
-import { invoiceBillingApi, InvoiceRequestError, type BillingAddress, type InvoiceIssuer, type MonthlyOverride, type ShiftInvoice, type ShiftInvoiceInput, type ManualInvoiceInput, type UnstartedVisit, type InvoiceExtraLine } from '@/lib/invoiceBillingApi';
+import { invoiceBillingApi, InvoiceRequestError, type BillingAddress, type InvoiceIssuer, type MonthlyOverride, type ShiftInvoice, type ShiftInvoiceInput, type ManualInvoiceInput, type UnstartedVisit, type InvoiceExtraLine, type DiscountInput, type LineDiscountInput } from '@/lib/invoiceBillingApi';
+import { DiscountEditor, DiscountTotals, LineDiscountCell, lineName } from './InvoiceDiscounts';
 import ManualInvoiceRows, { newInvoiceRow, type EditableInvoiceRow } from './ManualInvoiceRows';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -65,7 +66,9 @@ export default function InvoicesPage() {
   const invoicePaging = paginate(shownInvoices, invoicePage);
   const [loadAttempt, setLoadAttempt] = useState(0); const [loadFailed, setLoadFailed] = useState(false);
   const version = useRef(0); const pending = useRef(false);
-  const invalidate = () => { version.current++; setPreview(null); setPreviewInput(null); setStatus(''); };
+  // The line whose discount is being edited in the preview, by its line key.
+  const [discountLine, setDiscountLine] = useState<string | null>(null); const [discountNotice, setDiscountNotice] = useState('');
+  const invalidate = () => { version.current++; setPreview(null); setPreviewInput(null); setStatus(''); setDiscountLine(null); setDiscountNotice(''); };
   const selectMonth = (value: string | null) => {
     invalidate();
     if (!value) { setMonth(''); setFrom(''); setTo(''); return; }
@@ -128,12 +131,64 @@ export default function InvoicesPage() {
     setPreview(result); setPreviewInput(input); setExtra({ description: '', quantity: 1, unitPriceNet: '' });
   });
   const extraLines = previewInput && !('lines' in previewInput) ? (previewInput as ShiftInvoiceInput).extraLines ?? [] : [];
+  // Removing an additional line renumbers the ones after it, so their discounts follow them to their new keys.
+  const removeExtra = (index: number) => run(async () => {
+    if (!previewInput || 'lines' in previewInput) throw new Error('Preview the invoice before removing lines.');
+    const current = previewInput as ShiftInvoiceInput;
+    const lineDiscounts = (current.lineDiscounts ?? []).flatMap(discount => {
+      const match = /^extra:(\d+)$/.exec(discount.lineKey);
+      if (!match) return [discount];
+      const at = Number(match[1]);
+      return at === index ? [] : [{ ...discount, lineKey: at > index ? `extra:${at - 1}` : discount.lineKey }];
+    });
+    const input: ShiftInvoiceInput = { ...current, extraLines: extraLines.filter((_, at) => at !== index), lineDiscounts };
+    const attempt = ++version.current;
+    const result = await invoiceBillingApi.preview(input); if (attempt !== version.current) return;
+    setPreview(result); setPreviewInput(input); setDiscountLine(null);
+  });
+  // Every discount change re-runs the preview with all discounts, so the token always matches what is shown.
+  const changeDiscounts = (next: ShiftInvoiceInput | ManualInvoiceInput) => run(async () => {
+    const isManual = 'lines' in next;
+    const attempt = ++version.current;
+    const result = isManual ? await invoiceBillingApi.previewManual(next as ManualInvoiceInput) : await invoiceBillingApi.preview(next as ShiftInvoiceInput);
+    if (attempt !== version.current) return;
+    setPreview(result); setPreviewInput(next); setDiscountLine(null); setDiscountNotice('');
+  }, 'Discount not applied');
+  const lineDiscountOf = (lineKey: string): DiscountInput | null => {
+    if (!previewInput || !preview) return null;
+    if ('lines' in previewInput) return previewInput.lines[preview.lines.findIndex(line => line.lineKey === lineKey)]?.discount ?? null;
+    const found = (previewInput as ShiftInvoiceInput).lineDiscounts?.find(discount => discount.lineKey === lineKey);
+    return found ? { type: found.type, value: found.value, ...(found.label ? { label: found.label } : {}) } : null;
+  };
+  const setLineDiscount = (lineKey: string, discount: DiscountInput | null) => {
+    if (!previewInput || !preview) return;
+    if ('lines' in previewInput) {
+      const index = preview.lines.findIndex(line => line.lineKey === lineKey);
+      void changeDiscounts({ ...previewInput, lines: previewInput.lines.map((line, at) => at === index ? { ...line, discount } : line) });
+      return;
+    }
+    const current = previewInput as ShiftInvoiceInput;
+    const others = (current.lineDiscounts ?? []).filter(item => item.lineKey !== lineKey);
+    void changeDiscounts({ ...current, lineDiscounts: discount ? [...others, { lineKey, ...discount } as LineDiscountInput] : others });
+  };
+  const invoiceDiscount = previewInput?.invoiceDiscount ?? null;
+  const setInvoiceDiscount = (discount: DiscountInput | null) => { if (previewInput) void changeDiscounts({ ...previewInput, invoiceDiscount: discount }); };
+  const editingLine = discountLine ? preview?.lines.find(line => line.lineKey === discountLine) : undefined;
   const addExtra = () => {
     if (!extra.description.trim() || extra.quantity === '' || Number(extra.quantity) <= 0 || extra.unitPriceNet === '' || Number(extra.unitPriceNet) < 0) {
       setError('Enter a description, a positive quantity and a price before VAT for the line.'); return;
     }
     void changeExtras([...extraLines, { description: extra.description.trim(), quantity: Number(extra.quantity), unitPriceNet: Number(extra.unitPriceNet) }]);
   };
+  // A line discount whose line left the preview (for example after unticking its visits) is dropped by the server.
+  // It is removed from the input too, so issuing sends only discounts that are on the invoice.
+  useEffect(() => {
+    const dropped = preview?.droppedDiscountKeys ?? [];
+    if (!dropped.length || !previewInput || 'lines' in previewInput) return;
+    const current = previewInput as ShiftInvoiceInput;
+    setPreviewInput({ ...current, lineDiscounts: (current.lineDiscounts ?? []).filter(item => !dropped.includes(item.lineKey)) });
+    setDiscountNotice(dropped.length === 1 ? 'A line discount was removed because its line is no longer on the invoice.' : `${dropped.length} line discounts were removed because their lines are no longer on the invoice.`);
+  }, [preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const issue = () => run(async () => {
     if (!preview?.previewToken || !previewInput) throw new Error('Preview the invoice before issuing it.');
     const isManual = 'lines' in previewInput; setIssuing(true);
@@ -212,10 +267,13 @@ export default function InvoicesPage() {
     </Stack></fieldset></Modal>
     </Stack>
     <Modal opened={Boolean(preview)} onClose={closePreview} closeButtonProps={{ disabled: previewLocked }} closeOnClickOutside={!previewLocked} closeOnEscape={!previewLocked} title="Invoice preview" size="xl" radius="md">{preview && <Stack>{error && <Text role="alert" c="red">{error}</Text>}{uncertain && <Text role="alert" c="orange">The issue result could not be confirmed. Retry issuing to retrieve the same invoice safely before editing or starting another invoice.</Text>}{preview.issuerIsSample && <Badge color="orange">Sample issuer details</Badge>}<Text fw={600}>{preview.issuer.companyName} · {preview.issuer.businessId}</Text><Text size="sm">{preview.issuer.companyAddress.street}, {preview.issuer.companyAddress.postalCode} {preview.issuer.companyAddress.city} · IBAN {preview.issuer.bankAccountIBAN} · BIC {preview.issuer.bankBic}</Text><Text>{preview.customer.name}{!manual && <> · {preview.periodFrom?.slice(0, 10) ?? from} – {preview.periodTo?.slice(0, 10) ?? to}</>}</Text>
-      {manual ? <Table.ScrollContainer minWidth={580}><Table><Table.Thead><Table.Tr>{['Description', 'Quantity', 'Unit price (net)', 'Net', 'VAT', 'Total'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{preview.lines.map((line, index) => <Table.Tr key={line.lineKey || index}><Table.Td>{line.description}</Table.Td><Table.Td>{line.quantity}</Table.Td><Table.Td>{money(line.unitPriceNet)}</Table.Td><Table.Td>{money(line.netAmount)}</Table.Td><Table.Td>{money(line.vatAmount)} ({line.vatRatePercent}%)</Table.Td><Table.Td>{money(line.total)}</Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer> : <Table.ScrollContainer minWidth={850}><Table><Table.Thead><Table.Tr>{['Work order / branch', 'Period', 'Scheduled hours', 'Visits', 'Basis / quantity', 'Net', 'VAT', 'Total'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{[...new Map(preview.lines.map(line => [line.branchId || line.branchName || '', line.branchName || ''])).entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([branchKey, branchName]) => <Fragment key={branchKey}>{branchName && <Table.Tr><Table.Th colSpan={8}>{branchName}</Table.Th></Table.Tr>}{preview.lines.filter(line => (line.branchId || line.branchName || '') === branchKey).sort((a, b) => (a.periodFrom || '').localeCompare(b.periodFrom || '')).map((line, index) => <Table.Tr key={line.lineKey || index}><Table.Td>{line.shiftName || line.description}<Text size="xs">{line.branchName}</Text>{line.completedOn && <Text size="xs">Completed on: {line.completedOn.slice(0, 10)}</Text>}{line.overrideReason && <Text size="xs">Override: {line.overrideReason}</Text>}</Table.Td><Table.Td>{line.periodFrom?.slice(0, 10)} – {line.periodTo?.slice(0, 10)}</Table.Td><Table.Td>{line.hours == null ? '—' : new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(line.hours)}</Table.Td><Table.Td>{line.occurrences ?? '—'}</Table.Td><Table.Td>{line.pricingMode} × {new Intl.NumberFormat('en', { maximumFractionDigits: 4 }).format(line.quantity)}<Text size="xs">{line.description}</Text></Table.Td><Table.Td>{money(line.netAmount)}</Table.Td><Table.Td>{money(line.vatAmount)} ({line.vatRatePercent}%)</Table.Td><Table.Td>{money(line.total)}</Table.Td></Table.Tr>)}</Fragment>)}</Table.Tbody></Table></Table.ScrollContainer>}
+      {manual ? <Table.ScrollContainer minWidth={680}><Table><Table.Thead><Table.Tr>{['Description', 'Quantity', 'Unit price (net)', 'Discount', 'Net', 'VAT', 'Total'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{preview.lines.map((line, index) => <Table.Tr key={line.lineKey || index}><Table.Td>{line.description}</Table.Td><Table.Td>{line.quantity}</Table.Td><Table.Td>{money(line.unitPriceNet)}</Table.Td><Table.Td><LineDiscountCell line={line} disabled={busy || issuing || uncertain} onEdit={() => setDiscountLine(line.lineKey)} /></Table.Td><Table.Td>{money(line.netAmount)}</Table.Td><Table.Td>{money(line.vatAmount)} ({line.vatRatePercent}%)</Table.Td><Table.Td>{money(line.total)}</Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer> : <Table.ScrollContainer minWidth={950}><Table><Table.Thead><Table.Tr>{['Work order / branch', 'Period', 'Scheduled hours', 'Visits', 'Basis / quantity', 'Discount', 'Net', 'VAT', 'Total'].map(label => <Table.Th key={label}>{label}</Table.Th>)}</Table.Tr></Table.Thead><Table.Tbody>{[...new Map(preview.lines.map(line => [line.branchId || line.branchName || '', line.branchName || ''])).entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([branchKey, branchName]) => <Fragment key={branchKey}>{branchName && <Table.Tr><Table.Th colSpan={9}>{branchName}</Table.Th></Table.Tr>}{preview.lines.filter(line => (line.branchId || line.branchName || '') === branchKey).sort((a, b) => (a.periodFrom || '').localeCompare(b.periodFrom || '')).map((line, index) => <Table.Tr key={line.lineKey || index}><Table.Td>{line.shiftName || line.description}<Text size="xs">{line.branchName}</Text>{line.completedOn && <Text size="xs">Completed on: {line.completedOn.slice(0, 10)}</Text>}{line.overrideReason && <Text size="xs">Override: {line.overrideReason}</Text>}</Table.Td><Table.Td>{line.periodFrom?.slice(0, 10)} – {line.periodTo?.slice(0, 10)}</Table.Td><Table.Td>{line.hours == null ? '—' : new Intl.NumberFormat('en', { maximumFractionDigits: 2 }).format(line.hours)}</Table.Td><Table.Td>{line.occurrences ?? '—'}</Table.Td><Table.Td>{line.pricingMode} × {new Intl.NumberFormat('en', { maximumFractionDigits: 4 }).format(line.quantity)}<Text size="xs">{line.description}</Text></Table.Td><Table.Td><LineDiscountCell line={line} disabled={busy || issuing || uncertain} onEdit={() => setDiscountLine(line.lineKey)} /></Table.Td><Table.Td>{money(line.netAmount)}</Table.Td><Table.Td>{money(line.vatAmount)} ({line.vatRatePercent}%)</Table.Td><Table.Td>{money(line.total)}</Table.Td></Table.Tr>)}</Fragment>)}</Table.Tbody></Table></Table.ScrollContainer>}
+      {editingLine && <DiscountEditor key={editingLine.lineKey} testId="line-discount-editor" title={`Discount on ${lineName(editingLine)}`} initial={lineDiscountOf(editingLine.lineKey)} busy={busy}
+        onApply={discount => setLineDiscount(editingLine.lineKey, discount)} onRemove={() => setLineDiscount(editingLine.lineKey, null)} onCancel={() => setDiscountLine(null)} />}
+      {discountNotice && <Text size="sm" c="orange" role="status">{discountNotice}</Text>}
       {!manual && Boolean(preview.unstartedVisits?.length) && <Stack gap="xs" aria-label="Unstarted visits"><Text fw={600}>Scheduled visits not started yet</Text><Text size="sm">Tick a visit to bill it on this invoice. Unticked visits are not billed. Each change refreshes the preview.</Text>{preview.unstartedVisits!.map(visit => <Checkbox key={unstartedKey(visit)} label={`${visit.shiftName} · ${formatVisitTime(visit.startUtc)} · ${Math.round((new Date(visit.endUtc).getTime() - new Date(visit.startUtc).getTime()) / 3600000 * 100) / 100} h`} checked={visit.included} disabled={busy || issuing || uncertain} onChange={event => chooseUnstarted(visit, event.currentTarget.checked)} />)}</Stack>}
       {!manual && <Stack gap="xs" aria-label="Additional lines"><Text fw={600}>Additional lines</Text><Text size="sm">Add other work or costs to this invoice. Prices are before VAT; VAT ({savedVat}%) is added and counted in the totals.</Text>
-        {extraLines.map((line, index) => <Group key={index} justify="space-between" wrap="wrap" gap="xs"><Text size="sm">{line.description} · {line.quantity} × {money(line.unitPriceNet)}</Text><Button size="xs" variant="subtle" color="red" disabled={busy || issuing || uncertain} aria-label={`Remove line ${line.description}`} onClick={() => void changeExtras(extraLines.filter((_, at) => at !== index))}>Remove</Button></Group>)}
+        {extraLines.map((line, index) => <Group key={index} justify="space-between" wrap="wrap" gap="xs"><Text size="sm">{line.description} · {line.quantity} × {money(line.unitPriceNet)}</Text><Button size="xs" variant="subtle" color="red" disabled={busy || issuing || uncertain} aria-label={`Remove line ${line.description}`} onClick={() => void removeExtra(index)}>Remove</Button></Group>)}
         <Group className="admin-invoice-fields" align="flex-end" grow preventGrowOverflow={false}>
           <TextInput label="Line description" maxLength={1000} value={extra.description} onChange={event => { const description = event.currentTarget.value; setExtra(current => ({ ...current, description })); }} />
           <NumberInput label="Quantity" min={0.01} max={10000} decimalScale={2} value={extra.quantity} onChange={quantity => setExtra(current => ({ ...current, quantity }))} />
@@ -223,6 +281,10 @@ export default function InvoicesPage() {
         </Group>
         <Group><Button variant="light" loading={busy} disabled={issuing || uncertain} onClick={addExtra}>Add line</Button></Group>
       </Stack>}
+      <details open={Boolean(invoiceDiscount)}><summary>Discount on the whole invoice</summary><Stack mt="sm" gap="xs"><Text size="sm">Taken off after line discounts and shared over the lines, so VAT is charged on the discounted price.</Text>
+        <DiscountEditor key={JSON.stringify(invoiceDiscount)} testId="invoice-discount-editor" title="Whole invoice" initial={invoiceDiscount} busy={busy} onApply={setInvoiceDiscount} onRemove={() => setInvoiceDiscount(null)} />
+      </Stack></details>
+      <DiscountTotals invoice={preview} />
       <Text fw={700}>Net {money(preview.total.net)} · VAT {money(preview.total.vat)} · Total {money(preview.total.gross)}</Text><Text size="sm">Issuing saves an immutable invoice. Check dates, address and totals first.</Text><Button loading={busy} disabled={!preview.previewToken} onClick={issue}>{uncertain ? 'Retry issuing invoice' : 'Issue invoice'}</Button>
     </Stack>}</Modal>
     <Title order={2}>Issued invoices</Title>

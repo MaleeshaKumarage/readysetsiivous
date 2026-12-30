@@ -12,14 +12,20 @@ export type VisitPrice = { mode: PricingPlan['mode']; rateNet: number; vatRatePe
 export type ShiftPricing = { plans: PricingPlan[]; overrides: OccurrencePrice[]; branchPriceVersions?: BranchPriceVersion[] | null; branchPriceEffectiveFrom?: string | null; visitPrice?: VisitPrice | null };
 export type MonthlyOverride = { shiftId: string; month: string; amountNet: number; reason: string };
 export type UnstartedVisitDecision = { shiftId: string; startUtc: string; include: boolean };
-export type ShiftInvoiceInput = { partnerMonth?: boolean; companyId: string; shiftIds: string[]; from: string; to: string; billingAddress: BillingAddress; language: string; monthlyOverrides: MonthlyOverride[]; unstartedDecisions?: UnstartedVisitDecision[]; extraLines?: InvoiceExtraLine[] };
+export type ShiftInvoiceInput = { partnerMonth?: boolean; companyId: string; shiftIds: string[]; from: string; to: string; billingAddress: BillingAddress; language: string; monthlyOverrides: MonthlyOverride[]; unstartedDecisions?: UnstartedVisitDecision[]; extraLines?: InvoiceExtraLine[]; lineDiscounts?: LineDiscountInput[]; invoiceDiscount?: DiscountInput | null };
+/** A discount before VAT: a percentage of the amount or a euro amount, with an optional label printed on the invoice. */
+export type DiscountInput = { type: 'Percent' | 'Amount'; value: number; label?: string };
+/** A discount on one preview line, matched by its line key. */
+export type LineDiscountInput = DiscountInput & { lineKey: string };
 /** A line added by hand to a shift invoice in the preview, priced excl. VAT. */
 export type InvoiceExtraLine = { description: string; quantity: number; unitPriceNet: number };
 // A scheduled visit with no started work yet. It is billed only when included.
 export type UnstartedVisit = { shiftId: string; shiftName: string; startUtc: string; endUtc: string; included: boolean };
-export type ManualInvoiceInput = { companyId: string; submissionId: string; billingAddress: BillingAddress; language: string; lines: { description: string; quantity: number; unitPriceNet: number }[] };
-export type ShiftInvoiceLine = { lineKey: string; description: string; shiftId?: string; shiftName?: string; branchName?: string; branchId?: string; completedOn?: string; hours?: number; occurrences?: number; pricingMode?: string; periodFrom?: string; periodTo?: string; month?: string; quantity: number; unitPriceNet: number; netAmount: number; vatRatePercent: number; vatAmount: number; total: number; overrideReason?: string };
-export type ShiftInvoice = { id: string; invoiceNumber: string; customer: { name: string }; issuer: InvoiceIssuer; lines: ShiftInvoiceLine[]; total: { net: number; vat: number; gross: number }; issueDate: string; dueDate: string; status: string; companyId?: string; billingAddress?: BillingAddress | null; periodFrom?: string; periodTo?: string; language?: string; previewToken?: string; issuerIsSample?: boolean; unstartedVisits?: UnstartedVisit[] };
+export type ManualInvoiceInput = { companyId: string; submissionId: string; billingAddress: BillingAddress; language: string; lines: { description: string; quantity: number; unitPriceNet: number; discount?: DiscountInput | null }[]; invoiceDiscount?: DiscountInput | null };
+export type ShiftInvoiceLine = { lineKey: string; description: string; shiftId?: string; shiftName?: string; branchName?: string; branchId?: string; completedOn?: string; hours?: number; occurrences?: number; pricingMode?: string; periodFrom?: string; periodTo?: string; month?: string; quantity: number; unitPriceNet: number; netAmount: number; vatRatePercent: number; vatAmount: number; total: number; overrideReason?: string;
+  netBeforeDiscount?: number | null; discountType?: DiscountInput['type'] | null; discountValue?: number | null; discountLabel?: string | null; discountAmount?: number; invoiceDiscountShare?: number };
+export type ShiftInvoice = { id: string; invoiceNumber: string; customer: { name: string }; issuer: InvoiceIssuer; lines: ShiftInvoiceLine[]; total: { net: number; vat: number; gross: number }; issueDate: string; dueDate: string; status: string; companyId?: string; billingAddress?: BillingAddress | null; periodFrom?: string; periodTo?: string; language?: string; previewToken?: string; issuerIsSample?: boolean; unstartedVisits?: UnstartedVisit[];
+  discount?: (DiscountInput & { amount: number; label?: string | null }) | null; droppedDiscountKeys?: string[] | null };
 
 export class InvoiceRequestError extends Error {
   constructor(message: string, public readonly status: number) { super(message); }

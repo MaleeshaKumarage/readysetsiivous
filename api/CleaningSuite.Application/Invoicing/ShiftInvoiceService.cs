@@ -19,13 +19,15 @@ namespace CleaningSuite.Application.Invoicing;
 public record ShiftInvoiceRequest(Guid CompanyId, IReadOnlyList<Guid> ShiftIds, DateOnly From, DateOnly To,
     Address? BillingAddress = null, string Language = "fi", IReadOnlyList<MonthlyInvoiceOverride>? MonthlyOverrides = null,
     string? PreviewToken = null, bool PartnerMonth = false, IReadOnlyList<UnstartedVisitDecision>? UnstartedDecisions = null,
-    IReadOnlyList<InvoiceExtraLine>? ExtraLines = null);
+    IReadOnlyList<InvoiceExtraLine>? ExtraLines = null, IReadOnlyList<LineDiscountInput>? LineDiscounts = null,
+    DiscountInput? InvoiceDiscount = null);
 /// <summary>A line the admin adds to a shift invoice by hand, priced excl. VAT. VAT uses the tenant default rate.</summary>
 public record InvoiceExtraLine(string Description, decimal Quantity, decimal UnitPriceNet);
 /// <summary>Tick choice for a scheduled visit that has not started. Excluded visits are not billed (or counted as done) on the invoice.</summary>
 public record UnstartedVisitDecision(Guid ShiftId, DateTime StartUtc, bool Include);
 public record UnstartedVisit(Guid ShiftId, string ShiftName, DateTime StartUtc, DateTime EndUtc, bool Included);
-public record ShiftInvoicePreview(Invoice Invoice, string PreviewToken, IReadOnlyList<UnstartedVisit>? UnstartedVisits = null);
+public record ShiftInvoicePreview(Invoice Invoice, string PreviewToken, IReadOnlyList<UnstartedVisit>? UnstartedVisits = null,
+    IReadOnlyList<string>? DroppedDiscountKeys = null);
 
 public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepository billing, IInvoiceRepository invoices,
     ICompanyRepository companies, IBranchRepository branches, IQualityCycleRepository forms,
@@ -34,13 +36,13 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
     private static DateTime PartnerAnchor(PartnerCleaningRequest request, TimeZoneInfo zone) =>
         request.PlannedStartUtc ?? TenantTimeZone.StartOfLocalDay(request.FromDate.ToDateTime(TimeOnly.MinValue), zone);
 
-    public async Task<ShiftInvoicePreview> PreviewAsync(ShiftInvoiceRequest request, CancellationToken ct) => await BuildAsync(request, ct);
+    public async Task<ShiftInvoicePreview> PreviewAsync(ShiftInvoiceRequest request, CancellationToken ct) => await BuildAsync(request, false, ct);
 
     public async Task<Invoice> IssueAsync(ShiftInvoiceRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.PreviewToken)) Invalid("Preview the invoice before issuing it.");
         await using var lease = await reservation.AcquireAsync(ct);
-        var preview = await BuildAsync(request, ct);
+        var preview = await BuildAsync(request, true, ct);
         var invoice = preview.Invoice;
         var issuer = invoice.Issuer;
         if (string.IsNullOrWhiteSpace(issuer.CompanyName) || string.IsNullOrWhiteSpace(issuer.BusinessId)
@@ -69,7 +71,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
         foreach (var ch in digits.Reverse()) total += (ch - '0') * weights[offset++ % 3];
         return digits + ((10 - total % 10) % 10);
     }
-    private async Task<ShiftInvoicePreview> BuildAsync(ShiftInvoiceRequest request, CancellationToken ct)
+    private async Task<ShiftInvoicePreview> BuildAsync(ShiftInvoiceRequest request, bool strict, CancellationToken ct)
     {
         if (request.CompanyId == Guid.Empty || request.ShiftIds is null || (!request.PartnerMonth && request.ShiftIds.Count is < 1 or > 50) || request.ShiftIds.Any(id => id == Guid.Empty))
             Invalid("Select a customer and between 1 and 50 work orders.");
@@ -282,8 +284,10 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
         if (lines.Count == 0 && unstartedVisits.Length == 0) Invalid(request.PartnerMonth
             ? "No completed, unbilled visits were found for this month. Choose another month, or select work orders manually under Invoice work orders."
             : "No billable work was found for the selected work orders in this period. Completed visits and scheduled hours or fees are billed. Unstarted visits are billed only when ticked in the unstarted visits list.");
+        // Discounts change only nets and VAT. A discount whose line left the preview is dropped and reported back.
+        var invoiceDiscount = InvoiceDiscounts.Apply(lines, request.LineDiscounts, request.InvoiceDiscount, strict, out var droppedDiscounts);
         var issueDate = TenantTimeZone.LocalDate(clock.GetUtcNow().UtcDateTime, zone);
-        var invoice = new Invoice { Id = Guid.Empty, CreatedUtc = issueDate, UpdatedUtc = issueDate, CompanyId = company.Id,
+        var invoice = new Invoice { Discount = invoiceDiscount, Id = Guid.Empty, CreatedUtc = issueDate, UpdatedUtc = issueDate, CompanyId = company.Id,
             PeriodFrom = request.From, PeriodTo = request.To, Language = request.Language, BillingAddress = request.BillingAddress ?? new(),
             CustomerBusinessId = company.BusinessId, Customer = new() { Name = company.Name, Email = company.ContactEmail ?? "", Phone = company.ContactPhone ?? "" },
             Issuer = new() { CompanyName = profile.CompanyName, BusinessId = profile.BusinessId, CompanyAddress = profile.CompanyAddress,
@@ -291,7 +295,7 @@ public class ShiftInvoiceService(IShiftRepository shifts, IShiftBillingRepositor
             IssuerIsSample = profile.InvoiceIssuerIsSample, Lines = lines, Total = new() { Net = lines.Sum(l => l.NetAmount!.Value), Vat = lines.Sum(l => l.VatAmount) },
             Currency = "EUR", IssueDate = issueDate, DueDate = issueDate.AddDays(profile.PaymentTermsDays), Status = Invoice.StatusDraft };
         var tokenPayload = JsonSerializer.Serialize(new { Invoice = invoice, PartnerMonth = request.PartnerMonth, Inputs = adjustments.OrderBy(a => a.ShiftId).ThenBy(a => a.Month), Unstarted = unstartedVisits, Sources = fingerprints });
-        return new(invoice, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tokenPayload))), unstartedVisits);
+        return new(invoice, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tokenPayload))), unstartedVisits, droppedDiscounts);
     }
 }
 
