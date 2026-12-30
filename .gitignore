@@ -67,3 +67,6 @@ __pycache__/
 site/blob-report/
 site/all-blob-reports/
 site/playwright-report/
+
+# Diff saved for the risk-reviewer agent
+/review.diff

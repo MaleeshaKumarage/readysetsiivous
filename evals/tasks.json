@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cancelled-visit-fee",
+    "fix": "d45e1fb956da4e2bce76addf3f57760bf3f6d9db",
+    "prompt": "A monthly price is billed as fee x completed visits / scheduled visits. A cancelled visit is wrongly left out of the scheduled count, so the visits that did happen earn the whole fee. Example: five visits in the month, one cancelled, four done, 150 a month must give 120. Fix this in both invoices and the finance ledger. Cancelled visits are still never billed themselves.",
+    "tests": [
+      "api/CleaningSuite.Tests/Finance/FinanceLedgerServiceTests.cs",
+      "api/CleaningSuite.Tests/ShiftInvoiceServiceTests.cs"
+    ],
+    "check": "cd api && dotnet test CleaningSuite.Tests --filter \"FinanceLedgerServiceTests|ShiftInvoiceServiceTests\"",
+    "budget": 5
+  },
+  {
+    "id": "completed-month-fee",
+    "fix": "4e87421855f79eb74c8ceee6b03b961435d3c003",
+    "prompt": "When 'Completed cleaning month' is ticked on an invoice, the month's scheduled visits are not counted, so a monthly fee is billed as 0. Count the calendar month's scheduled visits in both invoice modes.",
+    "tests": ["api/CleaningSuite.Tests/ShiftInvoiceServiceTests.cs"],
+    "check": "cd api && dotnet test CleaningSuite.Tests --filter ShiftInvoiceServiceTests",
+    "budget": 5
+  }
+]
