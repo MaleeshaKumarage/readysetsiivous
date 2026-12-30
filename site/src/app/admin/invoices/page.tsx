@@ -6,6 +6,7 @@ import { Badge, Button, Checkbox, Group, Modal, MultiSelect, NumberInput, Select
 import { adminCompanies, adminShifts, adminTenant, type Company, type Shift } from '@/lib/adminApi';
 import { invoiceBillingApi, InvoiceRequestError, type BillingAddress, type InvoiceIssuer, type MonthlyOverride, type ShiftInvoice, type ShiftInvoiceInput, type ManualInvoiceInput, type UnstartedVisit, type InvoiceExtraLine, type DiscountInput, type LineDiscountInput } from '@/lib/invoiceBillingApi';
 import { DiscountEditor, DiscountTotals, LineDiscountCell, lineName } from './InvoiceDiscounts';
+import { describeWorkOrderChoice, selectableWorkOrders } from './selectAllWorkOrders';
 import ManualInvoiceRows, { newInvoiceRow, type EditableInvoiceRow } from './ManualInvoiceRows';
 import { EmptyState } from '@/components/admin/EmptyState';
 import { PageHeader } from '@/components/admin/PageHeader';
@@ -48,6 +49,8 @@ export default function InvoicesPage() {
   const [companyId, setCompanyId] = useState<string | null>(null); const [shiftIds, setShiftIds] = useState<string[]>([]);
   const [partnerMonth, setPartnerMonth] = useState(false); const [month, setMonth] = useState('');
   const [manual, setManual] = useState(false);
+  // "Select all" keeps every invoiceable work order of the customer selected, also when the customer or dates change.
+  const [allWorkOrders, setAllWorkOrders] = useState(false);
   const [rows, setRows] = useState<EditableInvoiceRow[]>([{ id: 'initial', description: '', quantity: 1, unitPriceNet: '' }]);
   // A line being added to a shift invoice in the preview.
   const [extra, setExtra] = useState<{ description: string; quantity: number | string; unitPriceNet: number | string }>({ description: '', quantity: 1, unitPriceNet: '' });
@@ -80,6 +83,14 @@ export default function InvoicesPage() {
     const starts = shifts.filter(shift => shift.companyId === companyId && shift.validFrom).map(shift => shift.validFrom as string).sort();
     return completionMonthOptions(new Date(), starts[0]);
   }, [shifts, companyId]);
+  const workOrderChoice = useMemo(() => companyId ? selectableWorkOrders(shifts.filter(shift => shift.companyId === companyId), invoices, from, to) : null,
+    [shifts, invoices, companyId, from, to]);
+  useEffect(() => {
+    if (!allWorkOrders || manual || partnerMonth || !workOrderChoice) return;
+    const ids = workOrderChoice.ids;
+    if (ids.length === shiftIds.length && ids.every(id => shiftIds.includes(id))) return;
+    invalidate(); setShiftIds(ids); setMonthlyOverrides(current => current.filter(item => ids.includes(item.shiftId)));
+  }, [allWorkOrders, manual, partnerMonth, workOrderChoice]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadInvoices = () => invoiceBillingApi.list().then(setInvoices);
   useEffect(() => {
     let active = true; setLoadFailed(false); setError('');
@@ -249,7 +260,9 @@ export default function InvoicesPage() {
       <Select label="Invoice type" allowDeselect={false} value={manual ? 'manual' : 'shift'} data={[{ value: 'shift', label: 'Work order invoice' }, { value: 'manual', label: 'Manual invoice' }]} onChange={value => { invalidate(); setManual(value === 'manual'); }} />
       {!manual && <Checkbox label="Completed cleaning month" checked={partnerMonth} onChange={event => { invalidate(); setPartnerMonth(event.currentTarget.checked); setFrom(''); setTo(''); setMonth(''); setShiftIds([]); setMonthlyOverrides([]); }} />}
       <Select label="Customer" searchable data={companies.filter(company => company.isActive || company.id === companyId).map(company => ({ value: company.id, label: company.name }))} value={companyId} onChange={value => { invalidate(); setCompanyId(value); setPartnerMonth(Boolean(companies.find(company => company.id === value)?.isPartnerEnabled)); setFrom(''); setTo(''); setMonth(''); setShiftIds([]); setMonthlyOverrides([]); prefillAddress(value); }} />
-      {!manual && !partnerMonth && <MultiSelect label="Invoice work orders" searchable value={shiftIds} onChange={value => { invalidate(); setShiftIds(value); setMonthlyOverrides(current => current.filter(item => value.includes(item.shiftId))); }} data={shifts.filter(shift => shift.companyId === companyId).map(shift => ({ value: shift.id, label: `${shift.name}${shift.isActive ? '' : ' (inactive)'}` }))} />}
+      {!manual && !partnerMonth && <MultiSelect label="Invoice work orders" searchable value={shiftIds} onChange={value => { invalidate(); setShiftIds(value); setAllWorkOrders(false); setMonthlyOverrides(current => current.filter(item => value.includes(item.shiftId))); }} data={shifts.filter(shift => shift.companyId === companyId).map(shift => ({ value: shift.id, label: `${shift.name}${shift.isActive ? '' : ' (inactive)'}` }))} />}
+      {!manual && !partnerMonth && companyId && <Checkbox label="Select all work orders for this customer" checked={allWorkOrders} onChange={event => { const on = event.currentTarget.checked; setAllWorkOrders(on); if (!on) { invalidate(); setShiftIds([]); setMonthlyOverrides([]); } }}
+        description={allWorkOrders && workOrderChoice ? <span data-testid="select-all-work-orders-summary">{describeWorkOrderChoice(workOrderChoice)}</span> : undefined} />}
       {!manual && !partnerMonth && <Group className="admin-invoice-fields" grow preventGrowOverflow={false}><TextInput type="date" label="Invoice from" value={from} onChange={event => { invalidate(); setFrom(event.target.value); }} /><TextInput type="date" label="Invoice to (inclusive)" value={to} onChange={event => { invalidate(); setTo(event.target.value); }} /></Group>}
       {!manual && partnerMonth && <><Select label="Completion month" placeholder="Choose a month" data={monthOptions} value={month || null} clearable clearButtonProps={{ 'aria-label': 'Clear completion month' }} searchable onChange={selectMonth} /><Text size="sm">Includes every completed, unbilled cleaning visit for this customer finished during the selected month (actual completion date in the tenant time zone). Preview and issue remain manual; no invoice is emailed automatically.</Text></>}
       <Select label="PDF language" allowDeselect={false} value={language} onChange={value => { invalidate(); setLanguage(value || 'en'); }} data={[{ value: 'en', label: 'English' }, { value: 'fi', label: 'Finnish' }, { value: 'sv', label: 'Swedish' }]} />
