@@ -11,6 +11,7 @@
 .scheduler .btn:disabled{opacity:.5;cursor:not-allowed}
 .scheduler .btn-primary{border:0;background:var(--ink);color:var(--surface)}
 .scheduler .btn-ghost{border:1px solid var(--line-2);background:transparent;color:var(--ink)}
+.scheduler .btn-danger{border-color:var(--gold-ink);color:var(--gold-ink)}
 .scheduler .seg{display:flex;flex-wrap:wrap;padding:4px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);gap:4px;width:fit-content}
 .scheduler .seg button{min-height:36px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font:inherit;cursor:pointer}
 .scheduler .seg button[aria-pressed='true']{background:var(--ink);color:var(--surface);font-weight:600}

@@ -611,3 +611,99 @@ test('the Day map button opens the same day on the 3D Day map', async ({ page })
   await expect(page).toHaveURL(new RegExp(`/admin/day-map/\\?date=${DAY}`));
   await expect(page.getByRole('heading', { level: 1, name: 'Day map' })).toBeVisible({ timeout: 30000 });
 });
+
+// Cancelling a visit from its panel: the office can call off a scheduled visit without leaving the Scheduler.
+const hietaniemi = (page: import('@playwright/test').Page) => column(page, 'Ville Rantanen').getByRole('button', { name: /^Hietaniemi office/ });
+
+test('an admin cancels a scheduled visit with who cancelled and a reason; it leaves the schedule', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await hietaniemi(page).click();
+  await panel(page).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cancel visit' });
+  await expect(dialog.getByText('Hietaniemi office · Ville Rantanen')).toBeVisible();
+  await expect(dialog.getByText('Tue 15 Jan, 10:00 – 14:00')).toBeVisible();
+  await expect(dialog.getByRole('combobox', { name: 'Cancelled by' })).toHaveValue('3');
+  // A reason is required.
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a reason.');
+  await dialog.getByRole('combobox', { name: 'Cancelled by' }).selectOption({ label: 'Customer cancelled' });
+  await dialog.getByLabel('Reason').fill('Office closed for inventory');
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Cancelled Hietaniemi office on Tue 15 Jan 10:00 for Ville Rantanen. It will not be invoiced.');
+  const saved = state.saved.find(item => item.path.endsWith('/admin/shifts/hietaniemi/occurrence-exceptions'))!;
+  expect(saved.method).toBe('PUT');
+  expect(saved.body).toMatchObject({ id: null, originalStartUtc: `${DAY}T08:00:00Z`, startUtc: `${DAY}T08:00:00Z`, endUtc: `${DAY}T12:00:00Z`, status: 2, reason: 'Office closed for inventory' });
+  await expect(hietaniemi(page)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('Undo after cancelling a scheduled visit puts it back on the schedule', async ({ page }) => {
+  const state = await setupScheduler(page);
+  await hietaniemi(page).click();
+  await panel(page).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByLabel('Reason').fill('Customer away');
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(hietaniemi(page)).toHaveCount(0);
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('status')).toContainText('Change undone.');
+  expect(state.saved.some(item => item.method === 'DELETE' && item.path.endsWith('/admin/shifts/hietaniemi/occurrence-exceptions/exc-hietaniemi'))).toBe(true);
+  await expect(hietaniemi(page)).toBeVisible();
+});
+
+test('cancelling a moved visit keeps its change record, and Undo moves it back instead of removing it', async ({ page }) => {
+  const state = await setupScheduler(page, { moved: true });
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Kallio, Ville R\./ }).click();
+  await panel(page).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByLabel('Reason').fill('Customer away');
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Cancelled Kallio, Ville R.');
+  const writes = () => state.saved.filter(item => item.path.endsWith('/admin/shifts/kallio-ville/occurrence-exceptions'));
+  expect(writes()[0].body).toMatchObject({ id: 'moved-1', originalStartUtc: `${DAY}T09:00:00Z`, startUtc: `${DAY}T10:00:00Z`, status: 3, employeeId: 'ville' });
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('status')).toContainText('Change undone.');
+  expect(writes()[1].body).toMatchObject({ id: 'moved-1', originalStartUtc: `${DAY}T09:00:00Z`, startUtc: `${DAY}T10:00:00Z`, status: 1 });
+  expect(state.saved.some(item => item.method === 'DELETE')).toBe(false);
+});
+
+test('a visit added by hand and still waiting for acceptance is cancelled by its id, and Undo restores it', async ({ page }) => {
+  const state = await setupScheduler(page, { offered: true });
+  await column(page, 'Anna Korhonen').getByRole('button', { name: /^Töölö, move-out/ }).click();
+  await panel(page).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByLabel('Reason').fill('Move-out postponed');
+  await page.getByRole('dialog', { name: 'Cancel visit' }).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Cancelled Töölö, move-out');
+  expect(state.saved.find(item => item.path.endsWith('/admin/shifts/toolo/visits/offer-1/cancel'))!.body).toEqual({ status: 3, reason: 'Move-out postponed' });
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('status')).toContainText('Change undone.');
+  expect(state.saved.some(item => item.path.endsWith('/admin/shifts/toolo/visits/offer-1/restore'))).toBe(true);
+});
+
+test('a refused cancel keeps the dialog open with the server reason; Keep visit closes it', async ({ page }) => {
+  const state = await setupScheduler(page);
+  state.failCancel = true;
+  await hietaniemi(page).click();
+  await panel(page).getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cancel visit' });
+  await dialog.getByLabel('Reason').fill('Customer away');
+  await dialog.getByRole('button', { name: 'Cancel visit', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Activate the work order before changing its visits.');
+  await dialog.getByRole('button', { name: 'Keep visit' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+  await expect(hietaniemi(page)).toBeVisible();
+});
+
+test('started, done, cancelled and partner visits offer no Cancel visit', async ({ page }) => {
+  await setupScheduler(page, { partner: true });
+  await column(page, 'Anna Korhonen').getByRole('button', { name: /^Espoo, weekly clean/ }).click();
+  await expect(panel(page).getByRole('button', { name: 'Cancel visit' })).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Close visit details' }).click();
+  await column(page, 'Minna Salo').getByRole('button', { name: /^Helsinki showroom/ }).click();
+  await expect(panel(page).getByRole('button', { name: 'Cancel visit' })).toHaveCount(0);
+  await panel(page).getByRole('button', { name: 'Close visit details' }).click();
+  // A partner booking is cancelled through its partner request.
+  await column(page, 'Ville Rantanen').getByRole('button', { name: /^Kallio, Ville R\./ }).click();
+  await expect(panel(page).getByRole('button', { name: 'Cancel visit' })).toBeDisabled();
+  await expect(panel(page).getByText('Partner visit: cancel it through Partner requests.')).toBeVisible();
+});
