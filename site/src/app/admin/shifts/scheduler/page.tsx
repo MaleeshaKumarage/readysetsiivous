@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Loader } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { adminBranchVisits, adminCompanies, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
@@ -10,6 +10,8 @@ import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { CLEANING_TYPES, asCleaningType, cleaningPriceNote, cleaningTypeLabel, companyCleaningPrice, hasSurcharge, type CleaningType } from '@/lib/cleaningPricing';
 import './scheduler.css';
+import { Dialog } from './Dialog';
+import { CancelVisitDialog, cancelLock } from './CancelVisitDialog';
 import { useErrorToast } from '@/lib/useErrorToast';
 
 // The Scheduler joins the employee schedule (who works when, drag to move or reassign) and the
@@ -24,8 +26,6 @@ const UNDO_REASON = 'Undo in the scheduler';
 const MODE_REPLACE = 1;
 const STATUS_MOVED = 1;
 const STATUS_EXTRA = 4;
-const STATUS_CUSTOMER_CANCELLED = 2;
-const STATUS_COMPANY_CANCELLED = 3;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LENGTHS = [[30, '0 h 30 min'], [60, '1 h'], [90, '1 h 30 min'], [120, '2 h'], [150, '2 h 30 min'], [180, '3 h'], [240, '4 h'], [300, '5 h'], [360, '6 h'], [480, '8 h']] as const;
 
@@ -95,25 +95,6 @@ function lanes(items: Block[]) {
   return placed;
 }
 
-/** A design dialog: focus moves in when it opens, Escape closes it, and focus returns to what opened it. */
-function Dialog({ label, onClose, busy, children }: { label: string; onClose: () => void; busy: boolean; children: ReactNode }) {
-  const box = useRef<HTMLElement>(null);
-  // What had focus when the dialog first rendered: the button that opened it.
-  const opener = useRef(typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null);
-  const close = useRef(onClose); close.current = onClose;
-  const blocked = useRef(busy); blocked.current = busy;
-  useEffect(() => {
-    const back = opener.current;
-    box.current?.querySelector<HTMLElement>('select, input:not([hidden]), textarea, button:not([aria-label^="Close"])')?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !blocked.current) { event.preventDefault(); close.current(); } };
-    document.addEventListener('keydown', onKey);
-    // Focus goes back only once the dialog is really gone (a development remount runs this cleanup too).
-    const section = box.current;
-    return () => { document.removeEventListener('keydown', onKey); setTimeout(() => { if (!section?.isConnected && back?.isConnected) back.focus(); }, 0); };
-  }, []);
-  return <div role="dialog" aria-modal="true" aria-label={label} className="dlg"><section ref={box}>{children}</section></div>;
-}
-
 export default function SchedulerPage() {
   const [anchor, setAnchor] = useState(() => isoDate(new Date()));
   const [view, setView] = useState<'day' | 'week'>('day');
@@ -181,9 +162,6 @@ export default function SchedulerPage() {
   const [photoReason, setPhotoReason] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [cancelFor, setCancelFor] = useState<Block | null>(null);
-  const [cancelBy, setCancelBy] = useState(STATUS_COMPANY_CANCELLED);
-  const [cancelReason, setCancelReason] = useState('');
-  const [cancelError, setCancelError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -611,49 +589,6 @@ export default function SchedulerPage() {
     } finally { setSaving(false); }
   };
 
-  // ---- Cancelling a visit ----
-  // A scheduled or needs-action visit can be cancelled, and a visit waiting for acceptance when it was added by hand.
-  // Partner bookings are cancelled through Partner requests, and started, done or invoiced work stays.
-  const cancelLock = (block: Block): string | null => {
-    const visit = block.visit;
-    if (!visit || block.keyRequest) return 'none';
-    if (visit.isPartnerBooking) return 'Partner visit: cancel it through Partner requests.';
-    if (block.kind === 'offered') return isManual(visit) && visit.extraExceptionId ? null : 'none';
-    if (block.kind !== 'sched' && block.kind !== 'needs') return 'none';
-    return visit.moveLockReason ?? null;
-  };
-  const openCancel = (block: Block) => { setCancelFor(block); setCancelBy(STATUS_COMPANY_CANCELLED); setCancelReason(''); setCancelError(''); };
-  const saveCancel = async () => {
-    const block = cancelFor; const visit = block?.visit;
-    if (!block || !visit || saving) return;
-    const reason = cancelReason.trim();
-    if (!reason) { setCancelError('Enter a reason.'); return; }
-    setSaving(true); setCancelError('');
-    try {
-      let undo: () => Promise<void>;
-      if (isManual(visit)) {
-        // A visit added by hand is cancelled by its id and restored with its number and details.
-        const id = (visit.extraExceptionId ?? visit.exceptionId)!;
-        await adminShifts.cancelVisit(visit.shiftId, id, { status: cancelBy, reason });
-        undo = async () => { await adminShifts.restoreVisit(visit.shiftId, id); };
-      } else {
-        // A scheduled visit is cancelled as a change to that one date; a moved visit keeps its change record.
-        const saved = await adminShifts.saveOccurrenceException(visit.shiftId, {
-          id: visit.exceptionId ?? null, originalStartUtc: visit.originalStartUtc ?? visit.startUtc,
-          startUtc: visit.startUtc, endUtc: visit.endUtc, status: cancelBy, reason, employeeId: visit.visitEmployeeId ?? null,
-        });
-        undo = visit.exceptionId
-          ? async () => { await move(visit, visit.startUtc, visit.endUtc, UNDO_REASON, visit.exceptionId); }
-          : async () => { if (saved?.exceptionId) await adminShifts.deleteOccurrenceException(visit.shiftId, saved.exceptionId); };
-      }
-      setCancelFor(null); setSelectedKey(null);
-      const who = nameOf(staff.find(employee => employee.id === block.employeeId));
-      setNotice({ text: `Cancelled ${block.name} on ${when(block.day, block.startUtc)}${who ? ` for ${who}` : ''}. It will not be invoiced.`, undo });
-    } catch (failure) {
-      setCancelError(failureText(failure, 'Could not cancel this visit.'));
-    } finally { setSaving(false); setReloadKey(key => key + 1); }
-  };
-
   // ---- Rendering ----
   /** A column's visits, with a just-dropped visit shown in its new place until the schedule reloads. */
   const shownBlocks = (column: Column): Block[] => {
@@ -759,7 +694,7 @@ export default function SchedulerPage() {
     const currentCleaning = asCleaningType(visit?.cleaningType);
     const cleaningValue = cleaningPick?.key === selected.key ? cleaningPick.value : currentCleaning;
     const canChangeCleaning = selected.kind !== 'cancelled' && selected.kind !== 'offered';
-    const cancelText = cancelLock(selected);
+    const cancelText = cancelLock(selected.kind, selected.keyRequest ? null : visit);
     const lockText = selected.kind === 'offered'
       ? `Waiting for ${nameOf(assignee)} to accept.${canDrag ? ' Drag it to another employee to offer it to them instead.' : ''}`
       : kind.locked ? `Status: ${kind.text}. It cannot be moved or reassigned now.` : visit?.moveLockReason ?? '';
@@ -810,7 +745,7 @@ export default function SchedulerPage() {
         <button type="button" className="btn btn-primary" disabled={!canRecord} onClick={() => openWork(selected)}>{person?.actualStartUtc ? 'Edit work times' : 'Record start and end'}</button>
         <button type="button" className="btn btn-ghost" disabled={!canPhoto} onClick={() => openPhotos(selected)}>Add photos</button>
         {actionNote && <p className="note">{actionNote}</p>}
-        {cancelText !== 'none' && <button type="button" className="btn btn-ghost btn-danger" disabled={saving || !!cancelText} onClick={() => openCancel(selected)}>Cancel visit</button>}
+        {cancelText !== 'none' && <button type="button" className="btn btn-ghost btn-danger" disabled={saving || !!cancelText} onClick={() => setCancelFor(selected)}>Cancel visit</button>}
         {cancelText && cancelText !== 'none' && cancelText !== lockText && <p className="note">{cancelText}</p>}
       </div>
     </aside>;
@@ -971,19 +906,14 @@ export default function SchedulerPage() {
           <div className="dlg-foot"><button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setWorkFor(null)}>Cancel</button><button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void saveWork(); }}>Save work times</button></div>
       </Dialog>}
 
-      {cancelFor && <Dialog label="Cancel visit" busy={saving} onClose={() => setCancelFor(null)}>
-          <div className="dlg-head"><strong>Cancel visit</strong><button type="button" className="btn btn-ghost x" aria-label="Close cancel visit" disabled={saving} onClick={() => setCancelFor(null)}>×</button></div>
-          <strong>{cancelFor.name} · {nameOf(staff.find(e => e.id === cancelFor.employeeId))}</strong>
-          <span style={{ fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>{dayLabel(cancelFor.day)}, {formatTime(cancelFor.startUtc)} – {formatTime(cancelFor.endUtc)}</span>
-          <p className="note">The visit leaves the employee's schedule and is not invoiced. You can undo it here, or restore it later from the work order's visit list.</p>
-          <label className="field">Cancelled by<select className="input" value={cancelBy} onChange={event => setCancelBy(Number(event.currentTarget.value))}>
-            <option value={STATUS_COMPANY_CANCELLED}>Company cancelled</option>
-            <option value={STATUS_CUSTOMER_CANCELLED}>Customer cancelled</option>
-          </select></label>
-          <label className="field">Reason<input className="input" type="text" maxLength={500} value={cancelReason} onChange={event => setCancelReason(event.currentTarget.value)} /></label>
-          {cancelError && <p role="alert" className="alert">{cancelError}</p>}
-          <div className="dlg-foot"><button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setCancelFor(null)}>Keep visit</button><button type="button" className="btn btn-primary" disabled={saving} onClick={() => { void saveCancel(); }}>Cancel visit</button></div>
-      </Dialog>}
+      {cancelFor?.visit && <CancelVisitDialog visit={cancelFor.visit} title={`${cancelFor.name} · ${nameOf(staff.find(e => e.id === cancelFor.employeeId))}`}
+        when={`${dayLabel(cancelFor.day)}, ${formatTime(cancelFor.startUtc)} – ${formatTime(cancelFor.endUtc)}`} busy={saving} setBusy={setSaving} onClose={() => setCancelFor(null)}
+        moveBack={visit => move(visit, visit.startUtc, visit.endUtc, UNDO_REASON, visit.exceptionId)}
+        onCancelled={undo => {
+          const who = nameOf(staff.find(employee => employee.id === cancelFor.employeeId));
+          setCancelFor(null); setSelectedKey(null); setReloadKey(key => key + 1);
+          setNotice({ text: `Cancelled ${cancelFor.name} on ${when(cancelFor.day, cancelFor.startUtc)}${who ? ` for ${who}` : ''}. It will not be invoiced.`, undo });
+        }} />}
 
       {photoFor && <Dialog label="Add photos" busy={saving} onClose={() => setPhotoFor(null)}>
           <div className="dlg-head"><strong>Add photos</strong><button type="button" className="btn btn-ghost x" aria-label="Close photos" disabled={saving} onClick={() => setPhotoFor(null)}>×</button></div>
