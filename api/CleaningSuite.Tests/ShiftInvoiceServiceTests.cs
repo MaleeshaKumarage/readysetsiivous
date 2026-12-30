@@ -331,6 +331,29 @@ public class ShiftInvoiceServiceTests
     }
 
     [Fact]
+    public async Task Line_and_invoice_discounts_apply_to_work_order_lines_and_keep_their_line_when_others_come_and_go()
+    {
+        var f = new Fixture();
+        var plain = await f.Service.PreviewAsync(f.Request, default);
+        var target = plain.Invoice.Lines[0];
+        var request = f.Request with { LineDiscounts = [new(target.LineKey, "Percent", 10)], InvoiceDiscount = new("Amount", 1) };
+        var discounted = await f.Service.PreviewAsync(request, default);
+        var line = Assert.Single(discounted.Invoice.Lines, l => l.LineKey == target.LineKey);
+        var lineOff = decimal.Round(target.NetAmount!.Value * 0.10m, 2, MidpointRounding.AwayFromZero);
+        Assert.Equal(lineOff, line.DiscountAmount);
+        Assert.Equal(plain.Invoice.Total.Net - lineOff - 1m, discounted.Invoice.Total.Net);
+        Assert.NotEqual(plain.PreviewToken, discounted.PreviewToken);
+        // Adding a line keeps the discount on the same line.
+        var withExtra = await f.Service.PreviewAsync(request with { ExtraLines = [new("Window washing", 1, 30)] }, default);
+        Assert.Equal(lineOff, withExtra.Invoice.Lines.Single(l => l.LineKey == target.LineKey).DiscountAmount);
+        // A discount for a line that is gone is dropped in the preview and refused on issue.
+        var stale = request with { LineDiscounts = [new("gone", "Percent", 10)] };
+        var preview = await f.Service.PreviewAsync(stale, default);
+        Assert.Equal(["gone"], preview.DroppedDiscountKeys);
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.IssueAsync(stale with { PreviewToken = preview.PreviewToken }, default));
+    }
+
+    [Fact]
     public async Task A_shift_with_its_own_monthly_fee_bills_that_fee_instead_of_the_branch_price()
     {
         var f = new Fixture();

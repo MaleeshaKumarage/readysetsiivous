@@ -12,9 +12,9 @@ using static CleaningSuite.Application.Invoicing.ShiftBillingSettingsService;
 
 namespace CleaningSuite.Application.Invoicing;
 
-public record ManualInvoiceRow(string Description, decimal Quantity, decimal UnitPriceNet);
+public record ManualInvoiceRow(string Description, decimal Quantity, decimal UnitPriceNet, DiscountInput? Discount = null);
 public record ManualInvoiceRequest(Guid CompanyId, Guid SubmissionId, IReadOnlyList<ManualInvoiceRow>? Lines,
-    Address? BillingAddress = null, string Language = "en", string? PreviewToken = null);
+    Address? BillingAddress = null, string Language = "en", string? PreviewToken = null, DiscountInput? InvoiceDiscount = null);
 
 /// <summary>Separately agreed charges, using the shared invoice snapshots and numbering.</summary>
 public class ManualInvoiceService(IInvoiceRepository invoices, ICompanyRepository companies,
@@ -68,8 +68,11 @@ public class ManualInvoiceService(IInvoiceRepository invoices, ICompanyRepositor
                 Quantity = row.Quantity, UnitPriceNet = row.UnitPriceNet, NetAmount = net,
                 VatRatePercent = profile.DefaultVatRatePercent, VatAmount = Round(net * profile.DefaultVatRatePercent / 100m) };
         }).ToList();
+        var lineDiscounts = request.Lines!.Select((row, index) => (row.Discount, Key: lines[index].LineKey))
+            .Where(x => x.Discount is not null).Select(x => new LineDiscountInput(x.Key, x.Discount!.Type, x.Discount.Value, x.Discount.Label)).ToArray();
+        var invoiceDiscount = InvoiceDiscounts.Apply(lines, lineDiscounts, request.InvoiceDiscount, true, out _);
         var total = new Money { Net = lines.Sum(l => l.NetAmount!.Value), Vat = lines.Sum(l => l.VatAmount) };
-        if (total.Gross <= 0) Invalid("The invoice total must be greater than zero. Enter a quantity and a net price above zero for at least one row, then preview again.");
+        if (total.Gross <= 0) Invalid("The invoice total must be greater than zero. Enter a quantity and a net price above zero for at least one row, and keep discounts below the total, then preview again.");
         var issueDate = TenantTimeZone.LocalDate(clock.GetUtcNow().UtcDateTime, TenantTimeZone.Resolve(profile.TimeZoneId));
         var invoice = new Invoice { Id = Guid.Empty, CreatedUtc = issueDate, UpdatedUtc = issueDate,
             CompanyId = company.Id, CustomerBusinessId = company.BusinessId,
@@ -78,7 +81,7 @@ public class ManualInvoiceService(IInvoiceRepository invoices, ICompanyRepositor
             Issuer = new() { CompanyName = profile.CompanyName, BusinessId = profile.BusinessId,
                 CompanyAddress = CopyAddress(profile.CompanyAddress), Email = profile.Email, Phone = profile.Phone,
                 BankAccountIBAN = profile.BankAccountIBAN, BankBic = profile.BankBic },
-            IssuerIsSample = profile.InvoiceIssuerIsSample, Currency = "EUR", Lines = lines, Total = total,
+            IssuerIsSample = profile.InvoiceIssuerIsSample, Currency = "EUR", Lines = lines, Total = total, Discount = invoiceDiscount,
             IssueDate = issueDate, DueDate = issueDate.AddDays(profile.PaymentTermsDays), Status = Invoice.StatusDraft,
             ManualSubmissionId = request.SubmissionId, ManualRequestFingerprint = Fingerprint(request) };
         return new(invoice, Hash(invoice));
@@ -99,15 +102,19 @@ public class ManualInvoiceService(IInvoiceRepository invoices, ICompanyRepositor
             if (row!.Quantity <= 0 || row.Quantity > 10_000 || row.Quantity != Round(row.Quantity))
                 Invalid("Enter a quantity greater than zero and at most 10,000, with at most two decimals.");
             Rate(row.UnitPriceNet, 0);
-            return row with { Description = row.Description.Trim(), Quantity = Canonical(row.Quantity), UnitPriceNet = Canonical(row.UnitPriceNet) };
+            return row with { Description = row.Description.Trim(), Quantity = Canonical(row.Quantity), UnitPriceNet = Canonical(row.UnitPriceNet),
+                Discount = row.Discount is null ? null : InvoiceDiscounts.Normalize(row.Discount, "line discount") };
         }).ToArray();
         var address = request.BillingAddress!;
-        return request with { Lines = lines, BillingAddress = new() { Street = address.Street.Trim(), PostalCode = address.PostalCode.Trim(),
+        return request with { Lines = lines, InvoiceDiscount = request.InvoiceDiscount is null ? null : InvoiceDiscounts.Normalize(request.InvoiceDiscount, "invoice discount"), BillingAddress = new() { Street = address.Street.Trim(), PostalCode = address.PostalCode.Trim(),
             City = address.City.Trim(), Country = address.Country!.Trim() } };
     }
 
     private static decimal Canonical(decimal value) => decimal.Parse(value.ToString("G29", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     private static Address CopyAddress(Address address) => new() { Street = address.Street, PostalCode = address.PostalCode, City = address.City, Country = address.Country };
-    private static string Fingerprint(ManualInvoiceRequest request) => Hash(new { request.CompanyId, request.Language, request.BillingAddress, request.Lines });
+    private static string Fingerprint(ManualInvoiceRequest request) => request.InvoiceDiscount is null && request.Lines!.All(l => l.Discount is null)
+        // Requests without discounts keep the fingerprint they had before discounts existed, so retries of earlier submissions still match.
+        ? Hash(new { request.CompanyId, request.Language, request.BillingAddress, Lines = request.Lines!.Select(l => new { l.Description, l.Quantity, l.UnitPriceNet }) })
+        : Hash(new { request.CompanyId, request.Language, request.BillingAddress, request.Lines, request.InvoiceDiscount });
     private static string Hash<T>(T value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
 }

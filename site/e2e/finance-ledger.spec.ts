@@ -72,6 +72,8 @@ test('the Finance menu opens the ledger: profit and loss by company and location
   }
   await page.getByRole('navigation', { name: 'Administration' }).getByRole('link', { name: 'Ledger', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/finance\//, { timeout: 15000 });
+  // Income comes from work-order prices, not issued invoices, so the page says invoice discounts are not counted yet.
+  await expect(page.getByText(/invoice discounts not included yet/)).toBeVisible();
   await page.goto('/admin/finance/?month=2026-11');
   await expect(page.getByRole('heading', { name: 'Finance ledger', level: 1 })).toBeVisible();
   await expect(page.getByText('November 2026', { exact: true })).toBeVisible();

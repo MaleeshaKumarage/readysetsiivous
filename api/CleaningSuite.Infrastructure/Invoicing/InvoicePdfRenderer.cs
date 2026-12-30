@@ -64,17 +64,21 @@ public static class InvoicePdfRenderer
                 });
                 column.Item().Table(table =>
                 {
-                    table.ColumnsDefinition(cols => { cols.RelativeColumn(4); cols.RelativeColumn(); cols.RelativeColumn(1.5f); cols.RelativeColumn(1.4f); cols.RelativeColumn(1.6f); });
+                    // The discount column appears only when a line has its own discount, so other invoices print as before.
+                    var lineDiscounts = invoice.Lines.Any(line => line.DiscountType is not null);
+                    var columns = lineDiscounts ? 6 : 5;
+                    table.ColumnsDefinition(cols => { cols.RelativeColumn(4); cols.RelativeColumn(); cols.RelativeColumn(1.5f); if (lineDiscounts) cols.RelativeColumn(1.4f); cols.RelativeColumn(1.4f); cols.RelativeColumn(1.6f); });
                     table.Header(header =>
                     {
-                        foreach (var heading in new[] { "Description", "Quantity", "Unit price", "VAT", "Total" }) header.Cell().Element(ReportPdfTheme.Head).Text(T(heading));
+                        foreach (var heading in lineDiscounts ? new[] { "Description", "Quantity", "Unit price", "Discount", "VAT", "Total" } : new[] { "Description", "Quantity", "Unit price", "VAT", "Total" })
+                            header.Cell().Element(ReportPdfTheme.Head).Text(T(heading));
                     });
                     foreach (var branchGroup in invoice.Lines.GroupBy(line => line.BranchId?.ToString() ?? line.BranchName)
                         .OrderBy(group => group.First().BranchName).ThenBy(group => group.Key))
                     {
                         var branchName = branchGroup.First().BranchName;
                         if (!string.IsNullOrWhiteSpace(branchName))
-                            table.Cell().ColumnSpan(5).Element(ReportPdfTheme.Head).Text(T("Branch") + ": " + branchName);
+                            table.Cell().ColumnSpan((uint)columns).Element(ReportPdfTheme.Head).Text(T("Branch") + ": " + branchName);
                         foreach (var line in branchGroup.OrderBy(line => line.PeriodFrom).ThenBy(line => line.ShiftName).ThenBy(line => line.LineKey))
                         {
                         table.Cell().Element(Cell).Column(detail =>
@@ -93,9 +97,14 @@ public static class InvoicePdfRenderer
                             }
                             detail.Item().Text(T("Net amount") + ": " + Amount(line.NetAmount ?? line.Quantity * line.UnitPriceNet));
                             if (!string.IsNullOrWhiteSpace(line.OverrideReason)) detail.Item().Text(T("Adjustment reason") + ": " + line.OverrideReason);
+                            if (!string.IsNullOrWhiteSpace(line.DiscountLabel)) detail.Item().Text(T("Discount") + ": " + line.DiscountLabel);
+                            if (line.InvoiceDiscountShare > 0) detail.Item().Text(T("Share of invoice discount") + ": −" + Amount(line.InvoiceDiscountShare));
                         });
                         table.Cell().Element(Cell).Text(Number(line.Quantity));
                         table.Cell().Element(Cell).AlignRight().Text(Amount(line.UnitPriceNet));
+                        if (lineDiscounts)
+                            table.Cell().Element(Cell).AlignRight().Text(line.DiscountType is null ? "" : line.DiscountType == "Percent"
+                                ? "−" + Number(line.DiscountValue ?? 0) + " %\n−" + Amount(line.DiscountAmount) : "−" + Amount(line.DiscountAmount));
                         table.Cell().Element(Cell).AlignRight().Text(Number(line.VatRatePercent) + "%\n" + Amount(line.VatAmount));
                         table.Cell().Element(Cell).AlignRight().Text(Amount(line.Total));
                         }
@@ -103,6 +112,18 @@ public static class InvoicePdfRenderer
                 });
                 column.Item().EnsureSpace(110).AlignRight().Column(totals =>
                 {
+                    // Discount rows appear only when the invoice has a discount; older invoices print exactly as before.
+                    var lineDiscountTotal = invoice.Lines.Sum(line => line.DiscountAmount);
+                    if (lineDiscountTotal > 0 || invoice.Discount is not null)
+                    {
+                        totals.Item().Text(T("Before discounts") + ": " + Amount(invoice.Lines.Sum(line => line.NetBeforeDiscount ?? line.NetAmount ?? line.Quantity * line.UnitPriceNet)));
+                        if (lineDiscountTotal > 0) totals.Item().Text(T("Line discounts") + ": −" + Amount(lineDiscountTotal));
+                        if (invoice.Discount is { } discount)
+                        {
+                            var detail = string.Join(", ", new[] { discount.Type == "Percent" ? Number(discount.Value) + " %" : null, discount.Label }.Where(part => !string.IsNullOrWhiteSpace(part)));
+                            totals.Item().Text(T("Invoice discount") + (detail.Length > 0 ? " (" + detail + ")" : "") + ": −" + Amount(discount.Amount));
+                        }
+                    }
                     totals.Item().Text(T("Net amount") + ": " + Amount(invoice.Total.Net));
                     foreach (var group in invoice.Lines.GroupBy(x => x.VatRatePercent).OrderBy(x => x.Key))
                         totals.Item().Text(T("VAT") + " " + Number(group.Key) + "%: " + Amount(group.Sum(x => x.VatAmount)));
@@ -208,7 +229,10 @@ public static class InvoicePdfRenderer
             "Scheduled date" => ("Suunniteltu päivä", "Planerat datum"),
             "Completed on" => ("Valmistumispäivä", "Slutförd den"),
             "Occurrences" => ("Käynnit", "Besök"), "Visit numbers" => ("Käyntinumerot", "Besöksnummer"), "Pricing" => ("Hinnoittelu", "Prissättning"),
-            "Adjustment reason" => ("Muutoksen peruste", "Orsak till justering"), "Net amount" => ("Veroton summa", "Belopp exkl. moms"),
+            "Adjustment reason" => ("Muutoksen peruste", "Orsak till justering"),
+            "Discount" => ("Alennus", "Rabatt"), "Before discounts" => ("Yhteensä ennen alennuksia", "Summa före rabatter"),
+            "Line discounts" => ("Rivialennukset", "Radrabatter"), "Invoice discount" => ("Laskun alennus", "Fakturarabatt"),
+            "Share of invoice discount" => ("Osuus laskun alennuksesta", "Andel av fakturarabatten"), "Net amount" => ("Veroton summa", "Belopp exkl. moms"),
             "Amount due" => ("Maksettavaa", "Att betala"), "Payment details" => ("Maksutiedot", "Betalningsuppgifter"),
             "Monthly" => ("Kiinteä kuukausihinta", "Fast månadspris"), "Hourly" => ("Tuntihinta", "Timpris"),
             "PerOccurrence" => ("Hinta toteutuneelta käynniltä", "Pris per genomfört besök"),

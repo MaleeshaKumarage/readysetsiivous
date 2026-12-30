@@ -37,7 +37,8 @@ public class InvoicesAdminController : ControllerBase
     {
         var preview = await service.PreviewAsync(request, ct);
         return Ok(AdminResponses.Invoice(preview.Invoice) with { PreviewToken = preview.PreviewToken,
-            UnstartedVisits = preview.UnstartedVisits?.Select(u => new UnstartedVisitResponse(u.ShiftId, u.ShiftName, u.StartUtc, u.EndUtc, u.Included)).ToArray() });
+            UnstartedVisits = preview.UnstartedVisits?.Select(u => new UnstartedVisitResponse(u.ShiftId, u.ShiftName, u.StartUtc, u.EndUtc, u.Included)).ToArray(),
+            DroppedDiscountKeys = preview.DroppedDiscountKeys });
     }
 
     [Activity("Invoice", "Issued work order invoice")]

@@ -114,7 +114,8 @@ public static class ShiftInvoiceCalculator
             var quantity = group.Key.Price.Mode == "Hourly" ? hours : group.Count();
             var line = new InvoiceLine { ShiftId = shift.Id, ShiftName = group.Key.ShiftName, BranchName = Branch(group.Key.BranchId), BranchId = group.Key.BranchId,
                 PricingMode = group.Key.Price.Mode, PeriodFrom = group.Min(v => v.Date), PeriodTo = group.Max(v => v.Date),
-                LineKey = $"{shift.Id:N}:{group.Key.Price.EffectiveFrom:yyyyMMdd}:{group.Key.BranchId:N}:{lines.Count}",
+                // The key names the group, not its position, so a discount stays on its line when other lines come or go.
+                LineKey = $"{shift.Id:N}:{group.Key.Price.EffectiveFrom:yyyyMMdd}:{group.Key.BranchId:N}:{GroupKey(group.Key.Price.Mode, group.Key.Rate, group.Key.Vat, group.Key.Reason, group.Key.ShiftName, group.Key.Start)}",
                 Quantity = quantity, UnitPriceNet = group.Key.Rate, NetAmount = Round(quantity * group.Key.Rate),
                 VatRatePercent = group.Key.Vat, Hours = hours, Occurrences = group.Count(), OverrideReason = group.Key.Reason,
                 OccurrenceStartsUtc = group.Select(v => v.Visit.StartUtc).Order().ToList() };
@@ -163,4 +164,8 @@ public static class ShiftInvoiceCalculator
         foreach (var line in lines) line.VatAmount = Round(line.NetAmount!.Value * line.VatRatePercent / 100);
         return lines.OrderBy(l => l.PeriodFrom).ThenBy(l => l.BranchName).ToList();
     }
+
+    private static string GroupKey(string mode, decimal rate, decimal vat, string? reason, string shiftName, DateTime? start) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{mode}|{rate:0.######}|{vat:0.###}|{reason}|{shiftName}|{start:O}"))))[..12].ToLowerInvariant();
 }
