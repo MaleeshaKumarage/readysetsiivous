@@ -71,7 +71,7 @@ test('a company sets its super deep price apart from its deep price', async ({ p
   await expect(deep.getByLabel('Deep cleaning price, excl. VAT (€)')).toHaveValue('15');
   const input = superDeep.getByLabel('Super deep cleaning price, excl. VAT (€)');
   await expect(input).toHaveValue('');
-  await expect(superDeep.getByText(/Not set: this (customer|company)'s visits cannot be made Super deep yet\./)).toBeVisible();
+  await expect(superDeep.getByText(/Not set: this customer's visits cannot be made Super deep yet\./)).toBeVisible();
   await input.fill('35');
   await superDeep.getByRole('button', { name: 'Save super deep price' }).click();
   await expect(page.getByText('Super deep cleaning price saved: €35.00 excl. VAT is added to each visit made Super deep from now on.')).toBeVisible();
