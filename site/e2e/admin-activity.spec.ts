@@ -118,6 +118,7 @@ test('role, kind and Helsinki date filters are sent to the server', async ({ pag
   await expect.poll(() => last(requests).searchParams.get('role')).toBe('partner');
 
   await page.getByRole('textbox', { name: 'What', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Status reports', exact: true })).toBeVisible();
   await page.getByRole('option', { name: 'Sign-ins', exact: true }).click();
   await expect.poll(() => last(requests).searchParams.get('area')).toBe('Session');
 

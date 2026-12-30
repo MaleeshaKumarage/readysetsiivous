@@ -1,7 +1,7 @@
 name: repo-checks
 
-# Quick checks that need no build: every Playwright spec is in a config, big files do not grow,
-# and the Claude Code push guard still blocks what it should.
+# Quick checks that need no build: every Playwright spec is in a config, the unit tests pass, big files
+# do not grow, and the Claude Code push guard still blocks what it should.
 on:
   pull_request:
 
@@ -16,8 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Every Playwright spec runs
         run: python3 scripts/check_specs_run.py
+      - name: Unit tests
+        if: always()
+        working-directory: site
+        run: npm run test:unit
       - name: Big files do not grow
         if: always()
         run: python3 scripts/size_ratchet.py
