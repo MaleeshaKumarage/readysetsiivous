@@ -37,15 +37,21 @@ const calendar = { date: DAY, today: '2026-12-22', timeZoneId: 'Europe/Helsinki'
   occurrence('tampere', '06:00', '09:00', person('laura', '06:00', '09:00')),
 ] };
 
-async function setup(page: Page, options: { calendarAccess?: boolean } = {}) {
+async function setup(page: Page, options: { calendarAccess?: boolean; postalCodesAfterSchedule?: boolean } = {}) {
   await setupAdminMocks(page);
   const scheduleDays: string[] = [];
-  await page.route(/\/api\/v1\/admin\//, route => {
+  // Holds the postal code areas back until the schedule has arrived, as on a slow phone connection.
+  let scheduleSent = () => {};
+  const scheduleArrived = new Promise<void>(resolve => { scheduleSent = resolve; });
+  if (options.postalCodesAfterSchedule) await page.route('**/day-map/postal-codes.json', async route => {
+    await scheduleArrived; await new Promise(resolve => setTimeout(resolve, 500)); await route.continue();
+  });
+  await page.route(/\/api\/v1\/admin\//, async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname;
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     if (path.endsWith('/shifts/employee-schedule')) {
       const day = url.searchParams.get('from')!.slice(0, 10); scheduleDays.push(day);
-      return route.fulfill({ headers, json: day === DAY ? schedule : [] });
+      await route.fulfill({ headers, json: day === DAY ? schedule : [] }); if (day === DAY) scheduleSent(); return;
     }
     if (path.endsWith('/shifts/calendar')) return route.fulfill({ headers, json: calendar });
     if (path.endsWith('/employees')) return route.fulfill({ headers, json: employees });
@@ -84,6 +90,12 @@ test('the day map lists each employee working that day with the day summary and 
   await expect(row(page, 'Anna')).toContainText('Not started');
   // A visit whose address has no known postal code is named, not silently dropped.
   await expect(page.getByText(/1 visit is not on the map because the address has no known postal code: Unknown Place Oy/)).toBeVisible();
+});
+
+test('the clock starts half an hour before the first visit even when the map files arrive after the schedule', async ({ page }) => {
+  await setup(page, { postalCodesAfterSchedule: true });
+  await expect(page.getByLabel('Time on the map')).toHaveText('07:00');
+  await expect(row(page, 'Anna')).toContainText('Not started');
 });
 
 test('the timeline replays the planned day: who is cleaning, who is driving, and play moves the clock', async ({ page }) => {

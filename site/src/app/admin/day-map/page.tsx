@@ -137,14 +137,17 @@ export default function DayMapPage() {
   const range = useMemo(() => timelineRange(dayStart, people.flatMap(p => p.visits)), [dayStart, people]);
   const isToday = !!date && !!timeZone && date === zonedToday(timeZone);
 
+  // The first visit's start, once the schedule, employees and map files have all loaded. They arrive in any order.
+  const firstVisitMs = people.length ? Math.min(...people.flatMap(p => p.visits.map(v => v.startMs))) : 0;
+
   // A new day starts at the current time for today, otherwise half an hour before the first visit.
   useEffect(() => {
     if (!dayStart) return;
-    const first = Math.min(...people.flatMap(p => p.visits.map(v => v.startMs)), range.to);
+    const first = firstVisitMs || range.to;
     const start = isToday ? Math.min(Math.max(now, range.from), range.to) : Math.max(range.from, first - 30 * MINUTE);
     timeRef.current = start; setTime(start); setPlaying(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dayStart, schedule]);
+  }, [dayStart, schedule, firstVisitMs]);
 
   useEffect(() => {
     if (!playing) return;
