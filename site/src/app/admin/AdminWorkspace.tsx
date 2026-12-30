@@ -45,6 +45,8 @@ const NAV_GROUPS = [
 const OTHER_PAGES: { href: string; label: string }[] = [
   { href: 'agreements', label: 'Agreements' }, { href: 'employee-agreements', label: 'Employee agreements' },
   { href: 'partner-requests', label: 'Partner requests' },
+  // Reached from the Employees page, so the sidebar still fits a laptop-height window without scrolling.
+  { href: 'activity', label: 'Activity' },
 ];
 /** The header name of an office page: the longest sidebar or other-page path that the address starts with. */
 function pageTitle(pathname: string): string {

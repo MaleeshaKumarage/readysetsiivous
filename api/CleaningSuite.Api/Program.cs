@@ -151,6 +151,7 @@ builder.Services.AddScoped<CleaningSuite.Application.WorkQueue.IWorkQueueReader,
 builder.Services.AddScoped<CleaningSuite.Application.Companies.IBranchRepository, CleaningSuite.Infrastructure.Persistence.BranchRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftRepository, CleaningSuite.Infrastructure.Persistence.ShiftRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Activity.IActivityLog, CleaningSuite.Infrastructure.Activity.ActivityLog>();
+builder.Services.AddScoped<CleaningSuite.Application.Activity.IActivityFeed, CleaningSuite.Infrastructure.Activity.ActivityFeed>();
 builder.Services.AddSingleton<CleaningSuite.Application.Activity.IActivityRecorder, CleaningSuite.Infrastructure.Activity.ActivityRecorder>();
 builder.Services.AddSingleton<CleaningSuite.Application.Activity.IActivitySessions, CleaningSuite.Infrastructure.Activity.ActivitySessions>();
 builder.Services.AddScoped<CleaningSuite.Application.Shifts.IShiftWorkReservation, CleaningSuite.Infrastructure.Persistence.ShiftWorkReservation>();

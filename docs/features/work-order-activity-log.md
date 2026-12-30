@@ -90,6 +90,29 @@ Every entry's actor carries `SessionId`, so the Activity page can group a person
 
 `GET /api/v1/admin/shifts/{id}/activity?visitStartUtc=&beforeUtc=&limit=` returns `{ items, nextBeforeUtc }`, newest first, at most 100 a page (default 50). Pass `nextBeforeUtc` back as `beforeUtc` for the next page. `visitStartUtc` keeps only entries about that visit. Only administrators can read it; there is no manager route. A deleted work order still returns its history.
 
+## The Activity page (whole app)
+
+`GET /api/v1/admin/activity` is admin only. Filters:
+
+- `employeeId`, `role`, `area` (the `SubjectType`, such as `Session` for sign-ins) and `sessionId`.
+- `fromUtc` and `toUtc`: the start is included, the end is not.
+- `q`: matches the summary or the person's name, case-insensitive.
+
+Each response has:
+
+- `items`, newest first, 50 a page by default and at most 100.
+- `next`: an opaque cursor made of a time and a count of entries already shown at that time. Entries saved by one call share a time, so paging never skips or repeats one.
+- `sessions`: the sign-ins referenced on that page, with their device and last active time.
+
+`/admin/activity/` (`site/src/app/admin/activity/page.tsx`) lists the entries by Helsinki day.
+
+- **Rows.** Each row shows the time, summary, area, person and role, visit, reason and before → after values. A sign-in row shows the device and "Active until".
+- **Filters.** Person, Role, What, From and To dates (Helsinki days), and Search (which waits for a pause in typing). Filters are kept in the address, for example `?person=<employee id>`.
+- **Row buttons.** "Only <name>" and "What they did in this sign-in" narrow the list.
+- **Where to find it.** The page is reached from the Employees page: its Activity button, and the Activity item in each employee's row menu, which opens that person's activity. It is not in the sidebar, so the sidebar still fits a laptop screen.
+
+Tests: `e2e/admin-activity.spec.ts`, on desktop and mobile.
+
 ## History in the app
 
 The work order's Manage window (`ShiftWorkspace`, admin shifts page only) has a History section (`WorkOrderHistory`). It shows 30 entries at a time, newest first: the summary, who (name and role), when in Helsinki time, the visit and the reason. "Show changes" opens each field as before → after. "Load older" reads the next page. "Only this visit" narrows the list to that visit, and "Show all" goes back. Empty and failed loads say so, and a failed load can be retried. Covered by `e2e/work-order-history.spec.ts` on desktop and mobile.

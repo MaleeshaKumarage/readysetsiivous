@@ -688,6 +688,21 @@ export interface VisitAssignmentResult { employeeIds: string[]; message: string;
 export interface ActivityChange { record: string; kind: 'Added' | 'Changed' | 'Removed' | string; field: string; before: string | null; after: string | null; visitStartUtc: string | null }
 export interface ActivityEntry { id: string; occurredUtc: string; actorName: string; actorRole: string; action: string; summary: string; reason: string | null; visitStartUtc: string | null; changes: ActivityChange[] }
 export interface ActivityPage { items: ActivityEntry[]; nextBeforeUtc: string | null }
+/** One line of the app-wide activity log: a sign-in or any change, by anyone. */
+export interface ActivityFeedItem extends ActivityEntry { actorEmployeeId: string | null; sessionId: string | null; area: string; subjectId: string; device: string | null }
+export interface ActivitySessionInfo { signedInUtc: string; lastActiveUtc: string; device: string }
+export interface ActivityFeedPage { items: ActivityFeedItem[]; next: string | null; sessions: Record<string, ActivitySessionInfo> }
+export interface ActivityFeedFilters { employeeId?: string | null; role?: string | null; area?: string | null; sessionId?: string | null; fromUtc?: string | null; toUtc?: string | null; q?: string | null }
+
+export const adminActivity = {
+  /** The newest entries first, 50 at a time; pass the previous page's `next` as `cursor` for older ones. */
+  list: (filters: ActivityFeedFilters, cursor?: string | null) => {
+    const query = new URLSearchParams({ limit: '50' });
+    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+    if (cursor) query.set('cursor', cursor);
+    return adminGet<ActivityFeedPage>(`/api/v1/admin/activity?${query}`, false);
+  },
+};
 
 export interface ShiftOccurrence {
   startUtc: string;

@@ -33,7 +33,7 @@ test('every row keeps its actions behind one ⋯ button: ordinary ones first, th
   await expect(row.getByRole('button', { name: 'Actions for Person00 Employee', exact: true })).toBeVisible();
   const menu = await openRowMenu(row);
   const items = await menu.getByRole('menuitem').allTextContents();
-  expect(items).toEqual(['Open', 'Edit', 'Invite', 'Deactivate']);
+  expect(items).toEqual(['Open', 'Edit', 'Activity', 'Invite', 'Deactivate']);
   await expect(menu.locator('.mantine-Menu-divider')).toHaveCount(1);
   const red = await menu.getByRole('menuitem', { name: 'Deactivate', exact: true }).evaluate(el => getComputedStyle(el).color);
   const plain = await menu.getByRole('menuitem', { name: 'Edit', exact: true }).evaluate(el => getComputedStyle(el).color);
