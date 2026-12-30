@@ -92,7 +92,7 @@ Read `git diff origin/main --stat` next to the plan:
 
 ## 6. Code review
 
-Run the `code-review` skill on the PR number. For yellow and red work, also save the diff with `git diff origin/main...HEAD > review.diff` and give it to the `risk-reviewer` agent together with the issue text. Fix every verified finding. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
+Run the `code-review` skill on the PR number. For yellow and red work, also save the diff with `git diff origin/main...HEAD > review.diff` and give it to the `risk-reviewer` agent together with the issue text. Fix every verified finding. On a red PR, write the result and the commit that was read on the **Second review** line of the PR description; the `risk-tier` check fails until it is there. The `pr-review` workflow is advisory, but any finding it posts still needs a fix or a reply, then resolution.
 
 ## Budgets
 
@@ -108,7 +108,7 @@ Each run stops making changes when any budget runs out, records the state on the
 - If `main` moved and the PR shows `mergeable_state=dirty`, merge `origin/main` into the branch (no force-push) and resolve conflicts, then rerun the affected tests.
 - Checks: `gh api "repos/$R/actions/runs?head_sha=$(git rev-parse HEAD)&per_page=50"`. Wait for every run on the latest head to complete, and require `conclusion == success`.
 - **Yellow and red:** never merge. When the gates below hold, comment on the PR `Ready for review`, with the colour, what to read first and what you are not sure about. Then end the run with the PR open.
-- **Green:** merge only when all of these hold on the latest head SHA (not an older one): every run on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/$R/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved.
+- **Green:** merge only when all of these hold on the latest head SHA (not an older one): every run on that SHA is `completed` with conclusion `success` (`pr-review` is advisory and must still not be failing), no run is `in_progress` or `queued`, zero unresolved threads, PR is not draft, `mergeable_state` is `clean`. Then `gh api -X PUT repos/$R/pulls/<n>/merge -f merge_method=squash -f sha=<head-sha>`, so the merge is refused if the head moved. The Claude Code lock looks up the colour and refuses to merge anything that is not green.
 - Deploy guard: run `python3 scripts/agent_deploy_guard.py <n>` before merging. It reads the push-to-main path filters of the deploy workflows on `origin/main` and tests the PR's files against them. Exit code 2 means the merge would deploy (production API build, or the GitHub Pages site). Do not merge then. Comment on the PR with the JSON output and finish the run with the PR open for a person to merge. Exit code 1 is an error, so do not merge either. The guard's path list comes from the workflows, so it does not go stale when a workflow changes.
 - Merging to `main` can trigger deploys. The standing instruction is to merge green work once the gates above pass, except when the deploy guard fires.
 

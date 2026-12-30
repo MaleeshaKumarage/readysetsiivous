@@ -22,7 +22,7 @@ def tier(files):
 
 
 def changed(base):
-    out = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"], capture_output=True, text=True, check=True).stdout
     return out.splitlines()
 
 

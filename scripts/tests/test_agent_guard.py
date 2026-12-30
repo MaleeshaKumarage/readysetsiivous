@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = ROOT / ".claude/hooks/guard.py"
@@ -96,6 +97,51 @@ class GuardTests(unittest.TestCase):
     def test_missing_main_is_blocked_with_a_way_out(self):
         self.git("update-ref", "-d", "refs/remotes/origin/main")
         self.assertIn("git fetch origin main", self.check("git push"))
+
+    MERGES = ("gh pr merge 7 --squash", "gh pr merge --squash --delete-branch 7", "gh pr merge '#7' --auto", "gh pr -R o/r merge 7",
+              "gh pr merge https://github.com/o/r/pull/7", "cd . && GH_TOKEN=x gh pr merge 7",
+              "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=squash", "gh api --method=PUT /repos/o/r/pulls/7/merge",
+              "curl -XPUT https://api.github.com/repos/o/r/pulls/7/merge")
+
+    def test_only_green_pull_requests_can_be_merged(self):
+        self.git("remote", "add", "origin", "https://github.com/o/r.git")
+        for files, word in ((["docs/a.md"], None), (["site/src/app/page.tsx"], "yellow"), (["CLAUDE.md"], "red"),
+                            (None, "cannot see"), ([], "cannot see")):
+            for command in self.MERGES:
+                with patch.object(guard, "pull_request_files", return_value=files) as lookup:
+                    reason = self.check(command)
+                lookup.assert_called_once_with("o/r", "7")
+                if word:
+                    self.assertIn(word, reason or "", command)
+                else:
+                    self.assertIsNone(reason, command)
+
+    def test_merges_without_a_number_are_blocked(self):
+        with patch.object(guard, "pull_request_files", side_effect=AssertionError):
+            for command in ("gh pr merge", "gh pr merge --squash", "gh pr merge my-branch",
+                            "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'"):
+                self.assertIn("cannot see", self.check(command) or "", command)
+
+    def test_reading_about_merges_is_allowed(self):
+        with patch.object(guard, "pull_request_files", side_effect=AssertionError):
+            for command in ("gh api repos/o/r/pulls/7/merge", "gh pr view 7", "gh pr merge --help", "git merge origin/main",
+                            "gh pr merge 7 --disable-auto", 'gh pr create --title "Merge the pr list"',
+                            'git commit -m "gh pr merge 7"', "gh search prs merge"):
+                self.assertIsNone(self.check(command), command)
+
+    def test_a_connector_that_merges_follows_the_same_rule(self):
+        values = {"owner": "o", "repo": "r", "pullNumber": 7}
+        with patch.object(guard, "pull_request_files", return_value=["CLAUDE.md"]):
+            self.assertIn("red", guard.check_tool("mcp__github__merge_pull_request", values))
+            self.assertIn("cannot see", guard.check_tool("mcp__github__enable_pr_auto_merge", {}))
+            self.assertIsNone(guard.check_tool("mcp__github__get_pull_request", values))
+        with patch.object(guard, "pull_request_files", return_value=["docs/a.md"]):
+            self.assertIsNone(guard.check_tool("mcp__github__merge_pull_request", values))
+
+    def test_no_answer_from_github_blocks_the_merge(self):
+        for failure in (OSError(), subprocess.TimeoutExpired("gh", 15)):
+            with patch.object(guard.subprocess, "run", side_effect=failure):
+                self.assertIn("cannot see", guard.check_merge("o/r", 7))
 
     def test_the_configured_hook_command_blocks_with_exit_code_two(self):
         settings = json.loads((ROOT / ".claude/settings.json").read_text())

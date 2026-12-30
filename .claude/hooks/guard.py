@@ -1,10 +1,13 @@
 """Runs before every shell command Claude Code starts. Exit code 2 blocks it and tells Claude why.
 
-It only looks at `git push` and at `--no-verify`. It is a guard rail against mistakes, not a security
+It only looks at `git push`, at `--no-verify` and at merging a pull request. It is a guard rail against mistakes, not a security
 boundary: branch protection on GitHub is the second lock.
 """
 import json, re, shlex, subprocess, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from risk_tier import tier
 
 
 def commands(text):
@@ -58,6 +61,60 @@ def check_push(folder, args):
     return None
 
 
+def pull_request_files(repo, number):
+    """Every file a pull request touches, with the old name of a renamed file. None when GitHub does not answer."""
+    try:
+        result = subprocess.run(["gh", "api", "--paginate", f"repos/{repo}/pulls/{number}/files?per_page=100",
+                                 "--jq", ".[] | .filename, (.previous_filename // empty)"],
+                                capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.splitlines() if result.returncode == 0 else None
+
+
+def check_merge(repo, number):
+    """Agents may merge green work only. Returns the reason to block this merge, or None."""
+    files = pull_request_files(repo, number) if repo and number else None
+    if not files:
+        return ("Blocked: cannot see the risk colour of this pull request. Name it by number, or let a person merge it "
+                "on GitHub.")
+    colour = tier(files)[0]
+    if colour != "green":
+        return (f"Blocked: pull request #{number} is {colour}. A person merges yellow and red work on GitHub. "
+                "Say that it is ready, and what to read first.")
+    return None
+
+
+def merge_target(part, folder):
+    """The (repo, number) a gh or curl command would merge, or None when it merges nothing."""
+    line = " ".join(part)
+    path = re.search(r"repos/([^/\s]+/[^/\s]+)/pulls/(\d+)/merge\b", line)
+    if path and re.search(r"(^|\s)(-X|--method|--request)[ =]?[\"']?PUT\b", line, re.I):
+        return path.groups()
+    if Path(part[0]).name not in ("gh", "gh.exe"):
+        return None
+    if re.search(r"mergePullRequest|enablePullRequestAutoMerge", line):
+        return None, None
+    words = [w for w in part[1:] if not w.startswith("-")]
+    if "merge" not in words or "pr" not in words[:words.index("merge")] or "--help" in part or "--disable-auto" in part:
+        return None
+    named = re.search(r"(?:\s-R|\s--repo)[ =]?(\S+)", line)
+    source = named.group(1) if named else git(folder, "remote", "get-url", "origin") or ""
+    repo = re.search(r"([^/:\s]+/[^/\s]+?)(?:\.git)?/?$", source)
+    number = next((m.group(1) for w in words[words.index("merge") + 1:]
+                   if (m := re.fullmatch(r"(?:#|https?://\S+/pull/)?(\d+)", w))), None)
+    return repo.group(1) if repo else None, number
+
+
+def check_tool(tool, values):
+    """The same rule for a GitHub connector that merges without a shell command."""
+    if not re.search(r"^mcp__.*(merge_pull_request|auto_?merge)", tool, re.I):
+        return None
+    number = values.get("pullNumber") or values.get("pull_number")
+    owner, name = values.get("owner"), values.get("repo")
+    return check_merge(f"{owner}/{name}" if owner and name else None, number)
+
+
 def check(text, folder):
     try:
         parts = list(commands(text))
@@ -69,7 +126,14 @@ def check(text, folder):
             part = part[1:]
         if len(part) == 2 and part[0] == "cd":
             folder = folder / part[1]
-        if not part or Path(part[0]).name not in ("git", "git.exe"):
+        if not part:
+            continue
+        target = merge_target(part, folder)
+        if target:
+            reason = check_merge(*target)
+            if reason:
+                return reason
+        if Path(part[0]).name not in ("git", "git.exe"):
             continue
         here, rest = folder, part[1:]
         while rest and rest[0].startswith("-"):
@@ -87,7 +151,8 @@ def check(text, folder):
 
 if __name__ == "__main__":
     event = json.load(sys.stdin)
-    problem = check(event.get("tool_input", {}).get("command", ""), event.get("cwd") or ".")
+    values = event.get("tool_input", {})
+    problem = check_tool(event.get("tool_name", ""), values) or check(values.get("command") or "", event.get("cwd") or ".")
     if problem:
         print(problem, file=sys.stderr)
         sys.exit(2)

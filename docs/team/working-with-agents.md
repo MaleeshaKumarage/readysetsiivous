@@ -12,6 +12,8 @@ Read this before your first change. It says what an agent may do alone, what nee
 | Yellow | Ordinary screens and features | The agent, with its assumptions written down | A person |
 | Red | Money, access, dependencies, deployment, and the rules agents work under | A person | A person |
 
+Claude Code refuses to merge a yellow or red pull request, so a person does it on GitHub. The check on **Second review** only sees that the line is filled in. Open the findings yourself before you merge.
+
 **The person who merges a change is responsible for it,** whoever wrote it. "The agent did it" is never the explanation.
 
 ## Your first change
@@ -29,7 +31,8 @@ Read this before your first change. It says what an agent may do alone, what nee
    python3 ../scripts/proof.py api -- dotnet test CleaningSuite.Backend.sln
    ```
 
-6. Open the pull request and fill in every line of the template.
+6. Give the diff to the `risk-reviewer` agent when the colour is yellow or red, and fix what it finds.
+7. Open the pull request and fill in every line of the template. A red one fails the `risk-tier` check until **Second review** says who read which commit and what they found.
 
 ## What every pull request must prove
 
