@@ -32,12 +32,21 @@ async function setup(page: Page) {
   });
 }
 
-test('the visits and hours charts plot each day of the month, and customers follow the chosen order', async ({ page }) => {
-  await setup(page);
+/**
+ * Opens the dashboard and waits for the month charts. They are a lazily loaded section that renders after the
+ * dashboard's first paint and its own data request; on the busy CI dev server that can take longer than the
+ * 5 second default, so every chart test waits here rather than with its own timeout.
+ */
+async function openDashboard(page: Page) {
   await page.goto('/admin/');
   const visits = page.getByRole('img', { name: /^Visits per day/ });
-  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
   await expect(visits).toBeVisible({ timeout: 15000 });
+  return visits;
+}
+
+test('the visits and hours charts plot each day of the month, and customers follow the chosen order', async ({ page }) => {
+  await setup(page);
+  const visits = await openDashboard(page);
   await expect(visits).toHaveAttribute('aria-label', /Alpha Oy: 6 in total/);
   const hours = page.getByRole('img', { name: /^Scheduled and actual hours per day/ });
   await expect(hours).toBeVisible();
@@ -52,7 +61,7 @@ test('the visits and hours charts plot each day of the month, and customers foll
 test('the hours chart sums the month and compares actual with scheduled hours for the days that have passed', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-20T12:00:00'));
   await setup(page);
-  await page.goto('/admin/');
+  await openDashboard(page);
   await expect(page.getByRole('img', { name: /^Scheduled and actual hours per day/ })).toBeVisible();
   // Scheduled 10 h on the 3rd and 6 h on the 9th; 9 h were worked on the 3rd and none on the 9th.
   await expect(page.getByText('16.0 h scheduled')).toBeVisible();
@@ -64,10 +73,7 @@ test('the hours chart sums the month and compares actual with scheduled hours fo
 
 test('clicking a legend entry hides its bars and clicking again shows it', async ({ page }) => {
   await setup(page);
-  await page.goto('/admin/');
-  const visits = page.getByRole('img', { name: /^Visits per day/ });
-  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
-  await expect(visits).toBeVisible({ timeout: 15000 });
+  const visits = await openDashboard(page);
   const alpha = visits.locator('xpath=ancestor::div[1]').getByRole('button', { name: 'Alpha Oy' });
   await expect(alpha).toHaveAttribute('aria-pressed', 'true');
   await alpha.click();
@@ -78,10 +84,7 @@ test('clicking a legend entry hides its bars and clicking again shows it', async
 
 test('the month buttons move the charts to another month', async ({ page }) => {
   await setup(page);
-  await page.goto('/admin/');
-  const visits = page.getByRole('img', { name: /^Visits per day/ });
-  // The charts load after the dashboard's first render; under a busy dev server that can pass the 5 second default.
-  await expect(visits).toBeVisible({ timeout: 15000 });
+  const visits = await openDashboard(page);
   await page.getByRole('button', { name: 'Previous month' }).first().click();
   await expect(page.getByRole('img', { name: /^Visits per day/ })).toBeVisible();
   await expect(page.getByText(/Visits per day|No visits in/).first()).toBeVisible();
