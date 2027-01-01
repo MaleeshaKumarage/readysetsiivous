@@ -5,6 +5,8 @@ import type { Booking, Employee, WorkQueueVisit } from '@/lib/adminApi';
 import type { CleaningRequest } from '@/lib/partnerApi';
 import type { WorkQueueApi } from '@/lib/workQueueApi';
 import { formatEuro } from '@/lib/cleaningPricing';
+import { KeyRequestComplete } from '@/components/KeyRequestKeys';
+import type { KeysChanged } from '@/lib/partnerApi';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { AssignCard, type Plan, type Slot } from './AssignCard';
 import { Info } from './Info';
@@ -220,7 +222,7 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
     setBusy(true);
     api.addKeyRequestPhoto(p.key, file).then(() => setPhotos(n => n + 1)).catch(error => onFail(errorText(error))).finally(() => setBusy(false));
   };
-  const completeKey = () => { if (p.t === 'key' && confirmKeyRequestCompletion(p.key.date)) void run(async () => { await api.completeKeyRequest(p.key); return `The ${p.key.kind === 'Handover' ? 'key handover' : 'key pickup'} for ${row.customer} is completed.`; }); };
+  const completeKey = (keys: KeysChanged) => { if (p.t === 'key' && confirmKeyRequestCompletion(p.key.date)) void run(async () => { await api.completeKeyRequest(p.key, keys); return `The ${p.key.kind === 'Handover' ? 'key handover' : 'key pickup'} for ${row.customer} is completed.`; }); };
   const confirmBooking = () => { if (p.t === 'booking') void run(async () => {
     if (!wq.bookings || !await wq.bookings.confirm(p.item.id)) throw new Error('The booking could not be confirmed. Refresh and check its status.');
     return `Booking ${p.item.reference} is confirmed. Assign an employee next.`;
@@ -334,10 +336,10 @@ export function WorkQueueDrawer({ wq, row, employees, zone, onClose, onDone, onF
       </>}
 
       {keyAssigned && p.t === 'key' && <>
-        <p className="note">{p.key.assignedEmployeeName ?? 'The employee'} is handling it. Add a photo of the keys if you have one, then mark it completed.</p>
+        <p className="note">{p.key.assignedEmployeeName ?? 'The employee'} is handling it. Add a photo of the keys if you have one, tick the keys that changed hands, then mark it completed.</p>
         <input ref={photoInput} type="file" accept="image/*" hidden aria-label="Photo of the keys" onChange={event => { addPhoto(event.target.files?.[0]); event.target.value = ''; }} />
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => photoInput.current?.click()}>Add a photo ({photos} added)</button>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={completeKey}>Mark completed</button>
+        <KeyRequestComplete request={p.key} busy={busy} buttonClass="btn btn-primary" onComplete={completeKey} />
         {keyRequestNotYetDue(p.key.date) && <p className="note">{keyRequestDueText(p.key.date)}</p>}
       </>}
 

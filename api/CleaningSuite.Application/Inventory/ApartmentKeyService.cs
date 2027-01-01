@@ -16,6 +16,8 @@ public sealed record MoveKeyInput(Guid Version, string? Place, Guid? EmployeeId 
 
 public sealed record KeyDto(Guid Id, Guid Version, Guid CompanyId, string CompanyName, Guid BranchId, string BranchName, string Address, string Tag, string Number,
     string Opens, string Notes, string Place, Guid? EmployeeId, string? EmployeeName, string? LastHolder, IReadOnlyList<KeyEvent> History);
+/// <summary>A key as the employee who has it sees it.</summary>
+public sealed record MyKeyDto(Guid Id, Guid Version, string BranchName, string Address, string Tag, string Number, string Opens);
 public sealed record KeyApartmentDto(Guid BranchId, string BranchName, string Address, Guid CompanyId, string CompanyName);
 
 /// <summary>Keys registered to apartments: how many each has, their numbers, and who has each one. Changes share the work reservation, so tags stay in order.</summary>
@@ -62,8 +64,7 @@ public sealed class ApartmentKeyService(IPartnerStore store, IShiftWorkReservati
             .Select(x => ApartmentKey.Normalize(x.Number)).ToHashSet();
         if (numbers.FirstOrDefault(x => used.Contains(ApartmentKey.Normalize(x))) is { } taken) throw InUse(taken);
 
-        var newest = await Db.Query<ApartmentKey>().OrderByDescending(x => x.TagNumber).FirstOrDefaultAsync(ct);
-        var tag = newest?.TagNumber ?? 0;
+        var tag = await LastTagAsync(Db, ct);
         var now = clock.GetUtcNow().UtcDateTime;
         var added = new List<ApartmentKey>(numbers.Count);
         foreach (var number in numbers)
@@ -134,6 +135,26 @@ public sealed class ApartmentKeyService(IPartnerStore store, IShiftWorkReservati
         return await SaveAsync(key, ct);
     }
 
+    /// <summary>The keys an employee has now.</summary>
+    public async Task<IReadOnlyList<MyKeyDto>> MineAsync(Guid employeeId, CancellationToken ct)
+    {
+        var mine = await Db.Query<ApartmentKey>().Where(x => x.EmployeeId == employeeId && x.Place == ApartmentKey.WithEmployee).ToListAsync(ct);
+        return (await MapAsync(mine, ct)).Select(k => new MyKeyDto(k.Id, k.Version, k.BranchName, k.Address, k.Tag, k.Number, k.Opens)).ToList();
+    }
+
+    /// <summary>An employee says they left a key at the office or cannot find it. Only for a key they have; anyone else's is not found.</summary>
+    public async Task<IReadOnlyList<MyKeyDto>> MoveMineAsync(Guid employeeId, Guid id, MoveKeyInput body, CancellationToken ct)
+    {
+        var key = await Db.LoadAsync<ApartmentKey>(id, ct);
+        if (key is null || key.Place != ApartmentKey.WithEmployee || key.EmployeeId != employeeId) throw new NotFoundException("Key", id);
+        if (body.Place is not (ApartmentKey.Office or ApartmentKey.Missing)) throw new ValidationException("Choose left at the office or can't find it.");
+        await MoveAsync(id, body with { EmployeeId = null }, ct);
+        return await MineAsync(employeeId, ct);
+    }
+
+    internal static async Task<int> LastTagAsync(IDocumentSession db, CancellationToken ct) =>
+        (await db.Query<ApartmentKey>().OrderByDescending(x => x.TagNumber).FirstOrDefaultAsync(ct))?.TagNumber ?? 0;
+
     private async Task<ApartmentKey> RequireAsync(Guid id, Guid version, CancellationToken ct)
     {
         var key = await Db.LoadAsync<ApartmentKey>(id, ct) ?? throw new NotFoundException("Key", id);
@@ -164,9 +185,9 @@ public sealed class ApartmentKeyService(IPartnerStore store, IShiftWorkReservati
 
     private static string Address(Branch b) =>
         string.Join(", ", new[] { b.Street?.Trim(), $"{b.PostalCode?.Trim()} {b.City?.Trim()}".Trim() }.Where(x => !string.IsNullOrEmpty(x)));
-    private static KeyEvent Event(DateTime at, string what, string? reason = null) => new(at, ActivityScope.Current.Actor.Name, what, reason);
-    private static InventoryConflictException InUse(string number) => new($"Key {number} is already used for this apartment. Give each copy its own number, such as {number}-2.");
-    private static void CheckNumber(string number)
+    internal static KeyEvent Event(DateTime at, string what, string? reason = null) => new(at, ActivityScope.Current.Actor.Name, what, reason);
+    internal static InventoryConflictException InUse(string number) => new($"Key {number} is already used for this apartment. Give each copy its own number, such as {number}-2.");
+    internal static void CheckNumber(string number)
     {
         if (number.Length > MaxNumberLength) throw new ValidationException($"Keep each key number to {MaxNumberLength} characters.");
     }

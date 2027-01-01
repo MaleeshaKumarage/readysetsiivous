@@ -292,12 +292,15 @@ test('an admin completes a key request and adds its photo from the scheduler', a
   const state = await setupScheduler(page);
   state.keyRequests.push({ id: 'key-9', revision: 3, companyId: 'c', branchId: 'helsinki-branch', branchName: 'Helsinki showroom', kind: 'Pickup', date: DAY,
     notes: null, feeNet: 10, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, assignedEmployeeId: 'anna', assignedEmployeeName: 'Anna Korhonen',
-    photos: [], startUtc: `${DAY}T07:00:00Z`, endUtc: `${DAY}T07:30:00Z` });
+    photos: [], startUtc: `${DAY}T07:00:00Z`, endUtc: `${DAY}T07:30:00Z`,
+    keyChoices: [{ id: 'hook-1', tag: 'K-001', number: '4721-1', opens: 'Apartment', place: 'Customer' }] });
   await page.reload();
   await column(page, 'Anna Korhonen').getByRole('button', { name: 'Key pickup, 09:00–09:30, Key handling' }).click();
+  await panel(page).getByRole('checkbox', { name: /4721-1/ }).check();
+  await panel(page).getByLabel('A key that is not in the list? Type its number').fill('F-208, F-209');
   await panel(page).getByRole('button', { name: 'Mark completed' }).click();
   await expect(page.getByRole('status')).toContainText('The key pickup at Helsinki showroom is completed.');
-  expect(state.saved.find(item => item.path.endsWith('/key-requests/key-9/complete'))!.body).toEqual({ revision: 3 });
+  expect(state.saved.find(item => item.path.endsWith('/key-requests/key-9/complete'))!.body).toEqual({ revision: 3, keyIds: ['hook-1'], newNumbers: ['F-208', 'F-209'] });
 
   // The open panel refreshes in place with the completed request.
   await expect(panel(page)).toContainText('Completed. Photos can still be added.');

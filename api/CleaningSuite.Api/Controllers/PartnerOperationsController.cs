@@ -28,7 +28,7 @@ public sealed class PartnerOperationsController(PartnerService service, PartnerK
     [Activity("KeyRequest", "Assigned key request")]
     [HttpPost("key-requests/{id:guid}/assignment")] public async Task<IActionResult> AssignKeyRequest(Guid id, KeyRequestAssignment body, CancellationToken ct) => Ok(await keyRequests.Assign(Actor, id, body, ct));
     [Activity("KeyRequest", "Completed key request")]
-    [HttpPost("key-requests/{id:guid}/complete")] public async Task<IActionResult> CompleteKeyRequest(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
+    [HttpPost("key-requests/{id:guid}/complete")] public async Task<IActionResult> CompleteKeyRequest(Guid id, CompleteKeyRequest body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
     [RequestSizeLimit(10 * 1024 * 1024 + 65536)]
     [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024 + 65536)]
     [Activity("KeyRequest", "Added key request photo")]

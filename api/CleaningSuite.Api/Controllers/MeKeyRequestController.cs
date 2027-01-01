@@ -21,7 +21,7 @@ public sealed class MeKeyRequestController(PartnerKeyRequestService keyRequests)
 
     [HttpGet] public async Task<IActionResult> Assigned(CancellationToken ct) => Ok(await keyRequests.Assigned(Actor, ct));
     [Activity("KeyRequest", "Completed key request")]
-    [HttpPost("{id:guid}/complete")] public async Task<IActionResult> Complete(Guid id, KeyRequestRevision body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
+    [HttpPost("{id:guid}/complete")] public async Task<IActionResult> Complete(Guid id, CompleteKeyRequest body, CancellationToken ct) => Ok(await keyRequests.Complete(Actor, id, body, ct));
     [RequestSizeLimit(10 * 1024 * 1024 + 65536)]
     [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024 + 65536)]
     [Activity("KeyRequest", "Added key request photo")]

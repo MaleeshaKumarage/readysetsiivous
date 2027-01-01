@@ -77,6 +77,7 @@ test('a manager prices a quote and assigns a key request through the manager rou
   await open(page, /Complete key handling Aurora clinic/);
   await panel(page).getByLabel('Photo of the keys').setInputFiles({ name: 'keys.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   await expect(panel(page).getByRole('button', { name: 'Add a photo (1 added)' })).toBeVisible();
+  await panel(page).getByRole('checkbox', { name: /4721-1/ }).check();
   await panel(page).getByRole('button', { name: 'Mark completed' }).click();
   await expect(toast(page, 'The key handover for Aurora clinic is completed.')).toBeVisible();
   expect(writes(state, '/key-requests/k-aurora/photos').map(w => w.scope)).toEqual(['manager']);

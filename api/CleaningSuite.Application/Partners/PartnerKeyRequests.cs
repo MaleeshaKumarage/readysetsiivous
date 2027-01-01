@@ -1,8 +1,10 @@
 using CleaningSuite.Application.Common;
+using CleaningSuite.Application.Inventory;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Inventory;
 using CleaningSuite.Domain.Partners;
 using FluentValidation;
 using FluentValidation.Results;
@@ -16,13 +18,20 @@ public record CreateStaffKeyRequest(Guid ClientRequestId, Guid BranchId, string 
     Guid EmployeeId, string? Notes = null);
 public record KeyRequestFeeInput(decimal FeeNet);
 public record KeyRequestAssignment(int Revision, Guid EmployeeId);
-public record KeyRequestRevision(int Revision);
+/// <summary>
+/// Completes a request. KeyIds are the apartment's registered keys that changed hands, NewNumbers keys that were not registered yet.
+/// Both null: a page loaded before keys were recorded; the request completes without any.
+/// </summary>
+public record CompleteKeyRequest(int Revision, IReadOnlyList<Guid>? KeyIds = null, IReadOnlyList<string>? NewNumbers = null);
+/// <summary>A registered key that an open request may concern, and who has it now.</summary>
+public record KeyChoiceDto(Guid Id, string Tag, string Number, string Opens, string Place, string? EmployeeName);
 public record KeyRequestPhotoDto(Guid Id, int SizeBytes, DateTime UploadedUtc);
-// The assignee and assignee name are staff-only: partner responses leave them null. Photos are shared with the partner.
+// The assignee, assignee name and keys are staff-only: partner responses leave them null. Photos are shared with the partner.
 public record PartnerKeyRequestDto(Guid Id, int Revision, Guid CompanyId, Guid BranchId, string BranchName,
     string Kind, DateOnly Date, string? Notes, decimal FeeNet, decimal VatRatePercent, string Status, string? CancellationReason,
     DateTime? CompletedUtc = null, Guid? AssignedEmployeeId = null, string? AssignedEmployeeName = null,
-    IReadOnlyList<KeyRequestPhotoDto>? Photos = null, DateTime? StartUtc = null, DateTime? EndUtc = null);
+    IReadOnlyList<KeyRequestPhotoDto>? Photos = null, DateTime? StartUtc = null, DateTime? EndUtc = null,
+    IReadOnlyList<KeyChoiceDto>? KeyChoices = null, IReadOnlyList<KeyRequestKey>? Keys = null);
 // The current fee applies to new requests; each listed request keeps the fee it was submitted with.
 public record PartnerKeyRequestList(decimal FeeNet, decimal VatRatePercent, IReadOnlyList<PartnerKeyRequestDto> Items);
 public sealed record KeyRequestPhotoFile(byte[] Content, string ContentType);
@@ -50,7 +59,8 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         if (companyId.HasValue) query = query.Where(x => x.CompanyId == companyId.Value);
         var items = await query.OrderByDescending(x => x.CreatedUtc).ToListAsync(ct);
         var result = new List<PartnerKeyRequestDto>();
-        foreach (var item in items) result.Add(await Map(item, staff, ct));
+        var held = staff ? await KeysFor(items, ct) : null;
+        foreach (var item in items) result.Add(await Map(item, staff, ct, held));
         return new(profile.KeyRequestFeeNet, profile.DefaultVatRatePercent, result);
     }
 
@@ -191,8 +201,11 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         return await Map(item, true, ct);
     }
 
-    /// <summary>Marks the keys collected or handed over. Needs an assigned employee; photos can be added afterwards.</summary>
-    public async Task<PartnerKeyRequestDto> Complete(Guid actor, Guid id, KeyRequestRevision body, CancellationToken ct)
+    /// <summary>
+    /// Marks the keys collected or handed over, and moves each chosen key: a collected key is then with the assigned employee,
+    /// a handed over key with the customer. Needs an assigned employee; photos can be added afterwards.
+    /// </summary>
+    public async Task<PartnerKeyRequestDto> Complete(Guid actor, Guid id, CompleteKeyRequest body, CancellationToken ct)
     {
         await using var lease = await reservation.AcquireAsync(ct);
         var item = await Require(id, ct);
@@ -202,6 +215,8 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         EnsureOpen(item);
         if (!item.AssignedEmployeeId.HasValue) throw new ShiftConflictException("Assign an employee before completing this key request.");
         // A request may be completed before its day (the keys were handed over early); the office confirms that in the UI.
+        if (body.KeyIds is not null || body.NewNumbers is not null)
+            item.Keys = await KeyHandling.ApplyAsync(Db, item, body.KeyIds ?? [], body.NewNumbers ?? [], clock.GetUtcNow().UtcDateTime, ct);
         item.Status = PartnerKeyRequest.StatusCompleted;
         item.CompletedUtc = clock.GetUtcNow().UtcDateTime;
         item.Revision++;
@@ -263,7 +278,8 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         var items = await Db.Query<PartnerKeyRequest>().Where(x => x.AssignedEmployeeId == actor && x.Status != PartnerKeyRequest.StatusCancelled)
             .OrderBy(x => x.Date).ToListAsync(ct);
         var result = new List<PartnerKeyRequestDto>();
-        foreach (var item in items) result.Add(await Map(item, true, ct));
+        var held = await KeysFor(items, ct);
+        foreach (var item in items) result.Add(await Map(item, true, ct, held));
         return result;
     }
 
@@ -338,8 +354,15 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
     private async Task<CleaningSuite.Domain.Tenants.TenantProfile> Profile(CancellationToken ct) =>
         await profiles.GetAsync(tenant.TenantId, ct) ?? throw new NotFoundException("TenantProfile", Guid.Empty);
 
-    private async Task<PartnerKeyRequestDto> Map(PartnerKeyRequest item, bool staff, CancellationToken ct)
+    private async Task<ILookup<Guid, ApartmentKey>> KeysFor(IEnumerable<PartnerKeyRequest> items, CancellationToken ct)
     {
+        var branches = items.Where(x => x.Status == PartnerKeyRequest.StatusRequested).Select(x => x.BranchId).Distinct().ToArray();
+        return (branches.Length == 0 ? [] : await Db.Query<ApartmentKey>().Where(x => branches.Contains(x.BranchId)).ToListAsync(ct)).ToLookup(x => x.BranchId);
+    }
+
+    private async Task<PartnerKeyRequestDto> Map(PartnerKeyRequest item, bool staff, CancellationToken ct, ILookup<Guid, ApartmentKey>? held = null)
+    {
+        if (staff) held ??= await KeysFor([item], ct);
         var branch = await Db.LoadAsync<Branch>(item.BranchId, ct);
         string? assigneeName = null;
         if (staff && item.AssignedEmployeeId.HasValue)
@@ -350,6 +373,7 @@ public sealed class PartnerKeyRequestService(IPartnerStore store, IShiftWorkRese
         return new(item.Id, item.Revision, item.CompanyId, item.BranchId, branch?.Name ?? "Property", item.Kind,
             item.Date, item.Notes, item.FeeNet, item.VatRatePercent, item.Status, item.CancellationReason,
             item.CompletedUtc, staff ? item.AssignedEmployeeId : null, assigneeName,
-            item.Photos.Select(p => new KeyRequestPhotoDto(p.Id, p.SizeBytes, p.UploadedUtc)).ToList(), item.StartUtc, item.EndUtc);
+            item.Photos.Select(p => new KeyRequestPhotoDto(p.Id, p.SizeBytes, p.UploadedUtc)).ToList(), item.StartUtc, item.EndUtc,
+            staff && item.Status == PartnerKeyRequest.StatusRequested ? KeyHandling.Choices(item, held![item.BranchId]) : null, staff ? item.Keys : null);
     }
 }

@@ -64,7 +64,8 @@ const CHANGES = [
 const key = (fields: Record<string, unknown>): Record<string, any> => ({ revision: 1, notes: null, feeNet: 25, vatRatePercent: 25.5, status: 'Requested', cancellationReason: null, assignedEmployeeId: null, assignedEmployeeName: null, photos: [], ...fields });
 const KEYS = [
   key({ id: 'k-kesko', companyId: 'kesko', branchId: 'b-kesko', branchName: 'Kesko store', kind: 'Pickup', date: '2030-01-19', notes: 'Pick up from the security desk.' }),
-  key({ id: 'k-aurora', companyId: 'aurora', branchId: 'b-aurora', branchName: 'Aurora clinic', kind: 'Handover', date: '2030-01-25', status: 'Assigned', assignedEmployeeId: 'minna', assignedEmployeeName: 'Minna Salo' }),
+  key({ id: 'k-aurora', companyId: 'aurora', branchId: 'b-aurora', branchName: 'Aurora clinic', kind: 'Handover', date: '2030-01-25', status: 'Assigned', assignedEmployeeId: 'minna', assignedEmployeeName: 'Minna Salo',
+    keyChoices: [{ id: 'hook-1', tag: 'K-001', number: '4721-1', opens: 'Apartment', place: 'Employee', employeeName: 'Minna Salo' }, { id: 'hook-2', tag: 'K-002', number: '4721-2', opens: 'Apartment', place: 'Office', employeeName: null }] }),
   key({ id: 'k-done', companyId: 'aurora', branchId: 'b-aurora', branchName: 'Aurora clinic', kind: 'Pickup', date: '2030-01-05', status: 'Completed' }),
 ];
 // Booked work shown on the availability bar: Anna 08:00–10:30 and Minna 09:00–12:00 and 14:00–16:00 on 14 January.

@@ -1,9 +1,11 @@
 using CleaningSuite.Application.Common;
+using CleaningSuite.Application.Inventory;
 using CleaningSuite.Application.Partners;
 using CleaningSuite.Application.Shifts;
 using CleaningSuite.Application.Tenants;
 using CleaningSuite.Domain.Companies;
 using CleaningSuite.Domain.Employees;
+using CleaningSuite.Domain.Inventory;
 using CleaningSuite.Domain.Partners;
 using CleaningSuite.Domain.Tenants;
 using CleaningSuite.Infrastructure.Partners;
@@ -29,7 +31,7 @@ public class PartnerKeyRequestDatabaseTests
         public Task DeleteAsync(Guid requestId, KeyRequestPhoto photo) { Stored.Remove((requestId, photo.Id)); return Task.CompletedTask; }
     }
 
-    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId, FixedClock Clock);
+    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId, FixedClock Clock, ApartmentKeyService Keys);
 
     private static async Task<Fixture> Create()
     {
@@ -73,7 +75,8 @@ public class PartnerKeyRequestDatabaseTests
         uploads.Setup(v => v.ValidateKeyRequestPhoto(It.Is<ReadOnlyMemory<byte>>(m => m.Length == 0))).Throws(new ValidationException("Photo is not an image."));
         var clock = new FixedClock(Today);
         var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, clock);
-        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId, clock);
+        return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId, clock,
+            new ApartmentKeyService(new PartnerStore(session), new ShiftWorkReservation(config, session), clock));
     }
 
     // The tests' dates are fixed, so the clock is too: "today" is 25 Nov 2026 in Helsinki.
@@ -372,5 +375,91 @@ public class PartnerKeyRequestDatabaseTests
 
         // The assignee cannot reassign the request, only managers can.
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Service.Assign(f.Cleaner.Id, created.Id, new(completed.Revision, f.Stranger.Id), default));
+    }
+
+    private static async Task<PartnerKeyRequestDto> Assigned(Fixture f, string kind)
+    {
+        var created = await f.Service.Create(f.Partner.Id, new(Guid.NewGuid(), f.Branch.Id, kind, new DateOnly(2026, 12, 1)), default);
+        return await f.Service.Assign(f.Manager.Id, created.Id, new(created.Revision, f.Cleaner.Id), default);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task A_pickup_moves_the_ticked_keys_to_the_employee_registers_a_typed_one_and_notes_what_was_not_received()
+    {
+        var f = await Create();
+        var keys = await f.Keys.AddAsync(new(f.Branch.Id, ["4721-1", "4721-2"], "Apartment", ApartmentKey.WithCustomer), default);
+        await f.Keys.AddAsync(new(f.Branch.Id, ["IN-1"], "Apartment", ApartmentKey.Office), default);
+        var request = await Assigned(f, "Pickup");
+        // Only keys the customer has can be picked up, and a partner never sees them.
+        Assert.Equal(["4721-1", "4721-2"], request.KeyChoices!.Select(x => x.Number));
+        var partnerView = (await f.Service.List(f.Partner.Id, false, null, default)).Items.Single();
+        Assert.Null(partnerView.KeyChoices); Assert.Null(partnerView.Keys);
+
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [], [" "]), default));
+        Assert.Contains("already in the list", (await Assert.ThrowsAsync<InventoryConflictException>(() => f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [], ["4721-2"]), default))).Message);
+        Assert.Contains("in the office", (await Assert.ThrowsAsync<InventoryConflictException>(() => f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [], ["in-1"]), default))).Message);
+
+        var done = await f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [keys[0].Id], ["F-208"]), default);
+        Assert.Equal(("Completed", null), (done.Status, done.KeyChoices));
+        Assert.Equal([("4721-1", true), ("4721-2", false), ("F-208", true)], done.Keys!.Select(x => (x.Number, x.ChangedHands)));
+        Assert.Null((await f.Service.List(f.Partner.Id, false, null, default)).Items.Single().Keys);
+
+        var all = (await f.Keys.ListAsync(null, default)).ToDictionary(x => x.Number);
+        Assert.Equal((ApartmentKey.WithEmployee, "Aino Virtanen", "Picked up from the customer by Aino Virtanen"), (all["4721-1"].Place, all["4721-1"].EmployeeName, all["4721-1"].History[0].What));
+        Assert.Equal((ApartmentKey.WithCustomer, "Not received at the pickup"), (all["4721-2"].Place, all["4721-2"].History[0].What));
+        Assert.Equal((ApartmentKey.WithEmployee, "K-004", f.Branch.Id), (all["F-208"].Place, all["F-208"].Tag, all["F-208"].BranchId));
+        Assert.Equal(["4721-1", "F-208"], (await f.Keys.MineAsync(f.Cleaner.Id, default)).Select(x => x.Number));
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task A_handover_returns_the_ticked_keys_to_the_customer_and_refuses_a_key_that_moved()
+    {
+        var f = await Create();
+        var keys = await f.Keys.AddAsync(new(f.Branch.Id, ["1", "2", "3"], "Apartment", ApartmentKey.Office), default);
+        foreach (var key in keys.Take(2)) await f.Keys.MoveAsync(key.Id, new(key.Version, ApartmentKey.WithEmployee, f.Cleaner.Id), default);
+        var other = (await f.Keys.AddAsync(new(f.PlainBranch.Id, ["9"], "Apartment", ApartmentKey.Office), default))[0];
+        var request = await Assigned(f, "Handover");
+        Assert.Equal(["1", "2", "3"], request.KeyChoices!.Select(x => x.Number));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [], []), default));
+        // Another apartment's key is never accepted.
+        await Assert.ThrowsAsync<InventoryConflictException>(() => f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [other.Id], []), default));
+
+        var done = await f.Service.Complete(f.Cleaner.Id, request.Id, new(request.Revision, [keys[0].Id], []), default);
+        // Key 3 stayed in the office and was not expected, so only the employee's own key 2 is noted.
+        Assert.Equal([("1", true), ("2", false)], done.Keys!.Select(x => (x.Number, x.ChangedHands)));
+        var all = (await f.Keys.ListAsync(null, default)).Where(x => x.BranchId == f.Branch.Id).ToDictionary(x => x.Number);
+        Assert.Equal((ApartmentKey.WithCustomer, ApartmentKey.WithEmployee, ApartmentKey.Office), (all["1"].Place, all["2"].Place, all["3"].Place));
+        Assert.Single(all["3"].History);
+
+        var second = await Assigned(f, "Handover");
+        await f.Keys.MoveAsync(keys[2].Id, new(all["3"].Version, ApartmentKey.Missing, null, "Lost"), default);
+        await Assert.ThrowsAsync<InventoryConflictException>(() => f.Service.Complete(f.Manager.Id, second.Id, new(second.Revision, [keys[2].Id], []), default));
+        Assert.Equal("Requested", (await f.Service.Assigned(f.Cleaner.Id, default)).Single(x => x.Id == second.Id).Status);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task A_handover_of_keys_never_registered_and_an_older_page_still_complete()
+    {
+        var f = await Create();
+        var handover = await Assigned(f, "Handover");
+        Assert.Empty((await f.Service.Complete(f.Cleaner.Id, handover.Id, new(handover.Revision, [], []), default)).Keys!);
+        var pickup = await Assigned(f, "Pickup");
+        Assert.Equal("Completed", (await f.Service.Complete(f.Cleaner.Id, pickup.Id, new(pickup.Revision), default)).Status);
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task An_employee_can_only_return_or_report_a_key_they_have()
+    {
+        var f = await Create();
+        var key = (await f.Keys.AddAsync(new(f.Branch.Id, ["1"], "Apartment", ApartmentKey.Office), default))[0];
+        key = await f.Keys.MoveAsync(key.Id, new(key.Version, ApartmentKey.WithEmployee, f.Cleaner.Id), default);
+        await Assert.ThrowsAsync<NotFoundException>(() => f.Keys.MoveMineAsync(f.Stranger.Id, key.Id, new(key.Version, ApartmentKey.Office), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Keys.MoveMineAsync(f.Cleaner.Id, key.Id, new(key.Version, ApartmentKey.WithCustomer), default));
+        await Assert.ThrowsAsync<ValidationException>(() => f.Keys.MoveMineAsync(f.Cleaner.Id, key.Id, new(key.Version, ApartmentKey.Missing), default));
+        Assert.Empty(await f.Keys.MineAsync(f.Stranger.Id, default));
+        Assert.Empty(await f.Keys.MoveMineAsync(f.Cleaner.Id, key.Id, new(key.Version, ApartmentKey.Missing, null, "Not in my bag"), default));
+        var missing = (await f.Keys.ListAsync(null, default)).Single();
+        Assert.Equal((ApartmentKey.Missing, "Aino Virtanen"), (missing.Place, missing.LastHolder));
+        await Assert.ThrowsAsync<NotFoundException>(() => f.Keys.MoveMineAsync(f.Cleaner.Id, key.Id, new(missing.Version, ApartmentKey.Office), default));
     }
 }
