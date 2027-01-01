@@ -1,0 +1,14 @@
+/* Choosing keys on a pickup or handover. Colours follow the surrounding screen, so it fits light and dark. */
+.key-pick { display: grid; gap: 12px; }
+.key-pick fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.key-pick legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.key-pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 12px; cursor: pointer; }
+.key-pick-row:has(:checked) { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.key-pick-row input { width: 22px; height: 22px; flex: none; accent-color: #14214d; }
+.key-pick-row span { min-width: 0; overflow-wrap: anywhere; }
+.key-pick small { display: block; font-size: 13px; font-weight: 400; opacity: .8; }
+.key-pick-more { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.key-pick-more input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 400; }
+.key-pick-error { margin: 0; color: #b42318; font-weight: 600; }
+.dark .key-pick-error { color: #ff9b8f; }
+.key-pick-result p { margin: 0; overflow-wrap: anywhere; }

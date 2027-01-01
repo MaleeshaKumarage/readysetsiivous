@@ -40,8 +40,14 @@ public sealed class PartnerKeyRequest : BaseDocument
     /// <summary>Photos taken at completion, stored by the key request file store.</summary>
     public List<KeyRequestPhoto> Photos { get; set; } = new();
 
+    /// <summary>The keys this request was about, noted at completion. Empty on requests completed before keys were registered. Staff-only.</summary>
+    public List<KeyRequestKey> Keys { get; set; } = new();
+
     public static Guid StableId(string key) => new(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16));
 }
+
+/// <summary>A key at completion: its number then, and whether it changed hands (false: expected, but not received or given back).</summary>
+public sealed record KeyRequestKey(Guid KeyId, string Number, string Opens, bool ChangedHands);
 
 /// <summary>Metadata for one stored key request photo. The bytes live in the key request file store.</summary>
 public sealed class KeyRequestPhoto

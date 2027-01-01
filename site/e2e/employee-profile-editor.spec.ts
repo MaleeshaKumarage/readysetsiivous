@@ -222,15 +222,16 @@ test('a failed employee list shows an error instead of an empty list', async ({ 
 
 test('a failed list refresh after an action keeps the rows on screen with an error above them', async ({ page }) => {
   await setupAdminMocks(page, { authenticated: true });
-  let listCalls = 0;
+  // The list works until the change is saved. Failing the second load instead would race the page's own repeated first load in dev mode.
+  let saved = false;
   await page.route(/\/api\/v1\/admin\/employees(?:\?.*)?$/, (route: any) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
-    listCalls += 1;
-    if (listCalls === 1) return route.fulfill({ status: 200, headers, json: [baseEmployee()] });
+    if (!saved) return route.fulfill({ status: 200, headers, json: [baseEmployee()] });
     return route.fulfill({ status: 500, headers, json: { detail: 'Employee service unavailable' } });
   });
   await page.route(/\/api\/v1\/admin\/employees\/employee-a\/deactivate$/, (route: any) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    saved = true;
     return route.fulfill({ status: 204, headers });
   });
   await page.goto('/admin/employees/');

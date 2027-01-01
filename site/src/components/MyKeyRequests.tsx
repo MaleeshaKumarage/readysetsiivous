@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { KeyRequestComplete, KeyRequestResult } from '@/components/KeyRequestKeys';
+import { MyKeys } from '@/components/MyKeys';
 import { KeyRequestPhotos } from '@/components/KeyRequestPhotos';
 import { myKeyRequestApi, type KeyRequest } from '@/lib/partnerApi';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
@@ -12,7 +14,7 @@ export function KeyRequestsSection() {
   const [items, setItems] = useState<KeyRequest[] | null>(null);
   const [fromDate, setFromDate] = useState(''), [toDate, setToDate] = useState('');
   const visible = (items ?? []).filter(item => (!fromDate || item.date >= fromDate) && (!toDate || item.date <= toDate));
-  const [loadError, setLoadError] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(''), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [changes, setChanges] = useState(0);
 
   const refresh = useCallback(async () => {
     try { setItems(await myKeyRequestApi.assigned()); setLoadError(''); }
@@ -25,13 +27,14 @@ export function KeyRequestsSection() {
     setBusy(true); setError(''); setNotice('');
     try { await work(); setNotice(success); }
     catch (e) { setError(e instanceof Error ? e.message : 'The change could not be saved. Refresh before retrying.'); }
-    finally { setBusy(false); await refresh(); }
+    finally { setBusy(false); setChanges(n => n + 1); await refresh(); }
   }
 
   return <div id="employee-panel-keys" role="tabpanel" aria-labelledby="employee-tab-keys" className="space-y-6">
+    <MyKeys reloadKey={changes} />
     <section className="space-y-1">
       <h2 className="text-xl font-semibold">Key requests</h2>
-      <p className="text-sm text-gray-600 dark:text-gray-300">Keys you collect or hand over. Add photos during the visit, then mark the request completed.</p>
+      <p className="text-sm text-gray-600 dark:text-gray-300">Keys you collect or hand over. Add photos during the visit, tick the keys that changed hands, then mark the request completed.</p>
     </section>
     {loadError && <p role="alert" className="text-red-600">{loadError}</p>}
     {error && <p role="alert" className="text-red-600">{error}</p>}
@@ -46,8 +49,9 @@ export function KeyRequestsSection() {
         <p className="font-medium">{item.branchName} · {item.kind === 'Handover' ? 'Key handover' : 'Key pickup'} · {item.date}</p>
         <p className={`inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${item.status === 'Completed' ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-800'}`}>{item.status === 'Completed' ? 'Completed' : 'To do'}</p>
         {item.notes && <p className="text-sm">{item.notes}</p>}
-        {item.status === 'Requested' && <button className="min-h-11 w-full rounded-full border border-gray-900 px-4 py-2 font-semibold sm:w-auto dark:border-gray-100" type="button" disabled={busy}
-          onClick={() => { if (confirmKeyRequestCompletion(item.date)) void run(() => myKeyRequestApi.complete(item), 'Key request marked completed.'); }}>Mark completed</button>}
+        <KeyRequestResult request={item} />
+        {item.status === 'Requested' && <KeyRequestComplete request={item} busy={busy} buttonClass="min-h-11 w-full rounded-full border border-gray-900 px-4 py-2 font-semibold sm:w-auto sm:justify-self-start dark:border-gray-100"
+          onComplete={keys => { if (confirmKeyRequestCompletion(item.date)) void run(() => myKeyRequestApi.complete(item, keys), 'Key request marked completed.'); }} />}
         {item.status === 'Requested' && keyRequestNotYetDue(item.date) && <p className="text-sm text-gray-600 dark:text-gray-300">{keyRequestDueText(item.date)}</p>}
         <KeyRequestPhotos heading="Photos" alt="Key request photo" photos={item.photos ?? []} busy={busy}
           uploadLabel={`Add photo for ${item.branchName} ${item.date}`} loadUrl={photoId => myKeyRequestApi.photoUrl(item.id, photoId)}

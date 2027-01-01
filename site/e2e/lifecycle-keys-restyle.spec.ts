@@ -81,7 +81,7 @@ test('the phone layout does not widen the page', async ({ page, isMobile }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('Mark completed still sends the request revision', async ({ page }) => {
+test('Mark completed sends the request revision and the key numbers', async ({ page }) => {
   await setup(page);
   const bodies: unknown[] = [];
   await page.route(/\/api\/v1\/me\/key-requests\/key-7\/complete$/, route => {
@@ -89,7 +89,9 @@ test('Mark completed still sends the request revision', async ({ page }) => {
     return route.fulfill({ headers, json: {} });
   });
   await openKeys(page);
-  await page.getByRole('listitem').filter({ hasText: 'Lake apartment' }).getByRole('button', { name: 'Mark completed', exact: true }).click();
+  const card = page.getByRole('listitem').filter({ hasText: 'Lake apartment' });
+  await card.getByLabel('Number on the key').fill('77');
+  await card.getByRole('button', { name: 'Mark completed', exact: true }).click();
   await expect.poll(() => bodies.length).toBe(1);
-  expect(bodies[0]).toEqual({ revision: 4 });
+  expect(bodies[0]).toEqual({ revision: 4, keyIds: [], newNumbers: ['77'] });
 });

@@ -37,9 +37,10 @@ test('an assigned employee completes a key request and adds completion photos', 
   await expect(page.getByRole('heading', { name: 'Key requests' })).toBeVisible();
   await expect(page.getByText('Lockbox 1234')).toBeVisible();
 
+  await page.getByLabel('Number on the key').fill('77');
   await page.getByRole('button', { name: 'Mark completed', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Key request marked completed.');
-  expect(writes[0]).toMatchObject({ path: '/api/v1/me/key-requests/key-7/complete', body: { revision: 4 } });
+  expect(writes[0]).toMatchObject({ path: '/api/v1/me/key-requests/key-7/complete', body: { revision: 4, keyIds: [], newNumbers: ['77'] } });
 
   await page.getByLabel('Add photo for Lake apartment 2026-12-03', { exact: true }).setInputFiles({ name: 'keys.png', mimeType: 'image/png', buffer: Buffer.from(pngBase64, 'base64') });
   await expect(page.getByRole('status')).toHaveText('Photo added.');

@@ -14,8 +14,8 @@ export interface ApartmentKey {
 }
 export interface KeyApartment { branchId: string; branchName: string; address: string; companyId: string; companyName: string }
 
-async function read<T>(path: string, failure: string, init: RequestInit = {}): Promise<T> {
-  const response = await authorizedFetch(`/api/v1/admin/keys${path}`, { cache: 'no-store', ...init });
+async function read<T>(path: string, failure: string, init: RequestInit = {}, base = '/api/v1/admin/keys'): Promise<T> {
+  const response = await authorizedFetch(`${base}${path}`, { cache: 'no-store', ...init });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
     throw new Error(problem.detail || problem.title || failure);
@@ -32,6 +32,15 @@ export const keyApi = {
     read<ApartmentKey>(`/${key.id}`, 'The key was not saved. Try again.', { method: 'PUT', body: JSON.stringify({ version: key.version, ...body }) }),
   move: (key: ApartmentKey, place: KeyPlace, extra: { employeeId?: string; reason?: string } = {}) =>
     read<ApartmentKey>(`/${key.id}/move`, 'The change was not saved. Try again.', { method: 'POST', body: JSON.stringify({ version: key.version, place, ...extra }) }),
+};
+
+/** A key as the employee who has it sees it. */
+export interface MyKey { id: string; version: string; branchName: string; address: string; tag: string; number: string; opens: string }
+export const myKeyApi = {
+  mine: () => read<MyKey[]>('', 'Your keys could not be loaded.', {}, '/api/v1/me/keys'),
+  /** Says a key is back at the office or missing; answers with the keys the employee still has. */
+  move: (key: MyKey, place: 'Office' | 'Missing', reason?: string) =>
+    read<MyKey[]>(`/${key.id}/move`, 'The change was not saved. Try again.', { method: 'POST', body: JSON.stringify({ version: key.version, place, reason: reason ?? null }) }, '/api/v1/me/keys'),
 };
 
 /** Where a key is, in words. */

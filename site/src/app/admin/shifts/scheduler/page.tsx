@@ -6,7 +6,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { adminBranchVisits, adminCompanies, adminEmployees, adminShifts, adminTenant, authorizedFetch, type Employee, type EmployeeDaySchedule, type OverlapFinding, type ScheduleVisit, type Shift } from '@/lib/adminApi';
 import { calendarDuration, calendarLocalInput, calendarRequest, CalendarAccessError, type AdminShiftCalendar, type CalendarEmployee, type CalendarVisit } from '@/lib/adminShiftCalendarApi';
 import { readShiftPhotos, photoNoteMessage, type ShiftPhoto } from '@/lib/shiftPhotos';
-import { staffPartnerApi, type KeyRequest } from '@/lib/partnerApi';
+import { staffPartnerApi, type KeyRequest, type KeysChanged } from '@/lib/partnerApi'; import { KeyRequestComplete, KeyRequestResult } from '@/components/KeyRequestKeys';
 import { confirmKeyRequestCompletion, keyRequestDueText, keyRequestNotYetDue } from '@/lib/keyRequestDates';
 import { CLEANING_TYPES, asCleaningType, cleaningPriceNote, cleaningTypeLabel, companyCleaningPrice, hasSurcharge, type CleaningType } from '@/lib/cleaningPricing';
 import './scheduler.css';
@@ -628,12 +628,12 @@ export default function SchedulerPage() {
   };
 
   // Completing a key request or adding its photo, with the same API and rules as the Work queue.
-  const keyAction = async (item: KeyRequest, action: 'complete' | 'photo', file?: File) => {
+  const keyAction = async (item: KeyRequest, action: 'complete' | 'photo', file?: File, keys?: KeysChanged) => {
     if (saving) return;
     setSaving(true);
     const what = item.kind === 'Handover' ? 'key handover' : 'key pickup';
     try {
-      if (action === 'complete') await staffPartnerApi('admin').completeKeyRequest(item);
+      if (action === 'complete') await staffPartnerApi('admin').completeKeyRequest(item, keys);
       else await staffPartnerApi('admin').addKeyRequestPhoto(item, file!);
       setNotice({ text: action === 'complete' ? `The ${what} at ${item.branchName} is completed.` : `Photo added to the ${what}.` });
       setReloadKey(key => key + 1);
@@ -661,11 +661,11 @@ export default function SchedulerPage() {
         <dt style={{ color: 'var(--muted)' }}>Photos</dt><dd style={{ margin: 0 }}>{item.photos?.length ?? 0}</dd>
       </dl>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {item.status === 'Requested' && <button type="button" className="btn btn-primary" disabled={saving} onClick={() => { if (confirmKeyRequestCompletion(item.date)) void keyAction(item, 'complete'); }}>Mark completed</button>}
+        {item.status === 'Requested' ? <KeyRequestComplete key={item.id} request={item} busy={saving} buttonClass="btn btn-primary" onComplete={keys => { if (confirmKeyRequestCompletion(item.date)) void keyAction(item, 'complete', undefined, keys); }} /> : <KeyRequestResult request={item} />}
         {item.status === 'Requested' && keyRequestNotYetDue(item.date) && <p style={{ margin: 0, color: 'var(--muted)' }}>{keyRequestDueText(item.date)}</p>}
         {item.status !== 'Cancelled' && <label className="btn btn-ghost" style={{ textAlign: 'center', cursor: saving ? 'default' : 'pointer' }}>Add photo
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={saving} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void keyAction(item, 'photo', file); }} /></label>}
-        <p className="note">{item.status === 'Completed' ? 'Completed. Photos can still be added.' : 'Mark it completed when the keys have changed hands.'} Also in the <a href="/admin/work-queue/">Work queue</a>.</p>
+        <p className="note">{item.status === 'Completed' ? 'Completed. Photos can still be added.' : 'Tick the keys and mark it completed when they have changed hands.'} Also in the <a href="/admin/work-queue/">Work queue</a>.</p>
       </div>
     </aside>;
   })();

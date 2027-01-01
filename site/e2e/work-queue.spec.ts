@@ -502,9 +502,14 @@ test.describe('Partner work in the queue', () => {
     await expect(panel(page).getByText('Minna Salo is handling it.', { exact: false })).toBeVisible();
     await panel(page).getByLabel('Photo of the keys').setInputFiles({ name: 'keys.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
     await expect(panel(page).getByRole('button', { name: 'Add a photo (1 added)' })).toBeVisible();
+    // Without a ticked key nothing is sent.
+    await panel(page).getByRole('button', { name: 'Mark completed' }).click();
+    await expect(panel(page).getByRole('alert')).toHaveText('Tick the keys that were given back.');
+    await expect(panel(page).getByRole('checkbox', { name: /4721-2/ })).toBeVisible();
+    await panel(page).getByRole('checkbox', { name: /4721-1.*with Minna Salo/ }).check();
     await panel(page).getByRole('button', { name: 'Mark completed' }).click();
     await expect(toast(page, 'The key handover for Aurora clinic is completed.')).toBeVisible();
-    expect(writes(state, '/key-requests/k-aurora/complete')[0].body).toEqual({ revision: 1 });
+    expect(writes(state, '/key-requests/k-aurora/complete').map(w => w.body)).toEqual([{ revision: 1, keyIds: ['hook-1'], newNumbers: [] }]);
     expect(writes(state, '/key-requests/k-aurora/photos')).toHaveLength(1);
   });
 });

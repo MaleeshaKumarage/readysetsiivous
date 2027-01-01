@@ -1,13 +1,13 @@
 # Apartment keys
 
-Release 1 of keys and supplies. Every physical key belongs to one apartment (a customer's branch) and has one holder at a time.
+Releases 1 and 2 of keys and supplies. Every physical key belongs to one apartment (a customer's branch) and has one holder at a time.
 
 ## Where
 
 - **Inventory, Keys** (`/admin/inventory/`): all apartments with their keys, search, and a filter by where a key is.
 - **Customer, Branches** (`/admin/companies/customer/?section=properties`): the same keys for one customer's apartments.
 
-Both are for administrators only, like the rest of Inventory.
+Both are for administrators only, like the rest of Inventory. Managers and employees see key numbers only through pickups, handovers and the keys they have.
 
 ## Rules
 
@@ -33,6 +33,24 @@ Both are for administrators only, like the rest of Inventory.
 
 `PUT` and `move` send the key's `version`; a stale one is answered with 409.
 
+## Pickups and handovers
+
+Completing a key request says which keys changed hands. The employee's Keys section, the Work queue and the Scheduler use the same form (`KeyRequestComplete`), and `KeyHandling` applies it in the same save as the request.
+
+- A pickup lists the apartment's keys that are with the customer. Ticked keys are then with the assigned employee, also when the office completes the request.
+- A handover lists the keys in the office or with an employee, and says where each one is. Ticked keys are then with the customer.
+- Keys start unticked. A pickup needs at least one key. A handover needs one unless the apartment has no registered keys we hold.
+- A number that is not in the list can be typed; it is registered for the apartment. A number already registered elsewhere is refused with where that key is.
+- A key that was expected but not ticked stays where it was, and its history says so. For a handover, only keys the assigned employee carries count as expected.
+- The request keeps the numbers as they were (`PartnerKeyRequest.Keys`). Partners do not see `keys` or `keyChoices`.
+- Requests completed earlier have no keys. A page loaded before this release sends only the revision, and the request completes without keys.
+
+`POST .../key-requests/{id}/complete` takes `revision`, `keyIds` and `newNumbers`.
+
+## Keys I have
+
+The employee's Keys section lists the keys they have: `GET /api/v1/me/keys`. `POST /api/v1/me/keys/{id}/move` accepts only `Office` or `Missing` (with a reason), and only for a key the caller has.
+
 ## Not included yet
 
-Choosing keys in pickups and handovers, key jobs in the ledger, employee supplies, and warnings come in later releases.
+Key jobs in the ledger, employee supplies, and warnings come in later releases.
