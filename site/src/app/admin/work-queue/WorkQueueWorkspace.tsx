@@ -8,6 +8,7 @@ import { workQueueApi, type WorkQueueApi, type WorkQueueRole } from '@/lib/workQ
 import { showError, showSuccess } from '@/lib/toast';
 import { SOURCES, SOURCE_CHIP, SOURCE_LABEL, TYPES, TYPE_LABEL, buildRows, type Kind, type Row, type Source, type Sources } from './model';
 import { WorkQueueDrawer } from './WorkQueueDrawer';
+import { OfficeWarnings } from './OfficeWarnings';
 import './work-queue.css';
 
 const PAGE_SIZE = 25;
@@ -183,6 +184,8 @@ export function WorkQueueWorkspace({ role }: { role: WorkQueueRole }) {
         <p className="note" role="alert">The work queue could not be loaded.</p>
         <button type="button" className="btn btn-ghost" onClick={() => void load()}>Retry</button>
       </div>}
+
+      {role === 'admin' && <OfficeWarnings />}
 
       <div className="filters">
         <label className="field">Source<select className="input" value={source} onChange={event => filter({ source: event.target.value as SourceFilter })}>{sources.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>

@@ -131,6 +131,7 @@ builder.Services.AddScoped<CleaningSuite.Application.Inventory.ISupplyRequestRep
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.SupplyRequestService>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.EmployeeSupplyService>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.ApartmentKeyService>();
+builder.Services.AddScoped<CleaningSuite.Application.Inventory.OfficeWarningService>();
 builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseRepository, CleaningSuite.Infrastructure.Persistence.ExpenseRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseReceiptStore, CleaningSuite.Infrastructure.Expenses.DiskExpenseReceiptStore>();
 builder.Services.AddScoped<CleaningSuite.Application.Expenses.ExpenseService>();

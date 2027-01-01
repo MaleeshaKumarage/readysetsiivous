@@ -88,3 +88,13 @@
   .work-queue .drawer,.work-queue .drawer.leaving{animation:none}
   .work-queue .bar .b-slot,.work-queue .bar .b-clash,.work-queue .bar .b-end{transition:none}
 }
+/* Keys and supplies that need the office, above the queue. */
+.work-queue .warnings{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.work-queue .warnings h2{margin:0;font-size:18px;line-height:1.3;color:var(--ink)}
+.work-queue .warnings ul{width:100%;margin:0;padding:0;list-style:none}
+.work-queue .warnings li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.work-queue .warnings li[data-kind='visit-without-key'] svg,.work-queue .warnings li[data-kind='missing-key'] svg{color:#b42318}
+.work-queue .warnings strong,.work-queue .warnings span{display:block;overflow-wrap:anywhere}
+.work-queue .warnings span{font-size:14px;color:var(--muted)}
+.work-queue .warnings a.btn{color:var(--ink);text-decoration:none}
+@media (max-width:600px){.work-queue .warnings a.btn{grid-column:2;justify-self:start}}
