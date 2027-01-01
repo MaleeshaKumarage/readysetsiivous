@@ -10,6 +10,11 @@ export async function setupAdminMocks(page: Page, options: { authenticated?: boo
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' },
     json: [],
   }));
+  // Apartment keys on a customer's Branches tab and under Inventory; none by default.
+  await page.route(/\/api\/v1\/admin\/keys(?:\?.*)?$/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' },
+    json: [],
+  }));
   // The quote banner reads the company list to count only partner-enabled companies; empty by default.
   await page.route(/\/api\/v1\/admin\/companies(?:\?.*)?$/, route => route.fulfill({
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' },

@@ -1,0 +1,27 @@
+/* Apartment keys: the board, the rails keys hang on, and a key's details. */
+.key-figures { display: flex; flex-wrap: wrap; gap: 8px; }
+.key-figures button { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 6px 16px; border: 1px solid var(--brand-border); border-radius: 999px; background: var(--brand-white); color: var(--brand-navy); font: inherit; cursor: pointer; }
+.key-figures button b { font-family: var(--brand-font-heading); font-size: 20px; }
+.key-figures button[aria-pressed='true'] { border-color: var(--brand-navy); box-shadow: inset 0 0 0 1px var(--brand-navy); }
+.key-figures button[data-alert='true'] { color: #b42318; }
+.key-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.key-apartment { min-width: 0; padding: 14px 14px 10px; border: 1px solid var(--brand-border); border-radius: 16px; background: var(--brand-white); }
+.key-apartment h3 { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.key-apartment p { margin: 0; font-size: 14px; color: var(--brand-muted); overflow-wrap: anywhere; }
+.key-rail { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; margin-top: 12px; border-top: 7px solid #d9cfb8; border-radius: 5px; }
+.key-hook { width: 88px; padding: 0 2px 8px; border: 0; border-radius: 10px; background: none; color: var(--brand-navy); font: inherit; font-size: 13px; line-height: 1.25; text-align: center; cursor: pointer; }
+.key-hook:hover { background: var(--brand-cream); }
+.key-hook svg { display: block; margin: -3px auto 4px; }
+.key-hook b, .key-hook span { display: block; overflow-wrap: anywhere; }
+.key-hook b { font-weight: 600; }
+.key-hook span { color: var(--brand-muted); }
+.key-ring { stroke: #8c7f62; stroke-width: 3; }
+.key-shape { fill: var(--brand-navy); stroke: var(--brand-navy); stroke-width: 1.5; }
+.key-hook[data-place='Employee'] .key-shape { fill: var(--brand-gold); stroke: var(--brand-gold); }
+.key-hook[data-place='Customer'] .key-shape { fill: none; stroke: #7d849c; stroke-dasharray: 3 3; }
+.key-hook[data-place='Missing'] .key-shape { fill: none; stroke: #b42318; stroke-dasharray: 3 3; }
+.key-hook[data-place='Missing'] span { color: #b42318; font-weight: 600; }
+.key-history { margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--brand-border); list-style: none; }
+.key-history li { padding: 5px 0; font-size: 15px; overflow-wrap: anywhere; }
+.key-history small { display: block; font-size: 13px; color: var(--brand-muted); }
+.key-figures button:focus-visible, .key-hook:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }

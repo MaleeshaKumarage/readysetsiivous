@@ -7,6 +7,7 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { AgreementsWorkspace } from '@/app/admin/agreements/AgreementsWorkspace';
 import { adminInvoices, adminShifts, authorizedFetch, type CompanyDetail, type Invoice, type Shift } from '@/lib/adminApi';
 import { LifecycleTabs, inLifecycle, type LifecycleStatus } from '@/components/LifecycleTabs';
+import { CustomerBranches } from '@/components/admin/keys/CustomerBranches';
 import { CompanyKeyFee } from '@/components/admin/CompanyKeyFee';
 import { CompanyDeepCleaningPrice } from '@/components/admin/CompanyDeepCleaningPrice';
 import { useErrorToast } from '@/lib/useErrorToast';
@@ -181,12 +182,7 @@ export default function CustomerWorkspacePage() {
                     <Text size="sm" fw={600}>Branches</Text>
                     <Button size="xs" variant="light" component={Link} href={`/admin/companies/?company=${company.id}`}>Manage branches</Button>
                   </Group>
-                  {branches.length === 0 ? <Text size="sm" c="dimmed">No branches yet.</Text> : branches.map(branch => (
-                    <Group key={branch.id} gap="xs" wrap="wrap">
-                      <Text size="sm">{branch.name}{branch.city ? ` · ${branch.city}` : ''}</Text>
-                      {!branch.isActive && <Badge color="gray" size="xs">Inactive</Badge>}
-                    </Group>
-                  ))}
+                  {route.section === 'properties' && <CustomerBranches key={company.id} companyId={company.id} branches={branches} canAdd={company.isActive} />}
                 </Stack>
               </Tabs.Panel>
 
