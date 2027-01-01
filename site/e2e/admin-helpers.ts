@@ -10,6 +10,11 @@ export async function setupAdminMocks(page: Page, options: { authenticated?: boo
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' },
     json: [],
   }));
+  // Supplies are not tracked unless a spec says so, so the employee portal shows no weekly check.
+  await page.route(/\/api\/v1\/me\/supplies$/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    json: { employeeId: 'me', employeeName: '', version: '', tracked: false, items: [], checkedUtc: null, checkDue: false, checkLate: false },
+  }));
   // Apartment keys on a customer's Branches tab, under Inventory and on an employee's Keys tab; none by default.
   await page.route(/\/api\/v1\/(?:admin|me)\/keys(?:\?.*)?$/, route => route.fulfill({
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type' },

@@ -1,0 +1,9 @@
+/* The weekly supply check: three big answers per item. Colours are checked for contrast in light and dark. */
+.supply-answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.supply-answers label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.supply-answers input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.supply-answers label:has(:focus-visible) { outline: 3px solid #c8963e; outline-offset: 2px; }
+.supply-answers label:has(:checked) { border-color: #14214d; background: #14214d; color: #fff; }
+.supply-answers label[data-level='Low']:has(:checked) { border-color: #f2c14e; background: #f2c14e; color: #14214d; }
+.supply-answers label[data-level='Out']:has(:checked) { border-color: #b42318; background: #b42318; color: #fff; }
+.dark .supply-answers label[data-level='Enough']:has(:checked) { border-color: #fff; background: #fff; color: #14214d; }
