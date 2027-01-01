@@ -111,6 +111,8 @@ public static class CompanyRemoval
             if (request.Invoices && paidCount > 0 && !request.ConfirmPaidInvoices)
                 throw new InactiveRecordDeleteConflictException($"This customer has {paidCount} paid invoice(s). Confirm their removal to continue.");
 
+            if (request.Branches) await Inventory.ApartmentKeyRemoval.EnsureReturnedAsync(partnerStore.Session, branchIds, ct);
+
             var session = partnerStore.Session;
             var full = request.Branches && request.Shifts && request.Invoices;
             var now = DateTime.UtcNow;
@@ -142,6 +144,7 @@ public static class CompanyRemoval
 
             if (request.Branches)
             {
+                await Inventory.ApartmentKeyRemoval.StageAsync(session, branchIds, ct);
                 // Partner requests and notifications for these places go with them.
                 var placeRequests = await session.Query<PartnerCleaningRequest>().Where(x => branchIds.Contains(x.BranchId)).ToListAsync(ct);
                 var placeChanges = await session.Query<PartnerChangeRequest>().Where(x => branchIds.Contains(x.BranchId)).ToListAsync(ct);

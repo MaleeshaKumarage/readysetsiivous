@@ -18,7 +18,7 @@ const visitDay = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, weekday: 'sh
 
 const AREA_LABELS: Record<string, string> = {
   Session: 'Sign-ins', WorkOrder: 'Work orders', Invoice: 'Invoices', Employee: 'Employees', Company: 'Customers', Branch: 'Branches',
-  PartnerRequest: 'Partner requests', KeyRequest: 'Key requests', Expense: 'Expenses', Inventory: 'Inventory', Lead: 'Leads', Booking: 'Bookings',
+  PartnerRequest: 'Partner requests', KeyRequest: 'Key requests', Key: 'Keys', Expense: 'Expenses', Inventory: 'Inventory', Lead: 'Leads', Booking: 'Bookings',
   Service: 'Services', Agreement: 'Agreements', Checklist: 'Checklists', QualityReport: 'Status reports', SpecialPay: 'Special pay',
   SupplyRequest: 'Supply requests', Partner: 'Partner settings', Settings: 'Settings', Profile: 'Own profile', Entertainment: 'Games',
 };

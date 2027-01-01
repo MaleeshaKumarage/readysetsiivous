@@ -385,7 +385,7 @@ public class CompanyHandlers
                 ? (await agreements.ListByCompanyAsync(tenant.TenantId, company.Id, ct)).ToArray()
                 : [];
 
-            // Refusals are decided before anything is removed.
+            await Inventory.ApartmentKeyRemoval.EnsureReturnedAsync(partnerStore?.Session, branchIds, ct); // Refusals are decided before anything is removed.
             if (openInvoices.Any(i => i.Status == Invoice.StatusPaid))
                 throw new InactiveRecordDeleteConflictException("This customer has paid invoices. Paid invoices are kept as the record of what was paid; issue a credit note for any correction, then clear again.");
             if (partnerStore is not null && await partnerStore.Session.Query<CleaningSuite.Domain.Employees.Employee>().AnyAsync(x => x.PartnerCompanyId == company.Id, ct))
@@ -449,7 +449,7 @@ public class CompanyHandlers
                         branch.Deactivate();
                         await branches.SaveAsync(branch, ct);
                     }
-                    await branches.DeleteAsync(branch.Id, ct);
+                    await Inventory.ApartmentKeyRemoval.StageAsync(partnerStore?.Session, [branch.Id], ct); await branches.DeleteAsync(branch.Id, ct);
                     removedPlaces++;
                 }
                 // Partner records go last: if any earlier step refuses, they are still there and nothing is half-removed.
@@ -650,7 +650,7 @@ public class CompanyHandlers
                 if ((await shifts.ListForReportingAsync(ct)).Any(s => s.BranchId == branch.Id)
                     || (await forms.ListFormsAsync(null, null, null, ct, null, null, null, branch.Id)).Count > 0)
                     throw new InactiveRecordDeleteConflictException("This branch has work order or checklist history and must be retained.");
-                await branches.DeleteAsync(branch.Id, ct);
+                await Inventory.ApartmentKeyRemoval.StageAsync(partnerStore?.Session, [branch.Id], ct); await branches.DeleteAsync(branch.Id, ct);
             }
         }
     }

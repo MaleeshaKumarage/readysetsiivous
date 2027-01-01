@@ -307,4 +307,28 @@ public class CompanyRemovalDatabaseTests
         Assert.Null(account.PartnerCompanyId);
         Assert.True(account.IdentitySyncPending);
     }
+
+    [QualityCycleDatabaseFact]
+    public async Task Keys_still_held_block_the_removal_before_anything_is_removed()
+    {
+        var (store, context, provider) = await Start(); using var _ = provider as IDisposable;
+        var seeded = await Seed(store, context);
+        var key = new CleaningSuite.Domain.Inventory.ApartmentKey { CompanyId = seeded.Company.Id, BranchId = seeded.Branch.Id, TagNumber = 1, Place = CleaningSuite.Domain.Inventory.ApartmentKey.Missing };
+        using (var writer = store.LightweightSession(seeded.Tenant)) { key.SetNumber("1"); writer.Store(key); await writer.SaveChangesAsync(); }
+
+        var refused = Remover(store, seeded.Tenant, out var session); using (var first = session)
+            Assert.Contains("1 key is not returned yet", (await Assert.ThrowsAsync<InactiveRecordDeleteConflictException>(() => refused.Handle(new(seeded.Company.Id, true, true, false), default))).Message);
+        using (var read = store.QuerySession(seeded.Tenant)) Assert.NotNull(await read.LoadAsync<Shift>(seeded.Shift.Id));
+
+        using (var writer = store.LightweightSession(seeded.Tenant))
+        {
+            var stored = (await writer.LoadAsync<CleaningSuite.Domain.Inventory.ApartmentKey>(key.Id))!;
+            stored.Place = CleaningSuite.Domain.Inventory.ApartmentKey.WithCustomer; writer.Store(stored); await writer.SaveChangesAsync();
+        }
+        var allowed = Remover(store, seeded.Tenant, out var second); using var disposeSecond = second;
+        await allowed.Handle(new(seeded.Company.Id, true, true, false), default);
+        using var after = store.QuerySession(seeded.Tenant);
+        Assert.Null(await after.LoadAsync<Branch>(seeded.Branch.Id));
+        Assert.Null(await after.LoadAsync<CleaningSuite.Domain.Inventory.ApartmentKey>(key.Id));
+    }
 }

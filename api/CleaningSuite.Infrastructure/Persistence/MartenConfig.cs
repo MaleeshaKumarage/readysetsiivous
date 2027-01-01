@@ -67,6 +67,9 @@ public static class MartenConfig
         options.Schema.For<CleaningSuite.Domain.Inventory.InventoryUsage>().Index(x => x.EmployeeId).Index(x => x.TakenUtc);
         options.Schema.For<CleaningSuite.Domain.Shifts.CancelledVisit>().Index(x => x.ShiftId).Index(x => x.StartUtc);
         options.Schema.For<CleaningSuite.Domain.Inventory.SupplyRequest>().Index(x => x.EmployeeId).Index(x => x.Status).Index(x => x.CreatedUtc);
+        options.Schema.For<CleaningSuite.Domain.Inventory.ApartmentKey>().Index(x => x.CompanyId).Index(x => x.BranchId)
+            .UniqueIndex(Marten.Schema.UniqueIndexType.Computed, "mt_doc_apartmentkey_uidx_tag", Marten.Schema.Indexing.Unique.TenancyScope.PerTenant, x => x.TagNumber)
+            .UniqueIndex(Marten.Schema.UniqueIndexType.Computed, "mt_doc_apartmentkey_uidx_number", Marten.Schema.Indexing.Unique.TenancyScope.PerTenant, x => x.UniqueNumber);
         options.Schema.For<CleaningSuite.Domain.Expenses.Expense>().Index(x => x.EmployeeId).Index(x => x.Status).Index(x => x.PaidOn);
         options.Schema.For<CleaningSuite.Domain.Inventory.InventoryAcknowledgment>().Index(x => x.CompanyId).Index(x => x.BatchId).Index(x => x.CreatedUtc);
         options.Schema.For<CleaningSuite.Domain.Leads.LeadFollowUp>().Index(x => x.LeadId).Index(x => x.NextCheckUtc).Index(x => x.State);
