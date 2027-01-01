@@ -216,6 +216,8 @@ test('a ledger that cannot be read offers Retry', async ({ page }) => {
 
 for (const [name, url, heading] of [['month', '/admin/finance/?month=2026-11', 'Finance ledger'], ['company', '/admin/finance/?month=2026-11&company=ca', 'Company A Oy'], ['person', '/admin/finance/?month=2026-11&person=aino', 'Aino Korhonen']] as const)
   test(`the ${name} view has no WCAG 2.2 A/AA violations`, async ({ page }) => {
+    // Without motion: text measured halfway through the page's fade-in is paler than it really is.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await setup(page);
     await page.goto(url);
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
@@ -372,4 +374,56 @@ test('only a person view offers an employee copy', async ({ page }) => {
   await page.goto('/admin/finance/?month=2026-11&company=ca');
   await expect(page.getByRole('heading', { name: 'Company A Oy', level: 1 })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('button', { name: 'Employee copy' })).toHaveCount(0);
+});
+
+// Key pickups and handovers sit in the person's work list by date, with the key numbers, and add nothing to pay.
+const keyJob = (requestId: string, kind: string, date: string, keys: string[], keysNotMoved: string[] = [], hour: number | null = null) => ({
+  requestId, companyId: 'cb', companyName: 'Company B Oy', branchId: 'b1', branchName: 'Location B1', kind, date, keys, keysNotMoved,
+  startUtc: hour === null ? null : `${date}T${String(hour - 2).padStart(2, '0')}:00:00Z`, endUtc: hour === null ? null : `${date}T${String(hour - 2).padStart(2, '0')}:20:00Z` });
+const WITH_KEYS = { ...LEDGER, people: [
+  { ...LEDGER.people[0], keyJobs: [keyJob('k1', 'Pickup', '2026-11-04', ['4721-1', '4721-2'], ['F-208'], 14), keyJob('k2', 'Handover', '2026-11-20', [])] },
+  { employeeId: 'juho', name: 'Juho Virtanen', currentRate: 15, shifts: 0, hours: 0, payNet: 0, payVat: 0, toPay: 0, missingRates: 0, lines: [], keyJobs: [keyJob('k3', 'Handover', '2026-11-09', ['2204-1'])] },
+  ...LEDGER.people.slice(1)] };
+
+test('a person’s work list shows key pickups and handovers with their keys, without changing pay', async ({ page }) => {
+  await setup(page, { ledger: WITH_KEYS });
+  await page.goto('/admin/finance/?month=2026-11');
+  const pay = page.getByRole('table', { name: 'Pay by person' });
+  await expect(pay.getByRole('row').filter({ hasText: 'Aino Korhonen' })).toContainText('2 key jobs');
+  await pay.getByRole('button', { name: 'Aino Korhonen' }).click();
+
+  const work = page.getByRole('table', { name: 'Work orders by Aino Korhonen' });
+  const pickup = work.getByRole('row').filter({ hasText: 'Wed 4 Nov' });
+  await expect(pickup).toContainText('14:00–14:20');
+  await expect(pickup).toContainText('Key pickup · keys 4721-1, 4721-2 · not received: F-208');
+  await expect(work.getByRole('row').filter({ hasText: 'Fri 20 Nov' })).toContainText('Key handover · keys not recorded');
+  // By date between the two cleanings, and the totals are the cleaning's alone.
+  await expect(work.locator('tbody tr')).toContainText(['Mon 2 Nov', 'Wed 4 Nov', 'Sat 7 Nov', 'Fri 20 Nov', '2 shifts, 2 key jobs']);
+  await expect(work.locator('tbody tr').last()).toContainText('3.25 h');
+  await expect(work.locator('tbody tr').last()).toContainText('€53.63');
+
+  const shown = page.getByRole('radiogroup', { name: 'Work shown' });
+  await shown.getByText('Keys', { exact: true }).click();
+  await expect(work.locator('tbody tr')).toHaveCount(3);
+  await expect(work.locator('tbody tr').last()).toHaveText('2 key jobs');
+  await shown.getByText('Cleaning', { exact: true }).click();
+  await expect(work.getByText(/Key pickup/)).toHaveCount(0);
+  await expect(work.locator('tbody tr').last()).toContainText('€53.63');
+  await shown.getByText('All work', { exact: true }).click();
+  await pickup.getByRole('button', { name: 'Location B1' }).click();
+  await expect(page).toHaveURL(/company=cb&branch=b1$/);
+});
+
+test('someone who only handled keys is listed with nothing to pay, and a person without key jobs has no filter', async ({ page }) => {
+  await setup(page, { ledger: WITH_KEYS });
+  await page.goto('/admin/finance/?month=2026-11&person=juho');
+  const work = page.getByRole('table', { name: 'Work orders by Juho Virtanen' });
+  await expect(work.getByRole('row').filter({ hasText: 'Mon 9 Nov' })).toContainText('Key handover · key 2204-1');
+  await expect(work.locator('tbody tr').last()).toContainText('1 key job');
+  await expect(work.locator('tbody tr').last()).toContainText('€0.00');
+  await expect(page.getByRole('heading', { name: 'Where Juho worked' })).toHaveCount(0);
+  await expect(page.getByText('No rate')).toHaveCount(0);
+  await page.goto('/admin/finance/?month=2026-11&person=sara');
+  await expect(page.getByRole('table', { name: 'Work orders by Sara Niemi' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Work shown' })).toHaveCount(0);
 });

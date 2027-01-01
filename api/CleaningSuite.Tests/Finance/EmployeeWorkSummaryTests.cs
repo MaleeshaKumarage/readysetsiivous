@@ -125,4 +125,15 @@ public class EmployeeWorkSummaryTests
         Assert.Contains("Reimbursements: company expenses you paid this month", text); Assert.Contains("€12.55", text);
         Assert.Contains("€115.68", text); // €103.13 + €12.55
     }
+
+    [Fact]
+    public async Task Summary_lists_key_handling_and_leaves_it_out_when_there_is_none()
+    {
+        var s = Make(f => { f.Done(2, f.Aino); f.KeyJob(5, f.Aino, "Handover", ("4721-1", true)); });
+        var text = Text((await s.Service.RenderAsync(2026, 10, s.F.Aino.Id, default))!.Content);
+        Assert.Contains("Key handling", text); Assert.Contains("Key handover", text); Assert.Contains("4721-1", text);
+        Assert.DoesNotContain("Company A Oy", text);
+        var without = Make();
+        Assert.DoesNotContain("Key handling", Text((await without.Service.RenderAsync(2026, 10, without.F.Aino.Id, default))!.Content));
+    }
 }

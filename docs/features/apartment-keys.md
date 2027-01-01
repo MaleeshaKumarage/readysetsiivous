@@ -1,6 +1,6 @@
 # Apartment keys
 
-Releases 1 and 2 of keys and supplies. Every physical key belongs to one apartment (a customer's branch) and has one holder at a time.
+Releases 1 to 3 of keys and supplies. Every physical key belongs to one apartment (a customer's branch) and has one holder at a time.
 
 ## Where
 
@@ -51,6 +51,12 @@ Completing a key request says which keys changed hands. The employee's Keys sect
 
 The employee's Keys section lists the keys they have: `GET /api/v1/me/keys`. `POST /api/v1/me/keys/{id}/move` accepts only `Office` or `Missing` (with a reason), and only for a key the caller has.
 
+## In the ledger
+
+A person's work list (Ledger, a person) shows their completed pickups and handovers by the job's day, with the key numbers, and can be filtered to cleaning or keys. The pay statement PDF and the employee's work summary PDF have the same jobs under "Key handling".
+
+Key jobs carry no hours and no pay. They are a separate list on the person (`LedgerPerson.KeyJobs`), so income, pay, VAT and profit are the same with and without them. Someone who only handled keys in the month is listed with nothing to pay. Jobs completed before key numbers were recorded say so.
+
 ## Not included yet
 
-Key jobs in the ledger, employee supplies, and warnings come in later releases.
+Employee supplies and warnings come in later releases.

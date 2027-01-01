@@ -169,4 +169,17 @@ public class FinanceStatementPdfTests
         var dir = Environment.GetEnvironmentVariable("FINANCE_PDF_QA_OUTPUT"); if (string.IsNullOrWhiteSpace(dir)) return;
         Directory.CreateDirectory(dir); File.WriteAllBytes(Path.Combine(dir, name), bytes);
     }
+
+    [Fact]
+    public async Task Person_statement_lists_key_handling_with_key_numbers_and_the_month_shows_no_missing_rate_for_it()
+    {
+        var (f, ledger) = await Ledger(x => { x.Done(2, x.Aino); x.KeyJob(5, x.Aino, "Pickup", ("4721-1", true), ("F-208", false)); x.KeyJob(20, x.Mika, "Handover"); });
+
+        var text = Text(ledger, new(PersonId: f.Aino.Id));
+        Assert.Contains("Key handling", text); Assert.Contains("Mon 5 Oct", text); Assert.Contains("12:00–12:20", text);
+        Assert.Contains("Key pickup", text); Assert.Contains("4721-1; not received: F-208", text); Assert.Contains("carries no pay", text);
+        // Only key work: a statement without amounts, and no "No rate" in the month.
+        Assert.Contains("Not recorded", Text(ledger, new(PersonId: f.Mika.Id)));
+        Assert.DoesNotContain("No rate", Text(ledger, new()));
+    }
 }

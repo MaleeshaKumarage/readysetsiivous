@@ -1,3 +1,4 @@
+using CleaningSuite.Domain.Partners;
 using CleaningSuite.Application.Companies;
 using CleaningSuite.Application.Employees;
 using CleaningSuite.Application.Expenses;
@@ -385,6 +386,26 @@ public class FinanceLedgerServiceTests
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.MonthAsync(year, month, default));
     }
 
+    [Fact]
+    public async Task Key_jobs_are_listed_with_their_keys_and_change_no_total()
+    {
+        var f = new Fixture(); f.Done(2, f.Aino);
+        var before = await f.Service.MonthAsync(2026, 10, default); f.KeyJob(5, f.Aino, "Pickup", ("4721-1", true), ("F-208", false));
+        f.KeyJob(20, f.Mika, "Handover");
+        f.KeyJobs.Add(new PartnerKeyRequest { CompanyId = f.Company.Id, BranchId = f.Branch.Id, Date = new(2026, 11, 1), AssignedEmployeeId = f.Aino.Id });
+
+        var after = await f.Service.MonthAsync(2026, 10, default);
+        var aino = after.People.Single(p => p.EmployeeId == f.Aino.Id); var job = Assert.Single(aino.KeyJobs!);
+        Assert.Equal(("Company A Oy", "Location A1", "Pickup", new DateOnly(2026, 10, 5)), (job.CompanyName, job.BranchName, job.Kind, job.Date));
+        Assert.Equal(["4721-1"], job.Keys); Assert.Equal(["F-208"], job.KeysNotMoved);
+        Assert.Equal((1, 2m, 33m), (aino.Shifts, aino.Hours, aino.PayNet));
+        // Mika only handled keys: listed, with nothing to pay and no missing-rate warning.
+        var mika = after.People.Single(p => p.EmployeeId == f.Mika.Id);
+        Assert.Equal((0, 0m, 0m, 0), (mika.Shifts, mika.PayNet, mika.ToPay, mika.MissingRates)); Assert.Single(mika.KeyJobs!);
+        Assert.Equal((before.IncomeNet, before.PayNet, before.PayVat, before.ToPay, before.ProfitNet), (after.IncomeNet, after.PayNet, after.PayVat, after.ToPay, after.ProfitNet));
+        Assert.Equal(before.Warnings, after.Warnings);
+    }
+
     internal sealed class Fixture
     {
         public readonly Company Company = new() { Id = Guid.NewGuid(), Name = "Company A Oy" };
@@ -402,7 +423,15 @@ public class FinanceLedgerServiceTests
         public readonly List<VisitCleaningChoice> Cleaning = [];
         public readonly List<SpecialPayAgreement> SpecialPay = [];
         public readonly List<Expense> Expenses = [];
+        public readonly List<PartnerKeyRequest> KeyJobs = [];
         public readonly List<ShiftOccurrenceException> Exceptions = [];
+
+        public void KeyJob(int day, Employee who, string kind, params (string Number, bool Moved)[] keys) => KeyJobs.Add(new PartnerKeyRequest
+        {
+            CompanyId = Company.Id, BranchId = Branch.Id, Kind = kind, Date = new(2026, 10, day), AssignedEmployeeId = who.Id, Status = PartnerKeyRequest.StatusCompleted,
+            StartUtc = new(2026, 10, day, 9, 0, 0, DateTimeKind.Utc), EndUtc = new(2026, 10, day, 9, 20, 0, DateTimeKind.Utc),
+            Keys = keys.Select(k => new KeyRequestKey(Guid.NewGuid(), k.Number, "Apartment", k.Moved)).ToList(),
+        });
 
         public void Cancel(int day, ShiftOccurrenceExceptionStatus status) => Exceptions.Add(ShiftOccurrenceException.Create(Shift.Id, Start(day), Start(day),
             Start(day).AddHours(2), status, "Holiday"));
@@ -459,8 +488,12 @@ public class FinanceLedgerServiceTests
             var expenses = new Mock<IExpenseRepository>();
             expenses.Setup(x => x.ListAsync(It.IsAny<ExpenseQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync((ExpenseQuery q, CancellationToken _) =>
                 Expenses.Where(e => (q.PaidFrom is not { } from || e.PaidOn >= from) && (q.PaidTo is not { } to || e.PaidOn <= to)).ToList());
+            var partners = new Mock<IPartnerInvoiceSource>();
+            partners.Setup(x => x.ListCompanyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+            partners.Setup(x => x.ListKeyJobsAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((DateOnly a, DateOnly b, CancellationToken _) => KeyJobs.Where(k => k.Date >= a && k.Date <= b).ToList());
             Service = new(shifts.Object, billing.Object, companies.Object, branches.Object, forms.Object, employees.Object, profiles.Object, tenant.Object,
-                specialPay: specialPay.Object, expenseRepository: expenses.Object);
+                partnerSource: partners.Object, specialPay: specialPay.Object, expenseRepository: expenses.Object);
         }
     }
 }
