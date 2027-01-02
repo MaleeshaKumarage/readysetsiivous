@@ -10,6 +10,8 @@ import { PartnerOffers } from '@/components/PartnerOffers';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { InventoryPanel } from '@/components/InventoryPanel';
 import { SupplyCheckReminder } from '@/components/MySupplies';
+import { HandoverReminder } from '@/components/MyStock';
+import { askInventoryView, type InventoryView } from '@/lib/stockApi';
 
 export type EmployeeSection = 'schedules' | 'offers' | 'keys' | 'inventory' | 'expenses' | 'settings';
 
@@ -27,8 +29,10 @@ const SECTIONS: { id: EmployeeSection; label: string }[] = [
 ];
 
 /** Top-level sections of the employee portal. Arrow keys, Home and End move between tabs. */
-export function EmployeeTabs({ section, onChange }: { section: EmployeeSection; onChange: (next: EmployeeSection) => void }) {
+export function EmployeeTabs({ section, onChange: show }: { section: EmployeeSection; onChange: (next: EmployeeSection) => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // A reminder opens Inventory on its own tab; the section buttons open it on the usual one.
+  const onChange = (next: EmployeeSection, view: InventoryView | null = null) => { askInventoryView(view); show(next); };
   const current = SECTIONS.find(item => item.id === section)?.label ?? '';
   return (
     <>
@@ -83,7 +87,8 @@ export function EmployeeTabs({ section, onChange }: { section: EmployeeSection; 
         );
       })}
     </div>
-    {section === 'schedules' && <SupplyCheckReminder onOpen={() => onChange('inventory')} />}
+    {section === 'schedules' && <HandoverReminder onOpen={() => onChange('inventory', 'stock')} />}
+    {section === 'schedules' && <SupplyCheckReminder onOpen={() => onChange('inventory', 'supplies')} />}
     </>
   );
 }

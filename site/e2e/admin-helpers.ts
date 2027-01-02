@@ -15,6 +15,9 @@ export async function setupAdminMocks(page: Page, options: { authenticated?: boo
     headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
     json: { employeeId: 'me', employeeName: '', version: '', tracked: false, items: [], checkedUtc: null, checkDue: false, checkLate: false },
   }));
+  // No item is counted unless a spec says so, so the employee portal shows no stock tab.
+  await page.route(/\/api\/v1\/me\/stock$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+    json: { enabled: false, version: '', items: [], incoming: [], outgoing: [], history: [] } }));
   // No key or supply warnings above the Work queue.
   await page.route(/\/api\/v1\/admin\/office-warnings$/, route => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json: [] }));
   // Apartment keys on a customer's Branches tab, under Inventory and on an employee's Keys tab; none by default.

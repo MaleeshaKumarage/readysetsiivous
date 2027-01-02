@@ -37,7 +37,7 @@ public sealed record InventoryActor(Guid EmployeeId, string EmployeeName);
 
 public sealed record InventoryLocationDto(Guid Id, string Name, bool IsActive, Guid Version);
 
-public sealed record InventoryItemDto(Guid Id, string Name, string Unit, bool IsVerified, bool IsActive, Guid Version);
+public sealed record InventoryItemDto(Guid Id, string Name, string Unit, bool IsVerified, bool IsActive, Guid Version, bool IsCounted = false);
 
 public sealed record InventoryUsageDto(
     Guid Id, Guid EmployeeId, string EmployeeName, Guid LocationId, string LocationName,
@@ -45,7 +45,7 @@ public sealed record InventoryUsageDto(
     IReadOnlyList<Guid> PhotoIds, bool PhotosPurged, Guid Version);
 
 /// <summary>Inventory catalog, the take log, and photo retention. Employees log takes; admins manage the catalog and review the log.</summary>
-public sealed class InventoryService(IInventoryRepository repository, IInventoryFileStore files, IUploadContentValidator uploads, TimeProvider clock)
+public sealed class InventoryService(IInventoryRepository repository, IInventoryFileStore files, IUploadContentValidator uploads, TimeProvider clock, EmployeeStockService? stock = null)
 {
     public const int MaxPhotosPerEntry = 5;
     public const int MaxQuantity = 10000;
@@ -141,18 +141,18 @@ public sealed class InventoryService(IInventoryRepository repository, IInventory
         return ItemDto(item);
     }
 
-    public async Task<InventoryItemDto> CreateItemAsync(string name, string? unit, CancellationToken ct)
+    public async Task<InventoryItemDto> CreateItemAsync(string name, string? unit, CancellationToken ct, bool isCounted = false)
     {
         var clean = CleanName(name, "Item");
         var existing = await repository.ListItemsAsync(ct);
         EnsureUniqueName(existing.Select(x => x.Name), clean, "item");
         var now = clock.GetUtcNow().UtcDateTime;
-        var item = new InventoryItem { Name = clean, Unit = CleanUnit(unit), IsVerified = true, CreatedUtc = now, UpdatedUtc = now };
+        var item = new InventoryItem { Name = clean, Unit = CleanUnit(unit), IsVerified = true, IsCounted = isCounted, CreatedUtc = now, UpdatedUtc = now };
         await repository.SaveAsync(item, ct);
         return ItemDto(item);
     }
 
-    public async Task<InventoryItemDto> UpdateItemAsync(Guid id, string name, string? unit, bool isActive, Guid version, CancellationToken ct)
+    public async Task<InventoryItemDto> UpdateItemAsync(Guid id, string name, string? unit, bool isActive, Guid version, CancellationToken ct, bool? isCounted = null)
     {
         var item = await repository.GetItemAsync(id, ct) ?? throw new NotFoundException("Inventory item", id);
         RequireVersion(item.Version, version);
@@ -162,6 +162,7 @@ public sealed class InventoryService(IInventoryRepository repository, IInventory
         item.Name = clean;
         item.Unit = CleanUnit(unit);
         item.IsActive = isActive;
+        item.IsCounted = isCounted ?? item.IsCounted;
         item.UpdatedUtc = clock.GetUtcNow().UtcDateTime;
         await repository.SaveAsync(item, ct);
         return ItemDto(item);
@@ -214,7 +215,9 @@ public sealed class InventoryService(IInventoryRepository repository, IInventory
                 stored.Add(photo);
             }
             usage.Photos = stored;
-            await repository.SaveAsync(usage, ct);
+            // A counted item is added to what the employee has, in the same save as the log entry.
+            if (item.IsCounted && stock is not null) await stock.TakenAsync(usage, () => repository.SaveAsync(usage, ct), ct);
+            else await repository.SaveAsync(usage, ct);
         }
         catch
         {
@@ -324,7 +327,7 @@ public sealed class InventoryService(IInventoryRepository repository, IInventory
     }
 
     private static InventoryLocationDto LocationDto(InventoryLocation x) => new(x.Id, x.Name, x.IsActive, x.Version);
-    private static InventoryItemDto ItemDto(InventoryItem x) => new(x.Id, x.Name, x.Unit, x.IsVerified, x.IsActive, x.Version);
+    private static InventoryItemDto ItemDto(InventoryItem x) => new(x.Id, x.Name, x.Unit, x.IsVerified, x.IsActive, x.Version, x.IsCounted);
     private static InventoryUsageDto UsageDto(InventoryUsage x) => new(
         x.Id, x.EmployeeId, x.EmployeeName, x.LocationId, x.LocationName, x.ItemId, x.ItemName, x.Unit,
         x.Quantity, x.Note, x.TakenUtc, x.Photos.Select(p => p.Id).ToArray(), x.PhotosPurgedUtc is not null, x.Version);

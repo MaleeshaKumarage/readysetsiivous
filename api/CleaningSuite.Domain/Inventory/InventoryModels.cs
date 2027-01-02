@@ -45,6 +45,8 @@ public class InventoryItem : BaseDocument
     public string NormalizedName { get; private set; } = "";
     public string Unit { get; set; } = "pcs";
     public bool IsVerified { get; set; } = true;
+    /// <summary>The office counts how many of this item each employee has, such as bed linen sets. See <see cref="EmployeeStock"/>.</summary>
+    public bool IsCounted { get; set; }
     public bool IsActive { get; set; } = true;
     public Guid? CreatedByEmployeeId { get; set; }
 }
