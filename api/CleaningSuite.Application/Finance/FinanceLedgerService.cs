@@ -44,12 +44,17 @@ public record LedgerPersonLine(Guid CompanyId, string CompanyName, Guid BranchId
     DateTime StartUtc, DateTime EndUtc, decimal PaidHours, decimal? Rate, decimal? PayNet, decimal? PayVat,
     decimal ExtraNet = 0, decimal SpecialPayNet = 0, string? SpecialPay = null, string? SpecialPayReason = null);
 
+/// <summary>A completed key pickup or handover by this person, on the job's day. Shown with their work; it carries no hours or pay.</summary>
+public record LedgerKeyJob(Guid RequestId, Guid CompanyId, string CompanyName, Guid BranchId, string BranchName, string Kind, DateOnly Date,
+    DateTime? StartUtc, DateTime? EndUtc, IReadOnlyList<string> Keys, IReadOnlyList<string> KeysNotMoved);
+
 /// <summary>
 /// One person's month. ToPay is pay, pay VAT and <see cref="ReimbursementsGross"/>: the company expenses they paid themselves that
 /// were paid out (by payment date) in this month.
 /// </summary>
 public record LedgerPerson(Guid EmployeeId, string Name, decimal? CurrentRate, int Shifts, decimal Hours, decimal PayNet, decimal PayVat,
-    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines, decimal SpecialPayNet = 0, decimal ReimbursementsGross = 0);
+    decimal ToPay, int MissingRates, IReadOnlyList<LedgerPersonLine> Lines, decimal SpecialPayNet = 0, decimal ReimbursementsGross = 0,
+    IReadOnlyList<LedgerKeyJob>? KeyJobs = null);
 
 /// <summary>An approved company expense paid in the month. Reimbursable ones were paid by the employee and are owed back to them.</summary>
 public record LedgerExpense(Guid Id, DateOnly PaidOn, Guid? EmployeeId, string? EmployeeName, string Category, string Description,
@@ -281,11 +286,30 @@ public class FinanceLedgerService(IShiftRepository shifts, IShiftBillingReposito
             }))
             .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
 
+        personList = await WithKeyJobsAsync(personList);
+
         var totalIncome = companyList.Sum(c => c.IncomeNet); var totalPay = companyList.Sum(c => c.PayNet); var totalVat = companyList.Sum(c => c.PayVat);
         var expensesNet = monthExpenses.Sum(e => e.NetAmount); var reimbursements = monthExpenses.Where(e => e.Reimbursable).Sum(e => e.AmountGross);
         return new($"{year:D4}-{month:D2}", vatPercent, totalIncome, totalPay, totalVat, totalPay + totalVat + reimbursements, totalIncome - totalPay,
             companyList, personList, warnings, personList.Sum(p => p.SpecialPayNet), expensesNet, totalIncome - totalPay - expensesNet, reimbursements,
             monthExpenses);
+
+        // Key pickups and handovers sit beside the paid work and change no total. Someone who only handled keys is listed too.
+        async Task<LedgerPerson[]> WithKeyJobsAsync(LedgerPerson[] list)
+        {
+            var jobs = partnerSource is null ? [] : await partnerSource.ListKeyJobsAsync(first, last, ct) ?? [];
+            var byPerson = new Dictionary<Guid, List<LedgerKeyJob>>();
+            foreach (var job in jobs.Where(j => j.AssignedEmployeeId.HasValue).OrderBy(j => j.Date).ThenBy(j => j.StartUtc).ThenBy(j => j.Id))
+            {
+                if (!byPerson.TryGetValue(job.AssignedEmployeeId!.Value, out var own)) byPerson[job.AssignedEmployeeId.Value] = own = [];
+                own.Add(new(job.Id, job.CompanyId, (await CompanyAsync(job.CompanyId))?.Name ?? "Unknown customer", job.BranchId, (await BranchAsync(job.BranchId))?.Name ?? "Unknown location",
+                    job.Kind, job.Date, job.StartUtc, job.EndUtc, job.Keys.Where(k => k.ChangedHands).Select(k => k.Number).ToArray(), job.Keys.Where(k => !k.ChangedHands).Select(k => k.Number).ToArray()));
+            }
+            return list.Select(p => p with { KeyJobs = byPerson.GetValueOrDefault(p.EmployeeId) ?? [] })
+                .Concat(byPerson.Where(x => list.All(p => p.EmployeeId != x.Key)).Select(x => new LedgerPerson(x.Key, people.TryGetValue(x.Key, out var person) ? Name(person) : "Unknown employee",
+                    person?.PayRate, 0, 0, 0, 0, 0, 0, [], KeyJobs: x.Value)))
+                .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
     }
 
     private static decimal Hours(BillableShiftVisit visit) => (decimal)(visit.EndUtc - visit.StartUtc).Ticks / TimeSpan.TicksPerHour;

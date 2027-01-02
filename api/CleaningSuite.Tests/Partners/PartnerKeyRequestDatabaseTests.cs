@@ -31,7 +31,7 @@ public class PartnerKeyRequestDatabaseTests
         public Task DeleteAsync(Guid requestId, KeyRequestPhoto photo) { Stored.Remove((requestId, photo.Id)); return Task.CompletedTask; }
     }
 
-    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId, FixedClock Clock, ApartmentKeyService Keys);
+    private sealed record Fixture(PartnerKeyRequestService Service, Employee Partner, Employee OtherPartner, Employee Manager, Employee Cleaner, Employee Inactive, Employee Stranger, Branch Branch, Branch PlainBranch, Branch PricedBranch, TenantProfile Profile, Mock<ITenantProfileRepository> Profiles, MemoryKeyRequestFiles Files, Mock<IUploadContentValidator> Uploads, string TenantId, FixedClock Clock, ApartmentKeyService Keys, PartnerInvoiceSource Ledger);
 
     private static async Task<Fixture> Create()
     {
@@ -76,7 +76,7 @@ public class PartnerKeyRequestDatabaseTests
         var clock = new FixedClock(Today);
         var service = new PartnerKeyRequestService(new PartnerStore(session), new ShiftWorkReservation(config, session), profiles.Object, tenant.Object, files, uploads.Object, clock);
         return new(service, partner, otherPartner, manager, cleaner, inactive, stranger, branch, plainBranch, pricedBranch, profile, profiles, files, uploads, tenantId, clock,
-            new ApartmentKeyService(new PartnerStore(session), new ShiftWorkReservation(config, session), clock));
+            new ApartmentKeyService(new PartnerStore(session), new ShiftWorkReservation(config, session), clock), new PartnerInvoiceSource(new PartnerStore(session)));
     }
 
     // The tests' dates are fixed, so the clock is too: "today" is 25 Nov 2026 in Helsinki.
@@ -461,5 +461,16 @@ public class PartnerKeyRequestDatabaseTests
         var missing = (await f.Keys.ListAsync(null, default)).Single();
         Assert.Equal((ApartmentKey.Missing, "Aino Virtanen"), (missing.Place, missing.LastHolder));
         await Assert.ThrowsAsync<NotFoundException>(() => f.Keys.MoveMineAsync(f.Cleaner.Id, key.Id, new(missing.Version, ApartmentKey.Office), default));
+    }
+
+    [QualityCycleDatabaseFact]
+    public async Task The_ledger_reads_completed_key_jobs_by_their_day()
+    {
+        var f = await Create();
+        var done = await Assigned(f, "Handover"); // 1 Dec 2026
+        await f.Service.Complete(f.Cleaner.Id, done.Id, new(done.Revision, [], []), default);
+        await Assigned(f, "Handover");
+        Assert.Equal(done.Id, Assert.Single(await f.Ledger.ListKeyJobsAsync(new(2026, 12, 1), new(2026, 12, 31), default)).Id);
+        Assert.Empty(await f.Ledger.ListKeyJobsAsync(new(2026, 11, 1), new(2026, 11, 30), default));
     }
 }

@@ -69,6 +69,7 @@ public static class EmployeeWorkSummaryPdfRenderer
                     Total(table, person.Shifts == 1 ? "1 shift" : $"{person.Shifts} shifts", 3); Num(table, Hours(person.Hours), total: true); Num(table, "", total: true);
                     Num(table, Money(person.PayNet), total: true); Num(table, Money(person.PayVat), total: true); Num(table, Money(person.ToPay), total: true);
                 });
+                KeyJobsPdfTable.Add(col, person, zone);
                 col.Item().PaddingTop(6).Text($"Completed work orders in {MonthText(ledger.Month)}. Pay is the scheduled hours of each work order × your pay rate for it, "
                     + $"plus any extra agreed with you. VAT {vat}% is added on the net pay.").FontSize(7.5f);
             });
