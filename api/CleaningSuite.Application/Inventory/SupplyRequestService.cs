@@ -22,7 +22,8 @@ public sealed record SupplyRequestDto(
 public enum SupplyDecision { Approve, Decline, Fulfil }
 
 /// <summary>Supply requests: employees ask for catalogue items; admins and managers approve, decline and fulfil them.</summary>
-public sealed class SupplyRequestService(IInventoryRepository inventory, ISupplyRequestRepository requests, TimeProvider clock)
+public sealed class SupplyRequestService(IInventoryRepository inventory, ISupplyRequestRepository requests, TimeProvider clock,
+    EmployeeSupplyService? employeeSupplies = null)
 {
     public const int MaxLines = 20;
     public const int MaxQuantity = 1000;
@@ -97,6 +98,8 @@ public sealed class SupplyRequestService(IInventoryRepository inventory, ISupply
         request.DecidedUtc = now;
         request.DecisionNote = trimmedNote;
         request.UpdatedUtc = now;
+        // A delivered item is Enough again on the employee's own list; the repository saves both in one go.
+        if (to == SupplyRequestStatus.Fulfilled && employeeSupplies is not null) await employeeSupplies.DeliveredAsync(request, ct);
         await requests.SaveAsync(request, ct);
         return ToDto(request);
     }

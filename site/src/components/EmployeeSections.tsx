@@ -9,6 +9,7 @@ import { Card } from '@/ds/Card';
 import { PartnerOffers } from '@/components/PartnerOffers';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { InventoryPanel } from '@/components/InventoryPanel';
+import { SupplyCheckReminder } from '@/components/MySupplies';
 
 export type EmployeeSection = 'schedules' | 'offers' | 'keys' | 'inventory' | 'expenses' | 'settings';
 
@@ -82,6 +83,7 @@ export function EmployeeTabs({ section, onChange }: { section: EmployeeSection; 
         );
       })}
     </div>
+    {section === 'schedules' && <SupplyCheckReminder onOpen={() => onChange('inventory')} />}
     </>
   );
 }

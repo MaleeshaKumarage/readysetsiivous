@@ -129,6 +129,7 @@ builder.Services.AddScoped<CleaningSuite.Application.Inventory.InventoryService>
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.InventoryAcknowledgmentService>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.ISupplyRequestRepository, CleaningSuite.Infrastructure.Persistence.SupplyRequestRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.SupplyRequestService>();
+builder.Services.AddScoped<CleaningSuite.Application.Inventory.EmployeeSupplyService>();
 builder.Services.AddScoped<CleaningSuite.Application.Inventory.ApartmentKeyService>();
 builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseRepository, CleaningSuite.Infrastructure.Persistence.ExpenseRepository>();
 builder.Services.AddScoped<CleaningSuite.Application.Expenses.IExpenseReceiptStore, CleaningSuite.Infrastructure.Expenses.DiskExpenseReceiptStore>();

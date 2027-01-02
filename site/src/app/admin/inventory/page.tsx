@@ -5,6 +5,7 @@ import { Tabs, Table, Button, Modal, TextInput, Select, Group, Stack, Text, Load
 import { inventoryAcknowledgments, type InventoryAcknowledgment } from '@/lib/inventoryAcknowledgmentApi';
 import { AdminInventoryAcknowledgmentRequest } from '@/components/AdminInventoryAcknowledgmentRequest';
 import { AdminSupplyRequests } from '@/components/AdminSupplyRequests';
+import { EmployeeSupplies } from '@/components/admin/EmployeeSupplies';
 import { KeyBoard } from '@/components/admin/keys/KeyBoard';
 import { Download } from 'lucide-react';
 import { showError, showSuccess } from '@/lib/toast';
@@ -460,19 +461,21 @@ function EditModal(props: {
 export default function InventoryAdminPage() {
   return (
     <Stack>
-      <PageHeader title="Inventory" description="Supplies used by employees at each location, the places and items they choose from, their supply requests, and the keys to each apartment." />
+      <PageHeader title="Inventory" description="Supplies used by employees at each location, the places and items they choose from, their supply requests, what each employee has left, and the keys to each apartment." />
       <Tabs defaultValue="log" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="log">Take log</Tabs.Tab>
           <Tabs.Tab value="keys">Keys</Tabs.Tab>
           <Tabs.Tab value="locations">Locations</Tabs.Tab>
           <Tabs.Tab value="items">Items</Tabs.Tab>
+          <Tabs.Tab value="employee-supplies">Employee supplies</Tabs.Tab>
           <Tabs.Tab value="supplies">Supply requests</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="log" pt="md"><LogTab /></Tabs.Panel>
         <Tabs.Panel value="keys" pt="md"><KeyBoard /></Tabs.Panel>
         <Tabs.Panel value="locations" pt="md"><LocationsTab /></Tabs.Panel>
         <Tabs.Panel value="items" pt="md"><ItemsTab /></Tabs.Panel>
+        <Tabs.Panel value="employee-supplies" pt="md"><EmployeeSupplies /></Tabs.Panel>
         <Tabs.Panel value="supplies" pt="md"><AdminSupplyRequests /></Tabs.Panel>
       </Tabs>
     </Stack>

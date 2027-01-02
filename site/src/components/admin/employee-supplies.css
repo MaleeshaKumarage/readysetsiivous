@@ -1,0 +1,11 @@
+/* Inventory, Employee supplies: one row per person, what they need first. */
+.supply-people { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.supply-person { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr) auto; align-items: center; gap: 8px 16px; padding: 14px 16px; border: 1px solid var(--brand-border); border-radius: 16px; background: var(--brand-white); }
+.supply-person h3 { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.supply-person p { margin: 0; font-size: 14px; color: var(--brand-muted); }
+.supply-person p[data-late='true'] { color: #b42318; font-weight: 600; }
+.supply-levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.supply-levels li { padding: 4px 12px; border: 1px solid var(--brand-border); border-radius: 999px; font-size: 14px; overflow-wrap: anywhere; }
+.supply-levels li[data-level='Low'] { border-color: #f2c14e; background: #fdf3d7; color: #6b4a00; font-weight: 600; }
+.supply-levels li[data-level='Out'] { border-color: #b42318; background: #b42318; color: #fff; font-weight: 600; }
+@media (max-width: 900px) { .supply-person { grid-template-columns: minmax(0, 1fr) auto; } .supply-person > ul, .supply-person > .supply-none { grid-column: 1 / -1; grid-row: 2; } }
