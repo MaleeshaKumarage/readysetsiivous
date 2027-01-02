@@ -2,7 +2,9 @@
 
 import { SupplyRequestPanel } from '@/components/SupplyRequestPanel';
 import { MySupplies } from '@/components/MySupplies';
+import { MyStock } from '@/components/MyStock';
 import { mySupplies } from '@/lib/employeeSupplyApi';
+import { askedInventoryView, myStock, type InventoryView } from '@/lib/stockApi';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { initAuth, login } from '@/lib/auth';
 import {
@@ -65,8 +67,9 @@ function PhotoPanel({ entry }: { entry: InventoryUsage }) {
 
 /** Log an item taken and see your own history. Used on its own page and inside the shifts modal. */
 export function InventoryPanel() {
-  const [view, setView] = useState<'supplies' | 'log' | 'request'>('log');
+  const [view, setView] = useState<InventoryView>('log');
   const [tracked, setTracked] = useState(false);
+  const [counted, setCounted] = useState(false);
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [locations, setLocations] = useState<InventoryLocation[]>([]);
@@ -102,8 +105,14 @@ export function InventoryPanel() {
         setReady(true);
         setAuthed(ok);
         if (ok) loadAll();
-        // The weekly check comes first for an employee whose supplies the office tracks.
-        if (ok) void mySupplies.get().then(supplies => { if (active && supplies.tracked) { setTracked(true); setView('supplies'); } }).catch(() => undefined);
+        // A handover to confirm comes first, then the weekly check, unless a reminder asked for one of them.
+        if (ok) void Promise.all([mySupplies.get().catch(() => null), myStock.get().catch(() => null)]).then(([supplies, stock]) => {
+          if (!active) return;
+          setTracked(supplies?.tracked ?? false); setCounted(stock?.enabled ?? false);
+          const first = stock?.incoming.length ? 'stock' : supplies?.tracked ? 'supplies' : null;
+          const next = askedInventoryView() ?? first;
+          if (next) setView(next);
+        });
       })
       .catch(() => {
         // An offline or failed session check shows the signed-out prompt, rather than loading forever.
@@ -220,10 +229,11 @@ export function InventoryPanel() {
         <div className="space-y-6">
           <div role="tablist" aria-label="Inventory views" className="flex flex-wrap gap-2">
             {tracked && <button type="button" role="tab" aria-selected={view === 'supplies'} onClick={() => setView('supplies')} className={`min-h-11 flex-1 rounded-lg border px-4 py-2 font-semibold sm:flex-none ${view === 'supplies' ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}>My supplies</button>}
+            {counted && <button type="button" role="tab" aria-selected={view === 'stock'} onClick={() => setView('stock')} className={`min-h-11 flex-1 rounded-lg border px-4 py-2 font-semibold sm:flex-none ${view === 'stock' ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}>My stock</button>}
             <button type="button" role="tab" aria-selected={view === 'log'} onClick={() => setView('log')} className={`min-h-11 flex-1 rounded-lg border px-4 py-2 font-semibold sm:flex-none ${view === 'log' ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}>Log items taken</button>
             <button type="button" role="tab" aria-selected={view === 'request'} onClick={() => setView('request')} className={`min-h-11 flex-1 rounded-lg border px-4 py-2 font-semibold sm:flex-none ${view === 'request' ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}>Request supplies</button>
           </div>
-          {view === 'supplies' ? <MySupplies /> : view === 'request' ? <SupplyRequestPanel /> : (
+          {view === 'supplies' ? <MySupplies /> : view === 'stock' ? <MyStock /> : view === 'request' ? <SupplyRequestPanel /> : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           {loadError && (
             <div role="alert" className="mb-4 rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">

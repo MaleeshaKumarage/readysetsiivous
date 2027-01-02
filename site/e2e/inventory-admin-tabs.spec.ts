@@ -251,7 +251,7 @@ test('an item can be added with a unit from the Items tab', async ({ page }) => 
 
   await expect(page.getByText('Item added.')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Tissues', exact: true })).toBeVisible();
-  expect(state.posts.at(-1)?.body).toEqual({ name: 'Tissues', unit: 'box' });
+  expect(state.posts.at(-1)?.body).toEqual({ name: 'Tissues', unit: 'box', isCounted: false });
 });
 
 test('an existing item can be edited from the Items tab', async ({ page }) => {
@@ -265,7 +265,7 @@ test('an existing item can be edited from the Items tab', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(page.getByText('Item saved.')).toBeVisible();
-  expect(state.puts.at(-1)?.body).toEqual({ name: 'Keys', unit: 'set', isActive: false, version: 'v1' });
+  expect(state.puts.at(-1)?.body).toEqual({ name: 'Keys', unit: 'set', isActive: false, isCounted: false, version: 'v1' });
 });
 
 test('Export CSV downloads the log for the filters currently applied', async ({ page }) => {

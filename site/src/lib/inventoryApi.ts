@@ -12,6 +12,8 @@ export interface InventoryItem {
   name: string;
   unit: string;
   isVerified: boolean;
+  /** The office counts how many each employee has. */
+  isCounted?: boolean;
   isActive: boolean;
   version: string;
 }
@@ -75,9 +77,9 @@ export const adminInventory = {
     readJson(await authorizedFetch(`/api/v1/admin/inventory/locations/${id}`, { method: 'PUT', body: JSON.stringify(body) }), 'Could not save the location.'),
   items: async (includeInactive = true): Promise<InventoryItem[]> =>
     readJson(await authorizedFetch(`/api/v1/admin/inventory/items?includeInactive=${includeInactive}`), 'Could not load items.'),
-  createItem: async (name: string, unit?: string): Promise<InventoryItem> =>
-    readJson(await authorizedFetch('/api/v1/admin/inventory/items', { method: 'POST', body: JSON.stringify({ name, unit: unit || null }) }), 'Could not create the item.'),
-  updateItem: async (id: string, body: { name: string; unit: string | null; isActive: boolean; version: string }): Promise<InventoryItem> =>
+  createItem: async (name: string, unit?: string, isCounted = false): Promise<InventoryItem> =>
+    readJson(await authorizedFetch('/api/v1/admin/inventory/items', { method: 'POST', body: JSON.stringify({ name, unit: unit || null, isCounted }) }), 'Could not create the item.'),
+  updateItem: async (id: string, body: { name: string; unit: string | null; isActive: boolean; isCounted: boolean; version: string }): Promise<InventoryItem> =>
     readJson(await authorizedFetch(`/api/v1/admin/inventory/items/${id}`, { method: 'PUT', body: JSON.stringify(body) }), 'Could not save the item.'),
   verifyItem: async (id: string, version: string): Promise<InventoryItem> =>
     readJson(await authorizedFetch(`/api/v1/admin/inventory/items/${id}/verify`, { method: 'POST', body: JSON.stringify({ version }) }), 'Could not verify the item.'),

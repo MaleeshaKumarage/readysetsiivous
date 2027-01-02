@@ -1,0 +1,10 @@
+/* Inventory, Stock with employees. Rows reuse the employee supplies list. */
+.stock-waiting { padding: 14px 16px; border: 1px solid #f2c14e; border-radius: 16px; background: #fdf3d7; color: #14214d; }
+.stock-waiting h3, .stock-heading { margin: 0; font-size: 16px; font-weight: 600; }
+.stock-waiting ul, .stock-history { margin: 0; padding: 0; list-style: none; }
+.stock-waiting li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 10px; }
+.stock-waiting p, .stock-total { margin: 0; overflow-wrap: anywhere; }
+.stock-total { min-height: 36px; display: flex; align-items: center; gap: 6px; }
+.stock-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.stock-history li { display: grid; padding-block: 8px; border-bottom: 1px solid var(--brand-border); overflow-wrap: anywhere; }
+.stock-history small { font-size: 14px; color: var(--brand-muted); }

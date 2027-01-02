@@ -24,3 +24,5 @@ A tracked employee sees a reminder above their schedule when a week has passed s
 |---|---|
 | `GET /api/v1/admin/employee-supplies`, `PUT /api/v1/admin/employee-supplies/{employeeId}` | admin and manager, as for supply requests |
 | `GET /api/v1/me/supplies`, `POST /api/v1/me/supplies/check` | the signed-in employee, their own only |
+
+For items that are counted, such as bed linen and towels, see [stock with employees](employee-stock.md).

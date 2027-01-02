@@ -47,12 +47,12 @@ public class InventoryAdminController(InventoryService inventory, InventoryAckno
     [Activity("Inventory", "Added inventory item")]
     [HttpPost("items")]
     public async Task<IActionResult> CreateItem([FromBody] CreateItemRequest body, CancellationToken ct) =>
-        Ok(await inventory.CreateItemAsync(body.Name, body.Unit, ct));
+        Ok(await inventory.CreateItemAsync(body.Name, body.Unit, ct, body.IsCounted));
 
     [Activity("Inventory", "Edited inventory item")]
     [HttpPut("items/{id:guid}")]
     public async Task<IActionResult> UpdateItem(Guid id, [FromBody] UpdateItemRequest body, CancellationToken ct) =>
-        Ok(await inventory.UpdateItemAsync(id, body.Name, body.Unit, body.IsActive, body.Version, ct));
+        Ok(await inventory.UpdateItemAsync(id, body.Name, body.Unit, body.IsActive, body.Version, ct, body.IsCounted));
 
     [Activity("Inventory", "Verified inventory item")]
     [HttpPost("items/{id:guid}/verify")]
@@ -87,6 +87,6 @@ public class InventoryAdminController(InventoryService inventory, InventoryAckno
     public sealed record VersionRequest(Guid Version);
     public sealed record CreateNameRequest(string Name);
     public sealed record UpdateLocationRequest(string Name, bool IsActive, Guid Version);
-    public sealed record CreateItemRequest(string Name, string? Unit);
-    public sealed record UpdateItemRequest(string Name, string? Unit, bool IsActive, Guid Version);
+    public sealed record CreateItemRequest(string Name, string? Unit, bool IsCounted = false);
+    public sealed record UpdateItemRequest(string Name, string? Unit, bool IsActive, Guid Version, bool? IsCounted = null);
 }
