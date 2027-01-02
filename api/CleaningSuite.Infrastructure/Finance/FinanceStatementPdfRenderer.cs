@@ -159,7 +159,7 @@ public static class FinanceStatementPdfRenderer
             table.Header(h => { foreach (var t in new[] { "Person", "Shifts", "Hours", "Rate", "Net pay", "VAT", "To pay" }) Head(h.Cell(), t, t != "Person"); });
             foreach (var p in ledger.People)
             {
-                var noRate = p.MissingRates == p.Shifts;
+                var noRate = p.Shifts > 0 && p.MissingRates == p.Shifts;
                 table.Cell().Element(Cell).Column(x => { x.Item().Text(p.Name).SemiBold(); x.Item().Text(string.Join(", ", p.Lines.Select(l => l.BranchName).Distinct())).FontSize(7.5f); });
                 Num(table, p.Shifts.ToString(CultureInfo.InvariantCulture)); Num(table, Hours(p.Hours)); Num(table, Rate(p.CurrentRate), p.CurrentRate is null);
                 Num(table, noRate ? "No rate" : Money(p.PayNet), noRate); Num(table, noRate ? "—" : Money(p.PayVat)); Num(table, noRate ? "No rate" : Money(p.ToPay), noRate, bold: true);
@@ -262,6 +262,7 @@ public static class FinanceStatementPdfRenderer
             Total(table, $"{person.Shifts} shifts", 3); Num(table, Hours(person.Hours), total: true); Num(table, "", total: true);
             Num(table, Money(person.PayNet), total: true); Num(table, Money(person.PayVat), total: true); Num(table, Money(person.ToPay), total: true, bold: true);
         });
+        KeyJobsPdfTable.Add(col, person, zone);
     }
 
     /// <summary>How special pay worked out for one cleaner on one visit: the hours at the agreed rate, the extra (not split) and why.</summary>

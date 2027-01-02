@@ -1,11 +1,12 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title, Tooltip, UnstyledButton } from '@mantine/core';
+import { Alert, Anchor, Badge, Breadcrumbs, Button, Group, Loader, Menu, Modal, Paper, SimpleGrid, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
 import { ChevronDown, ChevronLeft, ChevronRight, FileDown, Mail, TriangleAlert } from 'lucide-react';
 import { showError, showSuccess } from '@/lib/toast';
 import { adminTenant } from '@/lib/adminApi';
 import { financeApi, type FinanceLedger, type LedgerBranch, type LedgerCompany, type LedgerPerson } from '@/lib/financeApi';
+import { PersonWork, SpecialPayTag } from './PersonWork';
 import './finance.css';
 import { useErrorToast } from '@/lib/useErrorToast';
 import { MonthSwitcher } from '@/components/admin/MonthSwitcher';
@@ -324,7 +325,7 @@ function Overview({ ledger, onCompany, onPerson }: { ledger: FinanceLedger; onCo
                 <Table.Tr key={p.employeeId}>
                   <Table.Td>
                     <LinkButton onClick={() => onPerson(p.employeeId)}>{p.name}</LinkButton>
-                    <Text size="xs" c="dimmed">{[...new Set(p.lines.map(l => l.branchName))].join(', ')}{p.reimbursementsGross ? `${p.lines.length ? ' · ' : ''}incl. ${money(p.reimbursementsGross)} reimbursements` : ''}</Text>
+                    <Text size="xs" c="dimmed">{[...new Set(p.lines.map(l => l.branchName))].join(', ')}{p.reimbursementsGross ? `${p.lines.length ? ' · ' : ''}incl. ${money(p.reimbursementsGross)} reimbursements` : ''}{p.keyJobs?.length ? `${p.lines.length || p.reimbursementsGross ? ' · ' : ''}${p.keyJobs.length} ${p.keyJobs.length === 1 ? 'key job' : 'key jobs'}` : ''}</Text>
                   </Table.Td>
                   <Table.Td ta="right" className="fin-num">{p.shifts}</Table.Td>
                   <Table.Td ta="right" className="fin-num">{hours(p.hours)}</Table.Td>
@@ -419,7 +420,7 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
   });
   return (
     <>
-      <Stack gap="xs">
+      {places.size > 0 && <Stack gap="xs">
         <Title order={3} component="h2">Where {person.name.split(' ')[0]} worked</Title>
         <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="sm">
           {[...places].map(([branchId, place]) => (
@@ -430,52 +431,8 @@ function PersonView({ person, onBranch, dateText, timeText }: { person: LedgerPe
             </UnstyledButton>
           ))}
         </SimpleGrid>
-      </Stack>
-      <Stack gap="xs">
-        <Title order={3} component="h2">Work orders</Title>
-        <Table.ScrollContainer minWidth={800}>
-          <Table className="admin-card-table" highlightOnHover withTableBorder aria-label={`Work orders by ${person.name}`}>
-            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Customer › branch</Table.Th><Table.Th>Scheduled</Table.Th><Table.Th ta="right">Paid hours</Table.Th><Table.Th ta="right">Pay worked out</Table.Th><Table.Th ta="right">Net</Table.Th><Table.Th ta="right">VAT</Table.Th><Table.Th ta="right">To pay</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>
-              {person.lines.map(l => (
-                <Table.Tr key={`${l.shiftId}-${l.startUtc}`}>
-                  <Table.Td fw={600}>{dateText(l.startUtc)}</Table.Td>
-                  <Table.Td><Text component="span" size="sm" c="dimmed">{l.companyName} › </Text><LinkButton onClick={() => onBranch(l.companyId, l.branchId)}>{l.branchName}</LinkButton></Table.Td>
-                  <Table.Td c="dimmed">{timeText(l.startUtc, l.endUtc)}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{hours(l.paidHours)}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{l.rate != null
-                    ? <Stack gap={2} align="flex-end"><span>{`${hours(l.paidHours)} × ${money(l.rate)}`}{l.extraNet ? ` + ${money(l.extraNet)}` : ''}</span>{l.specialPay && <SpecialPayTag scope={l.specialPay} reason={l.specialPayReason} />}</Stack>
-                    : <Text component="span" fw={700} className="fin-loss">Not set</Text>}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{l.payNet != null ? money(l.payNet) : 'No rate'}</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{l.payVat != null ? money(l.payVat) : '—'}</Table.Td>
-                  <Table.Td ta="right" className="fin-num" fw={700}>{l.payNet != null && l.payVat != null ? money(l.payNet + l.payVat) : '—'}</Table.Td>
-                </Table.Tr>
-              ))}
-              {!!person.reimbursementsGross && (
-                <Table.Tr>
-                  <Table.Td colSpan={7}>Reimbursements: company expenses {person.name.split(' ')[0]} paid this month</Table.Td>
-                  <Table.Td ta="right" className="fin-num">{money(person.reimbursementsGross)}</Table.Td>
-                </Table.Tr>
-              )}
-              <Table.Tr className="fin-total-row">
-                <Table.Td colSpan={3}>{person.shifts} shifts</Table.Td><Table.Td ta="right" className="fin-num">{hours(person.hours)}</Table.Td><Table.Td />
-                <Table.Td ta="right" className="fin-num">{money(person.payNet)}</Table.Td><Table.Td ta="right" className="fin-num">{money(person.payVat)}</Table.Td>
-                <Table.Td ta="right" className="fin-num">{money(person.toPay)}</Table.Td>
-              </Table.Tr>
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Stack>
+      </Stack>}
+      <PersonWork person={person} onBranch={onBranch} dateText={dateText} timeText={timeText} />
     </>
-  );
-}
-
-/** Marks pay set by a special pay agreement; its reason is the tooltip and the accessible name. */
-function SpecialPayTag({ scope, reason }: { scope: 'WorkOrder' | 'Visit'; reason?: string | null }) {
-  const label = scope === 'Visit' ? 'Special pay · this visit' : 'Special pay · work order';
-  return (
-    <Tooltip label={reason || label} withArrow multiline maw={280} events={{ hover: true, focus: true, touch: true }}>
-      <Badge variant="light" color="yellow.9" size="sm" tabIndex={0} aria-label={reason ? `${label}: ${reason}` : label} style={{ textTransform: 'none', cursor: 'help' }}>{label}</Badge>
-    </Tooltip>
   );
 }

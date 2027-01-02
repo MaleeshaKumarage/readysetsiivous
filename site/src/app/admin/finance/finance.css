@@ -21,3 +21,6 @@ html .fin .fin-stat-loss.mantine-Paper-root { background-color: #7a1d14; border-
 .fin .fin-place-name { text-decoration: underline; text-decoration-color: var(--brand-border-strong); text-underline-offset: 3px; }
 /* The Loss badge in a dark tone that passes 4.5:1 on its light background. */
 .fin .fin-loss-badge { color: #7a1d14; background: #fdecea; }
+
+/* Key pickups and handovers in a person's work list: no amounts, so a quiet tint sets them apart. */
+.fin-key-row td { background: var(--brand-gold-soft); }

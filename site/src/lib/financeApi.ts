@@ -18,10 +18,13 @@ export interface LedgerCompany { companyId: string; name: string; incomeNet: num
 export interface LedgerPersonLine { companyId: string; companyName: string; branchId: string; branchName: string; shiftId: string; shiftName: string;
   startUtc: string; endUtc: string; paidHours: number; rate: number | null; payNet: number | null; payVat: number | null;
   extraNet?: number; specialPayNet?: number; specialPay?: SpecialPayScope | null; specialPayReason?: string | null }
+/** A completed key pickup or handover on the job's day. It carries no hours or pay. */
+export interface LedgerKeyJob { requestId: string; companyId: string; companyName: string; branchId: string; branchName: string; kind: string; date: string;
+  startUtc: string | null; endUtc: string | null; keys: string[]; keysNotMoved: string[] }
 export interface LedgerPerson { employeeId: string; name: string; currentRate: number | null; shifts: number; hours: number; payNet: number; payVat: number;
   toPay: number; missingRates: number; lines: LedgerPersonLine[]; specialPayNet?: number;
   /** Company expenses this person paid themselves in the month, owed back to them; already inside toPay. */
-  reimbursementsGross?: number }
+  reimbursementsGross?: number; keyJobs?: LedgerKeyJob[] | null }
 /** An approved company expense paid in the month. reimbursable: the employee paid it and is owed it back. */
 export interface LedgerExpense { id: string; paidOn: string; employeeId: string | null; employeeName: string | null; category: string; description: string;
   paidBy: string; amountGross: number; vatAmount: number; netAmount: number; companyId: string | null; branchId: string | null; reimbursable: boolean;

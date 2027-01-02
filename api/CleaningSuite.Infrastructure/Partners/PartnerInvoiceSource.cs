@@ -11,4 +11,7 @@ public sealed class PartnerInvoiceSource(IPartnerStore store) : IPartnerInvoiceS
 
     public async Task<IReadOnlyList<PartnerKeyRequest>> ListCompletedKeyRequestsAsync(Guid companyId, CancellationToken ct) =>
         await store.Session.Query<PartnerKeyRequest>().Where(r => r.CompanyId == companyId && r.Status == PartnerKeyRequest.StatusCompleted).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<PartnerKeyRequest>> ListKeyJobsAsync(DateOnly first, DateOnly last, CancellationToken ct) =>
+        await store.Session.Query<PartnerKeyRequest>().Where(r => r.Status == PartnerKeyRequest.StatusCompleted && r.Date >= first && r.Date <= last).ToListAsync(ct);
 }
