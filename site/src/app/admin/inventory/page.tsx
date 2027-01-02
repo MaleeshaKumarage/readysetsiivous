@@ -458,11 +458,16 @@ function EditModal(props: {
   );
 }
 
+const TABS = ['log', 'keys', 'locations', 'items', 'employee-supplies', 'supplies'];
+
 export default function InventoryAdminPage() {
+  // A link such as ?tab=keys opens that tab.
+  const [tab, setTab] = useState<string | null>('log');
+  useEffect(() => { const asked = new URLSearchParams(window.location.search).get('tab'); if (asked && TABS.includes(asked)) setTab(asked); }, []);
   return (
     <Stack>
       <PageHeader title="Inventory" description="Supplies used by employees at each location, the places and items they choose from, their supply requests, what each employee has left, and the keys to each apartment." />
-      <Tabs defaultValue="log" keepMounted={false}>
+      <Tabs value={tab} onChange={setTab} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="log">Take log</Tabs.Tab>
           <Tabs.Tab value="keys">Keys</Tabs.Tab>

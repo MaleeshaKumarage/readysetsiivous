@@ -57,6 +57,6 @@ A person's work list (Ledger, a person) shows their completed pickups and handov
 
 Key jobs carry no hours and no pay. They are a separate list on the person (`LedgerPerson.KeyJobs`), so income, pay, VAT and profit are the same with and without them. Someone who only handled keys in the month is listed with nothing to pay. Jobs completed before key numbers were recorded say so.
 
-## Not included yet
+## Related
 
-Employee supplies and warnings come in later releases.
+[Employee supplies](employee-supplies.md) and [key and supply warnings](office-warnings.md).
